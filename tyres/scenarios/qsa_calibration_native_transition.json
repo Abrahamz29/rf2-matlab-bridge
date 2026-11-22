@@ -1,0 +1,49 @@
+{
+  "carcass_temperature_k": 298.15,
+  "anchor_stiffness": "source_ring_and_rim",
+  "plane_stiffness": null,
+  "plane_normal": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "plane_offset": -0.4,
+  "outer_pressure_pa": 101325.0,
+  "gas": {
+    "fixed_pressure": true,
+    "pressure_pa": 246325.0,
+    "moles": 0.0,
+    "temperature_k": 298.15,
+    "rim_volume": 0.01572
+  },
+  "tension_fraction": 0.0003,
+  "compression_fraction": -0.0018,
+  "transition_blend": 0.8571428571428571,
+  "target_x": 0.0,
+  "target_z": 0.0,
+  "angular_speed_rad_s": 0.0,
+  "rotational_blend": 0.0,
+  "selected_force": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "selected_torque": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "reference_geometry": false,
+  "patch_force": [
+    0.0,
+    0.0
+  ],
+  "width_parameter": 2.0,
+  "ramp": 1.0,
+  "step_counter": 0,
+  "damping": 0.9994,
+  "step_factor": 0.13,
+  "time_scale_s": 7e-07,
+  "auto_damping": true,
+  "goal_load_n": 0.0
+}

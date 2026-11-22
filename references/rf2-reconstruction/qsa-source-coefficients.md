@@ -68,6 +68,11 @@ Criteria` getter `1407e7a10` does not. This explains nonzero captured forces
 in the initialized idle mesh; idle flags establish absence of integration,
 not absolute immutability of every force field during a read.
 
+Reader `1409a6550` also derives the transition blending coefficient QSA+0x140:
+compression=first PlyCompressionTensionTransition input(+0x138),
+tension=second input(+0x130), denominator=max(1e-99,tension-compression),
+blend=(-1/denominator)*compression. It is not a universal0.5 constant.
+
 `1409a44c0` returns the SUM of force norms, optionally scaled by section count
 in axisymmetric mode; its optional output pointer receives MAX. Assembly
 9a4621 accumulates XMM3,9a4670 writes the maximum to the output pointer,

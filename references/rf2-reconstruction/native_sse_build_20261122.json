@@ -1,0 +1,53 @@
+{
+  "source": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\tools\\native\\rf2_sse.c",
+  "source_sha256": "b4dbf238d7aa8a56581a20e363a07ee39f2cf9891438a2031f2514a0044af9e8",
+  "compiler": "C:\\Program Files\\GNU Octave\\Octave-10.1.0\\mingw64\\bin\\gcc.exe",
+  "compiler_sha256": "25c282d3ad4880f11f381d07316e65e21a42d691887e9cc580fd9196b492b1d3",
+  "command": [
+    "C:\\Program Files\\GNU Octave\\Octave-10.1.0\\mingw64\\bin\\gcc.exe",
+    "-O2",
+    "-fno-fast-math",
+    "-shared",
+    "-msse2",
+    "-mno-avx",
+    "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\tools\\native\\rf2_sse.c",
+    "-o",
+    "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\reconstruction\\native\\rf2_sse.dll"
+  ],
+  "output": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\reconstruction\\native\\rf2_sse.dll",
+  "output_sha256": "a6abe0b8f8095dcf112af7bfb0cab1ff940478746e327d58042fdda416933402",
+  "primitive_disassembly": "3ac4c1380:\t66 0f 7e c0          \tmovd   %xmm0,%eax\n   3ac4c1384:\t66 0f 6e c0          \tmovd   %eax,%xmm0\n   3ac4c1388:\tf3 0f 52 c0          \trsqrtss %xmm0,%xmm0\n   3ac4c138c:\tc3                   \tret\n   3ac4c138d:\t90                   \tnop\n   3ac4c138e:\t90                   \tnop\n   3ac4c138f:\t90                   \tnop",
+  "scope": "Locally compiled and disassembly-verified host RSQRTSS; prepared bristle integration test, no native game output parity",
+  "samples": [
+    {
+      "input": 1.0,
+      "result": 0.9998779296875,
+      "result_float32_hex": "00f87f3f"
+    },
+    {
+      "input": 2.0,
+      "result": 0.70703125,
+      "result_float32_hex": "0000353f"
+    },
+    {
+      "input": 4.0,
+      "result": 0.49993896484375,
+      "result_float32_hex": "00f8ff3e"
+    },
+    {
+      "input": 25.0,
+      "result": 0.199981689453125,
+      "result_float32_hex": "00c84c3e"
+    },
+    {
+      "input": 100.0,
+      "result": 0.0999908447265625,
+      "result_float32_hex": "00c8cc3d"
+    },
+    {
+      "input": 1.1754943508222875e-38,
+      "result": 9.222246136947933e+18,
+      "result_float32_hex": "00f8ff5e"
+    }
+  ]
+}

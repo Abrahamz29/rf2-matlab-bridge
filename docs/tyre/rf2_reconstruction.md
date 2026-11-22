@@ -42,6 +42,11 @@ node counts disagree with their payload size must not be reshaped as valid data.
   native initial-state step now matches positions within 8.33e-17 m and
   velocities within 8.91e-11 m/s. Automatic equilibrium/test scheduling and
   loaded/transient native comparisons remain open.
+- A bounded 32-step full-resolution source run reduced the combined force
+  residual from 25.88 to 14.71 N without converging. Checkpoints can be restored
+  with strict source/settings identity; split-run tests reproduce uninterrupted
+  states. A separate native-style axisymmetric assembler and step are now
+  implemented and analytically tested, pending native trajectory comparison.
 - Native six-by-six compliance assignments, identity initialization, six
   Gaussian solves per test and twelve-field lookup packing are connected.
   Ring observers, initial force distribution, load feedback and automatic patch
@@ -69,17 +74,22 @@ node counts disagree with their payload size must not be reshaped as valid data.
 - The native 13-trial timestep calibration schedule is connected to actual
   source-driven preparation and integration. Coarse-mesh results and explicit
   controls are documented in `rf2_source_calibration_backend.md`. A full
-  210-section run completed with six accepted and seven rejected candidates;
-  its 7.2973-microsecond result is not yet native parity because controls differ.
+  210-section run completed. After replacing an explicit scenario override
+  with the TGM-derived transition blend, its final 7.304299170703125-microsecond
+  timestep exactly matches the native capture. Per-trial native trajectory
+  comparison remains open.
 - Native UI force getters can overwrite force arrays even when integration is
   idle. The step comparison uses stored force history and repeated stable
   captures after collapsing the display, rather than assuming atomic reads.
   See `rf2_native_step_validation.md`.
-- Runtime bristle state-1 elastic/damping trial, positive-load admission,
-  strict sticking threshold, world-force and anchor-arm torque are implemented
-  from assembly evidence. Equality enters sliding, whose kinetic force remains
-  unimplemented. This is an isolated constitutive branch with prepared inputs,
-  not the complete runtime contact model. See `rf2_runtime_bristle_trial.md`.
+- Runtime sticking, sliding continuation, direction-reversal re-sticking and
+  prepared history updates are implemented. A local compiled RSQRTSS helper
+  executes the actual host instruction for the kinetic branch. Native table
+  log-speed/WLF, pressure correction and prepared friction mixing are also
+  implemented with exposed intermediate values. Contact creation, upstream
+  material/state producers and native contact trajectory validation remain
+  open; this is not yet a complete runtime model. See the runtime bristle,
+  log-speed and prepared-friction notes.
 - Twelve stationary observations and seven lateral-velocity cases are captured.
   The lateral cases have nonzero longitudinal slip even with FreeRolling;
   exported averages do not establish convergence. See

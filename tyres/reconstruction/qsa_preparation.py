@@ -31,6 +31,31 @@ class BulkPair:
     thermal_scale: float
 
 
+@dataclass(frozen=True)
+class LinkTransition:
+    compression_fraction: float
+    tension_fraction: float
+    blend: float
+
+
+def source_link_transition(model):
+    """9a6550 reader: source order compression,tension; derived +140 blend.
+
+    Require an explicit pair rather than infer constructor defaults when absent.
+    The existing axial-force implementation admits bounds bracketing zero only.
+    """
+    model.require_valid()
+    rows=[strict_numbers(a.raw_value,width=2) for s in model.sections if s.name=='QuasiStaticAnalysis'
+          for a in s.assignments if a.key=='PlyCompressionTensionTransition']
+    if len(rows)!=1 or len(rows[0])!=2:raise ValueError('One explicit compression/tension transition pair required')
+    compression,tension=rows[0]
+    if not all(map(math.isfinite,rows[0])) or compression>0 or tension<0:
+        raise ValueError('Finite source transition fractions bracketing zero required')
+    denominator=max(1e-99,tension-compression)
+    blend=(-1./denominator)*compression
+    return LinkTransition(compression,tension,blend)
+
+
 def _vector(value):
     row=tuple(map(float,value))
     if len(row)!=3 or not all(map(math.isfinite,row)):raise ValueError('Finite position3 required')

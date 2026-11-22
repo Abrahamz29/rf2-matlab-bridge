@@ -1,8 +1,8 @@
 # Native tetrahedral bulk initialization and forces
 
-`tyres/reconstruction/qsa_bulk.py` reconstructs the regular, positive-deformation-
-determinant path of the ModMode bulk element. It supplies reference primitives,
-not a complete QSA solver.
+`tyres/reconstruction/qsa_bulk.py` reconstructs the regular ModMode bulk path
+and, with an explicit hardware primitive, its inverted-tetrahedron repair.
+It supplies reference primitives, not a complete QSA solver.
 
 ## Sequence and record
 
@@ -55,8 +55,21 @@ ordering are preserved, with no generic finite-element library substitution.
 Nonpositive deformation determinant invokes native `999720`: hardware
 approximate RSQRTSS normalizes four face normals, the smallest signed height
 selects a vertex, and that vertex is moved before rebuilding the matrix.
-The portable implementation currently raises `NotImplementedError` on this
-path; it does not substitute SVD or exact reciprocal square root.
+`inverted_tetra_deformation` now implements this path with a supplied hardware
+`rsqrtss` callable. Each face component is rounded to float32 before squared
+length accumulation; face 1 adds Y squared before X squared. Strict minimum
+selection retains the first face on ties. The selected vertex is changed only
+in a temporary copy by subtracting `2*(height+2^-23)*normal`. All deformation
+matrix entries then accumulate vertices in order 1,0,2,3 before the ordinary
+polar iteration. Normals, heights, selected vertex and repaired matrix remain
+inspectable. Assembly999720 confirms these ordering and sign details.
+
+Without the hardware callable this path still raises `NotImplementedError`;
+it does not substitute SVD or exact reciprocal square root. The local SSE
+helper documented in `rf2_runtime_bristle_sliding.md` supplies the callable.
+An actual-hardware analytical test checks restored positive determinant and
+orthogonal polar rotation while preserving the input positions. Native game
+parity of this exceptional branch has not been measured.
 
 Singular geometry-map initialization returns None at the low-level API;
 record construction raises rather than using unchanged native record contents.

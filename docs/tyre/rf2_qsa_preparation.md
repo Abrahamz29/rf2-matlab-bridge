@@ -55,3 +55,11 @@ Five preparation tests cover the analytical stencil, unchanged-value contract,
 native extrapolation versus generic clamp, thermal means/zero density, all69
 native values, and250K source bulk preparation. The native comparison validates
 coefficient preparation, not a loaded transient trajectory.
+
+`source_link_transition` reads the explicit QSA
+`PlyCompressionTensionTransition=(compression,tension)` pair. Reader9a6550
+computes its blend as `(-1 / max(1e-99, tension-compression))*compression`,
+preserving reciprocal-then-multiply order. The R1 bounds produce
+0.8571428571428571, not 0.5. Missing pairs are rejected rather than silently
+assigning an unverified constructor default. A source regression also checks
+the matching zero-extension tangent on the two transition branches.

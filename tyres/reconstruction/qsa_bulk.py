@@ -4,6 +4,7 @@ Explicit records/rotations, no generic finite-element replacement.
 """
 from dataclasses import dataclass, replace
 import math
+import struct
 
 TETRAHEDRA=((0,1,4,2),(1,2,3,7),(1,2,7,4),(1,4,7,5),(2,4,6,7),
             (3,5,6,7),(0,5,4,6),(0,3,5,6),(0,3,6,2),(1,0,3,5))
@@ -89,8 +90,50 @@ def polar_rotation(matrix, *, max_iterations=100):
     raise RuntimeError('Native polar iteration exceeded offline safety cap')
 
 
-def update_rotation(positions, mapping):
-    """9993b0 positive determinant path; explicit failure for native RSQRTSS fallback."""
+def inverted_tetra_deformation(positions, mapping, *, rsqrtss):
+    """999720 mirror repair, returning deformation before the polar iteration.
+
+    Float32 face normalization uses the supplied actual hardware RSQRTSS.
+    Face heights, strict minimum selection and mirrored vertex are exposed.
+    This does not change the caller's actual vertex positions.
+    """
+    p=_vectors(positions,4);g=_vectors(mapping,4)
+    def sub(a,b):return tuple(x-y for x,y in zip(a,b))
+    def cross(a,b):
+        return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
+    def f32(x):return struct.unpack('<f',struct.pack('<f',x))[0]
+    e1,e2,e3=(sub(p[i],p[0]) for i in (1,2,3))
+    raw=(cross(sub(p[2],p[1]),sub(p[3],p[1])),cross(e3,e2),cross(e1,e3),cross(e2,e1))
+    normals=[]
+    for face,vector in enumerate(raw):
+        x,y,z=map(f32,vector)
+        xx,yy,zz=f32(x*x),f32(y*y),f32(z*z)
+        norm2=f32(f32(yy+xx if face==1 else xx+yy)+zz)
+        reciprocal=float(rsqrtss(norm2))
+        if not math.isfinite(reciprocal) or reciprocal<=0 or f32(reciprocal)!=reciprocal:
+            raise ValueError('Degenerate face or invalid hardware RSQRTSS result')
+        normals.append(tuple(reciprocal*v for v in vector))
+    def dot(n,e):return (n[1]*e[1]+n[0]*e[0])+e[2]*n[2]
+    heights=(-dot(normals[0],e1),dot(normals[1],e1),dot(normals[2],e2),dot(normals[3],e3))
+    selected=0
+    for i in range(1,4):
+        if heights[i]<heights[selected]:selected=i
+    scale=(heights[selected]+1.1920928955078125e-7)*2.
+    repaired=list(p)
+    repaired[selected]=tuple(p[selected][c]-scale*normals[selected][c] for c in range(3))
+    matrix=[]
+    for c in range(3):
+        for col in range(3):
+            value=repaired[1][c]*g[1][col]+repaired[0][c]*g[0][col]
+            value=value+repaired[2][c]*g[2][col]
+            matrix.append(value+repaired[3][c]*g[3][col])
+    if not all(map(math.isfinite,matrix)):raise ValueError('Nonfinite mirrored deformation')
+    return dict(matrix=tuple(matrix),normals=tuple(normals),heights=heights,
+                selected_vertex=selected,repaired_positions=tuple(repaired))
+
+
+def update_rotation(positions, mapping, *, rsqrtss=None):
+    """9993b0 rotation; optional hardware backend admits inverted-tetra repair."""
     p=_vectors(positions,4); g=_vectors(mapping,4)
     a=[]
     for c in range(3):
@@ -102,7 +145,9 @@ def update_rotation(positions, mapping):
     determinant=(a[3]*a[2]-a[0]*a[5])*a[7]+(a[5]*a[1]-a[4]*a[2])*a[6]+(a[0]*a[4]-a[3]*a[1])*a[8]
     if not math.isfinite(determinant): raise ValueError('Nonfinite deformation determinant')
     if determinant<=0.:
-        raise NotImplementedError('Native inverted-tetra fallback999720 requires hardware RSQRTSS semantics')
+        if rsqrtss is None:
+            raise NotImplementedError('Native inverted-tetra fallback999720 requires hardware RSQRTSS semantics')
+        a=inverted_tetra_deformation(p,g,rsqrtss=rsqrtss)['matrix']
     return polar_rotation(a)
 
 
@@ -143,11 +188,11 @@ def initialize_hex(positions, young_modulus, poisson_ratio, thermal_scale=1.0):
                  for indices in TETRAHEDRA)
 
 
-def update_hex_rotations(positions, tetra_records):
+def update_hex_rotations(positions, tetra_records, *, rsqrtss=None):
     """998610 optional rotation refresh before998380 force accumulation."""
     p=_vectors(positions,8)
     if len(tetra_records)!=10: raise ValueError('Ten native tetra records required')
-    return tuple(replace(record,rotation=update_rotation([p[i] for i in indices],record.geometry_map))
+    return tuple(replace(record,rotation=update_rotation([p[i] for i in indices],record.geometry_map,rsqrtss=rsqrtss))
                  for indices,record in zip(TETRAHEDRA,tetra_records))
 
 

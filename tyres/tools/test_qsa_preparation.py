@@ -3,7 +3,7 @@ import math
 from pathlib import Path
 import unittest
 from tyres.reconstruction.qsa_preparation import (plane_coefficient,bulk_pair,source_plane_coefficients,
-                                                  source_anchor_stiffness,source_bulk_groups)
+                                                  source_anchor_stiffness,source_bulk_groups,source_link_transition)
 from tyres.reconstruction.qsa_material import native_material_table,MaterialTable
 from tyres.reconstruction.tgm_input import load_tgm
 from tyres.reconstruction.qsa_geometry import geometry_from_tgm
@@ -15,6 +15,20 @@ SNAPSHOT=ROOT/'tyres/output/reconstruction/r1-native-qsa-plane-20261122/qsa-snap
 
 
 class PreparationTests(unittest.TestCase):
+    @unittest.skipUnless(SOURCE.exists(),'Local R1 source unavailable')
+    def test_source_asymmetric_link_transition(self):
+        transition=source_link_transition(load_tgm(SOURCE))
+        self.assertEqual(transition.compression_fraction,-.0018)
+        self.assertEqual(transition.tension_fraction,.0003)
+        self.assertEqual(transition.blend,.8571428571428571)
+        # At zero extension both quadratic branches must have the same tangent.
+        from tyres.reconstruction.qsa_links import axial_force
+        slopes=[]
+        for extension in (-1e-12,1e-12):
+            slopes.append(axial_force(extension,1.,100.,40.,transition.tension_fraction,
+                                      transition.compression_fraction,transition.blend)/extension)
+        self.assertAlmostEqual(slopes[0],slopes[1],places=6)
+
     def test_planar_stencil_and_explicit_prior(self):
         neighbors=((1,0,0),(1,1,0),(0,1,0),(-1,1,0),(-1,0,0),(-1,-1,0),(0,-1,0),(1,-1,0))
         r=plane_coefficient((0,0,0),neighbors,.5,120)

@@ -5,11 +5,18 @@ Algorithm-level reconstruction. Some inlined ply arithmetic is represented by
 """
 import math
 from dataclasses import replace
-from qsa_geometry import geometry_from_tgm
-from qsa_initialization import build_mesh,finalize_link
-from qsa_material import native_material_table
-from qsa_ply import ProfileAccumulator,LinkSlot,accumulate_ply,geometric_ply_weight
-from qsa_bulk import hex_mass_contributions
+try:
+    from .qsa_geometry import geometry_from_tgm
+    from .qsa_initialization import build_mesh,finalize_link
+    from .qsa_material import native_material_table
+    from .qsa_ply import ProfileAccumulator,LinkSlot,accumulate_ply,geometric_ply_weight
+    from .qsa_bulk import hex_mass_contributions
+except ImportError:
+    from qsa_geometry import geometry_from_tgm
+    from qsa_initialization import build_mesh,finalize_link
+    from qsa_material import native_material_table
+    from qsa_ply import ProfileAccumulator,LinkSlot,accumulate_ply,geometric_ply_weight
+    from qsa_bulk import hex_mass_contributions
 
 
 def ply_schedule(angle,flags,lengths,weights):
@@ -30,7 +37,10 @@ def ply_schedule(angle,flags,lengths,weights):
 
 def initialize_source(model,*,temperature=298.15,section_count=None,layer_count=None):
     model.require_valid()
-    from tgm_input import strict_numbers
+    try:
+        from .tgm_input import strict_numbers
+    except ImportError:
+        from tgm_input import strict_numbers
     qsa={a.key:a.raw_value for s in model.sections if s.name=='QuasiStaticAnalysis' for a in s.assignments}
     def dimension(override,key):
         raw=strict_numbers(qsa[key]) if override is None else (override,)

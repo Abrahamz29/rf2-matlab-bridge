@@ -1,0 +1,10 @@
+{
+  "source_checkpoint": "tyres\\output\\reconstruction\\r1-source-relaxation32\\checkpoint-000032.json.gz",
+  "restored_checkpoint": "tyres\\output\\reconstruction\\r1-resume32-audit\\checkpoint-000032.json.gz",
+  "source_file_sha256": "9cf17b4634e85a6b20cf65706bf2e0fb69592810388f3c3e288312c660b4fa2e",
+  "restored_file_sha256": "b3a3ab49ddfcc411439a1f0431cc302db201e608d36ccb664e55240fb03c5675",
+  "decoded_payload_equal": true,
+  "iteration": 32,
+  "state_nodes": 28980,
+  "scope": "Actual full-resolution checkpoint reconstruction and restore with zero added steps; analytical split-run test separately proves identical continued states"
+}

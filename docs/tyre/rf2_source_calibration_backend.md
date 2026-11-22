@@ -48,6 +48,18 @@ remaining discrepancy away. The complete trial history and this limitation
 are preserved in
 `references/rf2-reconstruction/r1_full_calibration_ramp1_20261122.json`.
 
+The remaining discrepancy was resolved by applying the actual reader9a6550
+transition formula to the TGM pair, rather than the scenario's symmetric 0.5
+blend. `qsa_calibration_native_transition.json` changes that input to
+0.8571428571428571. Repeating all 13 trials at full 210-section resolution now
+returns **7.304299170703125e-6 s, exactly equal to the native stored timestep**.
+The full trial history is retained in
+`references/rf2-reconstruction/r1_full_calibration_native_transition_20261122.json`.
+This is agreement of the final calibration scalar with the native capture;
+the native per-trial states were not recorded, so trajectory equality is not
+claimed. No fitted correction factor was applied. The earlier differing run
+is preserved to show which source input explained the discrepancy.
+
 The targeted backend test uses actual R1 preparation, baseline force assembly
 and two integration steps. It verifies zero-history reset, SUM versus MAX,
 counter wrap, rotation-refresh order and ramp. Native trajectory comparison,
