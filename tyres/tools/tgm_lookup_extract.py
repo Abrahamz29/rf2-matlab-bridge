@@ -39,6 +39,10 @@ def main() -> int:
         action="store_true",
         help="Also export PatchV1 R/D word views. D can be large.",
     )
+    parser.add_argument(
+        "--assume-qsa-record-order", action="store_true",
+        help="Opt into unverified equal-size QSA records ordered pressure, temperature, rotation.",
+    )
     args = parser.parse_args()
 
     tgm_path = args.tgm.resolve()
@@ -61,12 +65,16 @@ def main() -> int:
         "output_dir": str(out_dir),
         "qsa_axes": qsa_axes,
         "qsa_grid_size": grid_size(qsa_axes),
-        "qsa_record_order_assumption": "GaugePressure -> CarcassTemperature -> RotationSquared; raw word_index is authoritative",
+        "qsa_record_order_status": "assumed" if args.assume_qsa_record_order else "unknown",
+        "qsa_record_order_assumption": (
+            "GaugePressure -> CarcassTemperature -> RotationSquared; raw word_index is authoritative"
+            if args.assume_qsa_record_order else None
+        ),
         "lookup": None,
         "patch": None,
     }
 
-    lookup_info = export_lookup(tgm_path, out_dir, sections, qsa_axes)
+    lookup_info = export_lookup(tgm_path, out_dir, sections, qsa_axes, args.assume_qsa_record_order)
     summary["lookup"] = lookup_info
 
     patch_info = summarize_patch(out_dir, sections, include_words=args.include_patch)
@@ -143,6 +151,7 @@ def export_lookup(
     out_dir: Path,
     sections: dict[str, list[str]],
     qsa_axes: dict[str, list[float]],
+    assume_qsa_record_order: bool = False,
 ) -> dict[str, object] | None:
     if "LookupV2" in sections:
         info = decode_lookup_v2(sections["LookupV2"])
@@ -160,10 +169,10 @@ def export_lookup(
 
     words = decode_word_views(payload)
     words_path = out_dir / "lookup_words.csv"
-    write_words_csv(words_path, words, qsa_axes)
+    write_words_csv(words_path, words, qsa_axes, assume_qsa_record_order)
 
     matrix_path = out_dir / "lookup_matrix_float32_be.csv"
-    write_matrix_csv(matrix_path, words, qsa_axes)
+    matrix_written = write_matrix_csv(matrix_path, words, qsa_axes, assume_qsa_record_order)
 
     info.update(
         {
@@ -172,10 +181,11 @@ def export_lookup(
             "payload_sha256": hashlib.sha256(payload).hexdigest(),
             "payload_bin": str(payload_path),
             "words_csv": str(words_path),
-            "matrix_csv": str(matrix_path),
+            "matrix_csv": str(matrix_path) if matrix_written else None,
+            "qsa_record_order_status": "assumed" if assume_qsa_record_order else "unknown",
             "source_file": str(tgm_path),
-            "bytes_per_qsa_point": safe_div(len(payload), grid_size(qsa_axes)),
-            "float32_words_per_qsa_point": safe_div(len(words), grid_size(qsa_axes)),
+            "bytes_per_qsa_point": safe_div(len(payload), grid_size(qsa_axes)) if assume_qsa_record_order else None,
+            "float32_words_per_qsa_point": safe_div(len(words), grid_size(qsa_axes)) if assume_qsa_record_order else None,
             "sample_float32_be": [finite_or_none(row["float32_be"]) for row in words[:16]],
         }
     )
@@ -309,7 +319,24 @@ def decode_star85(encoded: str) -> bytes:
     return bytes(out)
 
 
+def encode_star85(payload: bytes) -> str:
+    """Encode complete 32-bit words without padding or float conversion."""
+    if len(payload) % 4:
+        raise ValueError("star85 payload must contain complete 32-bit words")
+    groups: list[str] = []
+    for offset in range(0, len(payload), 4):
+        value = int.from_bytes(payload[offset : offset + 4], "big")
+        digits = ["*"] * 5
+        for index in range(4, -1, -1):
+            value, digit = divmod(value, STAR85_RADIX)
+            digits[index] = chr(STAR85_BASE + digit)
+        groups.append("".join(digits))
+    return "".join(groups)
+
+
 def decode_word_views(payload: bytes) -> list[dict[str, object]]:
+    if len(payload) % 4:
+        raise ValueError("word views require complete 32-bit words; trailing bytes would be lost")
     words: list[dict[str, object]] = []
     for word_index, offset in enumerate(range(0, len(payload) - len(payload) % 4, 4)):
         chunk = payload[offset : offset + 4]
@@ -347,8 +374,9 @@ def write_words_csv(
     path: Path,
     words: list[dict[str, object]],
     qsa_axes: dict[str, list[float]],
+    assume_qsa_record_order: bool = False,
 ) -> None:
-    records = qsa_record_axes(qsa_axes)
+    records = qsa_record_axes(qsa_axes) if assume_qsa_record_order and all(qsa_axes.get(key) for key in ("GaugePressure", "CarcassTemperature", "RotationSquared")) else []
     words_per_record = safe_div(len(words), len(records)) if records else None
     fieldnames = [
         "word_index",
@@ -399,13 +427,14 @@ def write_matrix_csv(
     path: Path,
     words: list[dict[str, object]],
     qsa_axes: dict[str, list[float]],
-) -> None:
-    records = qsa_record_axes(qsa_axes)
+    assume_qsa_record_order: bool = False,
+) -> bool:
+    records = qsa_record_axes(qsa_axes) if assume_qsa_record_order and all(qsa_axes.get(key) for key in ("GaugePressure", "CarcassTemperature", "RotationSquared")) else []
     if not records:
-        return
+        return False
     words_per_record = safe_div(len(words), len(records))
     if not words_per_record or not float(words_per_record).is_integer():
-        return
+        return False
     per_record = int(words_per_record)
     fieldnames = [
         "record_index",
@@ -432,6 +461,8 @@ def write_matrix_csv(
                     **values,
                 }
             )
+
+    return True
 
 
 def safe_div(numerator: float, denominator: float) -> float | None:

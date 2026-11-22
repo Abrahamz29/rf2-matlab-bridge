@@ -57,9 +57,9 @@ Important files:
 - `summary.json`: source hashes, QSA axes, format, byte counts and paths.
 - `lookup_payload.bin`: decoded raw lookup bytes.
 - `lookup_words.csv`: every 32-bit word as hex, uint32, int32, float32 BE and
-  float32 LE, with QSA condition indices where the payload divides cleanly.
-- `lookup_matrix_float32_be.csv`: one row per QSA condition point, one column
-  per big-endian float32 interpretation.
+  float32 LE. QSA condition indices are blank by default.
+- `lookup_matrix_float32_be.csv`: optional hypothetical equal-sized QSA records;
+  emitted only with `--assume-qsa-record-order` and a complete, divisible grid.
 - `patch_r_payload.bin`, `patch_d_payload.bin`: decoded PatchV1 streams.
 - `patch_r_words.csv`, `patch_d_words.csv`: optional word views when
   `--include-patch` is used.
@@ -68,8 +68,8 @@ Important files:
 
 The extractor does not claim semantic names for the individual 32-bit words.
 Those names are not publicly documented, and values show a mix of plausible
-float32 values plus header/flag-like words. QSA record labels in the CSV use the
-conservative axis order `GaugePressure -> CarcassTemperature -> RotationSquared`;
+float32 values plus header/flag-like words. Opt-in hypothetical QSA record labels in the CSV use the
+unverified axis order `GaugePressure -> CarcassTemperature -> RotationSquared`;
 the raw `word_index` remains the authoritative position until tTool behaviour is
 diffed against controlled changes. The next safe step is comparative reverse
 engineering: generate controlled TGMs with one QSA axis or one node parameter
@@ -77,3 +77,25 @@ changed, export the lookup each time, then diff decoded word indices against
 tTool's visible real-time outputs.
 
 
+
+## Conservative export default (2026-11-22)
+
+The default export preserves raw word positions without assigning QSA semantics.
+`summary.json` reports `qsa_record_order_status: "unknown"`, a null
+`qsa_record_order_assumption`, and a null `lookup.matrix_csv`.
+Patch R/D word exports never receive QSA labels.
+
+For an explicitly hypothetical layout use:
+
+```powershell
+py .\tyres\tools\tgm_lookup_extract.py .\tyres\input\tgm\G_9.2-20.0-13x10_Soft_Slick_1975.tgm --assume-qsa-record-order
+```
+
+This reports `assumed`, not verified. Divisibility alone does not establish
+record boundaries or axis order. Use a fresh output directory when comparing
+modes: an earlier optional matrix is not deleted by a subsequent raw export;
+the current summary is authoritative for which artifacts were generated.
+
+`encode_star85` and decoder tests establish lossless word-level roundtrips,
+including original P/R/D streams, but do not establish physical field meanings
+or the TGM checksum algorithm. Partial 32-bit words are rejected explicitly.
