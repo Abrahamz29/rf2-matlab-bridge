@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "path": "tyres\\input\\ods\\Realtime tTool Batch Tester V0.20 - Brabham BT44B Rears.ods",
+      "sha256": "b3dfb1ab97554d839e253d73d456b91f6c8ac2fd0bb16588adcd48e16db4dc0e"
+    },
+    {
+      "path": "tyres\\cache\\tgm\\BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm",
+      "sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1"
+    }
+  ],
+  "cases": [
+    {
+      "ordinal": 0,
+      "load_n": 1000,
+      "duration": "standard",
+      "inputs": {
+        "SampleRate": "2400",
+        "FirstStep": "7200",
+        "LastStep": "13200",
+        "FreeRolling": "0",
+        "LongVel": "0",
+        "RotAngular": "0",
+        "NominalRadius": "0.2875",
+        "Deflection": "0.01",
+        "Load": "1000",
+        "Camber": "0",
+        "PressurePa": "210000",
+        "TemperatureK": "348.15",
+        "TimeMult": "100",
+        "Wear": "0",
+        "Reinitialize": "1",
+        "Screenshot": "0",
+        "RealRoadTemperatureK": "300.15",
+        "WeatherAmbientTemperatureK": "298.15",
+        "WeatherTrackTemperatureK": "300.15",
+        "LatVel": "0"
+      }
+    },
+    {
+      "ordinal": 1,
+      "load_n": 1000,
+      "duration": "extended",
+      "inputs": {
+        "SampleRate": "2400",
+        "FirstStep": "20400",
+        "LastStep": "26400",
+        "FreeRolling": "0",
+        "LongVel": "0",
+        "RotAngular": "0",
+        "NominalRadius": "0.2875",
+        "Deflection": "0.01",
+        "Load": "1000",
+        "Camber": "0",
+        "PressurePa": "210000",
+        "TemperatureK": "348.15",
+        "TimeMult": "100",
+        "Wear": "0",
+        "Reinitialize": "1",
+        "Screenshot": "0",
+        "RealRoadTemperatureK": "300.15",
+        "WeatherAmbientTemperatureK": "298.15",
+        "WeatherTrackTemperatureK": "300.15",
+        "LatVel": "0"
+      }
+    },
+    {
+      "ordinal": 2,
+      "load_n": 3725,
+      "duration": "standard",
+      "inputs": {
+        "SampleRate": "2400",
+        "FirstStep": "7200",
+        "LastStep": "13200",
+        "FreeRolling": "0",
+        "LongVel": "0",
+        "RotAngular": "0",
+        "NominalRadius": "0.2875",
+        "Deflection": "0.01",
+        "Load": "3725",
+        "Camber": "0",
+        "PressurePa": "210000",
+        "TemperatureK": "348.15",
+        "TimeMult": "100",
+        "Wear": "0",
+        "Reinitialize": "1",
+        "Screenshot": "0",
+        "RealRoadTemperatureK": "300.15",
+        "WeatherAmbientTemperatureK": "298.15",
+        "WeatherTrackTemperatureK": "300.15",
+        "LatVel": "0"
+      }
+    },
+    {
+      "ordinal": 3,
+      "load_n": 3725,
+      "duration": "extended",
+      "inputs": {
+        "SampleRate": "2400",
+        "FirstStep": "20400",
+        "LastStep": "26400",
+        "FreeRolling": "0",
+        "LongVel": "0",
+        "RotAngular": "0",
+        "NominalRadius": "0.2875",
+        "Deflection": "0.01",
+        "Load": "3725",
+        "Camber": "0",
+        "PressurePa": "210000",
+        "TemperatureK": "348.15",
+        "TimeMult": "100",
+        "Wear": "0",
+        "Reinitialize": "1",
+        "Screenshot": "0",
+        "RealRoadTemperatureK": "300.15",
+        "WeatherAmbientTemperatureK": "298.15",
+        "WeatherTrackTemperatureK": "300.15",
+        "LatVel": "0"
+      }
+    },
+    {
+      "ordinal": 4,
+      "load_n": 6000,
+      "duration": "standard",
+      "inputs": {
+        "SampleRate": "2400",
+        "FirstStep": "7200",
+        "LastStep": "13200",
+        "FreeRolling": "0",
+        "LongVel": "0",
+        "RotAngular": "0",
+        "NominalRadius": "0.2875",
+        "Deflection": "0.01",
+        "Load": "6000",
+        "Camber": "0",
+        "PressurePa": "210000",
+        "TemperatureK": "348.15",
+        "TimeMult": "100",
+        "Wear": "0",
+        "Reinitialize": "1",
+        "Screenshot": "0",
+        "RealRoadTemperatureK": "300.15",
+        "WeatherAmbientTemperatureK": "298.15",
+        "WeatherTrackTemperatureK": "300.15",
+        "LatVel": "0"
+      }
+    },
+    {
+      "ordinal": 5,
+      "load_n": 6000,
+      "duration": "extended",
+      "inputs": {
+        "SampleRate": "2400",
+        "FirstStep": "20400",
+        "LastStep": "26400",
+        "FreeRolling": "0",
+        "LongVel": "0",
+        "RotAngular": "0",
+        "NominalRadius": "0.2875",
+        "Deflection": "0.01",
+        "Load": "6000",
+        "Camber": "0",
+        "PressurePa": "210000",
+        "TemperatureK": "348.15",
+        "TimeMult": "100",
+        "Wear": "0",
+        "Reinitialize": "1",
+        "Screenshot": "0",
+        "RealRoadTemperatureK": "300.15",
+        "WeatherAmbientTemperatureK": "298.15",
+        "WeatherTrackTemperatureK": "300.15",
+        "LatVel": "0"
+      }
+    }
+  ],
+  "ini": "r1_load_settling.ini",
+  "ini_sha256": "b5013dd9f4897521e1738a61e84f18ed4da863aa8b815a3bbb4114577735a515",
+  "purpose": "Compare three static loads and two settling durations; numerical convergence must be assessed from outputs",
+  "timing": "Both windows average 6000 steps; extended window starts 13200 steps later",
+  "limitations": [
+    "Thermodynamics/UI states not independently disabled by this INI",
+    "Convergence requires observed load and repeatability checks",
+    "Case matching must preserve raw CSV indices; never round fractional index",
+    "Unloaded case omits Load per InitialTests; verify preceding loaded goal does not persist despite Reinitialize",
+    "GY source f668b0a5ab53 is excluded: all 75 Geometry tuples malformed"
+  ]
+}
