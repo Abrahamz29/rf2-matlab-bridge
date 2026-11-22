@@ -1,0 +1,37 @@
+{
+  "artifacts": [
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-two-bristle-before-20261122\\qsa-snapshot.json",
+      "sha256": "bf5727c4ecf9e1ef961a054b21cc804a8dfa7b2af7468e84923d800c10b02907"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-two-bristle-after-20261122\\qsa-snapshot.json",
+      "sha256": "f023042999694818f86e963cca6be28ba161d248ff16cc5581f5ba55b6a44455"
+    }
+  ],
+  "predicted": {
+    "initial_phase": 245760,
+    "increment": 40960,
+    "final_phase": 286720,
+    "selected_sectors": [
+      4
+    ],
+    "affected_cells": [
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44
+    ],
+    "limitation": "Selection only; 98d510 sector heat update is not emulated"
+  },
+  "native_final_phase": 286720,
+  "exact_phase_match": true,
+  "potentially_affected_contacts": 0,
+  "limitation": "Phase equality observed, but this artifact cannot establish full thermal exclusion: boundary-cell T0 coupling was discovered later. Use fresh boundary10 captures.",
+  "coverage": "Historical nine-primary-cell capture; tenth boundary cell missing"
+}

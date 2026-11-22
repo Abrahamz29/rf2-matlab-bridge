@@ -1,0 +1,221 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "artifacts": [
+    {
+      "path": "tyres\\output\\reconstruction\\r1-runtime52.json",
+      "sha256": "0ab50aa1c61c66a436cf716e47bfbc8e35555f89a59e0151f1bd60a572ed93e5"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-sector-cp-after-20261122\\qsa-snapshot.json",
+      "sha256": "4e0fa97453f6846fb7120260f1ca14a2bb3d4965b4cd11ca2ee42dcb11d1ba7c"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-wear-step5-20261122\\qsa-snapshot.json",
+      "sha256": "eb8b5817adf4d1d96b7ccd6095fe5e5b764fe476641cdba0e7b2f0e4e6747a57"
+    }
+  ],
+  "dt": 0.0004166666666666667,
+  "inertia": {
+    "principal_inertia": [
+      0.44593384861946106,
+      0.24764437973499298,
+      0.24764569103717804
+    ],
+    "reciprocal_inertia": [
+      2.2424850750752334,
+      4.038048434897296,
+      4.038027053133236
+    ],
+    "inverse_world_inertia": [
+      [
+        2.24249543901846,
+        0.004307830674863026,
+        -0.00022670312619360502
+      ],
+      [
+        0.004307830674863026,
+        4.038017399341484,
+        -3.212146896691692e-06
+      ],
+      [
+        -0.00022670312619360502,
+        -3.212146896691692e-06,
+        4.03804772474582
+      ]
+    ],
+    "angular_velocity": [
+      -70.69450667723014,
+      -0.12487748307476502,
+      -2.6379722720735534
+    ]
+  },
+  "thermal_schedule": {
+    "initial_phase": 163840,
+    "increment": 40960,
+    "final_phase": 204800,
+    "selected_sectors": [
+      3
+    ],
+    "affected_cells": [
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36
+    ],
+    "limitation": "Selection only; 98d510 sector heat update is not emulated"
+  },
+  "compared_contacts": 20,
+  "compared_bristles": 40,
+  "state_matches": 40,
+  "maximum_anchor_error": 0.0,
+  "maximum_history_velocity_error": 0.0,
+  "maximum_micro_history_error": 0.0,
+  "maximum_temperature_error": 0.0,
+  "maximum_thickness_error": 0.0,
+  "maximum_reciprocal_error": 0.0,
+  "maximum_transfer_coefficient_error": 0.0,
+  "limitations": [
+    "Only existing first bristles with resolved pre-cache and retained post-contact are compared",
+    "Sector-affected contacts excluded; collision/removal remain external",
+    "Native forces are stack temporaries; comparison uses persistent state/anchor/history only"
+  ],
+  "wear_enabled": true,
+  "maximum_timer_error": 0.0,
+  "maximum_wear_grip_error": 0.0,
+  "positive_removals": [
+    {
+      "pool_index": 11,
+      "bristle": 0,
+      "post_thermal": {
+        "state": {
+          "temperatures": [
+            348.05061162222864,
+            348.0500000127271,
+            348.0500055846241,
+            348.0761934446173,
+            347.7934403201805
+          ],
+          "thickness_30": 0.002784031317652353,
+          "reciprocal_38": 359.1913616989246,
+          "coefficients_40_58": [
+            0.01710574076293993,
+            0.02485707655215983,
+            0.024618623052754404,
+            0.17324172042632316
+          ]
+        },
+        "sliding_power_scaled": 47.31913428159835,
+        "abrasion_rate_increment_13f0": 7.427058821779676e-06,
+        "requested_removal": 3.0946078424081984e-09,
+        "used_removal": 3.0946078424081984e-09,
+        "wear_grip": 0.9920002756656731,
+        "table_index": 7,
+        "table_fraction": 0.9519025336302809,
+        "stages": [
+          [
+            "wear",
+            [
+              348.05061162222864,
+              348.0500000127271,
+              348.0500055846241,
+              348.0761934446173,
+              347.66122602026934
+            ]
+          ],
+          [
+            "friction_heat",
+            [
+              348.05061162222864,
+              348.0500000127271,
+              348.0500055846241,
+              348.0761934446173,
+              347.7934403201805
+            ]
+          ],
+          [
+            "damping_heat",
+            [
+              348.05061162222864,
+              348.0500000127271,
+              348.0500055846241,
+              348.0761934446173,
+              347.7934403201805
+            ]
+          ]
+        ]
+      },
+      "final_contact_thermal_state": {
+        "temperatures": [
+          348.05063711673245,
+          348.0500000149381,
+          348.0500065309263,
+          348.07717512807847,
+          347.7378177209382
+        ],
+        "thickness_30": 0.002784031317652353,
+        "reciprocal_38": 359.1913616989246,
+        "coefficients_40_58": [
+          0.01710574076293993,
+          0.02485707655215983,
+          0.024618623052754404,
+          0.17324172042632316
+        ]
+      },
+      "comparison": {
+        "state_equal": true,
+        "anchor_errors": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "history_velocity_errors": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "micro_history_error": 0.0,
+        "temperature_errors": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "thickness_error": 0.0,
+        "reciprocal_error": 0.0,
+        "transfer_coefficient_errors": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "remaining_time_error": 0.0,
+        "wear_grip_error": 0.0
+      }
+    }
+  ],
+  "validated_branches": {
+    "stick": 33,
+    "stick_to_slide": 6,
+    "slide": 1
+  },
+  "statuses": {
+    "partial_unsupported_contact_management": 32,
+    "two_bristles_complete": 20,
+    "unresolved_cache_or_missing_post_contact": 4
+  },
+  "trace": {
+    "path": "tyres\\output\\reconstruction\\r1-two-bristle-wear-step5-comparison.json",
+    "sha256": "065356228c72f71195f521814e19f69f05fe0a56eb6470318923ec470867c64a"
+  }
+}

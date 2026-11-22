@@ -32,9 +32,9 @@ def tgm_profile(path):
     return raw, rows
 
 
-def capture(pid, tgm, *, runtime_contacts=False, runtime_patch_tables=False, runtime_friction_cache=False):
-    if (runtime_patch_tables or runtime_friction_cache) and not runtime_contacts:
-        raise ValueError('Patch tables and friction cache require runtime contacts')
+def capture(pid, tgm, *, runtime_contacts=False, runtime_patch_tables=False, runtime_friction_cache=False, runtime_thermal=False, runtime_sector_thermal=False):
+    if (runtime_patch_tables or runtime_friction_cache or runtime_thermal or runtime_sector_thermal) and not runtime_contacts:
+        raise ValueError('Optional runtime inputs require runtime contacts')
     raw_tgm, expected = tgm_profile(tgm)
     k = ctypes.WinDLL('kernel32', use_last_error=True)
     k.CreateToolhelp32Snapshot.argtypes = [w.DWORD, w.DWORD]
@@ -183,7 +183,8 @@ def capture(pid, tgm, *, runtime_contacts=False, runtime_patch_tables=False, run
         if runtime_contacts:
             from rf2_runtime_contact_snapshot import read_runtime_contacts
             runtime_snapshot = read_runtime_contacts(read,controller+0x1f8,include_patch_tables=runtime_patch_tables,
-                                                    include_friction_cache=runtime_friction_cache)
+                                                    include_friction_cache=runtime_friction_cache,include_thermal=runtime_thermal,
+                                                    include_sector_thermal=runtime_sector_thermal)
         for i in range(nodes):
             address = profiles+i*0x2d0
             profile[i]['inner'] = struct.unpack('<2d', read(address+0xe8, 16, 'inner profile geometry'))
@@ -259,11 +260,14 @@ def main():
     ap.add_argument('--runtime-contacts', action='store_true', help='Also capture bounded named runtime contact geometry after source/profile gates')
     ap.add_argument('--runtime-patch-tables', action='store_true', help='Opt in to seven bounded 1716-float patch tables; requires --runtime-contacts')
     ap.add_argument('--runtime-friction-cache', action='store_true', help='Opt in to bounded terrain/cache/friction inputs; requires --runtime-contacts')
+    ap.add_argument('--runtime-thermal', action='store_true', help='Opt in to named contact/material thermal inputs; requires --runtime-contacts')
+    ap.add_argument('--runtime-sector-thermal', action='store_true', help='Opt in to bounded 72x9 thermal grid and nine materials; requires --runtime-contacts')
     args = ap.parse_args()
     if args.out.exists():
         raise FileExistsError('Choose a new output directory')
     result = capture(args.pid, args.tgm, runtime_contacts=args.runtime_contacts, runtime_patch_tables=args.runtime_patch_tables,
-                     runtime_friction_cache=args.runtime_friction_cache)
+                     runtime_friction_cache=args.runtime_friction_cache,runtime_thermal=args.runtime_thermal,
+                     runtime_sector_thermal=args.runtime_sector_thermal)
     payload = json.dumps(result, indent=2, allow_nan=False)
     args.out.mkdir(parents=True, exist_ok=False)
     (args.out/'qsa-snapshot.json').write_text(payload, encoding='utf-8')

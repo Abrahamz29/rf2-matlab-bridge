@@ -1,0 +1,86 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "artifacts": [
+    {
+      "path": "tyres\\output\\reconstruction\\r1-runtime52.json",
+      "sha256": "0ab50aa1c61c66a436cf716e47bfbc8e35555f89a59e0151f1bd60a572ed93e5"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-bristle0-before-20261122\\qsa-snapshot.json",
+      "sha256": "3f15e9d6668cfb21e56780412df21a213f3cd9c3b29640d3e6d407f1695a2454"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-bristle0-after-20261122\\qsa-snapshot.json",
+      "sha256": "99de7adbe6691dca6e0f3fdd3d80ab9ba75f8d4a75eb38672d858e7c0bb9c282"
+    }
+  ],
+  "dt": 0.0004166666666666667,
+  "inertia": {
+    "principal_inertia": [
+      0.4459669589996338,
+      0.24765832722187042,
+      0.2476596236228943
+    ],
+    "reciprocal_inertia": [
+      2.242318583966713,
+      4.037821022283361,
+      4.037799885873514
+    ],
+    "inverse_world_inertia": [
+      [
+        2.2423547417994003,
+        0.008040146858787555,
+        -0.0005249661238159661
+      ],
+      [
+        0.008040146858787555,
+        4.037766890019041,
+        -5.034215982746559e-06
+      ],
+      [
+        -0.0005249661238159661,
+        -5.034215982746559e-06,
+        4.037817860305141
+      ]
+    ],
+    "angular_velocity": [
+      -71.58649342011446,
+      -0.20328407588099082,
+      -3.9327106588581255
+    ]
+  },
+  "compared_bristles": 28,
+  "state_matches": 28,
+  "maximum_anchor_error": 0.0,
+  "maximum_history_velocity_error": 0.0,
+  "maximum_micro_history_error": 0.0,
+  "limitations": [
+    "Only existing first bristles with resolved pre-cache and retained post-contact are compared",
+    "Collision phase/contact removal remains outside replay; no bristle1 thermal update",
+    "Native forces are stack temporaries; comparison uses persistent state/anchor/history only"
+  ],
+  "branches": {
+    "negative_new_load_outer_contact_management_required": 15,
+    "whole_contact_gate_rejected": 11,
+    "stick_to_slide": 3,
+    "slide": 2,
+    "unresolved_cache_or_missing_post_contact": 3,
+    "stick": 23,
+    "nonpositive_load_outer_contact_management_required": 1
+  },
+  "native_validated_branches": {
+    "stick": 23,
+    "stick_to_slide": 3,
+    "slide": 2
+  },
+  "unvalidated_branches": [
+    "activation",
+    "slide_to_stick",
+    "outer contact removal or nonpositive-load management",
+    "bristle1 thermal evolution"
+  ],
+  "trace": {
+    "path": "tyres\\output\\reconstruction\\r1-first-bristle-packed-comparison.json",
+    "sha256": "9bcf48c334b96f83a9b986ae78952f76838b9867d63696395f5b9e980612279f"
+  }
+}

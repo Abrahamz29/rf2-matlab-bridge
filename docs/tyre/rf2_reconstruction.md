@@ -20,6 +20,16 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, 2026-11-22
 
+- Ordered two-bristle thermal replay also matches native persistent state,
+  including a wear-enabled continuing-slide case with positive rubber removal.
+  See `rf2_two_bristle_replay.md` for measured coverage and remaining contact
+  lifecycle exclusions. The separate sector solver matches 450 temperatures
+  in the captured 90-state sector; its later gas-pressure solve remains open.
+- A source/prepared first-bristle replay now matches28/28 native persistent
+  states, anchors, velocity histories and micro histories exactly:23 sticking,
+  three sticking-to-sliding and two continuing-sliding cases. Activation,
+  re-sticking, outer removal and second-bristle thermal coupling are not covered
+  by this result. See `rf2_first_bristle_replay.md`.
 - Source pressure sensitivity now generates the seven native cubic segments
   through the original4x5 Gaussian construction and the rational tail. R1
   matches31/31 stored float32 coefficients exactly. The table-input branch is
@@ -216,6 +226,12 @@ combined slip, camber, transient excitation, heating/cooling and wear. Use the
 actual ODS sheet names (the installed workbook uses `6 CombinedCurves`).
 
 ## Acceptance
+
+Native R1 sector-heat checkpoint: 450/450 temperatures across 90 affected
+states match exactly for one captured thermal/wear-enabled step, including
+sidewalls and the tenth boundary cell. Timers, history and sector50 also match.
+See [sector thermal evidence](../../references/rf2-reconstruction/runtime-sector-thermal.md)
+for hashes, CLI, selection gates and excluded later gas/contact mutations.
 
 Codec roundtrips are byte-exact. Numerical comparisons use identical initial
 states, coordinates and inputs. Report per-channel errors, repeatability and

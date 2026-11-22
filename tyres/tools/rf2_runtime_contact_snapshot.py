@@ -84,7 +84,109 @@ def read_runtime_patch_tables(read, runtime):
                 limitation='Not atomic; normalLoad is computed, not a captured persistent field')
 
 
-def read_runtime_contacts(read, runtime, *, include_patch_tables=False, include_friction_cache=False):
+def read_runtime_thermal_inputs(read, runtime):
+    """Opt-in bounded material/contact thermal inputs; no sector update implied."""
+    def scalar(address,fmt,label):return struct.unpack(fmt,read(address,struct.calcsize(fmt),label))
+    thermal,wear=scalar(runtime+0x13d0,'<2B','runtime thermal/wear flags')
+    if thermal not in (0,1) or wear not in (0,1):raise ValueError('Invalid thermal/wear flags')
+    materials=scalar(runtime+0x1248,'<Q','thermal material pointer')[0]
+    if materials<0x10000 or materials%8:raise ValueError('Invalid thermal material array')
+    offsets=(0x50,0x68,0x70,0x80,0x88,0x90,0x100,0x110,0x118,0x150,0x158,
+             0x178,0x180,0x188,0x190,0x198,0x1a0,0x1a8,0x1b0)
+    rows=tuple({hex(o):scalar(materials+(i+1)*0x1cf8+o,'<d','material thermal coefficient')[0]
+                for o in offsets} for i in range(7))
+    fields={hex(o):scalar(runtime+o,'<d','runtime thermal coefficient')[0]
+            for o in (0x7e0,0x7e8,0x7f0,0xa48,0xa50)}
+    abrasion=scalar(runtime+0xa58,'<32d','thermal abrasion table')
+    wear_grip=scalar(runtime+0xc68,'<32d','thermal wear grip table')
+    diagnostics={hex(o):scalar(runtime+o,'<d','thermal contact diagnostic')[0]
+                 for o in (0x13d8,0x13e0,0x13e8,0x13f0,0x13f8)}
+    phase=scalar(runtime+0x3f8,'<I','thermal sector phase counter')[0]
+    cells=tuple(scalar(runtime+0x400+i*0x60,'<10H','thermal sector angular cells including boundary') for i in range(8))
+    if any(cell>=72 for row in cells for cell in row):raise ValueError('Invalid thermal sector angular cell')
+    if not all(math.isfinite(v) for v in (*fields.values(),*abrasion,*wear_grip,*diagnostics.values(),
+                                         *(v for row in rows for v in row.values()))):
+        raise ValueError('Nonfinite thermal input')
+    if scalar(runtime+0x1248,'<Q','thermal material pointer revalidation')[0]!=materials:
+        raise RuntimeError('Thermal material allocation changed')
+    if scalar(runtime+0x13d0,'<2B','thermal flag revalidation')!=(thermal,wear):
+        raise RuntimeError('Thermal flags changed')
+    return dict(thermal_enabled=bool(thermal),wear_enabled=bool(wear),materials=rows,runtime_fields=fields,
+                abrasion_table=abrasion,wear_grip_table=wear_grip,diagnostics=diagnostics,
+                sector_phase=phase,sector_cells=cells,
+                limitations=['Named idle inputs only; 98d510 sector heat may change temperatures before contact processing',
+                             'Diagnostic post-contact mutation coverage requires separate evidence'])
+
+
+def read_runtime_sector_thermal(read, runtime):
+    """Opt-in full 72x9 thermal grid, with exact allocation membership gates."""
+    def scalar(address, fmt, label):
+        return struct.unpack(fmt, read(address, struct.calcsize(fmt), label))
+    offsets=(0x708,0xd80,0xd88,0xd98,0x1248)
+    allocation=tuple(scalar(runtime+o,'<Q','sector allocation pointer')[0] for o in offsets)
+    if any(p<0x10000 or p%8 for p in allocation):
+        raise ValueError('Invalid sector thermal allocation pointer')
+    pool,left,right,grid,materials=allocation
+    pointers=scalar(grid,'<648Q','bounded sector thermal pointer grid')
+    expected=tuple(left+c*0x60 if m==0 else right+c*0x60 if m==8
+                   else pool+(c*7+m-1)*0x108 for c in range(72) for m in range(9))
+    if pointers!=expected:
+        raise ValueError('Sector grid pointer outside exact angular/material allocation')
+    states=[]
+    for index,pointer in enumerate(pointers):
+        values=scalar(pointer,'<12d','bounded sector depth state')
+        row=dict(angular_cell=index//9,material_index=index%9,temperatures=values[:5],
+                 remaining_time_28=values[5],thickness_30=values[6],reciprocal_38=values[7],
+                 coefficients_40_58=values[8:])
+        if 0<index%9<8:
+            row['degradation_coordinate_f0']=scalar(pointer+0xf0,'<d','sector tread degradation')[0]
+        states.append(row)
+    material_offsets=(0x0,0x20,0x28,0x48,0x68,0x98,0xa0,0xa8,0xb0,0xf8,0x100,0x108,
+                      0x120,0x128,0x130,0x138,0x140,0x148,0x160,0x168,0x170,
+                      0x178,0x1a0,0x1a8,0x1b0)
+    rows=tuple({hex(o):scalar(materials+i*0x1cf8+o,'<d','sector material coefficient')[0]
+                for o in material_offsets} for i in range(9))
+    fields={hex(o):scalar(runtime+o,'<d','sector runtime coefficient')[0]
+            for o in (0x718,0xb58,0xb60,0x1250,0x1268,0x12b8,0x12c0)}
+    sectors=tuple(dict(cells=scalar(runtime+0x400+i*0x60,'<10H','sector ten-cell indices'),
+                       fields=scalar(runtime+0x418+i*0x60,'<9d','sector mass moments temperature heat')) for i in range(8))
+    cp_axis_vector=scalar(runtime+0x1270,'<3Q','gas Cp axis vector bounds')
+    cp_value_vector=scalar(runtime+0x1298,'<3Q','gas Cp value vector bounds')
+    counts=[]
+    for bounds,stride in ((cp_axis_vector,16),(cp_value_vector,8)):
+        begin,end,capacity=bounds
+        if begin<0x10000 or begin%8 or not begin<end<=capacity or (end-begin)%stride or (capacity-begin)%stride:
+            raise ValueError('Invalid gas Cp vector bounds')
+        count=(end-begin)//stride
+        if not 1<=count<=64:raise ValueError('Gas Cp vector exceeds offline 64-record ceiling')
+        counts.append(count)
+    if counts[0]!=counts[1]:raise ValueError('Gas Cp axis/value count mismatch')
+    cp_flat=scalar(cp_axis_vector[0],'<'+str(counts[0]*2)+'d','bounded gas Cp axis records')
+    cp_axis=tuple(cp_flat[i:i+2] for i in range(0,len(cp_flat),2))
+    cp_values=scalar(cp_value_vector[0],'<'+str(counts[1])+'d','bounded gas Cp values')
+    cp_policy=scalar(runtime+0x1288,'<4f','gas Cp boundary policy')
+    floats=[*fields.values(),*cp_flat,*cp_values,*cp_policy,*(v for row in rows for v in row.values()),
+            *(v for row in sectors for v in row['fields'])]
+    for row in states:
+        floats.extend((*row['temperatures'],row['remaining_time_28'],row['thickness_30'],row['reciprocal_38'],
+                       *row['coefficients_40_58'],row.get('degradation_coordinate_f0',0.)))
+    if not all(map(math.isfinite,floats)):
+        raise ValueError('Nonfinite sector thermal input')
+    if any(c>=72 for row in sectors for c in row['cells']):
+        raise ValueError('Invalid sector angular index')
+    if allocation!=tuple(scalar(runtime+o,'<Q','sector allocation revalidation')[0] for o in offsets):
+        raise RuntimeError('Sector allocation changed during capture')
+    if pointers!=scalar(grid,'<648Q','sector pointer grid revalidation'):
+        raise RuntimeError('Sector grid changed during capture')
+    if cp_axis_vector!=scalar(runtime+0x1270,'<3Q','gas Cp axis revalidation') or cp_value_vector!=scalar(runtime+0x1298,'<3Q','gas Cp values revalidation'):
+        raise RuntimeError('Gas Cp vectors changed during capture')
+    return dict(states=states,materials=rows,runtime_fields=fields,sectors=sectors,
+                gas_cp_axis=cp_axis,gas_cp_values=cp_values,gas_cp_boundary_policy=cp_policy,
+                limitations=['Named idle fields, not atomic; no target functions invoked',
+                             '64-record Cp ceiling is an offline admission bound, not a native maximum'])
+
+
+def read_runtime_contacts(read, runtime, *, include_patch_tables=False, include_friction_cache=False, include_thermal=False, include_sector_thermal=False):
     def values(offset, fmt, label):
         return struct.unpack(fmt, read(runtime+offset, struct.calcsize(fmt), label))
     pool_count = values(0x700,'<I','runtime contact pool count')[0]
@@ -145,6 +247,11 @@ def read_runtime_contacts(read, runtime, *, include_patch_tables=False, include_
             candidate_depth_c0=struct.unpack_from('<d',data,0xc0)[0],
             normal=struct.unpack_from('<3d',data,0xc8),plane_constant=struct.unpack_from('<d',data,0xe0)[0],
             anchors=tuple(struct.unpack_from('<3d',data,0x68+j*0x18) for j in range(2))))
+        if include_thermal:
+            thermal_values=struct.unpack_from('<12d',data)
+            if not all(map(math.isfinite,thermal_values)):raise ValueError('Nonfinite contact thermal state')
+            contacts[-1]['thermal_state']=dict(temperatures=thermal_values[:5],remaining_time_28=thermal_values[5],
+                thickness_30=thermal_values[6],reciprocal_38=thermal_values[7],coefficients_40_58=thermal_values[8:])
         if include_friction_cache:
             contacts[-1].update(primitive_pointer=hex(struct.unpack_from('<Q',data,0xe8)[0]),
                 temperature_20=struct.unpack_from('<d',data,0x20)[0],
@@ -185,5 +292,7 @@ def read_runtime_contacts(read, runtime, *, include_patch_tables=False, include_
                     'Projected points are native stack temporaries and are not captured',
                     'Stored anchors are not independent projected-point validation'])
     if include_patch_tables:result['patch_lookup']=read_runtime_patch_tables(read,runtime)
+    if include_thermal:result['thermal_inputs']=read_runtime_thermal_inputs(read,runtime)
+    if include_sector_thermal:result['sector_thermal_inputs']=read_runtime_sector_thermal(read,runtime)
     if include_friction_cache:result['friction_cache']=read_runtime_friction_cache(read,runtime,contacts)
     return result

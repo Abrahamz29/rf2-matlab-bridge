@@ -1,0 +1,65 @@
+{
+  "source": "modmode.analysis.pe read-only PE RVA mapping",
+  "constants": [
+    {
+      "address": "0x14100c364",
+      "bits": "0xc2fdffff",
+      "value": -126.99999237060547
+    },
+    {
+      "address": "0x14100a598",
+      "bits": "0x3f000000",
+      "value": 0.5
+    },
+    {
+      "address": "0x14100a2fc",
+      "bits": "0x3d9fcb52",
+      "value": 0.07802452147006989
+    },
+    {
+      "address": "0x14100a42c",
+      "bits": "0x3e677e26",
+      "value": 0.22606715559959412
+    },
+    {
+      "address": "0x14100a688",
+      "bits": "0x3f322226",
+      "value": 0.6958335638046265
+    },
+    {
+      "address": "0x14100a92c",
+      "bits": "0x3f7ffb19",
+      "value": 0.9999251961708069
+    },
+    {
+      "address": "0x14100a2d0",
+      "bits": "0x3d74552f",
+      "value": 0.05965154990553856
+    },
+    {
+      "address": "0x14100a574",
+      "bits": "0x3eee7397",
+      "value": 0.4657256305217743
+    },
+    {
+      "address": "0x14100abf0",
+      "bits": "0x3fbd96dd",
+      "value": 1.4811664819717407
+    },
+    {
+      "address": "0x14100b248",
+      "bits": "0x402153f6",
+      "value": 2.520749568939209
+    },
+    {
+      "address": "0x14100a930",
+      "bits": "0x3f800000",
+      "value": 1.0
+    },
+    {
+      "address": "0x14100b338",
+      "bits": "0x4038d96c",
+      "value": 2.888270378112793
+    }
+  ]
+}

@@ -97,6 +97,9 @@ py .\tyres\tools\tgm_lookup_extract.py .\tyres\input\tgm\example.tgm --include-p
 
 ## External Sources
 
+- rFactor 2 sector thermal reconstruction: one native R1 step matches all 450
+  selected temperatures exactly; [scope and evidence](references/rf2-reconstruction/runtime-sector-thermal.md).
+
 When external papers, guides, tools, formulas, datasets, or websites are used
 for implementation or analysis decisions, record them under `references/` with
 title/source, URL or local path, retrieval date when applicable, and how the

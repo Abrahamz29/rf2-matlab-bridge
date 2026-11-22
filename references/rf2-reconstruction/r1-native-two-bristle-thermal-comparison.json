@@ -1,0 +1,106 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "artifacts": [
+    {
+      "path": "tyres\\output\\reconstruction\\r1-runtime52.json",
+      "sha256": "0ab50aa1c61c66a436cf716e47bfbc8e35555f89a59e0151f1bd60a572ed93e5"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-thermal-boundary10-before-20261122\\qsa-snapshot.json",
+      "sha256": "bdaa2d5a5c54e39233b8a4432cecce4dfa323b28d40f6705d2cd4e56a64362e4"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-thermal-boundary10-after-20261122\\qsa-snapshot.json",
+      "sha256": "e62aad88201ba6a8c3e29f034ef6e2fec7dc1a7ff397c3b9a784632de89f7026"
+    }
+  ],
+  "dt": 0.0004166666666666667,
+  "inertia": {
+    "principal_inertia": [
+      0.4459596276283264,
+      0.247654989361763,
+      0.24765628576278687
+    ],
+    "reciprocal_inertia": [
+      2.2423554466536246,
+      4.037875443483378,
+      4.037854306503781
+    ],
+    "inverse_world_inertia": [
+      [
+        2.242479835556008,
+        0.014859302102954526,
+        -0.0015894229429872595
+      ],
+      [
+        0.014859302102954526,
+        4.03773350828041,
+        6.721157490119367e-06
+      ],
+      [
+        -0.0015894229429872595,
+        6.721157490119367e-06,
+        4.037871852804361
+      ]
+    ],
+    "angular_velocity": [
+      -71.54144376958321,
+      -0.33750601230421834,
+      -4.696521307815945
+    ]
+  },
+  "thermal_schedule": {
+    "initial_phase": 286720,
+    "increment": 40960,
+    "final_phase": 327680,
+    "selected_sectors": [
+      5
+    ],
+    "affected_cells": [
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54
+    ],
+    "limitation": "Selection only; 98d510 sector heat update is not emulated"
+  },
+  "compared_contacts": 22,
+  "compared_bristles": 44,
+  "state_matching_contacts": 22,
+  "state_matches": 44,
+  "maximum_anchor_error": 0.0,
+  "maximum_history_velocity_error": 0.0,
+  "maximum_micro_history_error": 0.0,
+  "maximum_temperature_error": 0.0,
+  "limitations": [
+    "Only existing first bristles with resolved pre-cache and retained post-contact are compared",
+    "Sector-affected contacts excluded; collision/removal remain external",
+    "Native forces are stack temporaries; comparison uses persistent state/anchor/history only"
+  ],
+  "maximum_remaining_time_error": 0.0,
+  "maximum_wear_grip_error": 0.0,
+  "branches": {
+    "partial_unsupported_contact_management": 36,
+    "two_bristles_complete": 22,
+    "unresolved_cache_or_missing_post_contact": 1
+  },
+  "validated_dispatch_branches": {
+    "slide": 4,
+    "stick_to_slide": 5,
+    "stick": 34,
+    "activation": 1
+  },
+  "sector_affected_precontacts": 0,
+  "thermal_coefficients": "Captured prepared native inputs; force spring/adhesion/pressure/WLF source-produced",
+  "wear_enabled": false,
+  "trace": {
+    "path": "tyres\\output\\reconstruction\\r1-two-bristle-boundary10-comparison.json",
+    "sha256": "29211d3365c7fd8ecf08c858535f4c57ed4e6166111acd8e8866fd3bea7ab3f2"
+  }
+}
