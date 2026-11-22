@@ -22,7 +22,7 @@ def difference(actual,expected):
                 components=len(errors)*3,worst_node=max(range(len(errors)),key=errors.__getitem__))
 
 
-def compare(before,after,tgm):
+def compare(before,after,tgm,*,bulk_force_kernel=None):
     before=Path(before);after=Path(after)
     a=json.loads(before.read_text());b=json.loads(after.read_text());model=load_tgm(tgm).require_valid()
     for snapshot in (a,b):
@@ -63,6 +63,7 @@ def compare(before,after,tgm):
         target_x=s['0x98'],target_z=s['0xa0'],angular_speed=s['0x68'],rotational_blend=s['0x268'],
         selected_force=tuple(s[hex(o)] for o in (0xc8,0xd0,0xd8)),
         selected_torque=tuple(s[hex(o)] for o in (0xe0,0xe8,0xf0)),reference_geometry=bool(flags['0xf8']))
+    if bulk_force_kernel is not None:inputs['bulk_force_kernel']=bulk_force_kernel
     active=count*layers if axisymmetric else len(positions)
     if axisymmetric:inputs.pop('rotational_blend')
     stable_history=all('previous_force' in node for node in b['states'][:active])
@@ -129,8 +130,13 @@ def compare(before,after,tgm):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('before',type=Path);parser.add_argument('after',type=Path);parser.add_argument('tgm',type=Path)
-    parser.add_argument('--out',type=Path,required=True);args=parser.parse_args()
+    parser.add_argument('--out',type=Path,required=True);parser.add_argument('--bulk-helper',type=Path);args=parser.parse_args()
     if args.out.resolve() in {p.resolve() for p in (args.before,args.after,args.tgm)}:parser.error('Output must differ from inputs')
-    report=compare(args.before,args.after,args.tgm)
+    kernel=None
+    if args.bulk_helper:
+        from tyres.reconstruction.native_bulk import NativeHexForce
+        kernel=NativeHexForce(args.bulk_helper)
+    report=compare(args.before,args.after,args.tgm,bulk_force_kernel=kernel)
+    if kernel is not None:report['bulk_kernel_build']=kernel.build_report
     args.out.parent.mkdir(parents=True,exist_ok=True);args.out.write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     print(json.dumps(report,indent=2))

@@ -57,7 +57,7 @@ def assemble_forces(positions,velocities,masses,inner_geometry,outer_geometry,*,
                     target_x=0.,target_z=0.,patch_force=(0.,0.),width_parameter=0.,
                     angular_speed=0.,rotational_blend=0.,selected_force=(0.,0.,0.),
                     selected_torque=(0.,0.,0.),reference_geometry=False,
-                    refresh_rotations=True,capture_stages=True,rsqrtss=None):
+                    refresh_rotations=True,capture_stages=True,rsqrtss=None,bulk_force_kernel=None):
     """Run initial → eight bulk groups → inner links → pressure → anchors → plane.
 
     link_coefficients is profile_count rows of four keyword dicts for
@@ -112,7 +112,7 @@ def assemble_forces(positions,velocities,masses,inner_geometry,outer_geometry,*,
             cp=tuple(p[i] for i in cell.nodes)
             records=update_hex_rotations(cp,cell.tetra_records,rsqrtss=rsqrtss) if refresh_rotations else cell.tetra_records
             cell=replace(cell,tetra_records=records); next_group.append(cell)
-            values=hex_force_step(cp,cell.reference_positions,cell.thermal_scale,records,[forces[i] for i in cell.nodes])
+            values=(hex_force_step if bulk_force_kernel is None else bulk_force_kernel)(cp,cell.reference_positions,cell.thermal_scale,records,[forces[i] for i in cell.nodes])
             for i,value in zip(cell.nodes,values): forces[i]=value
         updated.append(tuple(next_group)); snapshot(f'bulk_color_{color}')
     for section in range(sections):

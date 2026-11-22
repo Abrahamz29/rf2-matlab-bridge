@@ -34,7 +34,7 @@ def assemble_axisymmetric(positions,velocities,masses,inner_geometry,outer_geome
         existing_plane_magnitudes,target_x=0.,target_z=0.,patch_force=(0.,0.),
         width_parameter=0.,angular_speed=0.,selected_force=(0.,0.,0.),
         selected_torque=(0.,0.,0.),reference_geometry=False,refresh_rotations=True,
-        capture_stages=True,rsqrtss=None,_validated=False):
+        capture_stages=True,rsqrtss=None,_validated=False,bulk_force_kernel=None):
     """Eight coefficient slots per profile, including the reversed native slots.
 
     Inactive force/contact slots must be supplied explicitly: native leaves them
@@ -105,7 +105,7 @@ def assemble_axisymmetric(positions,velocities,masses,inner_geometry,outer_geome
                 color,j,cell=cells[key]; cp=tuple(p[i] for i in cell.nodes)
                 records=update_hex_rotations(cp,cell.tetra_records,rsqrtss=rsqrtss) if refresh_rotations else cell.tetra_records
                 groups[color][j]=replace(cell,tetra_records=records)
-                values=hex_force_step(cp,cell.reference_positions,cell.thermal_scale,records,[forces[i] for i in cell.nodes])
+                values=(hex_force_step if bulk_force_kernel is None else bulk_force_kernel)(cp,cell.reference_positions,cell.thermal_scale,records,[forces[i] for i in cell.nodes])
                 for i,value in zip(cell.nodes,values):forces[i]=value
         snap('bulk_sector_'+str(sector))
     directions=((1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1),(0,-1),(1,-1))
