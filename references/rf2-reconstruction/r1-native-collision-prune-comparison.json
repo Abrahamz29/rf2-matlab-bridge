@@ -1,0 +1,27 @@
+{
+  "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "configuration": {
+    "runtime": "0x2b7f9916208",
+    "entry": "0x7ff6cb31f150",
+    "after": "0x7ff6cb31f47f"
+  },
+  "raw_sha256": {
+    "collision_enter": "0e8a5b8588c9076136ec884d8577ad73d9e8e06f9db4e5bf450790633bf8b0c1",
+    "collision_pruned": "f724a34153af0ef0c2e5d96757aa2db58e033cc22ac6d00e70deb04921261f24"
+  },
+  "input_contacts": 52,
+  "output_contacts": 52,
+  "active_list_equal": true,
+  "indices_equal": true,
+  "depths_equal": true,
+  "limitations": [
+    "Initial pruning only; candidate intersection/admission follows98f47f",
+    "Thread-boundary capture; Interceptor modifies code/timing and detaches after observation"
+  ],
+  "report": {
+    "path": "tyres\\output\\reconstruction\\r1-native-collision-prune-20261123\\comparison.json",
+    "sha256": "fd0b3a282978d4a6f6c5fbcee8e54c7d52bf1bd419eb5805cc54c8af3a8fa27e"
+  },
+  "removed_contacts": 0
+}
