@@ -20,6 +20,17 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, 2026-11-22
 
+- Source pressure sensitivity now generates the seven native cubic segments
+  through the original4x5 Gaussian construction and the rational tail. R1
+  matches31/31 stored float32 coefficients exactly. The table-input branch is
+  analytically tested but has no captured native tyre case; host `pow` parity
+  is not established universally. See
+  `references/rf2-reconstruction/runtime-source-pressure.md`.
+- Terrain fixed-point channel interpolation and contact friction input
+  preparation now expose wetness, groove effects, area weighting, temperature,
+  degradation and adhesion scales. Their six focused tests include uint32
+  wrap and connection to the existing coefficient mixer. Native full friction
+  force validation remains open; see `rf2_runtime_contact_friction.md`.
 - Source WLF preparation, four cubic friction-curve blocks (including native
   base-coefficient scaling), and seven materials' adhesion coefficients now
   match68/68 captured binary64 fields exactly on R1. The adapter exposes

@@ -62,6 +62,30 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual([len(row) for row in patch['material_tables']],[1716]*7)
         self.assertEqual(sum(n for _,n,label in reads if label=='bounded material patch table'),48048)
 
+    def test_friction_cache_pointer_membership_and_surface_type(self):
+        runtime,pool,vector,contact,put,read,reads=self.fixture()
+        put(runtime+0xdd0,'<2H',4,1);put(runtime+0xdd8,'<2Q',0x80000,0x80008)
+        put(0x80000,'<4H',0,1,2,3)
+        put(0x80008,'<2Q',0x85000,0x81000)
+        put(0x80008+0x18,'<3Q',0x82000,0x82004,0x82008)
+        put(0x82000,'<12B',*range(12));put(0x81000+0x58,'<i',6)
+        put(contact+0x62,'<H',0);put(contact+0xe8,'<Q',0x85000)
+        result=read_runtime_contacts(read,runtime,include_friction_cache=True)
+        record=result['friction_cache']['records'][0]
+        self.assertEqual(record['vertex_rgba'],((0,1,2,3),(4,5,6,7),(8,9,10,11)))
+        self.assertEqual(record['surface_index_58'],6)
+        self.assertEqual(result['contacts'][0]['cache_index_62'],0)
+        put(0x81000+0x58,'<i',-1)
+        with self.assertRaisesRegex(ValueError,'surface index'):read_runtime_contacts(read,runtime,include_friction_cache=True)
+        put(0x81000+0x58,'<i',6);put(contact+0xe8,'<Q',0x85008)
+        unresolved=read_runtime_contacts(read,runtime,include_friction_cache=True)['friction_cache']['contact_associations'][0]
+        self.assertIsNone(unresolved['resolved_cache_index'])
+        self.assertEqual(unresolved['status'],'unresolved_native_cache_initialization_required')
+        put(contact+0xe8,'<Q',0x85000);put(contact+0x62,'<H',3)
+        resolved=read_runtime_contacts(read,runtime,include_friction_cache=True)['friction_cache']['contact_associations'][0]
+        self.assertEqual((resolved['stored_cache_index'],resolved['resolved_cache_index']),(3,0))
+        self.assertEqual(resolved['status'],'native_active_search_retarget')
+
     def test_bad_pool_pointer_rejected_before_record_read(self):
         runtime,pool,vector,contact,put,read,reads=self.fixture()
         put(vector,'<Q',pool+504*0x108)

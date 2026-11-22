@@ -139,3 +139,17 @@ Eight actual R1 steps produced identical full state and trace with reuse on/off.
 Indicative concurrent-process timings:3.2053s without reuse,1.5183s with reuse.
 See `references/rf2-reconstruction/axisymmetric-buffer-reuse-benchmark.json`.
 The existing8192-step continuation was not restarted or changed by this edit.
+
+## End of the separate bounded trajectory
+
+The continuation reached its global10240-step limit and exited successfully.
+Final combined error0.001747645793N remains above0.000164099689N; score30.64271%.
+It is not converged. The resumed8192-step segment took3107.57s and simulated
+7.778786ms, in addition to the initial2048-step segment. Final28,980state vectors
+and carriedcontact entries were reopened and finite. No contact occurred.
+
+Report and immutable trace/checkpoint hashes:
+`references/rf2-reconstruction/r1-source-axisymmetric10240.json`.
+This bounded150kPa/298.15K trajectory is preserved but not continued further;
+actual source-grid Auto structural tests now take priority. It is neither
+promoted to an Auto baseline nor used as a converged lookup condition.

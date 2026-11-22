@@ -1,0 +1,20 @@
+{
+  "capture": "tyres\\output\\reconstruction\\r1-native-friction-cache-20261122\\qsa-snapshot.json",
+  "capture_sha256": "a2f48c54d6705c09e0fe1abca1f924a75c9926c5aaf024f7eed74ed49fecb954",
+  "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "contact_count": 58,
+  "cache_capacity": 4,
+  "active_cache_count": 2,
+  "association_counts": {
+    "native_active_search_retarget": 7,
+    "stored_index_matches": 51
+  },
+  "limitations": [
+    "512-capacity ceiling is offline admission, not a native maximum",
+    "contact surface_index legacy field means cache_index_62; actual surface selector is terrain+58",
+    "Unresolved primitive associations have no selected terrain; native cache initialization is not emulated",
+    "Named read-only fields; no atomic snapshot guarantee",
+    "Input capture only; no independent native friction output comparison"
+  ]
+}

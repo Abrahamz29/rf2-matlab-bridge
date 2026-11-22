@@ -1,0 +1,11 @@
+# Bounded friction cache capture
+
+Native evidence reviewed 2026-11-22: ModMode989870, cache allocator991300 and terrain/cache layouts supplied by binary research, local C/ASM under `tyres/output/reconstruction/modmode-runtime/`.
+
+`read_runtime_contacts(..., include_friction_cache=True)` extends the existing read-only source-gated capture. Runtime dd0/dd2 are uint16 capacity/count; dd8 owns the permutation allocation and de0 must equal dd8+2*capacity. The full capacity permutation must contain each index exactly once. Only its active prefix supplies0x60-byte cache records. An offline capacity ceiling512 bounds allocation reads; no native ceiling is claimed.
+
+Contact+62 is the **stored cache index**, not a semantic surface index. `cache_index_62` records that value; the old `surface_index` field remains only as an explicitly documented compatibility alias. Native989870 lines609..632 explicitly handles stale indices: if contact+e8 differs from cache+0, it searches the active permutation for the primitive, then initializes a new cache entry if absent. The reader performs only that bounded unique-match search, records stored and resolved indices separately, and marks missing matches unresolved with no selected terrain. It neither adjusts primitive pointers nor fabricates initialization. Cache+8 points to terrain; +18/+20/+28 point to three RGBA byte quadruples. Cache+30/+38 hold originX/Z; +40/+48/+50/+58 hold four barycentric coefficients.
+
+Terrain captures are restricted to six float32 values at10/14/18/1c/20/28 and signed int32 surface selector58, admitted only in0..6. Seven runtime surface triples occupy9a0..a40; degradation table is32 doubles atb68. Named runtime coefficients and per-contact temperature20, degradation coordinatef0, wear factorf8, two float32 microhistoriesb8 and log coordinate100 complete this bounded input capture. Allocation and permutation are revalidated after reading; this still is not an atomic snapshot.
+
+Six snapshot tests cover strict allocation/member identities, signed surface bounds, byte vertex layout, finite checks and opt-in patch-table reads. The higher-level entrypoint retains source identity, idle-state and read-budget gates; this module never scans memory or writes process state.

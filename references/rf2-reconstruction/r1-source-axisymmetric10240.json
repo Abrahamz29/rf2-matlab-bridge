@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "status": "bounded_axisymmetric_source_reconstruction",
+  "source": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\cache\\tgm\\BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm",
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "settings_sha256": "35af915155d774d226d94d825f185683f5080a2f7d3f663ee399dd2435e3aaca",
+  "settings": {
+    "carcass_temperature_k": 298.15,
+    "anchor_stiffness": "source_ring_and_rim",
+    "plane_stiffness": "source_tread",
+    "plane_normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "plane_offset": -0.4,
+    "outer_pressure_pa": 101325.0,
+    "gas": {
+      "fixed_pressure": true,
+      "pressure_pa": 251325.0,
+      "moles": 0.0,
+      "temperature_k": 298.15,
+      "rim_volume": 0.01572
+    },
+    "tension_fraction": 0.0003,
+    "compression_fraction": -0.0018,
+    "transition_blend": 0.8571428571428571,
+    "target_x": 0.0,
+    "target_z": 0.0,
+    "angular_speed_rad_s": 0.0,
+    "rotational_blend": 0.0,
+    "selected_force": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "selected_torque": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "reference_geometry": false,
+    "patch_force": [
+      0.0,
+      0.0
+    ],
+    "width_parameter": 2.0,
+    "ramp": 1.0,
+    "step_counter": 4294967295,
+    "damping": 0.9994,
+    "step_factor": 0.13,
+    "time_scale_s": 7.304299170703125e-06,
+    "auto_damping": true,
+    "goal_load_n": 0.0
+  },
+  "steps_completed": 8192,
+  "start_iteration": 2048,
+  "final_iteration": 10240,
+  "helper_sha256": "a6abe0b8f8095dcf112af7bfb0cab1ff940478746e327d58042fdda416933402",
+  "stop_reason": "step_limit",
+  "wall_seconds": 3107.5728530000197,
+  "initial": {
+    "iteration": 0,
+    "simulation_time_s": 0.0,
+    "metric": {
+      "active_force_sum": 21.18641153698048,
+      "scaled_force_sum": 4449.146422765901,
+      "maximum_force_norm": 0.3422490671492988,
+      "mean_force_norm": 0.15352472128246725,
+      "combined_error": 0.49577378843176606,
+      "threshold": 0.0001640996890820712,
+      "progress_percent": 1.8193325857549063,
+      "complete": false,
+      "full_state_count": 28980,
+      "axisymmetric": true
+    },
+    "step_counter": 2047,
+    "damping": 0.9962681570189993,
+    "ramp": 1.0,
+    "maximum_active_speed": 0.3229013241818847,
+    "contact_load": 0.0,
+    "pressure_pa": null,
+    "refresh_rotations": null
+  },
+  "final": {
+    "iteration": 8192,
+    "simulation_time_s": 0.007778786444831433,
+    "metric": {
+      "active_force_sum": 0.0782402743580143,
+      "scaled_force_sum": 16.430457615183002,
+      "maximum_force_norm": 0.0011806872833424245,
+      "mean_force_norm": 0.0005669585098406833,
+      "combined_error": 0.0017476457931831079,
+      "threshold": 0.0001640996890820712,
+      "progress_percent": 30.642710004726297,
+      "complete": false,
+      "full_state_count": 28980,
+      "axisymmetric": true
+    },
+    "step_counter": 10239,
+    "damping": 0.9994318726474076,
+    "ramp": 1.0,
+    "maximum_active_speed": 0.006804338500906019,
+    "contact_load": 0.0,
+    "pressure_pa": 251325.0,
+    "refresh_rotations": false
+  },
+  "allocated_nodes": 28980,
+  "active_nodes": 138,
+  "limitations": [
+    "No native axisymmetric parity validation",
+    "Integration forces are measured before drift; no UI recompute",
+    "Explicit calibrated timestep injected; automated tests and lookup generation not executed"
+  ],
+  "artifacts": {
+    "report.json": {
+      "path": "tyres\\output\\reconstruction\\r1-source-axisymmetric10240\\report.json",
+      "sha256": "c2129f1b2b2d9dd77e8eb7cc5e9c07975f8bac9635ab1847b013c058d7b18931",
+      "bytes": 3538
+    },
+    "trace.jsonl": {
+      "path": "tyres\\output\\reconstruction\\r1-source-axisymmetric10240\\trace.jsonl",
+      "sha256": "5ed2cc524cdb72e2463ce834ade14d3ca0e3a67ba10c2fda7fc96abb5f11e1b4",
+      "bytes": 4989895
+    },
+    "final-state.json.gz": {
+      "path": "tyres\\output\\reconstruction\\r1-source-axisymmetric10240\\final-state.json.gz",
+      "sha256": "dd225350a78779c107ee03d0a92bd9e453bf8b6d1c459f94eba62d7ead1047e8",
+      "bytes": 4566919
+    }
+  },
+  "validation": "Final state reopened:10240iteration,28980finite statevectors and carriedcontact entries",
+  "disposition": "Bounded segment finished without convergence; preserved checkpoint, no further continuation; actual Auto structural pipeline prioritized"
+}

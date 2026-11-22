@@ -32,9 +32,9 @@ def tgm_profile(path):
     return raw, rows
 
 
-def capture(pid, tgm, *, runtime_contacts=False, runtime_patch_tables=False):
-    if runtime_patch_tables and not runtime_contacts:
-        raise ValueError('Patch tables require runtime contacts')
+def capture(pid, tgm, *, runtime_contacts=False, runtime_patch_tables=False, runtime_friction_cache=False):
+    if (runtime_patch_tables or runtime_friction_cache) and not runtime_contacts:
+        raise ValueError('Patch tables and friction cache require runtime contacts')
     raw_tgm, expected = tgm_profile(tgm)
     k = ctypes.WinDLL('kernel32', use_last_error=True)
     k.CreateToolhelp32Snapshot.argtypes = [w.DWORD, w.DWORD]
@@ -151,6 +151,16 @@ def capture(pid, tgm, *, runtime_contacts=False, runtime_patch_tables=False):
         if u64(controller, 'controller vtable') != base+0xf9ba58:
             raise ValueError('Unexpected controller vtable')
         qsa = controller+0x16a8
+        def realtime_controller():
+            pending=read(controller+9,1,'pending single timestep')[0]
+            mode=struct.unpack('<i',read(controller+0xc,4,'realtime test mode'))[0]
+            multiplier,rate,elapsed=struct.unpack('<3d',read(controller+0x40,24,'realtime time multiplier/sample rate/accumulator'))
+            if pending or not all(map(math.isfinite,(multiplier,rate,elapsed))) or rate<=0:
+                raise ValueError('Pending single step or invalid realtime time controls')
+            return dict(pending_single_step=pending,test_mode=mode,time_multiplier=multiplier,
+                        sample_rate=rate,elapsed_accumulator=elapsed,single_step_dt=1./rate,
+                        single_step_dt_scope='7dc350 normal mode test_mode<=-2; TimeMult does not scale SingleTimestep')
+        realtime_before=realtime_controller()
         ui_flags = {hex(o):read(controller+o,1,'controller idle flag')[0] for o in (8,0x23a4)}
         ui_flags['0x16a0'] = struct.unpack('<I',read(controller+0x16a0,4,'QSA iterations per frame'))[0]
         if any(ui_flags.values()):
@@ -172,7 +182,8 @@ def capture(pid, tgm, *, runtime_contacts=False, runtime_patch_tables=False):
         runtime_snapshot = None
         if runtime_contacts:
             from rf2_runtime_contact_snapshot import read_runtime_contacts
-            runtime_snapshot = read_runtime_contacts(read,controller+0x1f8,include_patch_tables=runtime_patch_tables)
+            runtime_snapshot = read_runtime_contacts(read,controller+0x1f8,include_patch_tables=runtime_patch_tables,
+                                                    include_friction_cache=runtime_friction_cache)
         for i in range(nodes):
             address = profiles+i*0x2d0
             profile[i]['inner'] = struct.unpack('<2d', read(address+0xe8, 16, 'inner profile geometry'))
@@ -224,6 +235,9 @@ def capture(pid, tgm, *, runtime_contacts=False, runtime_patch_tables=False):
         automatic_after=read_automatic_history(read,module_base=base,image_size=image_size,controller=controller)
         if automatic_before['adaptive_history']!=automatic_after['adaptive_history']:
             raise ValueError('Automatic adaptive history changed during capture')
+        realtime_after=realtime_controller()
+        if realtime_before!=realtime_after:
+            raise ValueError('Realtime controls changed during capture')
     finally:
         k.CloseHandle(h)
     if hashlib.sha256(source.read_bytes()).hexdigest() != digest:
@@ -232,6 +246,7 @@ def capture(pid, tgm, *, runtime_contacts=False, runtime_patch_tables=False):
     result['automatic_scheduler']={'before':automatic_before,'after':automatic_after,
         'adaptive_history_stable':True,'display_counter_stable':automatic_before['display_counter']==automatic_after['display_counter'],
         'note':'Display counter may advance while integration is idle; before/after explicitly retained; MXCSR not captured'}
+    result['realtime_controller']=realtime_before
     if runtime_snapshot is not None: result['runtime_contacts'] = runtime_snapshot
     return result
 
@@ -243,10 +258,12 @@ def main():
     ap.add_argument('--out', required=True, type=Path)
     ap.add_argument('--runtime-contacts', action='store_true', help='Also capture bounded named runtime contact geometry after source/profile gates')
     ap.add_argument('--runtime-patch-tables', action='store_true', help='Opt in to seven bounded 1716-float patch tables; requires --runtime-contacts')
+    ap.add_argument('--runtime-friction-cache', action='store_true', help='Opt in to bounded terrain/cache/friction inputs; requires --runtime-contacts')
     args = ap.parse_args()
     if args.out.exists():
         raise FileExistsError('Choose a new output directory')
-    result = capture(args.pid, args.tgm, runtime_contacts=args.runtime_contacts, runtime_patch_tables=args.runtime_patch_tables)
+    result = capture(args.pid, args.tgm, runtime_contacts=args.runtime_contacts, runtime_patch_tables=args.runtime_patch_tables,
+                     runtime_friction_cache=args.runtime_friction_cache)
     payload = json.dumps(result, indent=2, allow_nan=False)
     args.out.mkdir(parents=True, exist_ok=False)
     (args.out/'qsa-snapshot.json').write_text(payload, encoding='utf-8')

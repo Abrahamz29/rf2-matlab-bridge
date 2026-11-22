@@ -41,6 +41,16 @@ This is not the full terrain/grip producer or contact admission pipeline.
 CoefficientsB, adhesion scales, area weights, basis/velocities and normal force
 are still explicit. Source evidence resides in retained140989870 C/assembly,
 runtime-friction-preprocessing.md and runtime_bristle_trial_sources.json.
+
+The prepared terrain/grip stage is now connected separately in
+`runtime_contact_friction.py`: fixed-point vertex channels, wetness/groove
+terms, area weighting, temperature/degradation and adhesion scales. Its
+`mix_inputs` directly feeds the interface above. Runtime pressure coefficients
+are now generated from TGM source by `runtime_source_pressure.py`, including
+the native seven4x5 Gaussian constructions. R1 matches all31 captured float32
+fields. See `rf2_runtime_contact_friction.md` and
+`references/rf2-reconstruction/runtime-source-pressure.md`. Contact admission
+and a complete native bristle-force trajectory are still separate requirements.
 # Native intermediate comparison,2026-11-22
 
 An idle capture before one `Run Single Timestep` action supplied the previous
