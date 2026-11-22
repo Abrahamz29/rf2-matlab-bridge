@@ -53,3 +53,30 @@ def link_force(position_a, position_b, velocity_a, velocity_b, *, damping=0.0, *
     viscous=((relative[0]*normal[0]+relative[1]*normal[1])+relative[2]*normal[2])*damping
     force=tuple(elastic*n+viscous*n for n in normal)
     return force,tuple(-f for f in force)
+
+
+def accumulate_link(position_a, position_b, velocity_a, velocity_b,
+                    force_a, force_b, *, damping=0.0, **coefficients):
+    """Native two-pass accumulation: elastic first, then viscous at each endpoint.
+
+    Adding link_force's combined vector to a preexisting force can round
+    differently. This function preserves ModMode0b82e0's operation ordering,
+    including y²+x²+z² for length. It does not choose mesh link traversal order.
+    """
+    vectors=(position_a,position_b,velocity_a,velocity_b,force_a,force_b)
+    if any(len(v)!=3 or not all(math.isfinite(x) for x in v) for v in vectors):
+        raise ValueError('Finite three-dimensional vectors required')
+    if not math.isfinite(damping) or damping<0:raise ValueError('Nonnegative damping required')
+    dx,dy,dz=(b-a for a,b in zip(position_a,position_b))
+    length=math.sqrt(dy*dy+dx*dx+dz*dz)
+    if length==0:raise ValueError('Coincident link endpoints')
+    inv=1.0/length
+    normal=(inv*dx,dy*inv,dz*inv)
+    elastic=axial_force(length-coefficients['rest_length'],**coefficients)
+    a=[elastic*n+f for n,f in zip(normal,force_a)]
+    b=[f-elastic*n for n,f in zip(normal,force_b)]
+    relative=tuple(vb-va for va,vb in zip(velocity_a,velocity_b))
+    viscous=((relative[0]*normal[0]+relative[1]*normal[1])+relative[2]*normal[2])*damping
+    a=[viscous*n+f for n,f in zip(normal,a)]
+    b=[f-viscous*n for n,f in zip(normal,b)]
+    return tuple(a),tuple(b)

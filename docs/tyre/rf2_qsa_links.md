@@ -28,3 +28,12 @@ generate a tyre lookup table by itself.
 Five tests cover tension/compression, transition continuity, equal-and-opposite
 forces, rigid translation and invalid coefficients. Run:
 `python -B -m unittest discover -s tyres/tools -p test_qsa_links.py -v`.
+# Native accumulation order
+
+`accumulate_link` additionally preserves the ModMode `1400b82e0` two-pass
+updates: elastic contribution is added/subtracted at both endpoints before
+the viscous contribution. Adding `link_force`'s combined vector to existing
+forces is mathematically equivalent but can round differently. A cancellation
+test distinguishes these paths. Mesh traversal and all other forces remain
+outside this helper.
+

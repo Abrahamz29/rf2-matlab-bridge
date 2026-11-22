@@ -1,0 +1,22 @@
+{
+  "retrieval_date": "2026-11-22",
+  "purpose": "Native ply accumulation and projected geometry weight",
+  "files": [
+    {
+      "path": "tyres/output/reconstruction/modmode-runtime/0x1409917e0.c",
+      "sha256": "5a4a3f83aec52a59b7ac6e16242356d1c72540aaa8355a24d1ca79b27e2c0ec1"
+    },
+    {
+      "path": "tyres/output/reconstruction/modmode-runtime/0x140997350.c",
+      "sha256": "591bdd2e3d50e1e480bba88c61d2723b8aa9ad324e5f50e0a5e6f4acb1f640b8"
+    },
+    {
+      "path": "tyres/output/reconstruction/modmode-runtime/0x1409976f0.asm",
+      "sha256": "81b8a31fd3b32e4936a019eeb262ce4ad27884fa34022f13924b5f91685c90a9"
+    },
+    {
+      "path": "tyres/output/reconstruction/modmode-runtime/0x1409976f0.c",
+      "sha256": "a6c2c142a558fafa7b7556eecb8147bbdf726b5cdad0b4a22a37bd41b60de5d6"
+    }
+  ]
+}

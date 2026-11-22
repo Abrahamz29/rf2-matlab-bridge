@@ -39,6 +39,14 @@ node counts disagree with their payload size must not be reshaped as valid data.
   Mesh indexing, neighbor topology, final link pairing, axial links, pressure
   quads, anchors and plane penalties are also isolated implementations.
   Material accumulation, full force assembly and solver completion remain open.
+- Native six-by-six compliance assignments, identity initialization, six
+  Gaussian solves per test and twelve-field lookup packing are connected.
+  Ring observers, initial force distribution, load feedback and automatic patch
+  width are implemented; no native full-state comparison is established yet.
+- Strict R1 source preparation now yields28980 mesh nodes,28560 surface quads
+  and nine material regions from actual geometry, overrides and material data.
+  Ply accumulation primitives exist; full scheduling and bulk mechanics remain
+  under reconstruction. See `rf2_qsa_geometry_preparation.md`.
 - Twelve stationary observations and seven lateral-velocity cases are captured.
   The lateral cases have nonzero longitudinal slip even with FreeRolling;
   exported averages do not establish convergence. See

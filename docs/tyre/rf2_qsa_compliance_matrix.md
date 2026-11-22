@@ -5,6 +5,22 @@ Beleg: ModMode `14099f260`, insbesondere Testauswertung und sechs Aufrufe von
 Provenienz: `references/rf2-reconstruction/modmode-runtime-capture.json`.
 Die Implementierung steht in `tyres/reconstruction/qsa_compliance.py`.
 
+Hier sind zwei verschiedene Matrizen zu unterscheiden: Die 6×6-Matrix
+beschreibt eine strukturelle Antwort bei **einem** Betriebspunkt. Die große
+Lookup-Tabelle enthält Datensätze für **viele** Druck-/Temperatur-/Drehzahlpunkte.
+Nur zwölf Werte der inversen 6×6-Matrix werden Teil jedes Lookup-Datensatzes.
+
+```mermaid
+flowchart LR
+  A[Ein Betriebspunkt: Druck, Temperatur, Drehzahlquadrat] --> B[Grundzustand und vier Strukturtests]
+  B --> C[Ringmittelpunkt und Ringorientierung]
+  C --> D[6 mal 6 Nachgiebigkeitsmatrix]
+  D --> E[Sechs lineare Gleichungssysteme]
+  E --> F[Inverse Matrix]
+  F --> G[Zwölf Werte: Header 12 bis 23]
+  G --> H[Lookup-Datensatz dieses Betriebspunktes]
+```
+
 ## Messfolge und Matrixeinträge
 
 Je Kombination aus GaugePressure, CarcassTemperature und RotationSquared
@@ -32,9 +48,12 @@ werden; der Code transponiert sie nicht stillschweigend.
 
 Nur die X-Antworten subtrahieren hier den gespeicherten Grundzustand. Die
 anderen Antworten werden direkt verwendet. Die **16 übrigen Matrixeinträge**
-werden in dieser Auswertung nicht beschrieben. Ihre
-Initialisierung ist noch nicht belegt. Deshalb verlangt die API eine explizite
-anfängliche 6×6-Matrix und bewahrt diese Einträge, statt Nullen zu erfinden.
+werden in dieser Auswertung nicht beschrieben. Die Resetfunktion `1409ac190`
+initialisiert die Matrix als **Einheitsmatrix**. Alle sechs Diagonalelemente
+werden durch die vier Tests überschrieben, die übrigen16 Einträge bleiben0.
+Die Einheitsinitialisierung ist besonders für die Zwischeninversionen nach
+jedem einzelnen Test wichtig. `structural_reduction_history` bildet diese
+vier Stufen mit sämtlichen sechs Löser-Traces je Stufe ab.
 
 ## Inversion und Lookup
 
@@ -54,7 +73,12 @@ bestimmt als eine bloße Kurvenanpassung: Er stammt aus der Inversion der
 strukturellen Antwort auf die vier Störungen. Die übrigen Headerblöcke und
 die nachfolgenden vier Werte pro Profilknoten sind getrennte Daten.
 
-Zwei gezielte Prüfungen bestätigen die zwanzig Speicherzuweisungen,
+Gezielte Prüfungen bestätigen die zwanzig Speicherzuweisungen,
 Symmetrievorzeichen, Baselinesubtraktion, unveränderte übrige Einträge und
-die Headerauswahl. Ein Vergleich mit neu berechneten nativen QSA-Zuständen
+die Headerauswahl, Einheitsinitialisierung sowie die sechs Inversionslösungen
+an einer asymmetrischen Matrix. Singuläre Matrizen liefern keine erfundene
+Inverse: der native Caller lässt fehlgeschlagene Ergebnisspalten unverändert,
+deren lokale Vorbelegung nicht belegt ist. Die Offline-API meldet hier einen
+Fehlerstatus mit den bereits erhaltenen Löser-Traces.
+Ein Vergleich mit neu berechneten nativen QSA-Zuständen
 steht aus; insbesondere fehlen noch Teile der vollständigen Kraftassemblierung.

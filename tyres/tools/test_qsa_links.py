@@ -1,7 +1,7 @@
 import sys,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'reconstruction'))
-from qsa_links import axial_force,link_force
+from qsa_links import axial_force,link_force,accumulate_link
 
 class LinkTests(unittest.TestCase):
     def test_tension_compression(self):
@@ -30,5 +30,14 @@ class LinkTests(unittest.TestCase):
     def test_invalid(self):
         with self.assertRaises(ValueError):axial_force(0,0,1,1)
         with self.assertRaises(ValueError):axial_force(0,1,1,1,compression_fraction=.1)
+
+    def test_native_sequential_accumulation(self):
+        args=dict(rest_length=2,tension_stiffness=1e16,compression_stiffness=1e16,damping=1)
+        a,b=accumulate_link((0,0,0),(1,0,0),(0,0,0),(1,0,0),
+                            (1e16,0,0),(0,0,0),**args)
+        self.assertEqual(a,(1,0,0))
+        self.assertEqual(b,(1e16,0,0))
+        combined,_=link_force((0,0,0),(1,0,0),(0,0,0),(1,0,0),**args)
+        self.assertEqual(1e16+combined[0],0)
 
 if __name__=='__main__':unittest.main()

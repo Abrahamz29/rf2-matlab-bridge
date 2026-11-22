@@ -1,0 +1,30 @@
+{
+  "retrieval_date": "2026-11-22",
+  "purpose": "QSA native weighted center, inertia and projected ring rotation; retained ModMode pseudocode and ABI assembly",
+  "files": [
+    {
+      "path": "tyres/output/reconstruction/modmode-runtime/0x1400b6840.asm",
+      "sha256": "2f9970421b8b287703d12178f3a18af160c562db2ac424883419968a874edc21"
+    },
+    {
+      "path": "tyres/output/reconstruction/modmode-runtime/0x1400b6840.c",
+      "sha256": "fec9e911000b8c0d7f72db19636a96c1cb80f31476714870ddb7401f9086bcb3"
+    },
+    {
+      "path": "tyres/output/reconstruction/modmode-runtime/0x1409a5380.c",
+      "sha256": "72cb65b57b8ea1597c0bfe9452f2965197dd381052e1b00a0803807f2f54f5f2"
+    },
+    {
+      "path": "tyres/output/reconstruction/modmode-runtime/0x1409a56b0.c",
+      "sha256": "4c0a283bde3433f934b9c2898c1157b36c10cf95fdca439917f0864d4e29e97f"
+    },
+    {
+      "path": "tyres/output/reconstruction/modmode-runtime/0x1409a5860.c",
+      "sha256": "6f82ef357d61fd13e49aba1162ced86a9dd774ebfafcd45f26a5726d50e41b99"
+    },
+    {
+      "path": "tyres/output/reconstruction/modmode-runtime/0x1409a5a20.c",
+      "sha256": "4a10a3fd39b2ab803d9a22dba043a23ad9654dee27e3bdb328f8551bc249599b"
+    }
+  ]
+}
