@@ -29,7 +29,9 @@ node counts disagree with their payload size must not be reshaped as valid data.
 - Native axis search, extrapolation, 52-float interpolation and four-coefficient
   polynomial evaluation implemented. Initial source-to-runtime reduction into
   52 floats is implemented with explicit size/inertia settings and seven
-  geometry-selected samples. Native runtime comparison remains open.
+  geometry-selected samples. One controlled R1 runtime step now reproduces
+  all52 native interpolated fields exactly; interior-temperature, extrapolation
+  and double-volume-coefficient comparisons remain open.
 - Six real R1 tTool cases recorded, including three loaded repeats. See
   `rf2_r1_baseline_20261122.md`. This is a stationary baseline, not validation
   of lateral/longitudinal forces, transients, thermal behavior or wear.
@@ -115,7 +117,9 @@ node counts disagree with their payload size must not be reshaped as valid data.
   resulting81. Initial history/load and pressure/friction input production are
   connected with explicit upstream constants. The R1 source adapter now also
   reproduces all39 coefficient constants and the resulting42 runtime values
-  exactly from its TGM/defaults; per-unit-area descriptor integration and
+  exactly from its TGM/defaults. Source descriptor areas are connected, with
+  all28 R1 width/arc/area/inverse-area values matching native exactly. An actual
+  modern per-unit-area source executes offline; its native comparison and
   whole-force parity remain open. See
   `rf2_runtime_bristle_input_production.md`.
 - Twelve stationary observations and seven lateral-velocity cases are captured.

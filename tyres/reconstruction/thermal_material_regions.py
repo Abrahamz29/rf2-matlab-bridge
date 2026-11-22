@@ -8,8 +8,12 @@ not evidence of the native material-table constructor defaults.
 """
 from dataclasses import dataclass
 import math
-from qsa_material import MaterialTable
-from runtime_table import NodeSample, find_tread_crossings
+try:
+    from .qsa_material import MaterialTable
+    from .runtime_table import NodeSample, find_tread_crossings
+except ImportError:
+    from qsa_material import MaterialTable
+    from runtime_table import NodeSample, find_tread_crossings
 
 REFERENCE_TEMPERATURE_K = 298.15
 SCALAR_OFFSETS = tuple(range(0x10, 0x98, 8))
@@ -68,7 +72,7 @@ def _widths(lengths,left,right):
     for value in lengths[:il]:start=start+value
     end=-rp
     for value in lengths[ir:]:end=end+value
-    return (start,)+(middle/7.0,)*7+(end,)
+    return (start,)+(middle*(1.0/7.0),)*7+(end,)
 
 
 def integrate_material_regions(geometry0,geometry_e8,nodes,*,crossings=None,camber_limit_radians=None):

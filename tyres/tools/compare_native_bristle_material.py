@@ -25,29 +25,35 @@ def compare(before,after,source_tgm=None):
         temperature=temperature,rotation_squared=omega2,affine_f90=s['affine']['0xf90'],
         affine_fb0=s['affine']['0xfb0'],affine_fe0=s['affine']['0xfe0'],affine_1000=s['affine']['0x1000'],
         runtime_fd0=s['damping'][0],runtime_fd8=s['damping'][1])
-    source_constants=None;source_trace=None;constant_errors=[]
+    source_constants=None;source_materials=None;source_trace=None;constant_errors=[]
     if source_tgm is not None:
         from tyres.reconstruction.tgm_input import load_tgm
         from tyres.reconstruction.runtime_source_constants import resolve_source_constants,source_spring_constants
         model=load_tgm(source_tgm).require_valid()
         if model.sha256!=tgm_sha256:raise ValueError('Source TGM differs from captured tyre')
         resolved=resolve_source_constants(model)
+        areas=None
         if resolved['spring_per_area'] or resolved['damper_per_area']:
-            raise NotImplementedError('This comparison requires legacy no-area flags; source descriptor areas not yet connected')
-        source_constants=source_spring_constants(resolved['source'],material_area=None,spring_per_area=False,damper_per_area=False)
+            from tyres.reconstruction.runtime_source_area import source_material_areas
+            areas=source_material_areas(model)
+            source_materials=[row['spring_constants'] for row in areas['descriptors']]
+        else:
+            constants=source_spring_constants(resolved['source'],material_area=None,spring_per_area=False,damper_per_area=False)
+            source_materials=[constants]*7
+        source_constants=source_materials[0]
         for key in ('affine_f90','affine_fb0','affine_fe0','affine_1000'):
             constant_errors.extend(x-y for x,y in zip(source_constants[key],inputs[key]))
             inputs[key]=source_constants[key]
         for key in ('runtime_fd0','runtime_fd8'):
             constant_errors.append(source_constants[key]-inputs[key]);inputs[key]=source_constants[key]
-        source_trace=dict(path=str(source_tgm),sha256=model.sha256,resolved=resolved,
-                          area_required=False,scope='Legacy flags omit material area; no captured coefficient used as reconstructed input')
+        source_trace=dict(path=str(source_tgm),sha256=model.sha256,resolved=resolved,area_trace=areas,
+                          area_required=areas is not None,scope='No captured coefficient used as reconstructed input')
     rows=[];keys=('1f0','1f8','200','208','210','218');exact=0;max_error=0.
     if len(a['material_coefficients'])!=7 or len(b['material_coefficients'])!=7:raise ValueError('Seven native materials required')
     for index,(m,n) in enumerate(zip(a['material_coefficients'],b['material_coefficients'])):
         for k in ('0x1d8','0x1e0','0x1e8'):
             if m[k]!=n[k]:raise ValueError('Prepared material constants changed')
-        material_inputs={key:source_constants['material_'+key] if source_constants is not None else m['0x'+key] for key in ('1d8','1e0','1e8')}
+        material_inputs={key:source_materials[index]['material_'+key] if source_materials is not None else m['0x'+key] for key in ('1d8','1e0','1e8')}
         if source_constants is not None:
             constant_errors.extend(material_inputs[key]-m['0x'+key] for key in material_inputs)
         result=prepare_spring_damping(**inputs,**{'material_'+key:value for key,value in material_inputs.items()})

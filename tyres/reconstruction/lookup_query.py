@@ -45,7 +45,7 @@ def query_lookup(document, values, *, contact_load_n=0.0):
                        'coefficient_units':['m^3','m^3/N','m^3/N^2','m^3/N^3'],
                        'argument_evidence':'ModMode99f260 samples summed node-state+90 via9a4d50',
                        'load_range_validation':'not established; raw polynomial evaluation only'},
-        'limitations': ['No independent original-runtime comparison yet',
+        'limitations': ['A separate native in-grid52-float case is validated; this query is not automatically validated',
                         'Volume law load range and original-runtime agreement not established',
                         'Interpolated directions are not renormalized by this primitive',
                         'No contact forces, time stepping or thermal evolution'],

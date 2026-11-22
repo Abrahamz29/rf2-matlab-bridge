@@ -5,7 +5,10 @@ and the explicit RealtimeCamberLimit input.
 """
 from dataclasses import dataclass
 import math
-from lookup_runtime import f32
+try:
+    from .lookup_runtime import f32
+except ImportError:
+    from lookup_runtime import f32
 
 
 @dataclass(frozen=True)
@@ -82,7 +85,7 @@ def select_seven_nodes(geometry,left_crossing,right_crossing):
     right_partial=(right-ir)*lengths[ir]
     width=right_partial-left_partial
     for length in lengths[il:ir]:width=width+length
-    interval=width/7.0
+    interval=width*(1.0/7.0)
     # Native traverses from node0 through left sidewall, then seven tread cells,
     # recording each cell's halfway point after the first of two half traversals.
     left_length=left_partial

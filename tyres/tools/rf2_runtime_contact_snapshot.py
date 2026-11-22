@@ -35,10 +35,12 @@ def read_runtime_contacts(read, runtime):
         temperature_scale=values(0x3f0,'<d','carcass temperature average scale')[0],
         segment_temperatures=tuple(values(offset,'<d','carcass segment temperature')[0]
                                   for offset in (0x450,0x4b0,0x510,0x570,0x5d0,0x630,0x690,0x6f0)))
-    material_coefficients=[]
+    material_coefficients=[]; material_geometry=[]
     for m in range(7):
         coefficients=struct.unpack('<9d',read(materials+(m+1)*0x1cf8+0x1d8,72,'material spring input and output coefficients'))
         material_coefficients.append({hex(0x1d8+8*j):v for j,v in enumerate(coefficients)})
+        material_geometry.append({hex(offset):struct.unpack('<d',read(materials+(m+1)*0x1cf8+offset,8,'material source geometry'))[0]
+                                  for offset in (0x20,0x48,0x50)})
     contacts = []
     for index, pointer in enumerate(pointers):
         data = read(pointer,0x108,'active contact record')
@@ -63,6 +65,7 @@ def read_runtime_contacts(read, runtime):
     floats.extend((*spring_inputs['damping'],spring_inputs['absolute_pressure'],spring_inputs['stored_carcass_temperature'],
                    *spring_inputs['angular_velocity'],spring_inputs['temperature_scale'],*spring_inputs['segment_temperatures']))
     floats.extend(v for row in material_coefficients for v in row.values())
+    floats.extend(v for row in material_geometry for v in row.values())
     for contact in contacts:
         floats.extend((contact['remaining_thickness_30'],contact['material_thickness_68'],
                        contact['candidate_depth_c0'],contact['plane_constant'],*contact['normal']))
@@ -71,7 +74,7 @@ def read_runtime_contacts(read, runtime):
         raise ValueError('Nonfinite runtime geometry field')
     return dict(runtime=hex(runtime),pool_count=pool_count,active_count=count,runtime52=record,
                 axis_a=matrix[0::3],axis_b=matrix[1::3],axis_c=matrix[2::3],ring_center=center,contacts=contacts,
-                spring_inputs=spring_inputs,material_coefficients=material_coefficients,
+                spring_inputs=spring_inputs,material_coefficients=material_coefficients,material_geometry=material_geometry,
                 limitations=['Named idle fields only; not an atomic snapshot',
                     'Projected points are native stack temporaries and are not captured',
                     'Stored anchors are not independent projected-point validation'])

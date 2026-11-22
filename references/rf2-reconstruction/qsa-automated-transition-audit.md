@@ -43,3 +43,13 @@ sequential test (tail of99f260). This cache selection needs a dedicated reviewed
 adapter; simply changing loads on an existing state would skip native reset and
 reuse rules. Gas mole count is recomputed from volume*pressure/(T*R) when the
 new test selects variable pressure.
+
+Refined control-flow audit: do not apply the position-cache tail to structural
+cases0..4. They fall through `lVar6=0` immediately before `LAB_1409a0524`, creating
+an empty temporary position vector. Therefore9917e0 rebuilds initial positions
+and the later `pdVar21 != pdVar31` restore/extrapolation block is skipped. The
+sole explicit jump to that label is inside the patch-continuation branch when
+its patch index is nonzero; that branch sets lVar6 to full state count. Thus the
+five structural solves each start from rebuilt source geometry. Baseline results
+are reused as observation offsets, not as the next structural test's geometry.
+This refinement supersedes any broad reading of the earlier cache paragraph.

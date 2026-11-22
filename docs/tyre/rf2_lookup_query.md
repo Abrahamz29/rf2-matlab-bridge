@@ -49,3 +49,24 @@ Verification covers an analytically affine unequal-axis grid, exact upper
 boundaries, singleton axes, row ordering, immutable inputs, and precision/range
 guards. A real R1 query confirms the expected grid-row mapping, independently
 of any force-model validation.
+
+## Native runtime comparison,2026-11-22
+
+A controlled tTool step now provides an independent52-value comparison.
+Pressure212957.2967043639Pa, temperature348.15000000000003K and squared
+angular velocity5129.344085596847rad²/s² were reconstructed from the captured
+pre-step dynamic state. All52 interpolated values match the stored post-step
+native output exactly. This query mixes pressure and rotation intervals; its
+temperature lies at a grid boundary to numerical precision, so it does not
+validate an arbitrary interior temperature or extrapolation.
+
+The table was rebuilt from the R1 TGM with the current native multiplication
+by1/7 in sample selection, then compared again with the same exact result.
+All row indices, float64/float32 weights, inputs and artifacts are recorded in
+`references/rf2-reconstruction/r1-native-runtime52-current-source-20261122.json`.
+The separate double-volume-coefficient path and whole force model remain
+unvalidated by this comparison.
+
+```powershell
+python tyres/tools/compare_native_runtime_lookup.py tyres/output/reconstruction/r1-runtime52-native-sevenths.json tyres/output/reconstruction/r1-native-material-before-20261122/qsa-snapshot.json tyres/output/reconstruction/r1-native-material-after-20261122/qsa-snapshot.json --out tyres/output/reconstruction/runtime52-comparison-review.json
+```
