@@ -125,3 +125,17 @@ A same-controls continuation was launched with8192 additional steps and periodic
 128-step checkpoints under `tyres/output/reconstruction/r1-source-axisymmetric10240`.
 Its starting error exactly equals the previous final error. That in-progress run
 must not be represented as converged until its report establishes the criterion.
+
+## Validated buffer reuse
+
+The bounded axisymmetric driver now admits a fast internal buffer path only
+for immutable float tuples after the first fully validated step. Every resulting
+full position/velocity/force allocation and carried contact array still receives
+shape and finiteness checks at the driver boundary. Public primitive defaults
+remain validated. Static topology checks are currently retained every step.
+No multiplication/addition or force traversal order changed.
+
+Eight actual R1 steps produced identical full state and trace with reuse on/off.
+Indicative concurrent-process timings:3.2053s without reuse,1.5183s with reuse.
+See `references/rf2-reconstruction/axisymmetric-buffer-reuse-benchmark.json`.
+The existing8192-step continuation was not restarted or changed by this edit.

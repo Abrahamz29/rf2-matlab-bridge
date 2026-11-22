@@ -34,7 +34,7 @@ def assemble_axisymmetric(positions,velocities,masses,inner_geometry,outer_geome
         existing_plane_magnitudes,target_x=0.,target_z=0.,patch_force=(0.,0.),
         width_parameter=0.,angular_speed=0.,selected_force=(0.,0.,0.),
         selected_torque=(0.,0.,0.),reference_geometry=False,refresh_rotations=True,
-        capture_stages=True,rsqrtss=None):
+        capture_stages=True,rsqrtss=None,_validated=False):
     """Eight coefficient slots per profile, including the reversed native slots.
 
     Inactive force/contact slots must be supplied explicitly: native leaves them
@@ -45,18 +45,23 @@ def assemble_axisymmetric(positions,velocities,masses,inner_geometry,outer_geome
         raise ValueError('Finite geometry pairs required')
     if layers<2 or sections<3 or n<2 or len(inner)!=n:
         raise ValueError('Require >=2 layers/profiles and >=3 sections')
-    p,m,g=_inputs(positions,masses,[x[1] for x in outer],layers,sections)
-    v,_,_=_inputs(velocities,masses,g,layers,sections)
+    if len(positions)!=n*layers*sections or len(velocities)!=len(positions) or len(masses)!=len(positions):
+        raise ValueError('Full section/layer/profile dimensions must match every step')
+    if _validated:
+        p,m,g,v=positions,masses,tuple(x[1] for x in outer),velocities
+    else:
+        p,m,g=_inputs(positions,masses,[x[1] for x in outer],layers,sections)
+        v,_,_=_inputs(velocities,masses,g,layers,sections)
     forces=list(map(tuple,existing_forces)); magnitudes=list(existing_plane_magnitudes)
     if len(forces)!=len(p) or len(magnitudes)!=len(p): raise ValueError('Full carried force/contact arrays required')
-    if any(len(row)!=3 or not all(map(math.isfinite,row)) for row in forces) or not all(map(math.isfinite,magnitudes)):
+    if not _validated and (any(len(row)!=3 or not all(map(math.isfinite,row)) for row in forces) or not all(map(math.isfinite,magnitudes))):
         raise ValueError('Finite carried force/contact arrays required')
     if len(link_coefficients)!=n or any(len(row)!=8 for row in link_coefficients):
         raise ValueError('Eight explicit directional link slots per profile required')
     if len(anchor_stiffness)!=n or len(plane_stiffness)!=n: raise ValueError('One coefficient per profile required')
     def idx(s,l,k):return ((s%sections)*layers+l)*n+k
     feedback=feedback_prepare(p,v,m,g,layers=layers,sections=sections,target_x=target_x,target_z=target_z,
-        patch_force=patch_force,width_parameter=width_parameter,plane_offset=plane_offset)
+        patch_force=patch_force,width_parameter=width_parameter,plane_offset=plane_offset,_validated=_validated)
     selection=selection_descriptor(g,feedback.width_parameter)
     r=axisymmetric_reciprocals(p,m,outer,layers=layers,sections=sections,selection=selection,reference_geometry=reference_geometry)
     inv=1./sections; w=selection.edge_fraction if selection.edge in (0,sections) else 1.
@@ -138,7 +143,7 @@ def assemble_axisymmetric(positions,velocities,masses,inner_geometry,outer_geome
 
 
 def axisymmetric_step(state,*,assembly_inputs,gas,step_factor,time_scale,
-        previous_plane_magnitudes,auto_damping=False,goal_load=0.,capture_stages=True):
+        previous_plane_magnitudes,auto_damping=False,goal_load=0.,capture_stages=True,_validated=False):
     """9a3cd0 active sector update and two-neighbor synchronization.
 
     Return StepResult; carry result.assembly.plane_magnitudes into the next call.
@@ -166,12 +171,12 @@ def axisymmetric_step(state,*,assembly_inputs,gas,step_factor,time_scale,
         bulk_groups=state.bulk_groups,plane_offset=state.plane_offset,patch_force=state.patch_force,
         width_parameter=state.width_parameter,inner_pressure=pressure,refresh_rotations=refresh,
         capture_stages=capture_stages,existing_forces=state.forces,
-        existing_plane_magnitudes=previous_plane_magnitudes,**assembly_inputs)
+        existing_plane_magnitudes=previous_plane_magnitudes,_validated=_validated,**assembly_inputs)
     move=relaxation_step(state.positions[:active],state.velocities[:active],previous,assembly.forces[:active],state.masses[:active],
         step_factor=step_factor,time_scale=time_scale,ramp=state.ramp,damping=state.damping,
-        auto_damping=auto_damping,axisymmetric=True,damping_velocities=state.velocities)
+        auto_damping=auto_damping,axisymmetric=True,damping_velocities=state.velocities,_validated_damping=_validated)
     positions,velocities=synchronize_axisymmetric_neighbors(move.positions+state.positions[active:],
-        move.velocities+state.velocities[active:],profile_count=count,layer_count=layers,section_count=sections)
+        move.velocities+state.velocities[active:],profile_count=count,layer_count=layers,section_count=sections,_validated=_validated)
     measured=0.
     for value in assembly.plane_magnitudes:measured+=value
     updated=replace(state,positions=positions,velocities=velocities,forces=assembly.forces,

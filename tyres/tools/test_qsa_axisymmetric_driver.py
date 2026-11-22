@@ -31,4 +31,22 @@ class DriverTests(unittest.TestCase):
         r=run_axisymmetric(s,max_steps=0,**kwargs);self.assertIs(r.state,s);self.assertEqual(len(r.trace),1)
         with self.assertRaises(ValueError):run_axisymmetric(s,max_steps=-1,**kwargs)
 
+    def test_validated_buffer_path_exact_and_checks_changed_state(self):
+        from dataclasses import replace
+        s,i,c=self.fixture();kw=dict(assembly_inputs=i,gas=GasSettings(True,0.,0.,0.,0.),plane_magnitudes=c,
+            step_factor=1.,time_scale=1e-6,max_steps=4,stop_on_convergence=False)
+        plain=run_axisymmetric(s,reuse_validated_buffers=False,**kw)
+        fast=run_axisymmetric(s,reuse_validated_buffers=True,**kw)
+        self.assertEqual(plain,fast)
+        with self.assertRaises(ValueError):
+            run_axisymmetric(replace(s,positions=((float('nan'),0.,0.),)+s.positions[1:]),**kw)
+
+    def test_callback_dimension_mutation_rejected_after_first_step(self):
+        s,i,c=self.fixture()
+        def mutate(row):
+            if row['iteration']==1:i['sections']=6
+        with self.assertRaisesRegex(ValueError,'dimensions'):
+            run_axisymmetric(s,assembly_inputs=i,gas=GasSettings(True,0.,0.,0.,0.),plane_magnitudes=c,
+                step_factor=1.,time_scale=1e-6,max_steps=3,stop_on_convergence=False,on_trace=mutate)
+
 if __name__=='__main__':unittest.main()

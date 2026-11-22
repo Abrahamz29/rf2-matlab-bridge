@@ -113,15 +113,19 @@ node counts disagree with their payload size must not be reshaped as valid data.
   spring and damping values exactly across seven materials. Inputs were captured
   before the step and outputs after; the old contact counter85 differs from the
   resulting81. Initial history/load and pressure/friction input production are
-  connected with explicit upstream constants. Source construction of those
-  constants and whole-force parity remain open. See
+  connected with explicit upstream constants. The R1 source adapter now also
+  reproduces all39 coefficient constants and the resulting42 runtime values
+  exactly from its TGM/defaults; per-unit-area descriptor integration and
+  whole-force parity remain open. See
   `rf2_runtime_bristle_input_production.md`.
 - Twelve stationary observations and seven lateral-velocity cases are captured.
   The lateral cases have nonzero longitudinal slip even with FreeRolling;
   exported averages do not establish convergence. See
   `rf2_r1_lateral_velocity_20261122.md` and the load-settling report.
 - MATLAB imports and exports the 60-by-52 R1 table with a verified R2025b
-  roundtrip. This is an artifact bridge, not MATLAB end-to-end simulation.
+  roundtrip. MATLAB now also reconstructs contact geometry from52 runtime
+  values:63 captured candidates and2961 intermediate values match Python within
+  2.23e-16 in an actual R2025b run. This is not MATLAB end-to-end simulation.
 - `query_runtime_table.py` exposes interval selection, all eight row indices
   and float64/float32 weights, interpolated fields and cubic coefficients.
   It rejects out-of-grid queries until actual extrapolation settings are known.

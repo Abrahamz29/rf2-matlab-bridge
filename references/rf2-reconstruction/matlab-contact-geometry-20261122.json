@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "contacts": 63,
+  "comparedValues": 2961,
+  "maximumAbsoluteDifference": 2.220446049250313e-16,
+  "scope": "Prepared geometry Python/MATLAB comparison, not native force validation",
+  "date": "2026-11-22",
+  "matlab_release": "R2025b",
+  "sources": [
+    {
+      "path": "tyres/matlab/functions/rf2ReconstructedContactGeometry.m",
+      "sha256": "2090340ed48dec222d036985f6acc4578f13ca40102ab013db01497e8a66c7c0"
+    },
+    {
+      "path": "tyres/matlab/functions/rf2ReconstructedContactGeometrySmoke.m",
+      "sha256": "614d3f617f5bddd32d610670da91c6bac23633c7eba8c34e45284537f6db69db"
+    },
+    {
+      "path": "references/rf2-reconstruction/r1-native-contact-geometry-20261122.json",
+      "sha256": "a718aacecc8b1db5ebbf6495ee48acd4f857ed16bc5cdb584bb1788987ea4aa1"
+    }
+  ],
+  "limitations": [
+    "Cross-language reconstruction comparison with the same captured inputs",
+    "No native projected-point or force-output comparison"
+  ],
+  "rotatedWornAnalyticalCase": true
+}

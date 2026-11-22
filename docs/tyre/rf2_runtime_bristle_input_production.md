@@ -61,3 +61,16 @@ Report: `references/rf2-reconstruction/r1-native-bristle-material-20261122.json`
 Reproduce with `tyres/tools/compare_native_bristle_material.py` and the
 `r1-native-material-before-20261122` / `r1-native-material-after-20261122`
 snapshot directories under `tyres/output/reconstruction`.
+
+The source-driven follow-up now supplies all coefficient constants from the
+actual R1 TGM and proven constructor defaults. All39 source constants match
+the capture exactly (16 affine entries, two global damper reciprocals and21
+per-material entries). Their resulting42 post-step coefficients also match
+exactly. Only dynamic pressure, temperatures, angular velocity and previous
+contact count remain native inputs. R1 uses legacy non-area flags; no invented
+area is supplied. Per-unit-area tyres still require their source descriptors
+to be connected before this particular comparison can run.
+
+Run the same comparison with `--source-tgm` and the R1 path. Full source
+assignment provenance and hashes are retained in
+`references/rf2-reconstruction/r1-source-to-native-bristle-material-20261122.json`.

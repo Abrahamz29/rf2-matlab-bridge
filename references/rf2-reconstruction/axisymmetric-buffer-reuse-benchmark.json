@@ -1,0 +1,16 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "steps": 8,
+  "whole_state_and_trace_exact": true,
+  "timings": [
+    {
+      "reuse": false,
+      "seconds": 3.2053271000040695
+    },
+    {
+      "reuse": true,
+      "seconds": 1.5183051000349224
+    }
+  ],
+  "scope": "Concurrent longrun active; timings indicative, no math reordered; static topology checks retained"
+}

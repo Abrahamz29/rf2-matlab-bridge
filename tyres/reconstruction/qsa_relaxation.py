@@ -31,7 +31,7 @@ class RelaxationResult:
 
 def relaxation_step(positions,velocities,previous_forces,forces,masses,*,
                     step_factor,time_scale,ramp,damping=1.0,auto_damping=False,
-                    axisymmetric=False,damping_velocities=None):
+                    axisymmetric=False,damping_velocities=None,_validated_damping=False):
     """Advance caller-selected active nodes using supplied newly assembled forces.
 
     Native dt order: (state[+0x10]*state[+8])*updated_ramp.
@@ -50,7 +50,7 @@ def relaxation_step(positions,velocities,previous_forces,forces,masses,*,
     if step_factor<0 or time_scale<0 or not 0<=ramp<=1:raise ValueError('Invalid timestep/ramp')
     new_ramp=min(ramp+0.0002,1.0)
     if auto_damping:
-        samples=velocities if damping_velocities is None else _vectors(damping_velocities,'damping_velocities')
+        samples=velocities if damping_velocities is None else (damping_velocities if _validated_damping else _vectors(damping_velocities,'damping_velocities'))
         maximum_squared=0.0
         for row in samples:
             squared=row[0]*row[0]+row[1]*row[1]+row[2]*row[2]
@@ -80,13 +80,13 @@ def force_residual(forces,*,axisymmetric=False,section_count=1):
     return total*section_count if axisymmetric else total
 
 
-def synchronize_axisymmetric_neighbors(positions,velocities,*,profile_count,layer_count,section_count):
+def synchronize_axisymmetric_neighbors(positions,velocities,*,profile_count,layer_count,section_count,_validated=False):
     """4ef5d0 tail: rotate sector0 into sector1 and sectorN-1, not all sectors.
 
     Copy only positions/velocities; residual forces and history are unchanged.
     The active sector must already have completed its relaxation update.
     """
-    p=list(_vectors(positions,'positions'));v=list(_vectors(velocities,'velocities'))
+    p=list(positions if _validated else _vectors(positions,'positions'));v=list(velocities if _validated else _vectors(velocities,'velocities'))
     if any(not isinstance(x,int) or x<1 for x in (profile_count,layer_count,section_count)) or section_count<3:
         raise ValueError('Positive dimensions and at least three sections required offline')
     stride=profile_count*layer_count

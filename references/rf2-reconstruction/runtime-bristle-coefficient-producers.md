@@ -26,8 +26,32 @@ M218 = 1/(n*runtimefd8 + M1e8)
 
 M1f0/M200 are the two spring coefficients consumed by the force trial;
 M1f8/M208 their stored reciprocals. M210/M218 are damping coefficients.
-There is no additional clipping in these formulas. Descriptor M1d8/1e0/1e8
-and global affine coefficient source construction remain separate work.
+There is no additional clipping in these formulas.
+
+## Source construction (9ae430 / 9a6550)
+
+Runtime affine tuples map directly: f90=BeltSpringX, fb0=BeltSpringZ,
+fe0=TreadSpringXPerUnitArea,1000=TreadSpringZPerUnitArea. Each input tuple
+is (base,slopeP,slopeT,slopeRotationSquared). SpringConditions supplies
+(Pref,Tref,rotationSquaredRef). Stored intercept is
+`base-((Tref*slopeT+Pref*slopeP)+rotationSquaredRef*slopeRotationSquared)`;
+ASM9b2db5..de3 confirms this grouping. fd0/fd8 are reciprocals of the two
+TemporaryBeltDamper values.
+
+Each seven-node descriptor supplies node index i, interpolation fraction at+8,
+and width endpoints at+98/+a0. Interpolate source-node outer y(+8) and inner
+y(+f0) between i,i+1, then multiply by SizeMultiplier.second. Compute innerArc
+and outerArc as abs((radius*2pi)*(1/72)); outerWidth=(width1-width0)+width0.
+Area=((outerArc-innerArc)+innerArc)*outerWidth (ASM9b0c9c..ca6). Preserve the
+subtraction/addition even though algebra could simplify it.
+
+M1d8=2/(area if perAreaSpring else1).
+M1e0=2/(BaseDamperPerUnitArea.first*(area if perAreaDamper else1));
+M1e8=2/(BaseDamperPerUnitArea.third*(area if perAreaDamper else1)).
+Reader flags source+100 and+101 respectively are set by BaseSpringPerUnitArea
+or either TreadSpringX/ZPerUnitArea, and BaseDamperPerUnitArea. Legacy
+TemporaryBristleSpring/TemporaryBristleDamper aliases write their values but do
+not set these flags. Alias precedence follows source file parsing order.
 
 Adhesion relaxation is also sourced: reader9a6550 stores StaticDiffusiveAdhesion
 tuple at source offsets250,258,260; SlidingDiffusiveAdhesion at268,270,278.

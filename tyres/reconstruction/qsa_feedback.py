@@ -55,7 +55,7 @@ def native_acos_unit_interval(value):
 
 def feedback_prepare(positions, velocities, masses, geometry_y, *, layers, sections,
                      target_x=0.0, target_z=0.0, patch_force=(0.0,0.0),
-                     width_parameter=0.0, plane_offset=0.0, angle_function=native_acos_unit_interval):
+                     width_parameter=0.0, plane_offset=0.0, angle_function=native_acos_unit_interval, _validated=False):
     """Apply X then Z feedback, then recompute automatic width if required.
 
     Native offsets: targets98/a0, forcesb8/c0, widthb0, planeoffset88.
@@ -63,8 +63,11 @@ def feedback_prepare(positions, velocities, masses, geometry_y, *, layers, secti
     Zero target leaves that force unchanged, rather than targeting zero.
     Width<=0 is recomputed whenever an updated patch force is nonzero.
     """
-    p,m,g = _inputs(positions,masses,geometry_y,layers,sections)
-    v,_,_ = _inputs(velocities,masses,geometry_y,layers,sections)
+    if _validated:
+        p,m,g,v=positions,masses,geometry_y,velocities
+    else:
+        p,m,g = _inputs(positions,masses,geometry_y,layers,sections)
+        v,_,_ = _inputs(velocities,masses,geometry_y,layers,sections)
     if len(patch_force)!=2 or not all(map(math.isfinite,(*patch_force,target_x,target_z,width_parameter,plane_offset))):
         raise ValueError('Finite scalar feedback settings required')
     low=0.0

@@ -53,6 +53,29 @@ am MathWorks-Dienstzugriff. Der erfolgreiche genehmigte Batchstart verwendete
 ein isoliertes Projekt-`MATLAB_PREFDIR` und Zugriff auf bestehende MathWorks-
 Dienste außerhalb der Sandbox. Keine UI-Automatisierung war erforderlich.
 
-Dies ist Datenanbindung und Export einer partiellen Rekonstruktion. MATLAB
-führt hier keine QSA, Interpolation, Kontaktkraftberechnung oder vollständige
-Reifensimulation aus. Ungeklärte Headersemantik bleibt ungeklärt.
+## Kontaktgeometrie aus den52 Laufzeitwerten
+
+`rf2ReconstructedContactGeometry` führt inzwischen auch die geometrische
+Rekonstruktion in MATLAB aus: sieben Querschnittsprofile,72 Umfangszellen,
+Verschleißkorrektur, Welttransformation, Ebenenprojektion und Tangentenbasis.
+Material- und Zellindizes bleiben ausdrücklich nullbasiert. Die Eingabe `frame`
+enthält `axis_a`, `axis_b`, `axis_c` und `ring_center`; Normale und
+Ebenenkonstante kommen aus einem vorbereiteten Kontakt.
+
+```matlab
+addpath('tyres/matlab/functions');
+report = rf2ReconstructedContactGeometrySmoke( ...
+    'tyres/output/reconstruction/r1-native-runtime-active1-20261122/qsa-snapshot.json', ...
+    'references/rf2-reconstruction/r1-native-contact-geometry-20261122.json');
+```
+
+Der tatsächliche R2025b-Batchlauf verglich63 Kontaktkandidaten mit2961
+skalaren Zwischenwerten. Die maximale Differenz zur Python-Rekonstruktion
+betrug `2.220446049250313e-16`; alle Prüfungen einschließlich ungültiger
+Materialindizes bestanden. Ergebnis und Quellhashes:
+`references/rf2-reconstruction/matlab-contact-geometry-20261122.json`.
+Die geometrische Herleitung steht in `rf2_runtime_contact_geometry.md`.
+
+Dies bleibt eine partielle Rekonstruktion. MATLAB führt noch keine QSA,
+Lookup-Interpolation, Kontaktkraftberechnung oder vollständige Reifensimulation
+aus. Die Übereinstimmung mit Python ersetzt keinen nativen Kräftevergleich.
