@@ -20,6 +20,12 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, 2026-11-22
 
+- Source WLF preparation, four cubic friction-curve blocks (including native
+  base-coefficient scaling), and seven materials' adhesion coefficients now
+  match68/68 captured binary64 fields exactly on R1. The adapter exposes
+  constructor inputs, unscaled/scaled blocks and source assignment provenance.
+  Contact-dependent friction preparation and complete force trajectories remain
+  open. See `references/rf2-reconstruction/runtime-source-friction.md`.
 - Modern and legacy containers decoded; modern lookup and patch checksums
   reproduced on real files. The ModMode writer establishes the second checksum
   algorithm. All 44 R1/GY patch streams match; GY remains structurally invalid.
@@ -30,8 +36,9 @@ node counts disagree with their payload size must not be reshaped as valid data.
   polynomial evaluation implemented. Initial source-to-runtime reduction into
   52 floats is implemented with explicit size/inertia settings and seven
   geometry-selected samples. One controlled R1 runtime step now reproduces
-  all52 native interpolated fields exactly; interior-temperature, extrapolation
-  and double-volume-coefficient comparisons remain open.
+  all52 native interpolated fields exactly. A second experiment also matches
+  all52 with all eight corner weights positive, including interior temperature.
+  Extrapolation and double-volume-coefficient comparisons remain open.
 - Six real R1 tTool cases recorded, including three loaded repeats. See
   `rf2_r1_baseline_20261122.md`. This is a stationary baseline, not validation
   of lateral/longitudinal forces, transients, thermal behavior or wear.
@@ -42,8 +49,11 @@ node counts disagree with their payload size must not be reshaped as valid data.
   implemented. A non-axisymmetric step connects pressure, rotation refresh,
   assembly, integration and plane-load control with explicit settings. One
   native initial-state step now matches positions within 8.33e-17 m and
-  velocities within 8.91e-11 m/s. Automatic equilibrium/test scheduling and
-  loaded/transient native comparisons remain open.
+  velocities within 8.91e-11 m/s. The first five automatic structural tests now
+  have a frame scheduler, fresh-source initialization, completion gates,
+  checkpoint/resume and observation-to-compliance wiring. Actual convergence
+  and multiframe native equivalence remain open, as do loaded/transient native
+  comparisons. See `rf2_structural_pipeline.md`.
 - A bounded 32-step full-resolution source run reduced the combined force
   residual from 25.88 to 14.71 N without converging. Checkpoints can be restored
   with strict source/settings identity; split-run tests reproduce uninterrupted

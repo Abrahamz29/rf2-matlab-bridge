@@ -53,3 +53,24 @@ its patch index is nonzero; that branch sets lVar6 to full state count. Thus the
 five structural solves each start from rebuilt source geometry. Baseline results
 are reused as observation offsets, not as the next structural test's geometry.
 This refinement supersedes any broad reading of the earlier cache paragraph.
+
+## Implemented schedule primitives
+
+`tyres/reconstruction/qsa_automated.py` now provides explicit structural settings,
+fresh-source structural initialization, global adaptive-history state, and a
+call-sized block of1000 axisymmetric or100 full steps. It does not advance tests
+or write a lookup automatically. Initialization and stepping are distinct calls,
+as in99f260. This implementation has not executed the structural suite: the
+ongoing baseline-equilibrium search must converge first.
+
+The adaptive controller requires a supplied `round_to_int`. ASM confirms
+CVTSD2SI, so default MXCSR nearest-even can be modeled with Python `round` when
+that floating environment is established. Global counter/history/stagnation state
+is mandatory; no unproven reset is imposed between test calls. Completion uses
+the final integration force buffer without a UI recomputation. A batch always
+finishes all100/1000steps, even when intermediate states already meet threshold.
+
+Four tests cover sample cadence, divergence rampreset, stagnation endpoints and
+cap, retained settings and all five load cases, plus exact batch length/no early
+termination. Independent binary-agent ASM audit is recorded in
+`references/rf2-reconstruction/qsa-automatic-schedule.md`.

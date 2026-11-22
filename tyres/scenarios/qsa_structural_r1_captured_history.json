@@ -1,0 +1,76 @@
+{
+  "settings": {
+    "carcass_temperature_k": 298.15,
+    "anchor_stiffness": "source_ring_and_rim",
+    "plane_stiffness": "source_tread",
+    "plane_normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "plane_offset": -0.4,
+    "outer_pressure_pa": 101325.0,
+    "gas": {
+      "fixed_pressure": true,
+      "pressure_pa": 251325.0,
+      "moles": 0.9729460679000248,
+      "temperature_k": 298.15,
+      "rim_volume": 0.01572
+    },
+    "tension_fraction": 0.0003,
+    "compression_fraction": -0.0018,
+    "transition_blend": 0.8571428571428571,
+    "target_x": 0.0,
+    "target_z": 0.0,
+    "angular_speed_rad_s": 0.0,
+    "rotational_blend": 0.0,
+    "selected_force": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "selected_torque": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "reference_geometry": false,
+    "patch_force": [
+      0.0,
+      0.0
+    ],
+    "width_parameter": 2.0,
+    "ramp": 1.0,
+    "step_counter": 4294967295,
+    "damping": 0.9995,
+    "step_factor": 0.13,
+    "time_scale_s": 7.304299170703125e-06,
+    "auto_damping": true,
+    "goal_load_n": -1.0
+  },
+  "condition": {
+    "gauge_pressure": 0.0,
+    "temperature": 273.15,
+    "rotation_squared": 0.0
+  },
+  "adaptive_history": {
+    "previous_mean": 0.0,
+    "previous_previous_mean": 0.0,
+    "reference_mean": 0.0,
+    "counter": 0,
+    "stagnant_samples": 0
+  },
+  "display_counter": 1461460,
+  "rounding_policy": "nearest_even",
+  "initialization_provenance": {
+    "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+    "snapshot": "tyres\\output\\reconstruction\\r1-native-auto-history-20261122\\qsa-snapshot.json",
+    "snapshot_sha256": "f3fe0dbaaefd3609f1b0873237312f78c6b9a936fbd755716e7bb1b101f23eb7",
+    "history": "All five captured globals zero and stable across before/after reads; values captured, not assumed BSS defaults",
+    "display": "Selected after-read counter1461460. Counter advanced during capture, so this defines an explicit offline phase, not synchronized native timing",
+    "rounding": "Explicit nearest-even MXCSR assumption; target MXCSR not captured",
+    "condition": "First source axis condition (P index0,T index0,RotationSquared index0), no fitted condition or controls",
+    "timestep": "Captured7.304299170703125e-6 also independently reproduced by source calibration; user multiplier captured0.13",
+    "scope": "Fresh source initialization, forces/velocities/contact zero. Separate from existing bounded150kPa298.15K relaxation trajectory"
+  }
+}

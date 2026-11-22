@@ -5,7 +5,10 @@ node averages. Native reset 1409ac190 initializes the matrix to identity.
 """
 from dataclasses import dataclass
 import math
-from gaussian_solver import solve_augmented
+try:
+    from .gaussian_solver import solve_augmented
+except ImportError:
+    from gaussian_solver import solve_augmented
 
 
 @dataclass(frozen=True)

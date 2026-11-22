@@ -26,6 +26,9 @@ def read_runtime_contacts(read, runtime):
     matrix = values(0xea0,'<9d','ring orientation matrix')
     center = values(0xe50,'<3d','ring center')
     materials = values(0x1248,'<Q','prepared material array')[0]
+    friction_inputs = dict(
+        wlf={hex(offset):values(offset,'<d','source WLF runtime field')[0] for offset in (0x7d8,0x800,0x808,0x810)},
+        curves={hex(offset):values(offset,'<9d','source friction curve block') for offset in (0x838,0x898,0x8f8,0x958)})
     spring_inputs = dict(previous_or_next_f88=values(0xf88,'<I','contact counter f88')[0],
         affine={hex(offset):values(offset,'<4d','spring affine coefficients') for offset in (0xf90,0xfb0,0xfe0,0x1000)},
         damping=values(0xfd0,'<2d','global damping coefficients'),
@@ -39,6 +42,8 @@ def read_runtime_contacts(read, runtime):
     for m in range(7):
         coefficients=struct.unpack('<9d',read(materials+(m+1)*0x1cf8+0x1d8,72,'material spring input and output coefficients'))
         material_coefficients.append({hex(0x1d8+8*j):v for j,v in enumerate(coefficients)})
+        adhesion=struct.unpack('<4d',read(materials+(m+1)*0x1cf8+0x1b8,32,'material source adhesion coefficients'))
+        material_coefficients[-1].update({hex(0x1b8+8*j):v for j,v in enumerate(adhesion)})
         material_geometry.append({hex(offset):struct.unpack('<d',read(materials+(m+1)*0x1cf8+offset,8,'material source geometry'))[0]
                                   for offset in (0x20,0x48,0x50)})
     contacts = []
@@ -61,6 +66,8 @@ def read_runtime_contacts(read, runtime):
     if count and read(vector,8*count,'active pointer revalidation') != struct.pack('<'+'Q'*count,*pointers):
         raise RuntimeError('Active contact ordering changed during capture')
     floats = list(record)+list(matrix)+list(center)
+    floats.extend(friction_inputs['wlf'].values())
+    floats.extend(v for row in friction_inputs['curves'].values() for v in row)
     floats.extend(v for row in spring_inputs['affine'].values() for v in row)
     floats.extend((*spring_inputs['damping'],spring_inputs['absolute_pressure'],spring_inputs['stored_carcass_temperature'],
                    *spring_inputs['angular_velocity'],spring_inputs['temperature_scale'],*spring_inputs['segment_temperatures']))
@@ -74,7 +81,7 @@ def read_runtime_contacts(read, runtime):
         raise ValueError('Nonfinite runtime geometry field')
     return dict(runtime=hex(runtime),pool_count=pool_count,active_count=count,runtime52=record,
                 axis_a=matrix[0::3],axis_b=matrix[1::3],axis_c=matrix[2::3],ring_center=center,contacts=contacts,
-                spring_inputs=spring_inputs,material_coefficients=material_coefficients,material_geometry=material_geometry,
+                spring_inputs=spring_inputs,friction_inputs=friction_inputs,material_coefficients=material_coefficients,material_geometry=material_geometry,
                 limitations=['Named idle fields only; not an atomic snapshot',
                     'Projected points are native stack temporaries and are not captured',
                     'Stored anchors are not independent projected-point validation'])

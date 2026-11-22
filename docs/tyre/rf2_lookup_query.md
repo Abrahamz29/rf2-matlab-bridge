@@ -67,6 +67,18 @@ All row indices, float64/float32 weights, inputs and artifacts are recorded in
 The separate double-volume-coefficient path and whole force model remain
 unvalidated by this comparison.
 
+A second controlled experiment decreased the UI temperature from75 to74.9C.
+The first step matched52/52 values at348.05K with pressure on a grid boundary.
+The following step used212566.56373144616Pa,348.05K and
+5096.583990581236rad²/s²: all three coordinates were strictly inside their
+intervals, all eight float32 corner weights were positive, and all52 outputs
+again matched exactly. See
+`references/rf2-reconstruction/r1-native-runtime52-all-eight-corners-20261122.json`.
+This covers an interior temperature close to the upper support point; it does
+not establish exhaustive coverage of the grid, extrapolation, or a newly
+generated structural lookup. Both before/after captures were idle, source-hash
+checked snapshots; the UI issued exactly one realtime timestep between them.
+
 ```powershell
 python tyres/tools/compare_native_runtime_lookup.py tyres/output/reconstruction/r1-runtime52-native-sevenths.json tyres/output/reconstruction/r1-native-material-before-20261122/qsa-snapshot.json tyres/output/reconstruction/r1-native-material-after-20261122/qsa-snapshot.json --out tyres/output/reconstruction/runtime52-comparison-review.json
 ```

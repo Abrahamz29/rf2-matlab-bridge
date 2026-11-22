@@ -1,0 +1,626 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "capture_sha256": "92698b35cbb6312f2667e2ecd0f8c8349ad800eb10fc3c3620ff86e05de91d1a",
+  "compared_values": 68,
+  "exact_values": 44,
+  "maximum_absolute_error": 0.8962800000000001,
+  "rows": [
+    {
+      "field": "runtime:7d8",
+      "reconstructed": 0.1,
+      "native": 0.1,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "9a9999999999b93f",
+      "native_le_hex": "9a9999999999b93f"
+    },
+    {
+      "field": "runtime:800",
+      "reconstructed": 288.15,
+      "native": 288.15,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "6666666666027240",
+      "native_le_hex": "6666666666027240"
+    },
+    {
+      "field": "runtime:808",
+      "reconstructed": -8.86,
+      "native": -8.86,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "b81e85eb51b821c0",
+      "native_le_hex": "b81e85eb51b821c0"
+    },
+    {
+      "field": "runtime:810",
+      "reconstructed": 101.5,
+      "native": 101.5,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000605940",
+      "native_le_hex": "0000000000605940"
+    },
+    {
+      "field": "runtime:838:0",
+      "reconstructed": 353.0,
+      "native": 353.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000107640",
+      "native_le_hex": "0000000000107640"
+    },
+    {
+      "field": "runtime:838:1",
+      "reconstructed": 153.0,
+      "native": 153.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000206340",
+      "native_le_hex": "0000000000206340"
+    },
+    {
+      "field": "runtime:838:2",
+      "reconstructed": 0.66,
+      "native": 1.55628,
+      "error": -0.8962800000000001,
+      "exact_bits": false,
+      "reconstructed_le_hex": "1f85eb51b81ee53f",
+      "native_le_hex": "bcb376db85e6f83f"
+    },
+    {
+      "field": "runtime:838:3",
+      "reconstructed": 3.869999999999999e-05,
+      "native": 9.125459999999998e-05,
+      "error": -5.2554599999999986e-05,
+      "exact_bits": false,
+      "reconstructed_le_hex": "7c9ef5df394a043f",
+      "native_le_hex": "fdf52617feeb173f"
+    },
+    {
+      "field": "runtime:838:4",
+      "reconstructed": -1.2899999999999998e-07,
+      "native": -3.0418199999999996e-07,
+      "error": 1.7518199999999999e-07,
+      "exact_bits": false,
+      "reconstructed_le_hex": "4124f7ff675081be",
+      "native_le_hex": "79947695ce6994be"
+    },
+    {
+      "field": "runtime:838:5",
+      "reconstructed": 653.0,
+      "native": 653.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000688440",
+      "native_le_hex": "0000000000688440"
+    },
+    {
+      "field": "runtime:838:6",
+      "reconstructed": 0.65,
+      "native": 1.5327000000000002,
+      "error": -0.8827000000000002,
+      "exact_bits": false,
+      "reconstructed_le_hex": "cdcccccccccce43f",
+      "native_le_hex": "6844696ff085f83f"
+    },
+    {
+      "field": "runtime:838:7",
+      "reconstructed": 1.753333333333333e-05,
+      "native": 4.1343599999999995e-05,
+      "error": -2.3810266666666665e-05,
+      "exact_bits": false,
+      "reconstructed_le_hex": "0c90fa7d9162f23e",
+      "native_le_hex": "d11379470bad053f"
+    },
+    {
+      "field": "runtime:838:8",
+      "reconstructed": 3.8962962962962956e-08,
+      "native": 9.187466666666665e-08,
+      "error": -5.2911703703703695e-08,
+      "exact_bits": false,
+      "reconstructed_le_hex": "7466f66207eb643e",
+      "native_le_hex": "fa95903a94a9783e"
+    },
+    {
+      "field": "runtime:898:0",
+      "reconstructed": -11.282666955670825,
+      "native": -11.282666955670825,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "3b8824b9b99026c0",
+      "native_le_hex": "3b8824b9b99026c0"
+    },
+    {
+      "field": "runtime:898:1",
+      "reconstructed": -19.802231799748792,
+      "native": -19.802231799748792,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "77bb2f105fcd33c0",
+      "native_le_hex": "77bb2f105fcd33c0"
+    },
+    {
+      "field": "runtime:898:2",
+      "reconstructed": 0.4,
+      "native": 0.63,
+      "error": -0.22999999999999998,
+      "exact_bits": false,
+      "reconstructed_le_hex": "9a9999999999d93f",
+      "native_le_hex": "295c8fc2f528e43f"
+    },
+    {
+      "field": "runtime:898:3",
+      "reconstructed": 0.05290496103174563,
+      "native": 0.08332531362499936,
+      "error": -0.03042035259325373,
+      "exact_bits": false,
+      "reconstructed_le_hex": "87e1daea5b16ab3f",
+      "native_le_hex": "cdc4f2c8ce54b53f"
+    },
+    {
+      "field": "runtime:898:4",
+      "reconstructed": -0.004139879755206072,
+      "native": -0.006520310614449564,
+      "error": 0.0023804308592434917,
+      "exact_bits": false,
+      "reconstructed_le_hex": "ba188782faf470bf",
+      "native_le_hex": "f2c6948d0ab57abf"
+    },
+    {
+      "field": "runtime:898:5",
+      "reconstructed": -2.763102111592855,
+      "native": -2.763102111592855,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "1a66a647d51a06c0",
+      "native_le_hex": "1a66a647d51a06c0"
+    },
+    {
+      "field": "runtime:898:6",
+      "reconstructed": 0.2,
+      "native": 0.315,
+      "error": -0.11499999999999999,
+      "exact_bits": false,
+      "reconstructed_le_hex": "9a9999999999c93f",
+      "native_le_hex": "295c8fc2f528d43f"
+    },
+    {
+      "field": "runtime:898:7",
+      "reconstructed": 0.06117136119295587,
+      "native": 0.09634489387890549,
+      "error": -0.035173532685949624,
+      "exact_bits": false,
+      "reconstructed_le_hex": "c2148d47da51af3f",
+      "native_le_hex": "8cb358180faab83f"
+    },
+    {
+      "field": "runtime:898:8",
+      "reconstructed": 0.004786735966957019,
+      "native": 0.007539109147957305,
+      "error": -0.0027523731810002857,
+      "exact_bits": false,
+      "reconstructed_le_hex": "9534eca6419b733f",
+      "native_le_hex": "0406b43354e17e3f"
+    },
+    {
+      "field": "runtime:8f8:0",
+      "reconstructed": -2.763102111592855,
+      "native": -2.763102111592855,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "1a66a647d51a06c0",
+      "native_le_hex": "1a66a647d51a06c0"
+    },
+    {
+      "field": "runtime:8f8:1",
+      "reconstructed": -11.282666955670825,
+      "native": -11.282666955670825,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "3b8824b9b99026c0",
+      "native_le_hex": "3b8824b9b99026c0"
+    },
+    {
+      "field": "runtime:8f8:2",
+      "reconstructed": 0.3,
+      "native": 0.4725,
+      "error": -0.1725,
+      "exact_bits": false,
+      "reconstructed_le_hex": "333333333333d33f",
+      "native_le_hex": "3d0ad7a3703dde3f"
+    },
+    {
+      "field": "runtime:8f8:3",
+      "reconstructed": 0.0619980012090769,
+      "native": 0.09764685190429612,
+      "error": -0.03564885069521922,
+      "exact_bits": false,
+      "reconstructed_le_hex": "498038b733beaf3f",
+      "native_le_hex": "a07e7c5362ffb83f"
+    },
+    {
+      "field": "runtime:8f8:4",
+      "reconstructed": -0.004851421588132114,
+      "native": -0.0076409890013080795,
+      "error": 0.0027895674131759654,
+      "exact_bits": false,
+      "reconstructed_le_hex": "f850f69015df73bf",
+      "native_le_hex": "2059ea5d284c7fbf"
+    },
+    {
+      "field": "runtime:8f8:5",
+      "reconstructed": 5.756462732485115,
+      "native": 5.756462732485115,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "5caaa22a9e061740",
+      "native_le_hex": "5caaa22a9e061740"
+    },
+    {
+      "field": "runtime:8f8:6",
+      "reconstructed": 0.3,
+      "native": 0.4725,
+      "error": -0.1725,
+      "exact_bits": false,
+      "reconstructed_le_hex": "333333333333d33f",
+      "native_le_hex": "3d0ad7a3703dde3f"
+    },
+    {
+      "field": "runtime:8f8:7",
+      "reconstructed": 0.0619980012090769,
+      "native": 0.09764685190429612,
+      "error": -0.03564885069521922,
+      "exact_bits": false,
+      "reconstructed_le_hex": "498038b733beaf3f",
+      "native_le_hex": "a07e7c5362ffb83f"
+    },
+    {
+      "field": "runtime:8f8:8",
+      "reconstructed": 0.004851421588132114,
+      "native": 0.0076409890013080795,
+      "error": -0.0027895674131759654,
+      "exact_bits": false,
+      "reconstructed_le_hex": "f850f69015df733f",
+      "native_le_hex": "2059ea5d284c7f3f"
+    },
+    {
+      "field": "runtime:958:0",
+      "reconstructed": 5.756462732485115,
+      "native": 5.756462732485115,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "5caaa22a9e061740",
+      "native_le_hex": "5caaa22a9e061740"
+    },
+    {
+      "field": "runtime:958:1",
+      "reconstructed": -2.763102111592855,
+      "native": -2.763102111592855,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "1a66a647d51a06c0",
+      "native_le_hex": "1a66a647d51a06c0"
+    },
+    {
+      "field": "runtime:958:2",
+      "reconstructed": 0.2,
+      "native": 0.315,
+      "error": -0.11499999999999999,
+      "exact_bits": false,
+      "reconstructed_le_hex": "9a9999999999c93f",
+      "native_le_hex": "295c8fc2f528d43f"
+    },
+    {
+      "field": "runtime:958:3",
+      "reconstructed": 0.07439760145089228,
+      "native": 0.11717622228515533,
+      "error": -0.04277862083426305,
+      "exact_bits": false,
+      "reconstructed_le_hex": "92e621a1b80bb33f",
+      "native_le_hex": "bf6495ca42ffbd3f"
+    },
+    {
+      "field": "runtime:958:4",
+      "reconstructed": -0.005821705905758537,
+      "native": -0.009169186801569695,
+      "error": 0.0033474808958111587,
+      "exact_bits": false,
+      "reconstructed_le_hex": "c3fa8d4780d877bf",
+      "native_le_hex": "e09b8c6b4bc782bf"
+    },
+    {
+      "field": "runtime:958:5",
+      "reconstructed": 13.815510557964275,
+      "native": 13.815510557964275,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "a1ff8f998aa12b40",
+      "native_le_hex": "a1ff8f998aa12b40"
+    },
+    {
+      "field": "runtime:958:6",
+      "reconstructed": 0.4,
+      "native": 0.63,
+      "error": -0.22999999999999998,
+      "exact_bits": false,
+      "reconstructed_le_hex": "9a9999999999d93f",
+      "native_le_hex": "295c8fc2f528e43f"
+    },
+    {
+      "field": "runtime:958:7",
+      "reconstructed": 0.07390499148210179,
+      "native": 0.11640036158431032,
+      "error": -0.042495370102208524,
+      "exact_bits": false,
+      "reconstructed_le_hex": "d5416d0170ebb23f",
+      "native_le_hex": "af473f026accbd3f"
+    },
+    {
+      "field": "runtime:958:8",
+      "reconstructed": 0.006113624759196883,
+      "native": 0.00962895899573509,
+      "error": -0.0035153342365382067,
+      "exact_bits": false,
+      "reconstructed_le_hex": "1f8a69a6990a793f",
+      "native_le_hex": "2b83d9ff58b8833f"
+    },
+    {
+      "field": "material:0:1b8",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:0:1c0",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:0:1c8",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:0:1d0",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:1:1b8",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:1:1c0",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:1:1c8",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:1:1d0",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:2:1b8",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:2:1c0",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:2:1c8",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:2:1d0",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:3:1b8",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:3:1c0",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:3:1c8",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:3:1d0",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:4:1b8",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:4:1c0",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:4:1c8",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:4:1d0",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:5:1b8",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:5:1c0",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:5:1c8",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:5:1d0",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:6:1b8",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:6:1c0",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:6:1c8",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    },
+    {
+      "field": "material:6:1d0",
+      "reconstructed": -0.0,
+      "native": -0.0,
+      "error": 0.0,
+      "exact_bits": true,
+      "reconstructed_le_hex": "0000000000000080",
+      "native_le_hex": "0000000000000080"
+    }
+  ],
+  "limitations": [
+    "Source initialization only, not a contact-force trajectory validation",
+    "Material area uses source geometry with local libm",
+    "Base coefficient fallbacks omitted: initializer arguments are not captured"
+  ]
+}

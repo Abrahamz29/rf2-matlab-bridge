@@ -32,7 +32,19 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(result['contacts'][0]['geometry_cell'],71)
         self.assertEqual(result['contacts'][0]['material_thickness_68'],.004)
         self.assertEqual(len(result['material_coefficients']),7)
-        self.assertLess(sum(n for _,n,_ in reads),2000)
+        self.assertLess(sum(n for _,n,_ in reads),2600)
+
+    def test_bounded_friction_offsets_and_finite_guard(self):
+        runtime,pool,vector,contact,put,read,reads=self.fixture()
+        put(runtime+0x800,'<3d',288.15,-8.86,101.5)
+        put(runtime+0x838,'<9d',*range(9))
+        put(0x60000+0x1cf8+0x1b8,'<4d',1,2,3,4)
+        result=read_runtime_contacts(read,runtime)
+        self.assertEqual(result['friction_inputs']['wlf']['0x800'],288.15)
+        self.assertEqual(result['friction_inputs']['curves']['0x838'],tuple(range(9)))
+        self.assertEqual(result['material_coefficients'][0]['0x1d0'],4)
+        put(runtime+0x810,'<d',float('nan'))
+        with self.assertRaises(ValueError):read_runtime_contacts(read,runtime)
 
     def test_bad_pool_pointer_rejected_before_record_read(self):
         runtime,pool,vector,contact,put,read,reads=self.fixture()

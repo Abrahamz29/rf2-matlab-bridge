@@ -133,7 +133,10 @@ def ring_rotation(positions,masses,profile_factors,inner_geometry,outer_geometry
 
 def observe_ring(positions,masses,profile_factors,inner_geometry,outer_geometry,*,section_count,layer_count):
     """Build the exact RingObservation interface consumed by qsa_compliance."""
-    from qsa_compliance import RingObservation
+    try:
+        from .qsa_compliance import RingObservation
+    except ImportError:
+        from qsa_compliance import RingObservation
     positions=tuple(positions);masses=tuple(masses);profile_factors=tuple(profile_factors)
     options=dict(section_count=section_count,layer_count=layer_count)
     center=ring_center(positions,masses,profile_factors,**options)

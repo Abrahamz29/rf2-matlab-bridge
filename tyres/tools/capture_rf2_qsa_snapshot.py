@@ -154,6 +154,8 @@ def capture(pid, tgm, *, runtime_contacts=False):
         if any(ui_flags.values()):
             raise ValueError('Run Physics or Run Automated is enabled')
         profiles, nodes = vector(qsa+0x100, 0x2d0, 69, 'QSA profile bounds')
+        from rf2_automatic_history_snapshot import read_automatic_history
+        automatic_before=read_automatic_history(read,module_base=base,image_size=image_size,controller=controller)
         layers, sections = struct.unpack('<II', read(qsa+0x118, 8, 'QSA dimensions'))
         if nodes != 69 or layers != 2 or not 3 <= sections <= 256:
             raise ValueError('Unexpected QSA dimensions')
@@ -217,11 +219,17 @@ def capture(pid, tgm, *, runtime_contacts=False):
             raise RuntimeError('Physics or automated analysis started during capture')
         if struct.unpack('<I',read(controller+0x16a0,4,'QSA iterations per frame revalidation'))[0]:
             raise RuntimeError('QSA iterations started during capture')
+        automatic_after=read_automatic_history(read,module_base=base,image_size=image_size,controller=controller)
+        if automatic_before['adaptive_history']!=automatic_after['adaptive_history']:
+            raise ValueError('Automatic adaptive history changed during capture')
     finally:
         k.CloseHandle(h)
     if hashlib.sha256(source.read_bytes()).hexdigest() != digest:
         raise RuntimeError('Source changed during capture')
     result = dict(pid=pid, source=str(source), source_sha256=digest, loaded_image_base=hex(base), controller=hex(controller), qsa=hex(qsa), tgm=str(tgm.resolve()), tgm_sha256=hashlib.sha256(raw_tgm).hexdigest(), layers=layers, sections=sections, nodes=nodes, total_mass=total_mass, ring_mass=ring_mass, profile=profile, states=result_states, settings_f64=settings, settings_u8=settings_bytes, step_counter=step_counter, ui_flags=ui_flags, selected_bulk=selected_bulk, reads=reads, method='ReadProcessMemory only; static UI chain; exact profile gate', limitations=['Process not suspended; no atomic snapshot guarantee', 'Idle flags checked before and after; transitions between checks remain possible; UI getters may recompute force arrays while idle', 'Field90 remains raw as well as decoded; no interpretation added'])
+    result['automatic_scheduler']={'before':automatic_before,'after':automatic_after,
+        'adaptive_history_stable':True,'display_counter_stable':automatic_before['display_counter']==automatic_after['display_counter'],
+        'note':'Display counter may advance while integration is idle; before/after explicitly retained; MXCSR not captured'}
     if runtime_snapshot is not None: result['runtime_contacts'] = runtime_snapshot
     return result
 
