@@ -1,7 +1,8 @@
 """Partial QSA relaxation arithmetic from Dedicated 0x1404ef5d0/1404f0140.
 
 Forces/masses must be supplied. No structural force assembly, contact, constraints,
-axisymmetric neighbor rotation or global feedback controller is implemented.
+complete solver scheduling or gas-pressure coupling is implemented. Separate
+helpers below implement axisymmetric neighbor rotation and plane load control.
 """
 from dataclasses import dataclass
 import math
@@ -77,3 +78,34 @@ def force_residual(forces,*,axisymmetric=False,section_count=1):
     for row in _vectors(forces,'forces'):
         total=total+_norm(row)
     return total*section_count if axisymmetric else total
+
+
+def synchronize_axisymmetric_neighbors(positions,velocities,*,profile_count,layer_count,section_count):
+    """4ef5d0 tail: rotate sector0 into sector1 and sectorN-1, not all sectors.
+
+    Copy only positions/velocities; residual forces and history are unchanged.
+    The active sector must already have completed its relaxation update.
+    """
+    p=list(_vectors(positions,'positions'));v=list(_vectors(velocities,'velocities'))
+    if any(not isinstance(x,int) or x<1 for x in (profile_count,layer_count,section_count)) or section_count<3:
+        raise ValueError('Positive dimensions and at least three sections required offline')
+    stride=profile_count*layer_count
+    if len(p)!=stride*section_count or len(v)!=len(p):raise ValueError('Full state dimensions mismatch')
+    angle=6.283185307179586/section_count;sine=math.sin(angle);cosine=math.cos(angle)
+    for layer in range(layer_count):
+        for node in range(profile_count):
+            first=layer*profile_count+node;plus=stride+first;minus=(section_count-1)*stride+first
+            for values in (p,v):
+                x,y,z=values[first]
+                values[plus]=(x,y*cosine-z*sine,y*sine+z*cosine)
+                values[minus]=(x,y*cosine+z*sine,z*cosine-y*sine)
+    return tuple(p),tuple(v)
+
+
+def update_plane_load_control(plane_offset,goal_load,measured_contact_load):
+    """4ef5d0 tail: explicit-Euler-like scalar feedback, no timestep multiplier."""
+    if not all(math.isfinite(x) for x in (plane_offset,goal_load,measured_contact_load)):
+        raise ValueError('Finite plane controller inputs required')
+    if goal_load<=0:return plane_offset
+    gain=3e-7 if measured_contact_load==0.0 else 3e-9
+    return (goal_load-measured_contact_load)*gain+plane_offset

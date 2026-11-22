@@ -13,6 +13,7 @@ def main():
     parser.add_argument('table', type=Path)
     parser.add_argument('--query', nargs=3, type=float, required=True, metavar=('PA', 'K', 'RAD2_S2'))
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--contact-load-n',type=float,default=0.0)
     args = parser.parse_args()
     if args.out.resolve() == args.table.resolve():
         parser.error('Output must not overwrite source table')
@@ -20,7 +21,7 @@ def main():
     document = json.loads(data)
     if args.out.resolve() == Path(document['source']).resolve():
         parser.error('Output must not overwrite source TGM')
-    document['query'] = query_lookup(document, args.query)
+    document['query'] = query_lookup(document, args.query,contact_load_n=args.contact_load_n)
     document['query_source'] = {'filename': args.table.name, 'sha256': hashlib.sha256(data).hexdigest()}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(document, indent=2, allow_nan=False) + '\n', encoding='utf-8')

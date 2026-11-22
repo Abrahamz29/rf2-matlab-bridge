@@ -14,6 +14,10 @@ class PressureTests(unittest.TestCase):
   self.assertEqual(actual,((-1,-1,3),(-1,-2,3),(-2,-2,3),(-2,-1,3)))
  def test_accumulate(self):
   self.assertEqual(pressure_quad((0,0,0),(1,0,0),(1,1,0),(0,1,0),0,[(1,2,3)]*4),((1,2,3),)*4)
+ def test_native_pressure_factor_multiplication(self):
+  result=pressure_quad((0,0,0),(1,0,0),(0,1,0),(0,0,0),10)
+  self.assertEqual(result[0][2],10*0.08333333333333333)
+  self.assertNotEqual(result[0][2],10/12)
  def test_anchor_layers(self):
   self.assertEqual(anchor_force((0,0,0),(1,2),(3,4),layer_index=1,layer_count=3,section_index=0,section_count=4,stiffness=2),(4,6,0))
   force=anchor_force((0,0,0),(1,2),(3,4),layer_index=0,layer_count=1,section_index=1,section_count=4,stiffness=2)

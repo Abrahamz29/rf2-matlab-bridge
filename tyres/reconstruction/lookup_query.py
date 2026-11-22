@@ -11,13 +11,14 @@ AXIS_NAMES = ('GaugePressure', 'CarcassTemperature', 'RotationSquared')
 AXIS_ORDER = ' -> '.join(AXIS_NAMES)
 
 
-def query_lookup(document, values):
+def query_lookup(document, values, *, contact_load_n=0.0):
     if document.get('schema_version') != 1 or document.get('status') != 'partial_reconstruction':
         raise ValueError('Expected version 1 partial reconstruction')
     if document.get('axis_order') != AXIS_ORDER:
         raise ValueError('Unsupported axis ordering')
     if len(values) != 3 or not all(math.isfinite(x) for x in values):
         raise ValueError('Three finite query values required')
+    if not math.isfinite(contact_load_n):raise ValueError('Finite contact-normal load required')
     axes = [Axis(document['axes'][name]) for name in AXIS_NAMES]
     if any(x < axis.values[0] or x > axis.values[-1] for axis, x in zip(axes, values)):
         raise ValueError('Outside stored grid: native extrapolation settings not established')
@@ -39,8 +40,13 @@ def query_lookup(document, values):
         'node7': [output[i:i+4] for i in range(24, 52, 4)],
         'coefficients_float64': coefficients,
         'polynomial_at_zero': evaluate_cubic(coefficients, 0.0),
+        'volume_law': {'contact_normal_load_n':contact_load_n,
+                       'volume_m3':evaluate_cubic(coefficients,contact_load_n),
+                       'coefficient_units':['m^3','m^3/N','m^3/N^2','m^3/N^3'],
+                       'argument_evidence':'ModMode99f260 samples summed node-state+90 via9a4d50',
+                       'load_range_validation':'not established; raw polynomial evaluation only'},
         'limitations': ['No independent original-runtime comparison yet',
-                        'Polynomial argument physical meaning away from zero unresolved',
+                        'Volume law load range and original-runtime agreement not established',
                         'Interpolated directions are not renormalized by this primitive',
                         'No contact forces, time stepping or thermal evolution'],
     }

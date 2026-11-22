@@ -46,7 +46,7 @@ Je Fall werden32 R-Wörter in einen128-Byte-Block und `NumNodes*156` D-Wörter i
 
 
 
-`0x140098170` berechnet die acht trilinearen Gewichte über Druck, Temperatur und RotationSquared, wandelt die Gewichte nach float um und akkumuliert52 float-Werte in fester Eckpunktreihenfolge. `0x140098490` interpoliert nur vier float-Koeffizienten ab Byteoffset0x20 mit double-Gewichten. `0x140094930` wertet diese vier Koeffizienten als kubisches Polynom mit Horner-Schema aus. Die physikalische Eingangsgröße des Polynoms bleibt offen.
+`0x140098170` berechnet die acht trilinearen Gewichte über Druck, Temperatur und RotationSquared, wandelt die Gewichte nach float um und akkumuliert52 float-Werte in fester Eckpunktreihenfolge. `0x140098490` interpoliert nur vier float-Koeffizienten ab Byteoffset0x20 mit double-Gewichten. `0x140094930` wertet diese vier Koeffizienten als kubisches Polynom mit Horner-Schema aus. Der ModMode-Generierungspfad `14099f260` und Lastsammler `1409a4d50` belegen inzwischen die summierte Kontakt-Normalkraft in N als Eingangsgröße; siehe `rf2_qsa_volume_pipeline.md`.
 
 
 

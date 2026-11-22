@@ -27,6 +27,13 @@ metadata, adds its SHA-256 and records under `query`:
    their cubic value at zero. This coefficient path is not obtained by slicing
    the already-rounded 52-field result.
 
+`--contact-load-n 3725` additionally evaluates the volume cubic at the summed
+contact-normal load in newtons. This variable is established by the native
+generation path in `rf2_qsa_volume_pipeline.md`. For R1 at the grid point above,
+the float32-derived volume law gives0.024570723995566368m³ at zero and
+0.02447922681284446m³ at3725N. These are reconstructed polynomial outputs, not
+measured live volumes or evidence of validity over an arbitrary load range.
+
 For R1 at (210000,348.15,0), row28 has weight1 and all other corners weight0.
 For an interior query, pressure is slowest and rotation fastest in flattened
 index `(p * temperature_count + t) * rotation_count + r`.

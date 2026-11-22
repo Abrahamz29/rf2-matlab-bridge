@@ -13,7 +13,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'reconstruction'))
 from tgm_input import load_tgm,strict_numbers
 from qsa_geometry import geometry_from_tgm
-from qsa_initialization import build_mesh,surface_quads
+from qsa_initialization import build_mesh,surface_quads,bulk_cells
 from qsa_material import MaterialTable
 from thermal_material_regions import MaterialNode,integrate_material_regions
 
@@ -31,6 +31,7 @@ def prepare(path):
     geometry=geometry_from_tgm(model)
     outer=[node.outer for node in geometry];inner=[node.inner for node in geometry]
     mesh=build_mesh(inner,outer,section_count=int(sections),layer_count=int(layers))
+    cells=bulk_cells(profile_count=len(geometry),section_count=int(sections),layer_count=int(layers))
     materials=[]
     for node in model.nodes:
         def field(key,width):
@@ -50,9 +51,11 @@ def prepare(path):
     regions=integrate_material_regions(outer,inner,materials,camber_limit_radians=qsa_scalar('RealtimeCamberLimit')*math.pi/180)
     return {'source':model.source,'source_sha256':model.sha256,'status':'partial_reconstruction',
             'dimensions':{'profile_nodes':len(geometry),'sections':int(sections),'layers':int(layers),
-                          'state_nodes':len(mesh),'surface_quads_all_layers':len(surface_quads(mesh))},
+                          'state_nodes':len(mesh),'surface_quads_all_layers':len(surface_quads(mesh)),
+                          'bulk_cells':len(cells),'bulk_tetrahedra':len(cells)*10},
             'profiles':[asdict(node) for node in geometry],
             'mesh':[asdict(node) for node in mesh],
+            'bulk_cell_nodes':cells,
             'material_regions':[asdict(region) for region in regions],
             'material_temperature_k':298.15,
             'limitations':['No material-derived mesh masses or link coefficients yet',

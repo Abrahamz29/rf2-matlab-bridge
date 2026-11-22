@@ -42,5 +42,12 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(result['runtime52'], [2.0]*52)
         self.assertEqual([c['row_index'] for c in result['corners']], [0]*8)
 
+    def test_load_variable_uses_separate_coefficient_path(self):
+        for row in self.document['table']:row[8:12]=[.5,-.125,.03125,0.0]
+        result=query_lookup(self.document,(200,300,15),contact_load_n=2.0)
+        self.assertEqual(result['volume_law']['volume_m3'],.375)
+        self.assertEqual(result['volume_law']['coefficient_units'],['m^3','m^3/N','m^3/N^2','m^3/N^3'])
+        self.assertEqual(result['polynomial_at_zero'],.5)
+
 
 if __name__ == '__main__': unittest.main()

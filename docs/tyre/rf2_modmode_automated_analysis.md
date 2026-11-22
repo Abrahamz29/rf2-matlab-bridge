@@ -66,8 +66,20 @@ erste Komponente der zugehoerigen Orientierung (`0x1400b6840`). Header5..7
 sind die drei Ringtraegheitsmomente um diesen Mittelpunkt (`0x1409a5380`).
 Die Ringgewichtung verwendet Geometrienode+0xc0 mal Zustandsknotenmasse.
 Header8 wird mit dem Luftvolumen initialisiert, Header9..11 mit null.
-Die spaetere Bestimmung der drei weiteren Volumenkoeffizienten ist separat
-zu verfolgen.
+Die spaetere Bestimmung benutzt die gesamte Kontakt-Normalkraft als
+Polynomvariable, also **V(F), mit F in Newton**. `0x1409a4d50` summiert die
+an Knoten+0x90 gespeicherten Kontaktkraefte; `0x1400b82e0` schreibt dort
+den positiven Ebenenkontakt-Penalty oder null. Der automatisierte Test
+speichert diese Summe zusammen mit dem Luftvolumen.
+
+Aus vier Patchtests mit Indizes0,2,4,6 wird ein kubisches Polynom ueber die
+Vandermonde-Zeilen `[1,F,F*F,F*F*F]` bestimmt (`0x140ab0270`). Die vier
+Koeffizienten liegen in Patch-R an double-Indizes10..13. Fuer jede Lookup-
+Bedingung addiert die Automatik Differenzen des jeweiligen Druck-,
+Temperatur- und RotationSquared-Testfalls relativ zu MID; die Auswahl der
+niedrigen/hohen Seite erfolgt relativ zum MID-Wert. Die drei Koeffizienten
+hoeherer Ordnung werden mit Lookup-V0/getestetem-V0 skaliert. Dies ist ein
+weiterer Aufbauzwischenschritt, keine direkte trilineare8-Ecken-Interpolation.
 
 ## Schreiben und Checksummen
 

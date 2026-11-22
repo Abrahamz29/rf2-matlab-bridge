@@ -11,7 +11,9 @@ class PreparedStructureTests(unittest.TestCase):
         if not source.exists():self.skipTest('Local R1 unavailable')
         original=source.read_bytes();result=prepare(source)
         self.assertEqual(result['source_sha256'],hashlib.sha256(original).hexdigest())
-        self.assertEqual(result['dimensions'],dict(profile_nodes=69,sections=210,layers=2,state_nodes=28980,surface_quads_all_layers=28560))
+        self.assertEqual(result['dimensions'],dict(profile_nodes=69,sections=210,layers=2,state_nodes=28980,surface_quads_all_layers=28560,bulk_cells=14280,bulk_tetrahedra=142800))
+        self.assertEqual(result['bulk_cell_nodes'][0],(0,1,69,70,138,139,207,208))
+        self.assertEqual(result['bulk_cell_nodes'][-1],(28909,28910,28978,28979,67,68,136,137))
         self.assertEqual(result['profiles'][0]['inner'],(.07173,-.19012))
         self.assertTrue(result['profiles'][0]['override'])
         mesh=result['mesh']

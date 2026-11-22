@@ -11,6 +11,14 @@ binary-research agent. No external web source was used for these formulas.
   and reference-angle distinction; sine/cosine identities inferred from code.
 - `0x140ab09e0.c/.asm`, `0x1400e13d0.c`, `0x1400e14c0.c`,
   `0x1400e15d0.c`: Gaussian solver, row-tail swap/scale/elimination.
+- Bulk chain `0x140998100.c`, `0x140998380.c`, `0x140998610.c`,
+  `0x140998710.c`, `0x140998880.c`, `0x140998e90.c`, `0x140999fd0.c`,
+  `0x1409993b0.c`, `0x14099a5f0.c`, `0x1400b5ed0.c`, `0x1400b97e0.c`,
+  `0x140999720.c`, corresponding available assembly and
+  `tetrahedron-topology.json`: native signed mass, material initialization,
+  geometry maps, polar rotation and forces. See `docs/tyre/rf2_qsa_bulk.md`.
+- `0x1400b82e0.c`, `0x1400ba210.c`, `0x1409917e0.c`: complete force-phase
+  order and eight-color bulk grouping, used by `qsa_force_assembly.py`.
 
 Used to implement the corresponding Python reference primitives and tests,
 with operation-order evidence documented in `docs/tyre/rf2_qsa_feedback.md`,

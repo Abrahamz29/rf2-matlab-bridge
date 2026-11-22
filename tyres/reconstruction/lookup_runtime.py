@@ -89,7 +89,11 @@ def interpolate_coefficients(table,axes,query):
 
 
 def evaluate_cubic(coefficients,x):
-    """0x140094930 Horner evaluation; physical meaning of x is unresolved."""
+    """0x140094930 Horner evaluation; volume coefficients use total contact load N.
+
+    ModMode99f260/9a4d50 establishes the volume-generation path; see qsa_volume.
+    This arithmetic helper remains generic and does not clamp its argument.
+    """
     if len(coefficients)!=4:raise ValueError('Four coefficients required')
     a,b,c,d=coefficients
     return ((d*x+c)*x+b)*x+a

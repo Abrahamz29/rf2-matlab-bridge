@@ -14,6 +14,21 @@ The actual R1 input has69 profile nodes,210 circumference sections and2 layers:
 arrays, overrides, all neighbor indices and nine integrated material descriptors
 are exported with source SHA256 and explicit incomplete status.
 
+The native eight-node ordering from `1409917e0` additionally yields14,280 bulk
+cells and142,800 tetrahedra. The cell index follows section/layer/profile order;
+the last section wraps to the first without reordering the cell's eight nodes.
+
+```powershell
+python tyres/tools/audit_qsa_bulk.py tyres/cache/tgm/BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm tyres/output/reconstruction/r1-prepared-structure.json --out tyres/output/reconstruction/r1-raw-bulk-audit.json
+```
+
+At298.15K this reconstructs7.847436168775793kg of raw bulk mass and
+0.006552149519845118m³ of bulk material volume. All nodal mass contributions
+are positive. Ply displacement/addition is not included, so this is not the
+tyre's TotalMass and the material volume is not its air volume. Four selected
+cells at their unmodified reference geometry have maximum residual forces below
+5e-13N. This checks geometry/material arithmetic; it is not native state parity.
+
 ## Inner profile
 
 ModMode `140996870` calls angle helper `140996a60`. Each node's incoming and

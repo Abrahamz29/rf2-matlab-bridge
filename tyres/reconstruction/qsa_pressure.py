@@ -25,7 +25,7 @@ def pressure_quad(a,b,c,d,pressure,initial_forces=None):
     if len(out)!=4:raise ValueError('Four initial force vectors required')
     ab=tuple(v-u for u,v in zip(a,b));ac=tuple(v-u for u,v in zip(a,c));ad=tuple(v-u for u,v in zip(a,d))
     bc=tuple(v-u for u,v in zip(b,c));bd=tuple(v-u for u,v in zip(b,d))
-    factor=pressure/12.0
+    factor=pressure*0.08333333333333333
     for u,v,indices in [(ab,ac,(0,1,2)),(ac,ad,(0,2,3)),(ab,ad,(0,1,3)),(bc,bd,(1,2,3))]:
         contribution=(factor*(v[2]*u[1]-u[2]*v[1]),factor*(u[2]*v[0]-v[2]*u[0]),factor*(v[1]*u[0]-u[1]*v[0]))
         for i in indices:

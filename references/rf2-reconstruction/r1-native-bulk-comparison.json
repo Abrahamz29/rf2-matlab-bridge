@@ -1,0 +1,113 @@
+{
+  "binary_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "snapshot_sha256": "efabb93d19dbcf589eefe528b6d5759bf8aa7d8a7f94ca2a34a3652923309be3",
+  "temperature_k": 298.15,
+  "cells": [
+    {
+      "cell_index": 0,
+      "metrics": {
+        "rotation": {
+          "values": 90,
+          "max_absolute_error": 0.0,
+          "reference_peak": 1.0,
+          "max_error_over_group_peak": 0.0,
+          "binary64_equal_values": 90
+        },
+        "gradients": {
+          "values": 120,
+          "max_absolute_error": 5.421010862427522e-20,
+          "reference_peak": 0.00022769911805567696,
+          "max_error_over_group_peak": 2.3807781552768145e-16,
+          "binary64_equal_values": 96
+        },
+        "lame_scaled": {
+          "values": 20,
+          "max_absolute_error": 0.0,
+          "reference_peak": 14023155573614.95,
+          "max_error_over_group_peak": 0.0,
+          "binary64_equal_values": 20
+        },
+        "geometry_map": {
+          "values": 120,
+          "max_absolute_error": 0.0,
+          "reference_peak": 178.17156210768044,
+          "max_error_over_group_peak": 0.0,
+          "binary64_equal_values": 120
+        }
+      }
+    },
+    {
+      "cell_index": 34,
+      "metrics": {
+        "rotation": {
+          "values": 90,
+          "max_absolute_error": 0.0,
+          "reference_peak": 1.0,
+          "max_error_over_group_peak": 0.0,
+          "binary64_equal_values": 90
+        },
+        "gradients": {
+          "values": 120,
+          "max_absolute_error": 1.3552527156068805e-20,
+          "reference_peak": 9.643633773383876e-05,
+          "max_error_over_group_peak": 1.4053340757789197e-16,
+          "binary64_equal_values": 97
+        },
+        "lame_scaled": {
+          "values": 20,
+          "max_absolute_error": 0.0,
+          "reference_peak": 6879064594257.851,
+          "max_error_over_group_peak": 0.0,
+          "binary64_equal_values": 20
+        },
+        "geometry_map": {
+          "values": 120,
+          "max_absolute_error": 0.0,
+          "reference_peak": 171.9546361192244,
+          "max_error_over_group_peak": 0.0,
+          "binary64_equal_values": 120
+        }
+      }
+    },
+    {
+      "cell_index": 14246,
+      "metrics": {
+        "rotation": {
+          "values": 90,
+          "max_absolute_error": 0.0,
+          "reference_peak": 1.0,
+          "max_error_over_group_peak": 0.0,
+          "binary64_equal_values": 90
+        },
+        "gradients": {
+          "values": 120,
+          "max_absolute_error": 2.710505431213761e-20,
+          "reference_peak": 9.643633773383762e-05,
+          "max_error_over_group_peak": 2.8106681515578724e-16,
+          "binary64_equal_values": 101
+        },
+        "lame_scaled": {
+          "values": 20,
+          "max_absolute_error": 0.0,
+          "reference_peak": 6879064594257.933,
+          "max_error_over_group_peak": 0.0,
+          "binary64_equal_values": 20
+        },
+        "geometry_map": {
+          "values": 120,
+          "max_absolute_error": 0.0,
+          "reference_peak": 171.9546361192244,
+          "max_error_over_group_peak": 0.0,
+          "binary64_equal_values": 120
+        }
+      }
+    }
+  ],
+  "scope": "isolated initialization parameter parity using native node positions and thermal_scale",
+  "limitations": [
+    "Selected cells only, no full force/equilibrium comparison",
+    "Native geometry and scale supplied as inputs",
+    "Snapshot is not atomic; inspect captured idle flags"
+  ]
+}

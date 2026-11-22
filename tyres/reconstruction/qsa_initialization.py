@@ -57,6 +57,20 @@ def surface_quads(nodes):
                  for i,node in enumerate(nodes) if node.neighbors[2] is not None)
 
 
+def bulk_cells(*,profile_count,section_count,layer_count):
+    """ModMode9917e0 eight-node ordering passed to998710, section/layer/profile.
+
+    Within each sector: lower-layer n,n+1 then upper-layer n,n+1;
+    repeat those four nodes in the next sector, wrapping at section_count.
+    """
+    if any(not isinstance(v,int) or v<1 for v in (profile_count,section_count,layer_count)):
+        raise ValueError('Positive integer dimensions required')
+    def node(s,l,n):return ((s%section_count)*layer_count+l)*profile_count+n
+    return tuple(tuple(node(s+ds,l+dl,n+dn) for ds,dl,dn in
+                       ((0,0,0),(0,0,1),(0,1,0),(0,1,1),(1,0,0),(1,0,1),(1,1,0),(1,1,1)))
+                 for s in range(section_count) for l in range(layer_count-1) for n in range(profile_count-1))
+
+
 @dataclass(frozen=True)
 class FinalLink:
     tension_stiffness: float
