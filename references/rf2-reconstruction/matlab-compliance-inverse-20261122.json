@@ -1,0 +1,25 @@
+{
+  "cases": 4,
+  "exact_binary64_values": 835,
+  "matlab_version": "25.2.0.3177638 (R2025b) Update 5",
+  "scope": "Synthetic Python/MATLAB solver parity; no native equilibrium claim",
+  "artifacts": [
+    {
+      "path": "tyres/matlab/functions/rf2ReconstructedComplianceInverse.m",
+      "sha256": "642be29ad96320140c32cae2e390bec515acd42c7ed76a5d9ee3262ac778b62e"
+    },
+    {
+      "path": "tyres/matlab/functions/rf2ReconstructedComplianceInverseSmoke.m",
+      "sha256": "8918dd1ffa88a9fd10cb68274a58dbdb766c53c97049e0eebe252974ada0d716"
+    },
+    {
+      "path": "tyres/tools/build_matlab_compliance_fixture.py",
+      "sha256": "31135358e64d5c50f20c469af1def92fcbab9dba78aa90e98d3c5653e1dd2e5a"
+    },
+    {
+      "path": "tyres/output/reconstruction/matlab-compliance-fixture.json",
+      "sha256": "db0af06395168d80acab10b5b70533c7b69b665d281e1e185f0f22cff34b1968"
+    }
+  ],
+  "retrieved": "2026-11-22"
+}

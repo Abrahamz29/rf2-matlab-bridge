@@ -79,3 +79,32 @@ Die geometrische Herleitung steht in `rf2_runtime_contact_geometry.md`.
 Dies bleibt eine partielle Rekonstruktion. MATLAB führt noch keine QSA,
 Lookup-Interpolation, Kontaktkraftberechnung oder vollständige Reifensimulation
 aus. Die Übereinstimmung mit Python ersetzt keinen nativen Kräftevergleich.
+
+## Strukturmatrix und native Inversionsschritte
+
+`rf2ReconstructedComplianceInverse(C)` löst die sechs Systeme `C*v_i=e_i`
+mit der rekonstruierten Pivotwahl und Rechenreihenfolge. Das Ergebnis enthält
+die inverse Matrix, die zwölf Headerwerte12..23 sowie alle Pivotindizes und
+modifizierten erweiterten Matrizen. Indizes in den Traces bleiben nullbasiert.
+Ein exakt nullwertiger Pivot liefert `singular`, die bisherigen Traces und
+keine vorgetäuschte Inverse. Eine Toleranz oder Pseudoinverse wird nicht ergänzt.
+
+```powershell
+python tyres/tools/build_matlab_compliance_fixture.py --out tyres/output/reconstruction/matlab-compliance-fixture.json
+```
+
+```matlab
+addpath('tyres/matlab/functions');
+report = rf2ReconstructedComplianceInverseSmoke( ...
+    'tyres/output/reconstruction/matlab-compliance-fixture.json');
+```
+
+Die Fixture-Erzeugung verlangt einen neuen Ausgabepfad. Der ausgeführte
+R2025b-Test verglich835 Binary64-Werte bitgenau mit Python, einschließlich
+sämtlicher Zwischenmatrizen. Vier Fälle decken asymmetrische Matrizen mit
+Zeilentausch, gleich große Pivotkandidaten sowie frühe und späte Singularität
+ab. Dies sind synthetische Lösertests, keine konvergierten Reifenmessungen.
+Quellhashes und Ergebnis stehen in
+`references/rf2-reconstruction/matlab-compliance-inverse-20261122.json`.
+Herleitung: `rf2_qsa_compliance_matrix.md`; Python-Referenz:
+`tyres/reconstruction/gaussian_solver.py` und `qsa_compliance.py`.
