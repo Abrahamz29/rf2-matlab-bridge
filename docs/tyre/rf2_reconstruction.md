@@ -11,9 +11,32 @@ interpretation, counter-test and remaining uncertainty. Static code inspection
 does not establish observed runtime behavior. Similar output curves alone do
 not establish an identical algorithm.
 
-The existing extractor's equal-sized QSA rows and pressure/temperature/rotation
-ordering are hypotheses. Divisibility of payload length is not evidence for
-record boundaries. Keep raw offsets authoritative, including unknown fields.
+The original extractor's row hypothesis has now been checked against the
+Dedicated reader and consumers: pressure is slowest and rotation fastest,
+with 24 header doubles and four doubles per declared node. This does not prove
+every field's physical meaning or equivalence of Dedicated and Mod Mode.
+Keep raw offsets authoritative, including unknown fields. Files whose declared
+node counts disagree with their payload size must not be reshaped as valid data.
+
+## Verified progress, 2026-11-22
+
+- Modern and legacy containers decoded; modern lookup checksum reproduced on
+  real files. Patch checksums remain unresolved.
+- Native axis search, extrapolation, 52-float interpolation and four-coefficient
+  polynomial evaluation implemented. Full source-to-runtime reduction is open.
+- Six real R1 tTool cases recorded, including three loaded repeats. See
+  `rf2_r1_baseline_20261122.md`. This is a stationary baseline, not validation
+  of lateral/longitudinal forces, transients, thermal behavior or wear.
+- Gas initialization implemented from the observed ideal-gas calculation.
+  Temperature evolution and dynamic pressure updates remain open.
+- QSA relaxation update and residual implemented as isolated primitives.
+  Force assembly, boundary handling and solver completion remain open.
+- Primary GY input rejected for solver use: malformed geometry and a mismatch
+  between declared nodes and generated lookup/patch data. R1 is the first
+  measured reference; historical GY tables remain codec evidence only.
+
+No full model, generated replacement lookup, or MATLAB end-to-end integration
+is complete. The remaining milestones below retain their original scope.
 
 ## Required milestones
 

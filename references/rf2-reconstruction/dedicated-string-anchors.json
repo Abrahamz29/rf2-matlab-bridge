@@ -1,0 +1,130 @@
+{
+  "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\rFactor 2\\Bin64\\rFactor2 Dedicated.exe",
+  "sha256": "694a10e444e20a51f10c125c3cdd744c0c68426b1746ba992a013590e6099b66",
+  "date": "2026-11-22",
+  "method": "ASCII byte scan and PE section mapping; strings do not establish function behavior",
+  "image_base": "0x140000000",
+  "sections": [
+    {
+      "name": ".text",
+      "rva": 4096,
+      "raw": 1024,
+      "rawsize": 7960064,
+      "entropy_bits_per_byte": 6.524153508307412
+    },
+    {
+      "name": ".rdata",
+      "rva": 7966720,
+      "raw": 7961088,
+      "rawsize": 2171904,
+      "entropy_bits_per_byte": 5.406477649782044
+    },
+    {
+      "name": ".data",
+      "rva": 10141696,
+      "raw": 10132992,
+      "rawsize": 1667584,
+      "entropy_bits_per_byte": 4.674148059343673
+    },
+    {
+      "name": ".pdata",
+      "rva": 67497984,
+      "raw": 11800576,
+      "rawsize": 384000,
+      "entropy_bits_per_byte": 6.572280312494418
+    },
+    {
+      "name": ".tls",
+      "rva": 67883008,
+      "raw": 12184576,
+      "rawsize": 1536,
+      "entropy_bits_per_byte": 0.007830200398677895
+    },
+    {
+      "name": ".rsrc",
+      "rva": 67887104,
+      "raw": 12186112,
+      "rawsize": 87040,
+      "entropy_bits_per_byte": 3.8208631506415593
+    },
+    {
+      "name": ".reloc",
+      "rva": 67977216,
+      "raw": 12273152,
+      "rawsize": 289280,
+      "entropy_bits_per_byte": 1.6770851420106376
+    }
+  ],
+  "hits": [
+    {
+      "text": "[QuasiStaticAnalysis]",
+      "file_offset": "0x864510",
+      "section": ".rdata",
+      "rva": "0x865b10",
+      "va": "0x140865b10"
+    },
+    {
+      "text": "RotationSquared",
+      "file_offset": "0x8647e8",
+      "section": ".rdata",
+      "rva": "0x865de8",
+      "va": "0x140865de8"
+    },
+    {
+      "text": "CarcassTemperature",
+      "file_offset": "0x8647f8",
+      "section": ".rdata",
+      "rva": "0x865df8",
+      "va": "0x140865df8"
+    },
+    {
+      "text": "GaugePressure",
+      "file_offset": "0x864810",
+      "section": ".rdata",
+      "rva": "0x865e10",
+      "va": "0x140865e10"
+    },
+    {
+      "text": "RotationSquaredExtrapolationRange",
+      "file_offset": "0x864ab8",
+      "section": ".rdata",
+      "rva": "0x8660b8",
+      "va": "0x1408660b8"
+    },
+    {
+      "text": "CarcassTemperatureExtrapolationRange",
+      "file_offset": "0x864ae0",
+      "section": ".rdata",
+      "rva": "0x8660e0",
+      "va": "0x1408660e0"
+    },
+    {
+      "text": "GaugePressureExtrapolationRange",
+      "file_offset": "0x864b08",
+      "section": ".rdata",
+      "rva": "0x866108",
+      "va": "0x140866108"
+    },
+    {
+      "text": "[LookupV2]",
+      "file_offset": "0x865018",
+      "section": ".rdata",
+      "rva": "0x866618",
+      "va": "0x140866618"
+    },
+    {
+      "text": "DeflectionStepSize",
+      "file_offset": "0x865098",
+      "section": ".rdata",
+      "rva": "0x866698",
+      "va": "0x140866698"
+    },
+    {
+      "text": "[PatchV1]",
+      "file_offset": "0x8650c0",
+      "section": ".rdata",
+      "rva": "0x8666c0",
+      "va": "0x1408666c0"
+    }
+  ]
+}

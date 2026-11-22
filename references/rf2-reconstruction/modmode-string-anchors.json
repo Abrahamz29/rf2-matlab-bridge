@@ -9,55 +9,64 @@
       "name": ".text",
       "rva": 4096,
       "raw": 1536,
-      "rawsize": 13649408
+      "rawsize": 13649408,
+      "entropy_bits_per_byte": 7.99998559762281
     },
     {
       "name": ".rdata",
       "rva": 13656064,
       "raw": 13650944,
-      "rawsize": 5087232
+      "rawsize": 5087232,
+      "entropy_bits_per_byte": 6.237013438095741
     },
     {
       "name": ".data",
       "rva": 18743296,
       "raw": 18738176,
-      "rawsize": 1956352
+      "rawsize": 1956352,
+      "entropy_bits_per_byte": 4.538551412074752
     },
     {
       "name": ".pdata",
       "rva": 81018880,
       "raw": 20694528,
-      "rawsize": 526848
+      "rawsize": 526848,
+      "entropy_bits_per_byte": 6.794260155181672
     },
     {
       "name": "_RDATA",
       "rva": 81547264,
       "raw": 21221376,
-      "rawsize": 2048
+      "rawsize": 2048,
+      "entropy_bits_per_byte": 3.1699729263472296
     },
     {
       "name": ".tls",
       "rva": 81551360,
       "raw": 21223424,
-      "rawsize": 1536
+      "rawsize": 1536,
+      "entropy_bits_per_byte": 0.007830200398677895
     },
     {
       "name": ".rsrc",
       "rva": 81555456,
       "raw": 21224960,
-      "rawsize": 87040
+      "rawsize": 87040,
+      "entropy_bits_per_byte": 3.8209643533977284
     },
     {
       "name": ".reloc",
       "rva": 81645568,
       "raw": 21312000,
-      "rawsize": 420352
+      "rawsize": 420352,
+      "entropy_bits_per_byte": 2.2230481873081316
     },
     {
       "name": ".bind",
       "rva": 82067456,
       "raw": 21732352,
-      "rawsize": 200424
+      "rawsize": 200424,
+      "entropy_bits_per_byte": 7.952819853142713
     }
   ],
   "hits": [

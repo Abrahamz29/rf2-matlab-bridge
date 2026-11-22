@@ -1,0 +1,137 @@
+{
+  "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\rFactor 2\\Bin64\\rFactor2 Dedicated.exe",
+  "sha256": "694a10e444e20a51f10c125c3cdd744c0c68426b1746ba992a013590e6099b66",
+  "method": "RIP LEA byte-pattern candidates; instruction boundaries unverified; .pdata ranges are metadata, not proven function ownership",
+  "candidates": [
+    {
+      "instruction_va": "0x1404f64f0",
+      "target_va": "0x140865b10",
+      "text": "[QuasiStaticAnalysis]",
+      "bytes": "488d1519f63600",
+      "runtime_function_ranges": [
+        {
+          "begin_va": "0x1404f6300",
+          "end_va": "0x1404f938c",
+          "unwind_rva": "0x963690"
+        }
+      ]
+    },
+    {
+      "instruction_va": "0x1404f680c",
+      "target_va": "0x140865e10",
+      "text": "GaugePressure",
+      "bytes": "488d15fdf53600",
+      "runtime_function_ranges": [
+        {
+          "begin_va": "0x1404f6300",
+          "end_va": "0x1404f938c",
+          "unwind_rva": "0x963690"
+        }
+      ]
+    },
+    {
+      "instruction_va": "0x1404f6894",
+      "target_va": "0x140865df8",
+      "text": "CarcassTemperature",
+      "bytes": "488d155df53600",
+      "runtime_function_ranges": [
+        {
+          "begin_va": "0x1404f6300",
+          "end_va": "0x1404f938c",
+          "unwind_rva": "0x963690"
+        }
+      ]
+    },
+    {
+      "instruction_va": "0x1404f691c",
+      "target_va": "0x140865de8",
+      "text": "RotationSquared",
+      "bytes": "488d15c5f43600",
+      "runtime_function_ranges": [
+        {
+          "begin_va": "0x1404f6300",
+          "end_va": "0x1404f938c",
+          "unwind_rva": "0x963690"
+        }
+      ]
+    },
+    {
+      "instruction_va": "0x1404f73d8",
+      "target_va": "0x140866108",
+      "text": "GaugePressureExtrapolationRange",
+      "bytes": "488d1529ed3600",
+      "runtime_function_ranges": [
+        {
+          "begin_va": "0x1404f6300",
+          "end_va": "0x1404f938c",
+          "unwind_rva": "0x963690"
+        }
+      ]
+    },
+    {
+      "instruction_va": "0x1404f7403",
+      "target_va": "0x1408660e0",
+      "text": "CarcassTemperatureExtrapolationRange",
+      "bytes": "488d15d6ec3600",
+      "runtime_function_ranges": [
+        {
+          "begin_va": "0x1404f6300",
+          "end_va": "0x1404f938c",
+          "unwind_rva": "0x963690"
+        }
+      ]
+    },
+    {
+      "instruction_va": "0x1404f742e",
+      "target_va": "0x1408660b8",
+      "text": "RotationSquaredExtrapolationRange",
+      "bytes": "488d1583ec3600",
+      "runtime_function_ranges": [
+        {
+          "begin_va": "0x1404f6300",
+          "end_va": "0x1404f938c",
+          "unwind_rva": "0x963690"
+        }
+      ]
+    },
+    {
+      "instruction_va": "0x1404f8c4d",
+      "target_va": "0x140866618",
+      "text": "[LookupV2]",
+      "bytes": "488d15c4d93600",
+      "runtime_function_ranges": [
+        {
+          "begin_va": "0x1404f6300",
+          "end_va": "0x1404f938c",
+          "unwind_rva": "0x963690"
+        }
+      ]
+    },
+    {
+      "instruction_va": "0x1404f8df5",
+      "target_va": "0x1408666c0",
+      "text": "[PatchV1]",
+      "bytes": "488d15c4d83600",
+      "runtime_function_ranges": [
+        {
+          "begin_va": "0x1404f6300",
+          "end_va": "0x1404f938c",
+          "unwind_rva": "0x963690"
+        }
+      ]
+    },
+    {
+      "instruction_va": "0x1404f9070",
+      "target_va": "0x140866698",
+      "text": "DeflectionStepSize",
+      "bytes": "488d1521d63600",
+      "runtime_function_ranges": [
+        {
+          "begin_va": "0x1404f6300",
+          "end_va": "0x1404f938c",
+          "unwind_rva": "0x963690"
+        }
+      ]
+    }
+  ]
+}

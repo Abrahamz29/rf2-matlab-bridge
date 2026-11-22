@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "csv_sha256": "4d55e62bcd202ac77bc3ab67ea77d842bd08df288df382f6b450409f22fcb733",
+  "binary_layout_evidence": {
+    "binary_sha256": "694a10e444e20a51f10c125c3cdd744c0c68426b1746ba992a013590e6099b66",
+    "reader": "0x1404f6300",
+    "decoder": "0x1404f93a0",
+    "checksum": "0x1400943f0",
+    "bundle": "tyres/output/reconstruction/dedicated-reader-evidence.json"
+  },
+  "axis_order": "GaugePressure -> CarcassTemperature -> RotationSquared",
+  "query": {
+    "GaugePressure": 210000,
+    "CarcassTemperature": 348.15,
+    "RotationSquared": 0
+  },
+  "axis_indices": [
+    2,
+    1,
+    0
+  ],
+  "record_index": 28,
+  "header24_f64": [
+    0.565760163500092,
+    0.3300255085993946,
+    0.3300263367633715,
+    -6.071893946148752e-08,
+    -1.2323560264003794e-07,
+    0.4451096318948606,
+    0.2473120180760294,
+    0.24731273893439748,
+    0.02457072490708852,
+    -1.155712138946593e-08,
+    -3.256992527552072e-12,
+    -6.295812837903143e-17,
+    514251.27093047556,
+    -11712.149625835913,
+    2784594.8786628377,
+    0.23992216804392824,
+    2938.300382589079,
+    4.639312242859363,
+    -7126.943739139536,
+    198080.60402879195,
+    4260.554021974739,
+    -2.522603400046978,
+    65792.33180218618,
+    0.20245745583647004
+  ],
+  "node_columns_minmax": [
+    {
+      "min": -0.11023111904156513,
+      "max": 0.11023106385359001
+    },
+    {
+      "min": -0.2898860452187575,
+      "max": -0.19011992241300438
+    },
+    {
+      "min": -0.9987245308952355,
+      "max": 0.998724535936079
+    },
+    {
+      "min": -0.9998872656723954,
+      "max": 0.6542428114376826
+    }
+  ],
+  "central_node_index": 34,
+  "central_node": [
+    -5.2416547927803207e-08,
+    -0.2898860452187575,
+    1.0716689102189611e-08,
+    -0.9998872656723954
+  ],
+  "central_source_geometry": [
+    0.0,
+    -0.2875,
+    0.0112
+  ],
+  "direction_norm_range": [
+    0.9839360573147338,
+    0.9999913329513904
+  ],
+  "radius_comparison": {
+    "hypothesis": "max absolute decoded node column 1 is unloaded radius",
+    "candidate_m": 0.2898860452187575,
+    "csv_m": 0.289886,
+    "difference_m": 4.5218757516174435e-08,
+    "coordinate_hypot_max_m": 0.2977565513714992,
+    "status": "single-point corroboration; no general formula proof"
+  },
+  "tgm_qsa_scalars": {
+    "TotalMass": 8.409968908207121,
+    "RingMass": 5.695399915182885,
+    "RimVolume": 0.01572
+  },
+  "tgm_standard_inertias": {
+    "TotalInertiaStandard": [
+      0.5605240606603116,
+      0.3271178381013471,
+      0.3271178381013464
+    ],
+    "RingInertiaStandard": [
+      0.43977832318366966,
+      0.244679718945072,
+      0.24467971894507334
+    ]
+  },
+  "header_inertia_hypotheses": {
+    "total_indices": [
+      0,
+      1,
+      2
+    ],
+    "ring_indices": [
+      5,
+      6,
+      7
+    ],
+    "status": "numerical plausibility only; standard condition differs"
+  },
+  "header_volume_coefficients_indices": [
+    8,
+    9,
+    10,
+    11
+  ],
+  "ideal_gas_moles_at_x0": 2.6425966732233097,
+  "limitations": [
+    "Dedicated binary evidence and Mod Mode observation are different artifacts",
+    "Loaded radius channel does not establish loaded contact geometry",
+    "Header stiffness field physical names remain unresolved",
+    "No parameter fit and no independent full solver"
+  ]
+}

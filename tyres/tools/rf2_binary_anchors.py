@@ -2,8 +2,10 @@
 import argparse
 import hashlib
 import json
+import math
 import re
 import struct
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -25,7 +27,11 @@ def inspect(path):
         offset = pe+24+optional_size+40*index
         name = data[offset:offset+8].rstrip(b'\0').decode('ascii')
         _, rva, rawsize, raw = struct.unpack_from('<IIII', data, offset+8)
-        sections.append(dict(name=name, rva=rva, raw=raw, rawsize=rawsize))
+        section_bytes = data[raw:raw+rawsize]
+        entropy = -sum((n/len(section_bytes))*math.log2(n/len(section_bytes))
+                       for n in Counter(section_bytes).values()) if section_bytes else 0.0
+        sections.append(dict(name=name, rva=rva, raw=raw, rawsize=rawsize,
+                             entropy_bits_per_byte=entropy))
     keys = ('LookupV2','PatchV1','QuasiStaticAnalysis','DeflectionStepSize',
             'RotationSquared','CarcassTemperature','GaugePressure')
     hits = []
