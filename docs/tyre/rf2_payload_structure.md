@@ -128,3 +128,17 @@ it is not a direct hex-byte buffer. A dedicated regression covers this rule.
 Local R1 and legacy Sport regression tests verify record lengths, checksums where
 implemented, all11 patch cases, and source/compact strides. Missing ignored cache
 files produce explicit test skips instead of silently choosing a different tyre.
+
+### Patch-C checksum resolved from ModMode writer
+
+A subsequent ModMode observation (functions0x140997ae0 and0x1409a97b0)
+resolves the previously unknown Patch checksum: over native little-endian uint16
+values, accumulator starts at0x213 and weight at0x1e95. Add word*weight modulo2^32;
+then weight=(weight+0x11)&0x7fff, adding0x11 again when weight<0x11. Return signed
+int32. Writer emits `C=(R_checksum,D_checksum)` for each named case.
+
+`tgm_container_schema.patch_checksum` implements this separately from the Lookup
+checksum. All44 individual stream checksums across11 R1 cases and11 GY cases
+match their stored C pairs exactly. `inspect` now records each stored/computed
+pair and match status. The GY dimension inconsistency remains unchanged: matching
+checksums do not prove consistency with the edited node declarations.

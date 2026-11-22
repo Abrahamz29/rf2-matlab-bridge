@@ -1,11 +1,15 @@
 import unittest
 from pathlib import Path
-from tgm_container_schema import native_bytes,checksum,compact_legacy,inspect
+from tgm_container_schema import native_bytes,checksum,patch_checksum,compact_legacy,inspect
 class ContainerTests(unittest.TestCase):
  def test_native_word_order(self):
   self.assertEqual(native_bytes(bytes.fromhex('12345678abcdef01')),bytes.fromhex('7856341201efcdab'))
  def test_checksum_vector(self):
   self.assertEqual(checksum(bytes.fromhex('01000200')),0x3b91+2*(0x3b91+13))
+ def test_patch_checksum_vector(self):
+  self.assertEqual(patch_checksum(b''),0x213)
+  self.assertEqual(patch_checksum(bytes.fromhex('01000200')),0x213+0x1e95+2*(0x1e95+0x11))
+  with self.assertRaises(ValueError):patch_checksum(b'x')
  def test_legacy_compaction(self):
   source=bytes(192)+b'A'*32+b'B'*288
   self.assertEqual(compact_legacy(source,1,1,1.104),bytes(192)+b'A'*32)
@@ -16,6 +20,7 @@ class ContainerTests(unittest.TestCase):
   self.assertFalse(r['lookup']['length_matches'])
   self.assertEqual(r['lookup']['checksum_stored'],r['lookup']['checksum_computed'])
   self.assertEqual(len(r['patch_cases']),11)
+  self.assertTrue(all(case['checksum_matches'] for case in r['patch_cases']))
   self.assertEqual(r['patch_cases'][0]['d_words'],13260)
  def test_real_r1(self):
   root=Path(__file__).resolve().parents[1]
@@ -29,6 +34,7 @@ class ContainerTests(unittest.TestCase):
   self.assertEqual(len(lookup['records']),60)
   self.assertTrue(all(len(row['header_f64'])==24 and len(row['node_f64x4'])==69 for row in lookup['records']))
   self.assertEqual([case['name'] for case in r['patch_cases']],['MID','LGP','HGP','LCT','HCT','LRS','HRS','NFX','PFX','NFZ','PFZ'])
+  self.assertTrue(all(case['checksum_matches'] for case in r['patch_cases']))
   self.assertTrue(all(case['r_bytes']==128 and case['d_words']==5796 and case['d_length_matches'] for case in r['patch_cases']))
  def test_real_legacy_sport(self):
   root=Path(__file__).resolve().parents[1]

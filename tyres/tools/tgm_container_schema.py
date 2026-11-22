@@ -26,6 +26,17 @@ def checksum(payload):
     return accumulator if accumulator < 0x80000000 else accumulator - 0x100000000
 
 
+def patch_checksum(payload):
+    """ModMode0x140997ae0; caller0x1409a97b0 writes C=(R,D)."""
+    if len(payload)%2:raise ValueError('Incomplete uint16 patch checksum word')
+    weight,accumulator=0x1e95,0x213
+    for value, in struct.iter_unpack('<H',payload):
+        accumulator=(accumulator+value*weight)&0xffffffff
+        weight=(weight+0x11)&0x7fff
+        if weight<0x11:weight+=0x11
+    return accumulator if accumulator<0x80000000 else accumulator-0x100000000
+
+
 def compact_legacy(payload, nodes, points, version):
     stride = nodes*320+192
     if len(payload) != points*stride:
@@ -77,7 +88,16 @@ def inspect(path):
     for case in result['patch_cases']:
         r=native_bytes(decode_star85(case.pop('R')))
         d=native_bytes(decode_star85(case.pop('D')))
-        case.update({'r_bytes':len(r),'r_expected_bytes':128,'r_f64':list(struct.unpack('<16d',r)) if len(r)==128 else None,'d_words':len(d)//4,'d_expected_words':nodes*12*(7 if patch_version=='1.103' else 13),'d_length_matches':len(d)==nodes*12*(7 if patch_version=='1.103' else 13)*4,'d_runtime_words':nodes*156,'checksum_status':'not implemented; Patch C algorithm not yet established'})
+        case.update({'r_bytes':len(r),'r_expected_bytes':128,'r_f64':list(struct.unpack('<16d',r)) if len(r)==128 else None,'d_words':len(d)//4,'d_expected_words':nodes*12*(7 if patch_version=='1.103' else 13),'d_length_matches':len(d)==nodes*12*(7 if patch_version=='1.103' else 13)*4,'d_runtime_words':nodes*156,'r_checksum_computed':patch_checksum(r),'d_checksum_computed':patch_checksum(d),'checksum_status':'computed from ModMode writer0x140997ae0'})
+        stored=case['checksums_text']
+        if stored is not None:
+            import re
+            match=re.fullmatch(r'\(\s*([+-]?\d+)\s*,\s*([+-]?\d+)\s*\)',stored)
+            if match is None:raise ValueError('Malformed Patch C pair')
+            case['checksum_stored']=[int(match.group(1)),int(match.group(2))]
+            case['checksum_matches']=case['checksum_stored']==[case['r_checksum_computed'],case['d_checksum_computed']]
+        else:
+            case['checksum_stored']=None;case['checksum_matches']=None
     return result
 
 

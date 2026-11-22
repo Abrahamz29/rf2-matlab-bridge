@@ -1,0 +1,50 @@
+{
+  "date": "2026-11-22",
+  "source_binary": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\rFactor 2\\Bin64\\rFactor2 Mod Mode.exe",
+  "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "capture": {
+    "pid": 51180,
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\rFactor 2\\Bin64\\rFactor2 Mod Mode.exe",
+    "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+    "loaded_image_base": "0x7ff6ca990000",
+    "preferred_image_base": "0x140000000",
+    "text_rva": "0x1000",
+    "text_raw_offset": 1536,
+    "text_bytes": 13649134,
+    "text_sha256": "898974211881c8ec55aed4bb391bab6909b9fcb820a9d34f87865dd409474486",
+    "method": "ReadProcessMemory PROCESS_VM_READ|QUERY_INFORMATION; .text only; no target mutations",
+    "limitations": [
+      "Single capture, process not suspended; no atomic snapshot guarantee",
+      "Only executable .text read; on-disk metadata is separate evidence"
+    ]
+  },
+  "analysis_artifact": {
+    "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+    "capture_sha256": "898974211881c8ec55aed4bb391bab6909b9fcb820a9d34f87865dd409474486",
+    "analysis_sha256": "f691415989272ff52276cfda631dd4cb81d723d6a6d6c3abac9768f8c95f55fa",
+    "loaded_image_base": "0x7ff6ca990000",
+    "normalized_base": "0x140000000",
+    "normalized_dir64_count": 0,
+    "normalized_dir64_rvas": [],
+    "limitations": [
+      "Hybrid artifact: captured code and on-disk data/imports/metadata",
+      "Not intended for execution; no signature validity claim",
+      "No runtime data sections copied"
+    ]
+  },
+  "text_section": [
+    {
+      "name": ".text",
+      "rva": 4096,
+      "raw": 1536,
+      "rawsize": 13649408,
+      "entropy_bits_per_byte": 6.538428890844387
+    }
+  ],
+  "limitations": [
+    "Capture contains only module executable .text; no application data sections copied",
+    "Hybrid analysis artifact combines captured text with original disk metadata/data",
+    "Read-only observation; no hooks, process suspension, or original binary mutation",
+    "Candidate LEA mappings remain unverified until Ghidra analysis completes"
+  ]
+}

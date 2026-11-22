@@ -1,0 +1,38 @@
+{
+  "date": "2026-11-22",
+  "binary_sha256": "694a10e444e20a51f10c125c3cdd744c0c68426b1746ba992a013590e6099b66",
+  "authority": "offline reading of retained decompiler outputs; no new execution",
+  "files": [
+    {
+      "path": "tyres/output/reconstruction/0x140501be0.c",
+      "sha256": "c6536d0230a9af3d4a7d18af56337db9695b624f0e07f2ec36d048d70ee339ac"
+    },
+    {
+      "path": "tyres/output/reconstruction/0x1404f6300.c",
+      "sha256": "7937206476631f62c34942832dc6890f3ef006e2e70b8617a4953072e4fb0ef5"
+    },
+    {
+      "path": "tyres/output/reconstruction/0x1404f2cb0.c",
+      "sha256": "ee202f06a184125827aac9a4ec637f955fe311e02cbaef22378e5c9e1631d709"
+    },
+    {
+      "path": "tyres/output/reconstruction/0x140091f50.c",
+      "sha256": "669b89dda987af6c294699bb18456f0bab8499702dd8ca5a6044a1d442082803"
+    },
+    {
+      "path": "tyres/output/reconstruction/0x140093cd0.c",
+      "sha256": "3e88dfed2875e4b6818d8a90687f55481bceffc83cd0eef42d44967891f73fc4"
+    }
+  ],
+  "uses": [
+    "reader-offset to runtime initialization mapping",
+    "fixed material reference temperature298.15K",
+    "nine-region by72-station five-temperature initialization",
+    "coefficient cap23.4375 and FLT_MIN regularization"
+  ],
+  "limitations": [
+    "Decompiler outputs are not original source",
+    "No thermal state update implemented or runtime-validated",
+    "Physical field labels require both reader mapping and consuming arithmetic"
+  ]
+}

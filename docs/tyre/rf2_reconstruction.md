@@ -20,8 +20,12 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, 2026-11-22
 
-- Modern and legacy containers decoded; modern lookup checksum reproduced on
-  real files. Patch checksums remain unresolved.
+- Modern and legacy containers decoded; modern lookup and patch checksums
+  reproduced on real files. The ModMode writer establishes the second checksum
+  algorithm. All 44 R1/GY patch streams match; GY remains structurally invalid.
+- Modern LookupV2/PatchV1 serialization implemented from the captured ModMode
+  writer. R1 lookup bytes and all patch R/D/C lines roundtrip exactly. This
+  serializes supplied payloads; it does not generate new equilibrium results.
 - Native axis search, extrapolation, 52-float interpolation and four-coefficient
   polynomial evaluation implemented. Initial source-to-runtime reduction into
   52 floats is implemented with explicit size/inertia settings and seven

@@ -1,0 +1,52 @@
+{
+  "date": "2026-11-22",
+  "source_binary_sha256": "694a10e444e20a51f10c125c3cdd744c0c68426b1746ba992a013590e6099b66",
+  "bundle": "tyres/output/reconstruction/dedicated-reader-evidence-next.json",
+  "bundle_sha256": "159db0738fb86e971971e403b002169158eaf0a72c4910d2aff88cd27be83d7d",
+  "additional_records": [
+    {
+      "authority": "shipped-artifact",
+      "confidence": "observed",
+      "evidence_id": "ev_67b102ae7b40f5d83078a1669295dd0b94877de69b70d58123b08eae208b034a",
+      "limitations": [
+        "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+        "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+        "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+        "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+        "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+        "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+        "Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+        "The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+        "Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.",
+        "The Ghidra Program references PDB rFactor2 Steam_Dedicated_Gold 64bit.pdb (GUID 2a3d1bc0-7ef8-44fb-b75c-7156671fe76f, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion."
+      ],
+      "operation": "procedure_pseudo_code",
+      "parameters": {
+        "procedure": "0x1404f43b0"
+      }
+    },
+    {
+      "authority": "shipped-artifact",
+      "confidence": "observed",
+      "evidence_id": "ev_f906db49690e5d7fcc927ba7bf339e49c732b830b413b48a876eeb1385bad7e3",
+      "limitations": [
+        "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+        "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+        "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+        "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+        "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+        "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+        "Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+        "The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+        "Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.",
+        "The Ghidra Program references PDB rFactor2 Steam_Dedicated_Gold 64bit.pdb (GUID 2a3d1bc0-7ef8-44fb-b75c-7156671fe76f, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion."
+      ],
+      "operation": "procedure_pseudo_code",
+      "parameters": {
+        "procedure": "0x1404f4150"
+      }
+    }
+  ],
+  "snapshot": "tyres/output/reconstruction/dedicated-analysis-snapshot.json",
+  "snapshot_sha256": "d595e8fbde3e5f493cbdb5a50901c0b9dc7e0b7582cd13cfaccf42c270c5a6dd"
+}
