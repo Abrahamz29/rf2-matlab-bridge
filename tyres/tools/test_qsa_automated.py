@@ -2,6 +2,17 @@ import unittest
 from tyres.reconstruction.qsa_automated import AdaptiveHistory,adaptive_update,structural_settings
 
 class AutomatedTests(unittest.TestCase):
+    def test_actual_axisymmetric_block_cached_and_uncached_exact(self):
+        from tyres.tools import test_qsa_axisymmetric_driver as fixtures
+        from tyres.reconstruction.qsa_step import GasSettings
+        from tyres.reconstruction.qsa_automated import run_structural_block
+        state,inputs,contact=fixtures.DriverTests().fixture()
+        kw=dict(assembly_inputs=inputs,gas=GasSettings(True,0.,0.,0.,0.),axisymmetric=True,
+            plane_magnitudes=contact,adaptive_history=AdaptiveHistory(0,0.,0.,0.,0),
+            round_to_int=round,step_factor=.13,time_scale=1e-6)
+        plain=run_structural_block(state,reuse_validated_buffers=False,**kw)
+        fast=run_structural_block(state,reuse_validated_buffers=True,**kw)
+        self.assertEqual(plain,fast)
     def test_call_batch_does_not_stop_at_early_convergence(self):
         from dataclasses import replace
         from types import SimpleNamespace

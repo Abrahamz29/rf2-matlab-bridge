@@ -85,7 +85,7 @@ class AutomatedBlock:
     completion: object
 
 def run_structural_block(state,*,assembly_inputs,gas,axisymmetric,plane_magnitudes,
-        adaptive_history,round_to_int,step_factor,time_scale,goal_load=0.):
+        adaptive_history,round_to_int,step_factor,time_scale,goal_load=0.,reuse_validated_buffers=True):
     """Exactly1000axisym/100full steps, then one no-recompute completion check.
 
     Call only for the currently initialized structural case. Caller controls
@@ -94,13 +94,25 @@ def run_structural_block(state,*,assembly_inputs,gas,axisymmetric,plane_magnitud
     total=0.
     for mass in state.masses:total+=mass
     active=len(state.positions)//assembly_inputs['sections'] if axisymmetric else len(state.positions)
+    reusable=(type(state.masses) is tuple and all(type(x) is float for x in state.masses)
+        and all(type(values) is tuple and all(type(row) is tuple and len(row)==3 and all(type(x) is float for x in row) for row in values)
+                for values in (state.positions,state.velocities,state.forces)))
+    def validate_dynamic():
+        for values in (state.positions,state.velocities,state.forces):
+            if len(values)!=len(state.masses) or any(len(row)!=3 or not all(map(math.isfinite,row)) for row in values):
+                raise ValueError('Invalid or nonfinite Auto-QSA dynamic state')
+        if len(plane_magnitudes)!=len(state.masses) or not all(map(math.isfinite,plane_magnitudes)):
+            raise ValueError('Invalid Auto-QSA contact state')
+    validate_dynamic()
     observations=[]
-    for _ in range(1000 if axisymmetric else 100):
+    for iteration in range(1000 if axisymmetric else 100):
         step=axisymmetric_step if axisymmetric else nonaxisymmetric_step
         extra={'previous_plane_magnitudes':plane_magnitudes} if axisymmetric else {}
+        if axisymmetric:extra['_validated']=bool(reuse_validated_buffers and reusable and iteration>0)
         result=step(state,assembly_inputs=assembly_inputs,gas=gas,step_factor=step_factor,time_scale=time_scale,
             auto_damping=True,goal_load=goal_load,capture_stages=False,**extra)
         state=result.state;plane_magnitudes=result.assembly.plane_magnitudes
+        validate_dynamic()
         metric=completion_metric(state.forces[:active],total_mass=total,full_state_count=len(state.positions),
             section_count=assembly_inputs['sections'],axisymmetric=axisymmetric)
         observation=adaptive_update(adaptive_history,mean_force=metric.mean_force_norm,ramp=state.ramp,

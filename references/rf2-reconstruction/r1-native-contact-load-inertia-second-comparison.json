@@ -1,0 +1,158 @@
+{
+  "artifacts": [
+    {
+      "path": "tyres\\output\\reconstruction\\r1-runtime52-native-sevenths.json",
+      "sha256": "0ab50aa1c61c66a436cf716e47bfbc8e35555f89a59e0151f1bd60a572ed93e5"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-patch-inertia-after-20261122\\qsa-snapshot.json",
+      "sha256": "a273eb82eee0d7a988e143b82a4fa805ea1d64b2ce535c18f61fee03760166cc"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-patch-inertia-after2-20261122\\qsa-snapshot.json",
+      "sha256": "a75d8c34a28669076439016593d413a357678a52f87dacdef12c73024a7594e5"
+    }
+  ],
+  "inertia_update": {
+    "principal_inertia": [
+      0.44597065448760986,
+      0.2476600706577301,
+      0.24766136705875397
+    ],
+    "reciprocal_inertia": [
+      2.2423000032343663,
+      4.037792597507633,
+      4.037771461395369
+    ],
+    "inverse_world_inertia": [
+      [
+        2.2423145410616288,
+        0.0051046291324651485,
+        -0.00021181145833575315
+      ],
+      [
+        0.0051046291324651485,
+        4.0377604107350775,
+        -7.220265311858043e-06
+      ],
+      [
+        -0.00021181145833575315,
+        -7.220265311858043e-06,
+        4.0377891103406585
+      ]
+    ],
+    "angular_velocity": [
+      -71.58256437737988,
+      -0.11551126027307468,
+      -3.1361705623102396
+    ]
+  },
+  "contact_topology": {
+    "before_count": 65,
+    "after_count": 58,
+    "new_pool_indices": [
+      55
+    ],
+    "removed_pool_indices": [
+      41,
+      48,
+      54,
+      56,
+      60,
+      72,
+      73,
+      74
+    ],
+    "changed_shared_fields": {
+      "plane_constant": 26,
+      "normal": 0,
+      "candidate_depth_c0": 57,
+      "surface_index": 0,
+      "packed_states": 12
+    }
+  },
+  "weights": {
+    "rotation_squared": 5133.912431488886,
+    "weights": [
+      {
+        "index": 2,
+        "delta": 1147.239298100525,
+        "inverse": 1.5384615384615384e-05,
+        "unclamped_float32": 0.017649834975600243,
+        "weight": 0.017649834975600243
+      },
+      {
+        "index": 3,
+        "delta": -0.09999816293577624,
+        "inverse": -0.02666666666666667,
+        "unclamped_float32": 0.0026666177436709404,
+        "weight": 0.0026666177436709404
+      },
+      {
+        "index": 5,
+        "delta": -26599.43756851111,
+        "inverse": -6.0851865261799944e-05,
+        "unclamped_float32": 1.6186254024505615,
+        "weight": 1.6186254024505615
+      },
+      {
+        "index": 7,
+        "delta": -3066.532803510356,
+        "inverse": -0.0002,
+        "unclamped_float32": 0.6133065819740295,
+        "weight": 0.6133065819740295
+      },
+      {
+        "index": 10,
+        "delta": 3678.5802088758373,
+        "inverse": 0.0002,
+        "unclamped_float32": 0.7357160449028015,
+        "weight": 0.7357160449028015
+      }
+    ]
+  },
+  "skipped_contact_pool_indices": [
+    8,
+    9,
+    74,
+    73,
+    72,
+    10,
+    11,
+    69,
+    62,
+    7,
+    68,
+    67,
+    66,
+    65,
+    64,
+    63,
+    12,
+    13
+  ],
+  "reconstructed": {
+    "0x12d8": 4085.952110791184,
+    "0x12e0": 4015.602785278921
+  },
+  "native": {
+    "0x12d8": 4085.952110791185,
+    "0x12e0": 4015.602785278921
+  },
+  "errors": {
+    "0x12d8": -9.094947017729282e-13,
+    "0x12e0": 0.0
+  },
+  "limitations": [
+    "Diagnostic pre-state reconstruction, not yet exact native force-phase reconstruction",
+    "Force-phase angular velocity reconstructed from pre momentum/inertia and updated lookup",
+    "Contact topology and plane changes across the step are reported; admission timing is not yet reconstructed",
+    "No post-step ring geometry/velocity is substituted and no fitted correction is applied"
+  ],
+  "evaluated_bristles": 94,
+  "lookup_exact_values": 52,
+  "full_trace": {
+    "path": "tyres\\output\\reconstruction\\r1-normal-load-inertia-second-comparison.json",
+    "sha256": "4a1fbd5ff9bb204f7692095fa07a828eb5a1458f91cecb556a07f58895f5cb30"
+  }
+}

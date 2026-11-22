@@ -1,0 +1,12 @@
+{
+  "run": "tyres/output/reconstruction/r1-auto-frames3-10",
+  "resume": "r1-auto-first-block/checkpoint-000002",
+  "bounded_additional_frames": 8,
+  "code_sha256": {
+    "tyres/reconstruction/qsa_automated.py": "d0acfa550ce11b674868fa42ab3602c97026045777ad0515a13adc5a52b96fe7",
+    "tyres/reconstruction/qsa_structural_pipeline.py": "d58898a84d13e55b44658cd4029d30f576ddeecc420d94c24be9afdc994c8b8c",
+    "tyres/tools/run_qsa_structural.py": "662e9f33be7fcb2e2db4715858f65046f13bd7388acec87757e17ebffccc38a8",
+    "tyres/scenarios/qsa_structural_r1_captured_history.json": "563765df5e90d4905f2d3b0e23a7991ffed4603065737545779ffa14d833dd8c"
+  },
+  "optimization": "validated immutable buffers after firstfullcheck, actual1000step smallmesh block identicalcached/uncached; no arithmetic/criteria change"
+}

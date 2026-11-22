@@ -1,0 +1,83 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "config_sha256": "563765df5e90d4905f2d3b0e23a7991ffed4603065737545779ffa14d833dd8c",
+  "completed_tests": [],
+  "done": false,
+  "reduction": null,
+  "frames": 2,
+  "initialization_provenance": {
+    "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+    "snapshot": "tyres\\output\\reconstruction\\r1-native-auto-history-20261122\\qsa-snapshot.json",
+    "snapshot_sha256": "f3fe0dbaaefd3609f1b0873237312f78c6b9a936fbd755716e7bb1b101f23eb7",
+    "history": "All five captured globals zero and stable across before/after reads; values captured, not assumed BSS defaults",
+    "display": "Selected after-read counter1461460. Counter advanced during capture, so this defines an explicit offline phase, not synchronized native timing",
+    "rounding": "Explicit nearest-even MXCSR assumption; target MXCSR not captured",
+    "condition": "First source axis condition (P index0,T index0,RotationSquared index0), no fitted condition or controls",
+    "timestep": "Captured7.304299170703125e-6 also independently reproduced by source calibration; user multiplier captured0.13",
+    "scope": "Fresh source initialization, forces/velocities/contact zero. Separate from existing bounded150kPa298.15K relaxation trajectory"
+  },
+  "limitations": [
+    "First five structural tests only; no patch suite or TGM generation",
+    "Native multiframe/multitest parity not established",
+    "Explicit global/controller initialization is caller-supplied",
+    "Baseline outer-node normal record packing not included"
+  ],
+  "final_completion": {
+    "active_force_sum": 47.11467025824934,
+    "scaled_force_sum": 9894.080754232362,
+    "maximum_force_norm": 0.7071064519500985,
+    "mean_force_norm": 0.3414106540452851,
+    "combined_error": 1.0485171059953835,
+    "threshold": 0.0001640996890820712,
+    "progress_percent": 1.2510253758498548,
+    "complete": false,
+    "full_state_count": 28980,
+    "axisymmetric": true
+  },
+  "adaptive_sample_count": 250,
+  "divergence_resets": 0,
+  "stagnation_caps": 0,
+  "final_adaptive_history": {
+    "counter": 1000,
+    "previous_mean": 0.3414106540452851,
+    "previous_previous_mean": 0.3336092015490436,
+    "reference_mean": 0.3414106540452851,
+    "stagnant_samples": 0
+  },
+  "final_ramp": 1.0,
+  "final_damping": 0.9973631859256922,
+  "final_counter": 999,
+  "contact_load": 0.0,
+  "dynamic_arrays_finite": true,
+  "trace": {
+    "path": "tyres\\output\\reconstruction\\r1-auto-first-block\\frames.jsonl",
+    "sha256": "6eb7983b3ae3df111548bc9d06f313da01a50831b1fbdcd8f4f0d2209d366645",
+    "frame_records": 2
+  },
+  "artifacts": {
+    "frames.jsonl": {
+      "sha256": "6eb7983b3ae3df111548bc9d06f313da01a50831b1fbdcd8f4f0d2209d366645",
+      "bytes": 307403
+    },
+    "report.json": {
+      "sha256": "13b875cc7401f19d6fcf4327433b06c84a678149d9e97efbd83af9103827f022",
+      "bytes": 1653
+    },
+    "checkpoint-000001\\metadata.json": {
+      "sha256": "ff3bc1d7f0db240081b0b3c1702019997a6c95cc5acfd309e2a5c1cdb4be6c04",
+      "bytes": 146399
+    },
+    "checkpoint-000001\\state.json.gz": {
+      "sha256": "476bf1394e7d54e07c956365bc9837f269b98eacb58fae67bc845ebe0688af68",
+      "bytes": 5428111
+    },
+    "checkpoint-000002\\metadata.json": {
+      "sha256": "8034e5ce08bf21853253260ee90840f9f83ac059aaa4df28b54fdf6dedbb6ce0",
+      "bytes": 146447
+    },
+    "checkpoint-000002\\state.json.gz": {
+      "sha256": "3fef08dd7c265eea1382e05e74a46ffa3121776653fa0140271673aaeae08fec",
+      "bytes": 5521375
+    }
+  }
+}

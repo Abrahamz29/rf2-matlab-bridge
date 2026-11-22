@@ -1,0 +1,122 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "capture_sha256": "a7955ba38c00a07e5551ae1a29a3ecd1025a901b33bea66445f1d1797a6758c0",
+  "rows": [
+    {
+      "field": "runtime1260",
+      "reconstructed": 0.0,
+      "native": 0.0,
+      "error": 0.0,
+      "exact_bits": true
+    },
+    {
+      "field": "material0:220",
+      "reconstructed": 0.55,
+      "native": 0.55,
+      "error": 0.0,
+      "exact_bits": true
+    },
+    {
+      "field": "material1:220",
+      "reconstructed": 0.55,
+      "native": 0.55,
+      "error": 0.0,
+      "exact_bits": true
+    },
+    {
+      "field": "material2:220",
+      "reconstructed": 0.55,
+      "native": 0.55,
+      "error": 0.0,
+      "exact_bits": true
+    },
+    {
+      "field": "material3:220",
+      "reconstructed": 0.55,
+      "native": 0.55,
+      "error": 0.0,
+      "exact_bits": true
+    },
+    {
+      "field": "material4:220",
+      "reconstructed": 0.55,
+      "native": 0.55,
+      "error": 0.0,
+      "exact_bits": true
+    },
+    {
+      "field": "material5:220",
+      "reconstructed": 0.55,
+      "native": 0.55,
+      "error": 0.0,
+      "exact_bits": true
+    },
+    {
+      "field": "material6:220",
+      "reconstructed": 0.55,
+      "native": 0.55,
+      "error": 0.0,
+      "exact_bits": true
+    }
+  ],
+  "compared_values": 8,
+  "exact_values": 8,
+  "source_trace": {
+    "materials": [
+      {
+        "material": 0,
+        "multiplier_index": 0,
+        "source_product": 1.1,
+        "clamped_base": 1.1,
+        "material_220": 0.55
+      },
+      {
+        "material": 1,
+        "multiplier_index": 1,
+        "source_product": 1.1,
+        "clamped_base": 1.1,
+        "material_220": 0.55
+      },
+      {
+        "material": 2,
+        "multiplier_index": 2,
+        "source_product": 1.1,
+        "clamped_base": 1.1,
+        "material_220": 0.55
+      },
+      {
+        "material": 3,
+        "multiplier_index": 3,
+        "source_product": 1.1,
+        "clamped_base": 1.1,
+        "material_220": 0.55
+      },
+      {
+        "material": 4,
+        "multiplier_index": 4,
+        "source_product": 1.1,
+        "clamped_base": 1.1,
+        "material_220": 0.55
+      },
+      {
+        "material": 5,
+        "multiplier_index": 5,
+        "source_product": 1.1,
+        "clamped_base": 1.1,
+        "material_220": 0.55
+      },
+      {
+        "material": 6,
+        "multiplier_index": 6,
+        "source_product": 1.1,
+        "clamped_base": 1.1,
+        "material_220": 0.55
+      }
+    ],
+    "runtime_1260": 0.0,
+    "runtime_1260_source_material": 3,
+    "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+    "assignments": []
+  },
+  "limitation": "Normal damping initialization only; no force-trajectory validation"
+}

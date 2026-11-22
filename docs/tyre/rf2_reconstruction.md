@@ -26,6 +26,17 @@ node counts disagree with their payload size must not be reshaped as valid data.
   constructor inputs, unscaled/scaled blocks and source assignment provenance.
   Contact-dependent friction preparation and complete force trajectories remain
   open. See `references/rf2-reconstruction/runtime-source-friction.md`.
+- The source normal-damping initializer matches8/8 captured binary64 fields.
+  Prepared patch interpolation and projected-point velocity/normal-load
+  producers are implemented, including the post-lookup angular-velocity update.
+  One native step matches both load sums exactly; the next matches damped load
+  exactly and patch load within9.095e-13N. These are aggregate comparisons with
+  captured contact/patch inputs, not complete collision or force validation.
+  See `references/rf2-reconstruction/runtime-contact-load.md`.
+- MATLAB now executes the six native-order compliance solves and exposes all
+  pivot/row traces and header12..23. An actual R2025b run matches835 synthetic
+  Python solver values bitwise, including singular cases. This is a solver-port
+  check, not native structural-equilibrium validation.
 - Modern and legacy containers decoded; modern lookup and patch checksums
   reproduced on real files. The ModMode writer establishes the second checksum
   algorithm. All 44 R1/GY patch streams match; GY remains structurally invalid.
@@ -54,6 +65,11 @@ node counts disagree with their payload size must not be reshaped as valid data.
   checkpoint/resume and observation-to-compliance wiring. Actual convergence
   and multiframe native equivalence remain open, as do loaded/transient native
   comparisons. See `rf2_structural_pipeline.md`.
+  Its first real R1 Auto block (1000 steps at the first source grid condition)
+  finished with residual1.048517106N versus threshold0.000164099689N; no completed
+  test or matrix record was accepted. The captured global history and explicit
+  rounding/display assumptions are recorded in the scenario and
+  `references/rf2-reconstruction/r1-auto-first-block.json`.
 - A bounded 32-step full-resolution source run reduced the combined force
   residual from 25.88 to 14.71 N without converging. Checkpoints can be restored
   with strict source/settings identity; split-run tests reproduce uninterrupted

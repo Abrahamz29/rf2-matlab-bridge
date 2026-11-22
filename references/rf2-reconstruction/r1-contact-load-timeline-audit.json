@@ -1,0 +1,59 @@
+{
+  "artifacts": [
+    {
+      "path": "tyres\\output\\reconstruction\\r1-runtime52.json",
+      "sha256": "0ab50aa1c61c66a436cf716e47bfbc8e35555f89a59e0151f1bd60a572ed93e5"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-patch-load-before-20261122\\qsa-snapshot.json",
+      "sha256": "0beb21cecb6bfef2590f988500b2cd911e22468c753d6b5fd80a8330c80179da"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-patch-load-after-20261122\\qsa-snapshot.json",
+      "sha256": "8830e66466ab91c7e2161a6cf8d7b698e197e9f1ef5e2b5ac24080c10b74eaa5"
+    }
+  ],
+  "contact_topology": {
+    "before_count": 63,
+    "after_count": 68,
+    "new_pool_indices": [
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "removed_pool_indices": [],
+    "changed_shared_fields": {
+      "plane_constant": 31,
+      "normal": 0,
+      "candidate_depth_c0": 63,
+      "surface_index": 3,
+      "packed_states": 14
+    }
+  },
+  "reconstructed": {
+    "0x12d8": 4865.288569422299,
+    "0x12e0": 4784.240645094703
+  },
+  "native": {
+    "0x12d8": 4865.296215570648,
+    "0x12e0": 4784.248017793074
+  },
+  "errors": {
+    "0x12d8": -0.007646148349522264,
+    "0x12e0": -0.007372698371000297
+  },
+  "limitations": [
+    "Diagnostic pre-state reconstruction, not yet exact native force-phase reconstruction",
+    "9ac770 updates angular velocity from momentum after the lookup; this trace still uses pre-step angular velocity",
+    "Contact topology and plane changes across the step are reported; admission timing is not yet reconstructed",
+    "No post-step ring geometry/velocity is substituted and no fitted correction is applied"
+  ],
+  "full_trace": "tyres\\output\\reconstruction\\r1-normal-load-timeline-audit.json",
+  "upstream_findings": [
+    "9ac770 updates angular velocity from momentum after lookup and before989870",
+    "98f150 updates collision contacts after lookup and before989870",
+    "runtime12e8/12f0 change only at989870tail; pre-step values remain correct patch weights"
+  ]
+}

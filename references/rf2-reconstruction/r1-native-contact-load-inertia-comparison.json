@@ -1,0 +1,125 @@
+{
+  "artifacts": [
+    {
+      "path": "tyres\\output\\reconstruction\\r1-runtime52.json",
+      "sha256": "0ab50aa1c61c66a436cf716e47bfbc8e35555f89a59e0151f1bd60a572ed93e5"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-patch-inertia-before-20261122\\qsa-snapshot.json",
+      "sha256": "1e9d3b6526f02a4674248b7fe3d85615d328b012c9f3388e7091722766a30e97"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-patch-inertia-after-20261122\\qsa-snapshot.json",
+      "sha256": "a273eb82eee0d7a988e143b82a4fa805ea1d64b2ce535c18f61fee03760166cc"
+    }
+  ],
+  "contact_topology": {
+    "before_count": 68,
+    "after_count": 65,
+    "new_pool_indices": [
+      7,
+      13
+    ],
+    "removed_pool_indices": [
+      55,
+      70,
+      71,
+      75,
+      76
+    ],
+    "changed_shared_fields": {
+      "plane_constant": 26,
+      "normal": 0,
+      "candidate_depth_c0": 63,
+      "surface_index": 2,
+      "packed_states": 11
+    }
+  },
+  "inertia_update": {
+    "principal_inertia": [
+      0.44597581028938293,
+      0.2476625144481659,
+      0.24766381084918976
+    ],
+    "reciprocal_inertia": [
+      2.2422740806303465,
+      4.037752754905884,
+      4.037731619210734
+    ],
+    "inverse_world_inertia": [
+      [
+        2.2422783224425853,
+        0.002759473262424407,
+        -3.606551253984959e-05
+      ],
+      [
+        0.002759473262424407,
+        4.037731319207708,
+        -8.176555626793203e-06
+      ],
+      [
+        -3.606551253984959e-05,
+        -8.176555626793203e-06,
+        4.03774881309667
+      ]
+    ],
+    "angular_velocity": [
+      -71.54860839801496,
+      -0.03617094178309451,
+      -2.1830508709270124
+    ]
+  },
+  "reconstructed": {
+    "0x12d8": 4420.297577515236,
+    "0x12e0": 4335.378974150392
+  },
+  "native": {
+    "0x12d8": 4420.297577515236,
+    "0x12e0": 4335.378974150392
+  },
+  "errors": {
+    "0x12d8": 0.0,
+    "0x12e0": 0.0
+  },
+  "limitations": [
+    "Diagnostic pre-state reconstruction, not yet exact native force-phase reconstruction",
+    "Force-phase angular velocity reconstructed from pre momentum/inertia and updated lookup",
+    "Contact topology and plane changes across the step are reported; admission timing is not yet reconstructed",
+    "No post-step ring geometry/velocity is substituted and no fitted correction is applied"
+  ],
+  "full_trace": {
+    "path": "tyres\\output\\reconstruction\\r1-normal-load-inertia-comparison.json",
+    "sha256": "a55b443c5ff719ba75d174c5e4d7ff6d1f1c907e7ea9369d785e0e3e3da8e770",
+    "evaluated_bristles": 100,
+    "skipped_pool_indices": [
+      76,
+      75,
+      74,
+      73,
+      72,
+      71,
+      70,
+      69,
+      68,
+      67,
+      66,
+      64,
+      63,
+      12,
+      11,
+      10,
+      9,
+      8
+    ]
+  },
+  "lookup_validation": {
+    "exact_values": 52,
+    "maximum_absolute_error": 0.0,
+    "inputs": {
+      "GaugePressure": 211476.2465255126,
+      "CarcassTemperature": 348.05000183706363,
+      "RotationSquared": 5123.77935154899
+    }
+  },
+  "result": "Both accumulated normal-load diagnostics exactly reproduce this one native step. Changed collision topology is reported and not generalized as a validated collision algorithm."
+}

@@ -6,7 +6,28 @@ import math
 import struct
 
 
-def read_runtime_contacts(read, runtime):
+def read_runtime_patch_tables(read, runtime):
+    """Explicit opt-in 48,048-byte table read plus named patch controls.
+
+    Caller retains the existing process/source/idle gate and read budget.
+    No transient normalLoad value is claimed to be stored in these fields.
+    """
+    materials=struct.unpack('<Q',read(runtime+0x1248,8,'patch material pointer'))[0]
+    if materials<0x10000 or materials%8:raise ValueError('Invalid patch material array pointer')
+    offsets=tuple(range(0x11b8,0x1240,8))+(0x12e8,0x12f0)
+    fields={hex(offset):struct.unpack('<d',read(runtime+offset,8,'patch runtime control'))[0] for offset in offsets}
+    diagnostics={hex(offset):struct.unpack('<d',read(runtime+offset,8,'normal load diagnostic sum'))[0] for offset in (0x12d8,0x12e0)}
+    tables=tuple(struct.unpack('<1716f',read(materials+(i+1)*0x1cf8+0x228,6864,'bounded material patch table')) for i in range(7))
+    if not all(math.isfinite(v) for v in (*fields.values(),*diagnostics.values(),*(x for row in tables for x in row))):
+        raise ValueError('Nonfinite patch table/control field')
+    if struct.unpack('<Q',read(runtime+0x1248,8,'patch material pointer revalidation'))[0]!=materials:
+        raise RuntimeError('Patch material allocation changed during capture')
+    return dict(runtime_fields=fields,diagnostics=diagnostics,material_tables=tables,
+                table_layout='7 materials x12depth x13angle x11conditions float32',
+                limitation='Not atomic; normalLoad is computed, not a captured persistent field')
+
+
+def read_runtime_contacts(read, runtime, *, include_patch_tables=False):
     def values(offset, fmt, label):
         return struct.unpack(fmt, read(runtime+offset, struct.calcsize(fmt), label))
     pool_count = values(0x700,'<I','runtime contact pool count')[0]
@@ -29,6 +50,10 @@ def read_runtime_contacts(read, runtime):
     friction_inputs = dict(
         wlf={hex(offset):values(offset,'<d','source WLF runtime field')[0] for offset in (0x7d8,0x800,0x808,0x810)},
         curves={hex(offset):values(offset,'<9d','source friction curve block') for offset in (0x838,0x898,0x8f8,0x958)})
+    normal_load_inputs=dict(linear_velocity=values(0xe38,'<3d','ring linear velocity'),
+                           runtime_1260=values(0x1260,'<d','normal hysteretic damping')[0],
+                           angular_momentum=values(0xf20,'<3d','ring angular momentum'),
+                           cached_inertia=values(0xf70,'<3d','cached sector inertia'))
     spring_inputs = dict(previous_or_next_f88=values(0xf88,'<I','contact counter f88')[0],
         affine={hex(offset):values(offset,'<4d','spring affine coefficients') for offset in (0xf90,0xfb0,0xfe0,0x1000)},
         damping=values(0xfd0,'<2d','global damping coefficients'),
@@ -44,6 +69,7 @@ def read_runtime_contacts(read, runtime):
         material_coefficients.append({hex(0x1d8+8*j):v for j,v in enumerate(coefficients)})
         adhesion=struct.unpack('<4d',read(materials+(m+1)*0x1cf8+0x1b8,32,'material source adhesion coefficients'))
         material_coefficients[-1].update({hex(0x1b8+8*j):v for j,v in enumerate(adhesion)})
+        material_coefficients[-1]['0x220']=struct.unpack('<d',read(materials+(m+1)*0x1cf8+0x220,8,'material normal damping'))[0]
         material_geometry.append({hex(offset):struct.unpack('<d',read(materials+(m+1)*0x1cf8+offset,8,'material source geometry'))[0]
                                   for offset in (0x20,0x48,0x50)})
     contacts = []
@@ -67,6 +93,8 @@ def read_runtime_contacts(read, runtime):
         raise RuntimeError('Active contact ordering changed during capture')
     floats = list(record)+list(matrix)+list(center)
     floats.extend(friction_inputs['wlf'].values())
+    floats.extend((*normal_load_inputs['linear_velocity'],normal_load_inputs['runtime_1260'],
+                   *normal_load_inputs['angular_momentum'],*normal_load_inputs['cached_inertia']))
     floats.extend(v for row in friction_inputs['curves'].values() for v in row)
     floats.extend(v for row in spring_inputs['affine'].values() for v in row)
     floats.extend((*spring_inputs['damping'],spring_inputs['absolute_pressure'],spring_inputs['stored_carcass_temperature'],
@@ -79,9 +107,12 @@ def read_runtime_contacts(read, runtime):
         floats.extend(x for anchor in contact['anchors'] for x in anchor)
     if not all(map(math.isfinite,floats)):
         raise ValueError('Nonfinite runtime geometry field')
-    return dict(runtime=hex(runtime),pool_count=pool_count,active_count=count,runtime52=record,
+    result=dict(runtime=hex(runtime),pool_count=pool_count,active_count=count,runtime52=record,
                 axis_a=matrix[0::3],axis_b=matrix[1::3],axis_c=matrix[2::3],ring_center=center,contacts=contacts,
-                spring_inputs=spring_inputs,friction_inputs=friction_inputs,material_coefficients=material_coefficients,material_geometry=material_geometry,
+                spring_inputs=spring_inputs,friction_inputs=friction_inputs,normal_load_inputs=normal_load_inputs,
+                material_coefficients=material_coefficients,material_geometry=material_geometry,
                 limitations=['Named idle fields only; not an atomic snapshot',
                     'Projected points are native stack temporaries and are not captured',
                     'Stored anchors are not independent projected-point validation'])
+    if include_patch_tables:result['patch_lookup']=read_runtime_patch_tables(read,runtime)
+    return result

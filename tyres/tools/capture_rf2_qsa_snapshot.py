@@ -32,7 +32,9 @@ def tgm_profile(path):
     return raw, rows
 
 
-def capture(pid, tgm, *, runtime_contacts=False):
+def capture(pid, tgm, *, runtime_contacts=False, runtime_patch_tables=False):
+    if runtime_patch_tables and not runtime_contacts:
+        raise ValueError('Patch tables require runtime contacts')
     raw_tgm, expected = tgm_profile(tgm)
     k = ctypes.WinDLL('kernel32', use_last_error=True)
     k.CreateToolhelp32Snapshot.argtypes = [w.DWORD, w.DWORD]
@@ -170,7 +172,7 @@ def capture(pid, tgm, *, runtime_contacts=False):
         runtime_snapshot = None
         if runtime_contacts:
             from rf2_runtime_contact_snapshot import read_runtime_contacts
-            runtime_snapshot = read_runtime_contacts(read,controller+0x1f8)
+            runtime_snapshot = read_runtime_contacts(read,controller+0x1f8,include_patch_tables=runtime_patch_tables)
         for i in range(nodes):
             address = profiles+i*0x2d0
             profile[i]['inner'] = struct.unpack('<2d', read(address+0xe8, 16, 'inner profile geometry'))
@@ -240,10 +242,11 @@ def main():
     ap.add_argument('--tgm', required=True, type=Path)
     ap.add_argument('--out', required=True, type=Path)
     ap.add_argument('--runtime-contacts', action='store_true', help='Also capture bounded named runtime contact geometry after source/profile gates')
+    ap.add_argument('--runtime-patch-tables', action='store_true', help='Opt in to seven bounded 1716-float patch tables; requires --runtime-contacts')
     args = ap.parse_args()
     if args.out.exists():
         raise FileExistsError('Choose a new output directory')
-    result = capture(args.pid, args.tgm, runtime_contacts=args.runtime_contacts)
+    result = capture(args.pid, args.tgm, runtime_contacts=args.runtime_contacts, runtime_patch_tables=args.runtime_patch_tables)
     payload = json.dumps(result, indent=2, allow_nan=False)
     args.out.mkdir(parents=True, exist_ok=False)
     (args.out/'qsa-snapshot.json').write_text(payload, encoding='utf-8')

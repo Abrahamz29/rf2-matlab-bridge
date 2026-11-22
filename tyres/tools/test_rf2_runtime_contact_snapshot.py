@@ -37,14 +37,30 @@ class SnapshotTests(unittest.TestCase):
     def test_bounded_friction_offsets_and_finite_guard(self):
         runtime,pool,vector,contact,put,read,reads=self.fixture()
         put(runtime+0x800,'<3d',288.15,-8.86,101.5)
+        put(runtime+0xf20,'<3d',1,2,3)
+        put(runtime+0xf70,'<3d',4,5,6)
         put(runtime+0x838,'<9d',*range(9))
         put(0x60000+0x1cf8+0x1b8,'<4d',1,2,3,4)
         result=read_runtime_contacts(read,runtime)
         self.assertEqual(result['friction_inputs']['wlf']['0x800'],288.15)
         self.assertEqual(result['friction_inputs']['curves']['0x838'],tuple(range(9)))
         self.assertEqual(result['material_coefficients'][0]['0x1d0'],4)
+        self.assertEqual(result['normal_load_inputs']['angular_momentum'],(1,2,3))
+        self.assertEqual(result['normal_load_inputs']['cached_inertia'],(4,5,6))
         put(runtime+0x810,'<d',float('nan'))
         with self.assertRaises(ValueError):read_runtime_contacts(read,runtime)
+
+    def test_patch_tables_are_opt_in_and_exactly_bounded(self):
+        runtime,pool,vector,contact,put,read,reads=self.fixture()
+        put(0x60000+0x1cf8+0x228,'<f',123.5)
+        result=read_runtime_contacts(read,runtime)
+        self.assertNotIn('patch_lookup',result)
+        self.assertFalse(any(label=='bounded material patch table' for _,_,label in reads))
+        result=read_runtime_contacts(read,runtime,include_patch_tables=True)
+        patch=result['patch_lookup']
+        self.assertEqual(patch['material_tables'][0][0],123.5)
+        self.assertEqual([len(row) for row in patch['material_tables']],[1716]*7)
+        self.assertEqual(sum(n for _,n,label in reads if label=='bounded material patch table'),48048)
 
     def test_bad_pool_pointer_rejected_before_record_read(self):
         runtime,pool,vector,contact,put,read,reads=self.fixture()

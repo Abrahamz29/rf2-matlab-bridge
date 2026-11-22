@@ -45,3 +45,31 @@ initial force/history/controller semantics and is not relabeled as Auto output.
 
 Sources: `references/rf2-reconstruction/qsa-automatic-schedule.md` and
 `qsa-automated-transition-audit.md`, local99f260 and7dc350 pseudocode/ASM.
+
+## First actual R1 Auto block
+
+Config `tyres/scenarios/qsa_structural_r1_captured_history.json` binds the stable
+five captured zero-valued adaptive globals to the native snapshot hash. Zero was
+measured, not inferred. The after-read displaycounter1461460 is an explicitly
+selected offline phase: its capture was not stable. MXCSR was not captured;
+nearest-even remains a documented assumption, so native trajectory equality is
+not claimed.
+
+The condition is source-grid indices(0,0,0):0Pa gauge,273.15K,rotation-squared0.
+Initialization uses101325Pa absolute internal/ambient pressure. Captured timestep
+7.304299170703125e-6s, multiplier0.13, ramp1, damping0.9995 and goalLoad-1 are
+retained where99f260 does not overwrite them. Native structural settings replace
+plane with(0,1,0),offset-2 and enable fixedpressure/autodamping. Goal-1 remains
+disabled; no fit or force target adjustment is applied.
+
+Actual execution completed one initialization frame plus one1000-step block.
+Initial checkpoint confirms all force/velocity/contact entries zero and counter
+FFFFFFFF. Final error1.048517106N exceeds0.000164099689N; progress1.251025%, hence
+no completed baseline, no case advancement and no matrix record generated.
+There were250adaptive samples, no divergence resets or stagnation caps, final
+ramp1, damping0.9973631859 and contact0. All28,980statevectors/contact values were
+reopened and finite. Frame2/checkpoint000002 is resumable under identical config.
+Full adaptive trace and artifact hashes:
+`references/rf2-reconstruction/r1-auto-first-block.json`.
+
+The separate150kPa/298.15K bounded-relaxation trajectory is not this Auto test.
