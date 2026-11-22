@@ -14,8 +14,9 @@ The fixed topology exported at `1412f4810` is:
 0142 1237 1274 1475 2467 3567 0546 0356 0362 1035
 ```
 
-`initialize_tetra` follows `999fd0`. Reference centroids use the native reverse
-vertex sum order. Centered coordinates are multiplied by thermal scale.
+`initialize_tetra` follows `999fd0`. Assembly99a18d..228 establishes the centroid
+sum grouping `p3 + (p2 + (p1 + p0))`, then multiplication by0.25. The plain
+decompiled reverse-order expression loses these parentheses. Centered coordinates are multiplied by thermal scale.
 `geometry_map` follows `99a5f0`, solving the four-by-seven augmented system:
 the first four columns are rows of X, Y, Z and ones, while the last three
 columns are the first three identity columns. Partial pivoting, active-tail
@@ -73,9 +74,15 @@ Local artifacts inspected 2026-11-22 under
 `0x1409993b0.c/.asm`, `0x14099a5f0.c/.asm`, `0x1400b5ed0.c/.asm`,
 `0x1400b97e0.c`, `0x140999720.c`, and `tetrahedron-topology.json`.
 
-`python -m unittest tyres.tools.test_qsa_bulk` passes seven tests covering
+`python -m unittest tyres.tools.test_qsa_bulk` passes eight tests covering
 unit-tetra coefficients, axial/shear forces, rigid motion, polar stretch,
 singular/inverted/nonfinite paths, thermal scaling, ten-tetra accumulation,
 modulus halving, orientation-sensitive mass and rotation refresh. These are
-analytical and static-code checks. Instrumented executable parity and actual
-tyre mesh validation remain outstanding.
+analytical and static-code checks, plus a captured-gradient regression.
+
+The idle-verified native R1 capture on2026-11-22 additionally provides isolated
+initialization parity for cells0,34,14246 (30tetrahedra). All1050 binary64
+record values match exactly:270rotation,360gradient,60scaledLamé and360geometry
+map values. See `references/rf2-reconstruction/r1-native-bulk-comparison.json`.
+This uses native captured positions and thermal scale as inputs; it establishes
+selected-record initialization parity, not full force/equilibrium equivalence.

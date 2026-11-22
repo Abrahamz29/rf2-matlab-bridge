@@ -16,10 +16,10 @@
         },
         "gradients": {
           "values": 120,
-          "max_absolute_error": 5.421010862427522e-20,
+          "max_absolute_error": 0.0,
           "reference_peak": 0.00022769911805567696,
-          "max_error_over_group_peak": 2.3807781552768145e-16,
-          "binary64_equal_values": 96
+          "max_error_over_group_peak": 0.0,
+          "binary64_equal_values": 120
         },
         "lame_scaled": {
           "values": 20,
@@ -49,10 +49,10 @@
         },
         "gradients": {
           "values": 120,
-          "max_absolute_error": 1.3552527156068805e-20,
+          "max_absolute_error": 0.0,
           "reference_peak": 9.643633773383876e-05,
-          "max_error_over_group_peak": 1.4053340757789197e-16,
-          "binary64_equal_values": 97
+          "max_error_over_group_peak": 0.0,
+          "binary64_equal_values": 120
         },
         "lame_scaled": {
           "values": 20,
@@ -82,10 +82,10 @@
         },
         "gradients": {
           "values": 120,
-          "max_absolute_error": 2.710505431213761e-20,
+          "max_absolute_error": 0.0,
           "reference_peak": 9.643633773383762e-05,
-          "max_error_over_group_peak": 2.8106681515578724e-16,
-          "binary64_equal_values": 101
+          "max_error_over_group_peak": 0.0,
+          "binary64_equal_values": 120
         },
         "lame_scaled": {
           "values": 20,

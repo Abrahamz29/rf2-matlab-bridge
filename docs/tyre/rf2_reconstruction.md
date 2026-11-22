@@ -33,20 +33,30 @@ node counts disagree with their payload size must not be reshaped as valid data.
 - Six real R1 tTool cases recorded, including three loaded repeats. See
   `rf2_r1_baseline_20261122.md`. This is a stationary baseline, not validation
   of lateral/longitudinal forces, transients, thermal behavior or wear.
-- Gas initialization implemented from the observed ideal-gas calculation.
-  Temperature evolution and dynamic pressure updates remain open.
-- QSA relaxation update and residual implemented as isolated primitives.
-  Mesh indexing, neighbor topology, final link pairing, axial links, pressure
-  quads, anchors and plane penalties are also isolated implementations.
-  Material accumulation, full force assembly and solver completion remain open.
+- Gas initialization and geometry-derived air volume are implemented. The
+  non-axisymmetric step computes pressure from current volume when selected;
+  temperature evolution and native transient validation remain open.
+- QSA relaxation, force history, residual and full ordered force assembly are
+  implemented. A non-axisymmetric step connects pressure, rotation refresh,
+  assembly, integration and plane-load control with explicit settings. Native
+  full-step comparison and automatic equilibrium/test scheduling remain open.
 - Native six-by-six compliance assignments, identity initialization, six
   Gaussian solves per test and twelve-field lookup packing are connected.
   Ring observers, initial force distribution, load feedback and automatic patch
-  width are implemented; no native full-state comparison is established yet.
+  width are implemented. Native initial mass and inertia observer comparisons
+  match exactly; full-state force comparison is described below.
 - Strict R1 source preparation now yields28980 mesh nodes,28560 surface quads
   and nine material regions from actual geometry, overrides and material data.
-  Ply accumulation primitives exist; full scheduling and bulk mechanics remain
-  under reconstruction. See `rf2_qsa_geometry_preparation.md`.
+  Full ply scheduling, mass displacement and paired link coefficients are now
+  source-driven. All 546 paired tension, compression and damping coefficients
+  match the R1 capture exactly; maximum mass error is 8.67e-19 kg. Native bulk
+  initialization matches all 1,050 captured double values. See
+  `rf2_source_mass_link_initialization.md` and `rf2_qsa_bulk.md`.
+- Full initial forces for 28,980 nodes match the native capture with maximum
+  vector error 2.36e-8 N using TGM-derived masses, links and bulk parameters.
+  Positions, anchors and controls remain native inputs; no contact branch is
+  active. This does not validate deformed equilibrium or runtime handling.
+  See `rf2_qsa_force_assembly.md` and `rf2_qsa_step.md`.
 - Twelve stationary observations and seven lateral-velocity cases are captured.
   The lateral cases have nonzero longitudinal slip even with FreeRolling;
   exported averages do not establish convergence. See

@@ -111,7 +111,9 @@ def initialize_tetra(positions, young_modulus, poisson_ratio, thermal_scale=1.0)
     p=_vectors(positions,4)
     if not all(map(math.isfinite,(young_modulus,poisson_ratio,thermal_scale))):
         raise ValueError('Finite material and thermal parameters required')
-    center=tuple((p[3][c]+p[2][c]+p[1][c]+p[0][c])*.25 for c in range(3))
+    # ASM99a18d..228 adds p1+p0, then p2, then p3. Decompiled unparenthesized
+    # reverse-vertex expression loses the grouping and changes face gradients.
+    center=tuple((p[3][c]+(p[2][c]+(p[1][c]+p[0][c])))*.25 for c in range(3))
     q=tuple(tuple((point[c]-center[c])*thermal_scale for c in range(3)) for point in p)
     mapping=geometry_map(q)
     if mapping is None: raise ValueError('Singular native geometry map; output would remain unchanged')

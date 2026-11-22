@@ -10,6 +10,17 @@ REF=tuple(tuple(x-.25 for x in point) for point in P)
 
 
 class BulkTests(unittest.TestCase):
+    def test_native_captured_centroid_grouping(self):
+        # Idle-verified R1 snapshot, cell0/tetra1. Reverse-left-association
+        # changes gradients despite identical rotation and geometry-map outputs.
+        p=((.075578241033771,-.20329226720151722,-0.),(.08893,-.19012,-0.),
+           (.090401,-.197036,-0.),(.090401,-.19694781304741235,-.005894423792153594))
+        expected=(-4.076583494653412e-05,-8.670697398257934e-06,-1.2972300725641448e-07,
+                  -3.6877090242693336e-05,8.737162311589817e-05,1.3071739421728173e-06,
+                  7.764292518922746e-05,-7.870092571764023e-05,.00011053971912895484,
+                  -1.1117307432712692e-21,-8.470329472543003e-22,-.00011171717006387122)
+        self.assertEqual(tuple(x for row in initialize_tetra(p,120,.25).gradients for x in row),expected)
+
     def test_native_simple_record(self):
         r=initialize_tetra(P,120,.25)
         self.assertEqual(r.gradients,((-1,-1,-1),(1,0,0),(0,1,0),(0,0,1)))

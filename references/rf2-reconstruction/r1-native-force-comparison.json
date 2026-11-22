@@ -1,0 +1,178 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "snapshot_sha256": "efabb93d19dbcf589eefe528b6d5759bf8aa7d8a7f94ca2a34a3652923309be3",
+  "source_mass_link_initialization": true,
+  "implementation_sha256": {
+    "qsa_air_volume.py": "d1877afb86b8ae0b5ccb6b9861f00dc87f8d22062d0fac794f9fcb9ca9ab123f",
+    "qsa_bulk.py": "25a951d67ead1729b15adf60dadb91e43901ddd7f45287ccaa26d3fae948d833",
+    "qsa_compliance.py": "92682e7112812daef4487410cf4a9686e7b945c78a085a241c68a63e52ec59fb",
+    "qsa_convergence.py": "8d31af3515c80097eec250b779751ad159bb9bd955cf52992ce3a8b3439d7921",
+    "qsa_feedback.py": "7f0a46db28820bc44b1dd0f4f231a2bc9d52149d79b858032b73fdbe146da5ab",
+    "qsa_force_assembly.py": "02562369c112e1097997e209e3bb075a12b30d58a0aaed3866d58b79a03ced94",
+    "qsa_geometry.py": "c65ed24d02f8376266e69d761fb72e28e609c191e51967f169ac2d642c5bf874",
+    "qsa_initial_forces.py": "5a596a58600754310b12b0e60e28a58768e3fe03425c5bbede9797b9ec9ee866",
+    "qsa_initialization.py": "f20b89dd8e2c39700b4d3a684a3144c1e22b88d1583245d6c8874a59a0cf6dde",
+    "qsa_links.py": "10a9a66617028388bad2271b1e4b8da1901d0438b3b40961c7b0753c1a0dd3d5",
+    "qsa_material.py": "53b8421d3b785f1c851ee94db567312bfc079bac64714fb372d78bd23ba2d16e",
+    "qsa_observers.py": "1d231ecdf769443e75498640b9b44e04769e48d86f96dbdf33d56811fe002dcc",
+    "qsa_ply.py": "a0c5de127bcc8259d9c74facc9b9bf501286e94491f777df54e71bf4669ab3cb",
+    "qsa_pressure.py": "5f719c4b2319a71cd3321bfa42faecb9d00d45c08408d2494d1cf2c01081964f",
+    "qsa_relaxation.py": "833096e559302bd1ef47023c52431da5e667fe6dcb7eb6279d5490e02acec353",
+    "qsa_source_init.py": "73c7fb55288cfa462c76e4b916e4d7ccf12ec4ee4fe91fd8166a2c7eb0ba889e",
+    "qsa_step.py": "9cb4880796064b30b8a6a4970bfdadf2c159593d29a8fe22a17dda3b72e220b9",
+    "qsa_volume.py": "700b6a5f60775f7c2eb24e07a3f4b1e657997aa60b710160239215ab0bb73ce2"
+  },
+  "state_nodes": 28980,
+  "max_error_norm_n": 2.3592239273284576e-08,
+  "rms_error_norm_n": 5.87971433122182e-10,
+  "native_peak_force_norm_n": 18.455657796702873,
+  "max_error_over_native_peak": 1.278320151639318e-09,
+  "worst_nodes": [
+    {
+      "index": 19457,
+      "error_norm_n": 2.3592239273284576e-08,
+      "actual": [
+        2.016970859375757,
+        0.21450000969786026,
+        0.37152493861269675
+      ],
+      "native": [
+        2.016970859375757,
+        0.21450000969786026,
+        0.3715249150204575
+      ]
+    },
+    {
+      "index": 19389,
+      "error_norm_n": 2.3592239273284576e-08,
+      "actual": [
+        -2.0169708593757756,
+        0.21450000969774066,
+        0.3715249386128843
+      ],
+      "native": [
+        -2.0169708593757756,
+        0.21450000969774066,
+        0.37152491502064505
+      ]
+    },
+    {
+      "index": 19388,
+      "error_norm_n": 2.3592239273284576e-08,
+      "actual": [
+        -9.63175935578203,
+        -1.4069457897097921,
+        -2.4369015519532984
+      ],
+      "native": [
+        -9.63175935578203,
+        -1.4069457897097921,
+        -2.4369015755455377
+      ]
+    },
+    {
+      "index": 19320,
+      "error_norm_n": 2.3592239273284576e-08,
+      "actual": [
+        9.631759355809836,
+        -1.4069457896524877,
+        -2.436901551877589
+      ],
+      "native": [
+        9.631759355809836,
+        -1.4069457896524877,
+        -2.4369015754698284
+      ]
+    },
+    {
+      "index": 11591,
+      "error_norm_n": 2.3592239273284576e-08,
+      "actual": [
+        2.016970859375723,
+        0.33936948921103405,
+        -0.2624297125927843
+      ],
+      "native": [
+        2.016970859375723,
+        0.33936948921103405,
+        -0.2624297361850236
+      ]
+    },
+    {
+      "index": 11523,
+      "error_norm_n": 2.3592239273284576e-08,
+      "actual": [
+        -2.0169708593759403,
+        0.3393694892111425,
+        -0.2624297125932788
+      ],
+      "native": [
+        -2.0169708593759403,
+        0.3393694892111425,
+        -0.26242973618551807
+      ]
+    },
+    {
+      "index": 11522,
+      "error_norm_n": 2.3592239273284576e-08,
+      "actual": [
+        -9.631759355803636,
+        -2.225988115011285,
+        1.7213258660289268
+      ],
+      "native": [
+        -9.631759355803636,
+        -2.225988115011285,
+        1.7213258424366875
+      ]
+    },
+    {
+      "index": 11454,
+      "error_norm_n": 2.3592239273284576e-08,
+      "actual": [
+        9.631759355794475,
+        -2.225988115038873,
+        1.7213258660448936
+      ],
+      "native": [
+        9.631759355794475,
+        -2.225988115038873,
+        1.7213258424526543
+      ]
+    },
+    {
+      "index": 4277,
+      "error_norm_n": 2.3592239273284576e-08,
+      "actual": [
+        2.0169708593757787,
+        -0.267477113498254,
+        -0.33540572114282585
+      ],
+      "native": [
+        2.0169708593757787,
+        -0.26747713709049326,
+        -0.33540572114282585
+      ]
+    },
+    {
+      "index": 4209,
+      "error_norm_n": 2.3592239273284576e-08,
+      "actual": [
+        -2.0169708593758093,
+        -0.2674771134984089,
+        -0.3354057211434404
+      ],
+      "native": [
+        -2.0169708593758093,
+        -0.2674771370906482,
+        -0.3354057211434404
+      ]
+    }
+  ],
+  "limitations": [
+    "Masses and link coefficients reconstructed from TGM; native positions, anchor stiffness and controls supplied",
+    "Bulk parameters independently reconstructed at reference temperature",
+    "Plane stiffness irrelevant: every state has nonpositive penetration",
+    "Initial stationary state only; no deformed equilibrium or transient comparison"
+  ]
+}

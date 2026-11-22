@@ -54,3 +54,22 @@ passes twelve tests, including four prepared-chain tests: unloaded real
 geometric cells, exact stage sequence, complete color grouping, selected-force
 resultant and final plane additions. These use analytical synthetic geometry;
 live executable parity and completed tyre material initialization remain separate.
+
+## Native initial-state comparison (2026-11-22)
+
+`tyres/tools/compare_native_qsa_forces.py --source-initialization` now compares
+all 28,980 R1 state forces against the idle-verified native snapshot. Masses,
+ply link coefficients and all 142,800 tetrahedral material records are rebuilt
+from the strict TGM. Native positions, anchor stiffness and explicit controls
+remain inputs. All velocities are zero and every point is outside the plane,
+so the contact stiffness branch is inactive; the tool rejects other states.
+
+Maximum force-vector error is 2.3592239273284576e-8 N, RMS error
+5.87971433122182e-10 N, against a native peak of 18.455657796702873 N.
+The report records source, snapshot and implementation hashes:
+`references/rf2-reconstruction/r1-native-force-comparison.json`.
+This is a native initial-state force comparison, not a deformed equilibrium,
+time-step or complete runtime tyre-model validation.
+
+Reproduction (one line):
+`python tyres/tools/compare_native_qsa_forces.py tyres/output/reconstruction/r1-native-qsa-idleverified-20261122/qsa-snapshot.json tyres/cache/tgm/BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm --source-initialization --out REPORT.json`.

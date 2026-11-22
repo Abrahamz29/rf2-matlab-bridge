@@ -19,6 +19,9 @@ binary-research agent. No external web source was used for these formulas.
   geometry maps, polar rotation and forces. See `docs/tyre/rf2_qsa_bulk.md`.
 - `0x1400b82e0.c`, `0x1400ba210.c`, `0x1409917e0.c`: complete force-phase
   order and eight-color bulk grouping, used by `qsa_force_assembly.py`.
+- `0x1409a3cd0.c`, `0x1409a5b20.c`: non-axisymmetric step ordering, gas
+  pressure,32-step bulk refresh, force history and post-step load control;
+  used by `qsa_step.py` with the separately reconstructed volume primitive.
 
 Used to implement the corresponding Python reference primitives and tests,
 with operation-order evidence documented in `docs/tyre/rf2_qsa_feedback.md`,

@@ -1,0 +1,116 @@
+{
+  "snapshot_sha256": "efabb93d19dbcf589eefe528b6d5759bf8aa7d8a7f94ca2a34a3652923309be3",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "executable_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "state_count": 28980,
+  "comparisons": {
+    "TotalMass": {
+      "observed": [
+        8.409968908207121
+      ],
+      "stored_tgm": {
+        "line": 25,
+        "values": [
+          8.409968908207121
+        ]
+      },
+      "difference": [
+        0.0
+      ]
+    },
+    "RingMass": {
+      "observed": [
+        5.695399915182885
+      ],
+      "stored_tgm": {
+        "line": 27,
+        "values": [
+          5.695399915182885
+        ]
+      },
+      "difference": [
+        0.0
+      ]
+    },
+    "TotalInertiaStandard": {
+      "observed": [
+        0.5605240606603116,
+        0.3271178381013471,
+        0.3271178381013464
+      ],
+      "stored_tgm": {
+        "line": 26,
+        "values": [
+          0.5605240606603116,
+          0.3271178381013471,
+          0.3271178381013464
+        ]
+      },
+      "difference": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "RingInertiaStandard": {
+      "observed": [
+        0.43977832318366966,
+        0.244679718945072,
+        0.24467971894507334
+      ],
+      "stored_tgm": {
+        "line": 28,
+        "values": [
+          0.43977832318366966,
+          0.244679718945072,
+          0.24467971894507334
+        ]
+      },
+      "difference": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "native_cached_mass_difference": {
+    "total": 0.0,
+    "ring": 0.0
+  },
+  "ring_center": [
+    2.726079670328605e-19,
+    -6.703806176744802e-17,
+    5.197578839583907e-17
+  ],
+  "ring_rotation": [
+    -2.6501078821265063e-16,
+    -7.828036593242956e-20,
+    1.4632936458554582e-18
+  ],
+  "total_center": [
+    2.6589479760967037e-19,
+    -5.294690588038381e-17,
+    4.6555157529662256e-17
+  ],
+  "max_abs_velocity": 0.0,
+  "step_counter": 4294967295,
+  "ui_flags": {
+    "0x8": 0,
+    "0x23a4": 0,
+    "0x16a0": 0
+  },
+  "air_volume": {
+    "geometric_m3": 0.023803545615392437,
+    "rim_volume_m3": 0.01572,
+    "absolute_pressure_pa": 251325.0,
+    "temperature_k": 298.15,
+    "derived_moles": 2.413280735405485,
+    "stored_moles": 0.9729460679000248,
+    "moles_difference": 1.44033466750546,
+    "atmospheric_pressure_pa": 101325.0,
+    "moles_at_atmospheric_pressure": 0.9729460678999731,
+    "pressure_implied_by_stored_moles": 101325.00000000538,
+    "gas_implied_volume": 0.009596714451327034
+  },
+  "status": "native captured-state observer comparison; no equilibrium, force or time-step validation"
+}

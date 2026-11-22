@@ -1,0 +1,65 @@
+{
+  "snapshot_sha256": "efabb93d19dbcf589eefe528b6d5759bf8aa7d8a7f94ca2a34a3652923309be3",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "input": "strict TGM geometry/material/ply data only; native snapshot used solely as comparison",
+  "fields": {
+    "tension": {
+      "count": 546,
+      "exact_count": 546,
+      "max_absolute_difference": 0.0,
+      "max_relative_difference": 0.0,
+      "worst_profile_direction": [
+        0,
+        0
+      ]
+    },
+    "compression": {
+      "count": 546,
+      "exact_count": 546,
+      "max_absolute_difference": 0.0,
+      "max_relative_difference": 0.0,
+      "worst_profile_direction": [
+        0,
+        0
+      ]
+    },
+    "damping": {
+      "count": 546,
+      "exact_count": 546,
+      "max_absolute_difference": 0.0,
+      "max_relative_difference": 0.0,
+      "worst_profile_direction": [
+        0,
+        0
+      ]
+    },
+    "reference_sum": {
+      "count": 546,
+      "exact_count": 546,
+      "max_absolute_difference": 0.0,
+      "max_relative_difference": 0.0,
+      "worst_profile_direction": [
+        0,
+        0
+      ]
+    },
+    "current_sum": {
+      "count": 546,
+      "exact_count": 440,
+      "max_absolute_difference": 6.617444900424222e-24,
+      "max_relative_difference": 3.7515871991622396e-16,
+      "worst_profile_direction": [
+        1,
+        4
+      ]
+    }
+  },
+  "transition_flag_mismatches": 0,
+  "state_mass_count": 28980,
+  "mass_exact_count": 26886,
+  "max_mass_absolute_difference": 8.673617379884035e-19,
+  "sequential_total_mass": 8.409968908207121,
+  "native_total_mass": 8.409968908207121,
+  "total_mass_difference": 0.0,
+  "status": "source-driven initialization comparison, not equilibrium/time-step validation"
+}
