@@ -23,14 +23,27 @@ node counts disagree with their payload size must not be reshaped as valid data.
 - Modern and legacy containers decoded; modern lookup checksum reproduced on
   real files. Patch checksums remain unresolved.
 - Native axis search, extrapolation, 52-float interpolation and four-coefficient
-  polynomial evaluation implemented. Full source-to-runtime reduction is open.
+  polynomial evaluation implemented. Initial source-to-runtime reduction into
+  52 floats is implemented with explicit size/inertia settings and seven
+  geometry-selected samples. Native runtime comparison remains open.
 - Six real R1 tTool cases recorded, including three loaded repeats. See
   `rf2_r1_baseline_20261122.md`. This is a stationary baseline, not validation
   of lateral/longitudinal forces, transients, thermal behavior or wear.
 - Gas initialization implemented from the observed ideal-gas calculation.
   Temperature evolution and dynamic pressure updates remain open.
 - QSA relaxation update and residual implemented as isolated primitives.
-  Force assembly, boundary handling and solver completion remain open.
+  Mesh indexing, neighbor topology, final link pairing, axial links, pressure
+  quads, anchors and plane penalties are also isolated implementations.
+  Material accumulation, full force assembly and solver completion remain open.
+- Twelve stationary observations and seven lateral-velocity cases are captured.
+  The lateral cases have nonzero longitudinal slip even with FreeRolling;
+  exported averages do not establish convergence. See
+  `rf2_r1_lateral_velocity_20261122.md` and the load-settling report.
+- MATLAB imports and exports the 60-by-52 R1 table with a verified R2025b
+  roundtrip. This is an artifact bridge, not MATLAB end-to-end simulation.
+- `query_runtime_table.py` exposes interval selection, all eight row indices
+  and float64/float32 weights, interpolated fields and cubic coefficients.
+  It rejects out-of-grid queries until actual extrapolation settings are known.
 - Primary GY input rejected for solver use: malformed geometry and a mismatch
   between declared nodes and generated lookup/patch data. R1 is the first
   measured reference; historical GY tables remain codec evidence only.

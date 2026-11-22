@@ -39,5 +39,6 @@ def main():
  samples=samples_from_geometry(geometry,angle)
  table=build_runtime_table(schema['lookup']['records'],samples,**options)
  report={'source':str(args.tgm.resolve()),'source_sha256':model.sha256,'evidence':schema['evidence'],'scope':'initial lookup conversion with explicit TGM SizeMultiplier and inertia settings; no full runtime state','settings':{'SizeMultiplier':size,'MassInertiaMultiplier':inertia_mult,'TemporaryRingMassInertia':override,'inertia_override_enabled':override_enabled,'missing_override_policy':'absent means no explicit override; constructor default remains to be independently checked'}, 'axis_order':schema['lookup']['axis_order'],'crossings':find_tread_crossings(geometry,angle),'samples':[{'index':s.index,'fraction':s.fraction} for s in samples],'table':table,'measurements':{'rows':len(table),'columns':52,'maximum_normal_length_error':max(abs(math.sqrt(row[k+2]**2+row[k+3]**2)-1) for row in table for k in range(24,52,4)),'dynamic_original_comparison':False}}
+ report.update(schema_version=1,axes=model.axes,axis_units={'GaugePressure':'Pa','CarcassTemperature':'K','RotationSquared':'rad^2/s^2'},status='partial_reconstruction',query=None)
  args.out.parent.mkdir(parents=True,exist_ok=True);args.out.write_text(json.dumps(report,indent=2,allow_nan=False))
 if __name__=='__main__':main()

@@ -1,0 +1,467 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "role": "run_csv",
+      "filename": "CustomRealtimeTable.csv",
+      "sha256": "2201beb7d0c9cf3cb441261603c8752a7a204d28ee4fdca640f3dbebab3f18f5"
+    },
+    {
+      "role": "prefix_csv",
+      "filename": "CustomRealtimeTable.csv",
+      "sha256": "a04a7a66396189602e9b6f03051621fc21ba106396c7bdbdea108caed3daeea7"
+    },
+    {
+      "role": "case_manifest",
+      "filename": "r1_lateral_velocity.manifest.json",
+      "sha256": "c1c03f08157967b52ed1ba5cb3656a4248858b543a63a60818d3588868ce3da5"
+    }
+  ],
+  "prefix_rows": 12,
+  "prefix_rows_equal": true,
+  "prefix_bytes_equal": true,
+  "mapping": "row order after verified prefix; raw indices are not rounded",
+  "observations": [
+    {
+      "source_row_ordinal": 12,
+      "case_ordinal": 0,
+      "test_index_raw": "0.8863300637",
+      "long_vel_ms": 20.0,
+      "lat_vel_ms": -3.0,
+      "goal_load_n": 3725.0,
+      "geometric_velocity_angle_deg": -8.530765609948133,
+      "fz_n": 3717.8937810365,
+      "fx_n": -17.1828232225,
+      "fy_n": 3069.5393423071,
+      "mz_nm": 14.2415313049,
+      "mx_nm": -800.3335622396,
+      "rolling_moment_nm": 0.2133088362,
+      "slip_angle_deg": -8.53077,
+      "slip_ratio_percent": 4.0133404066,
+      "rotation_rad_s": 71.7615483086,
+      "deflection_m": 0.0121756211,
+      "free_rolling": 1.0,
+      "wear_enabled": 0.0,
+      "thermodynamics_enabled": 1.0,
+      "gauge_pressure_kpa": 210.0,
+      "thermal_export_channels": {
+        "Temperature (C)": 75.0,
+        "RealRoad Temperature (C)": 27.0,
+        "Weather Ambient Temperature (C)": 25.0,
+        "Weather Track Temperature (C)": -273.15,
+        "Bristle Vertical Power (W)": 292.4098212881,
+        "Bristle In-Plane Power (W)": 109.082922063,
+        "Bristle Sliding Power (W)": 5223.228078857,
+        "Bristle Abrasion Rate (m/s)": 0.0010334264,
+        "Bristle Average WLF Transform": -3.0265707932,
+        "Bristle Average Heat History (Ks)": 0.016,
+        "Ring Damping Power (W)": 262.262674016,
+        "Air Cavity Temp (C)": 0.0,
+        "Carcass Temp (C)": 0.0
+      },
+      "goal_error_n": -7.106218963499941,
+      "fy_over_actual_fz": 0.8256124362572168,
+      "exported_minus_geometric_angle_deg": -4.39005186692043e-06
+    },
+    {
+      "source_row_ordinal": 13,
+      "case_ordinal": 1,
+      "test_index_raw": "1.8863300700",
+      "long_vel_ms": 20.0,
+      "lat_vel_ms": -2.0,
+      "goal_load_n": 3725.0,
+      "geometric_velocity_angle_deg": -5.710593137499642,
+      "fz_n": 3730.9624512581,
+      "fx_n": -17.8791852384,
+      "fy_n": 2659.9255034543,
+      "mz_nm": 29.4289863903,
+      "mx_nm": -685.4080633061,
+      "rolling_moment_nm": 0.0439683497,
+      "slip_angle_deg": -5.71059,
+      "slip_ratio_percent": 2.9800407065,
+      "rotation_rad_s": 71.0486466756,
+      "deflection_m": 0.0121934251,
+      "free_rolling": 1.0,
+      "wear_enabled": 0.0,
+      "thermodynamics_enabled": 1.0,
+      "gauge_pressure_kpa": 210.0,
+      "thermal_export_channels": {
+        "Temperature (C)": 75.0,
+        "RealRoad Temperature (C)": 27.0,
+        "Weather Ambient Temperature (C)": 25.0,
+        "Weather Track Temperature (C)": -273.15,
+        "Bristle Vertical Power (W)": 293.9549203366,
+        "Bristle In-Plane Power (W)": 74.6187817364,
+        "Bristle Sliding Power (W)": 1892.0326678355,
+        "Bristle Abrasion Rate (m/s)": 0.0002809629,
+        "Bristle Average WLF Transform": -2.621452213,
+        "Bristle Average Heat History (Ks)": 0.016,
+        "Ring Damping Power (W)": 247.1722831061,
+        "Air Cavity Temp (C)": 0.0,
+        "Carcass Temp (C)": 0.0
+      },
+      "goal_error_n": 5.962451258099918,
+      "fy_over_actual_fz": 0.7129327990308129,
+      "exported_minus_geometric_angle_deg": 3.1374996423139123e-06
+    },
+    {
+      "source_row_ordinal": 14,
+      "case_ordinal": 2,
+      "test_index_raw": "2.8863300700",
+      "long_vel_ms": 20.0,
+      "lat_vel_ms": -1.0,
+      "goal_load_n": 3725.0,
+      "geometric_velocity_angle_deg": -2.8624052261117474,
+      "fz_n": 3724.947292118,
+      "fx_n": -9.9698834937,
+      "fy_n": 2199.5199466756,
+      "mz_nm": 29.3294471921,
+      "mx_nm": -556.2505700717,
+      "rolling_moment_nm": -0.0029916511,
+      "slip_angle_deg": -2.86241,
+      "slip_ratio_percent": 1.6795555724,
+      "rotation_rad_s": 70.1514085152,
+      "deflection_m": 0.0126294489,
+      "free_rolling": 1.0,
+      "wear_enabled": 0.0,
+      "thermodynamics_enabled": 1.0,
+      "gauge_pressure_kpa": 210.0,
+      "thermal_export_channels": {
+        "Temperature (C)": 75.0,
+        "RealRoad Temperature (C)": 27.0,
+        "Weather Ambient Temperature (C)": 25.0,
+        "Weather Track Temperature (C)": -273.15,
+        "Bristle Vertical Power (W)": 207.6558191968,
+        "Bristle In-Plane Power (W)": 37.2390418097,
+        "Bristle Sliding Power (W)": 103.5031872155,
+        "Bristle Abrasion Rate (m/s)": 1.60739e-05,
+        "Bristle Average WLF Transform": -2.5428981003,
+        "Bristle Average Heat History (Ks)": 0.016,
+        "Ring Damping Power (W)": 13.312097917,
+        "Air Cavity Temp (C)": 0.0,
+        "Carcass Temp (C)": 0.0
+      },
+      "goal_error_n": -0.05270788200004972,
+      "fy_over_actual_fz": 0.5904835086740129,
+      "exported_minus_geometric_angle_deg": -4.773888252707081e-06
+    },
+    {
+      "source_row_ordinal": 15,
+      "case_ordinal": 3,
+      "test_index_raw": "3.8863300700",
+      "long_vel_ms": 20.0,
+      "lat_vel_ms": 0.0,
+      "goal_load_n": 3725.0,
+      "geometric_velocity_angle_deg": 0.0,
+      "fz_n": 3725.1483302783,
+      "fx_n": -9.3809672158,
+      "fy_n": 3.0485162323,
+      "mz_nm": -0.0094372085,
+      "mx_nm": -0.7702220705,
+      "rolling_moment_nm": 0.0049000864,
+      "slip_angle_deg": 0.0,
+      "slip_ratio_percent": 1.2725129562,
+      "rotation_rad_s": 69.8705788369,
+      "deflection_m": 0.0121473275,
+      "free_rolling": 1.0,
+      "wear_enabled": 0.0,
+      "thermodynamics_enabled": 1.0,
+      "gauge_pressure_kpa": 210.0,
+      "thermal_export_channels": {
+        "Temperature (C)": 75.0,
+        "RealRoad Temperature (C)": 27.0,
+        "Weather Ambient Temperature (C)": 25.0,
+        "Weather Track Temperature (C)": -273.15,
+        "Bristle Vertical Power (W)": 185.8295825696,
+        "Bristle In-Plane Power (W)": 8.9412077554,
+        "Bristle Sliding Power (W)": 0.0,
+        "Bristle Abrasion Rate (m/s)": 0.0,
+        "Bristle Average WLF Transform": -3.2844771555,
+        "Bristle Average Heat History (Ks)": 0.016,
+        "Ring Damping Power (W)": 0.0100665384,
+        "Air Cavity Temp (C)": 0.0,
+        "Carcass Temp (C)": 0.0
+      },
+      "goal_error_n": 0.14833027829990897,
+      "fy_over_actual_fz": 0.0008183610321021097,
+      "exported_minus_geometric_angle_deg": 0.0
+    },
+    {
+      "source_row_ordinal": 16,
+      "case_ordinal": 4,
+      "test_index_raw": "4.8863300700",
+      "long_vel_ms": 20.0,
+      "lat_vel_ms": 1.0,
+      "goal_load_n": 3725.0,
+      "geometric_velocity_angle_deg": 2.8624052261117474,
+      "fz_n": 3724.9623312781,
+      "fx_n": -9.7704847672,
+      "fy_n": -2189.0880536577,
+      "mz_nm": -29.1881758874,
+      "mx_nm": 553.4926953841,
+      "rolling_moment_nm": -0.0016407921,
+      "slip_angle_deg": 2.86241,
+      "slip_ratio_percent": 1.6822965439,
+      "rotation_rad_s": 70.1532990168,
+      "deflection_m": 0.0126311752,
+      "free_rolling": 1.0,
+      "wear_enabled": 0.0,
+      "thermodynamics_enabled": 1.0,
+      "gauge_pressure_kpa": 210.0,
+      "thermal_export_channels": {
+        "Temperature (C)": 75.0,
+        "RealRoad Temperature (C)": 27.0,
+        "Weather Ambient Temperature (C)": 25.0,
+        "Weather Track Temperature (C)": -273.15,
+        "Bristle Vertical Power (W)": 207.5508773538,
+        "Bristle In-Plane Power (W)": 37.0324819863,
+        "Bristle Sliding Power (W)": 105.1769537477,
+        "Bristle Abrasion Rate (m/s)": 1.63454e-05,
+        "Bristle Average WLF Transform": -2.5453163906,
+        "Bristle Average Heat History (Ks)": 0.016,
+        "Ring Damping Power (W)": 13.2010339443,
+        "Air Cavity Temp (C)": 0.0,
+        "Carcass Temp (C)": 0.0
+      },
+      "goal_error_n": -0.03766872189999049,
+      "fy_over_actual_fz": -0.5876805881434473,
+      "exported_minus_geometric_angle_deg": 4.773888252707081e-06
+    },
+    {
+      "source_row_ordinal": 17,
+      "case_ordinal": 5,
+      "test_index_raw": "5.8863300700",
+      "long_vel_ms": 20.0,
+      "lat_vel_ms": 2.0,
+      "goal_load_n": 3725.0,
+      "geometric_velocity_angle_deg": 5.710593137499642,
+      "fz_n": 3734.339571738,
+      "fx_n": -19.0073970018,
+      "fy_n": -2660.4987922763,
+      "mz_nm": -29.1514707928,
+      "mx_nm": 685.4729770205,
+      "rolling_moment_nm": -0.1561852047,
+      "slip_angle_deg": 5.71059,
+      "slip_ratio_percent": 2.9633621813,
+      "rotation_rad_s": 71.03713991,
+      "deflection_m": 0.0122103223,
+      "free_rolling": 1.0,
+      "wear_enabled": 0.0,
+      "thermodynamics_enabled": 1.0,
+      "gauge_pressure_kpa": 210.0,
+      "thermal_export_channels": {
+        "Temperature (C)": 75.0,
+        "RealRoad Temperature (C)": 27.0,
+        "Weather Ambient Temperature (C)": 25.0,
+        "Weather Track Temperature (C)": -273.15,
+        "Bristle Vertical Power (W)": 292.9190547909,
+        "Bristle In-Plane Power (W)": 74.8102338277,
+        "Bristle Sliding Power (W)": 1871.2966493778,
+        "Bristle Abrasion Rate (m/s)": 0.0002775352,
+        "Bristle Average WLF Transform": -2.6141697834,
+        "Bristle Average Heat History (Ks)": 0.016,
+        "Ring Damping Power (W)": 245.3285159673,
+        "Air Cavity Temp (C)": 0.0,
+        "Carcass Temp (C)": 0.0
+      },
+      "goal_error_n": 9.339571737999904,
+      "fy_over_actual_fz": -0.7124415820166232,
+      "exported_minus_geometric_angle_deg": -3.1374996423139123e-06
+    },
+    {
+      "source_row_ordinal": 18,
+      "case_ordinal": 6,
+      "test_index_raw": "6.8863300700",
+      "long_vel_ms": 20.0,
+      "lat_vel_ms": 3.0,
+      "goal_load_n": 3725.0,
+      "geometric_velocity_angle_deg": 8.530765609948133,
+      "fz_n": 3713.3107782036,
+      "fx_n": -15.8330388389,
+      "fy_n": -3058.5304814583,
+      "mz_nm": -13.5894261919,
+      "mx_nm": 797.2656210632,
+      "rolling_moment_nm": 0.3667386503,
+      "slip_angle_deg": 8.53077,
+      "slip_ratio_percent": 4.0338238194,
+      "rotation_rad_s": 71.7756794701,
+      "deflection_m": 0.0121517807,
+      "free_rolling": 1.0,
+      "wear_enabled": 0.0,
+      "thermodynamics_enabled": 1.0,
+      "gauge_pressure_kpa": 210.0,
+      "thermal_export_channels": {
+        "Temperature (C)": 75.0,
+        "RealRoad Temperature (C)": 27.0,
+        "Weather Ambient Temperature (C)": 25.0,
+        "Weather Track Temperature (C)": -273.15,
+        "Bristle Vertical Power (W)": 292.4557502616,
+        "Bristle In-Plane Power (W)": 108.9382371438,
+        "Bristle Sliding Power (W)": 5218.990890881,
+        "Bristle Abrasion Rate (m/s)": 0.0010321989,
+        "Bristle Average WLF Transform": -3.0182181103,
+        "Bristle Average Heat History (Ks)": 0.016,
+        "Ring Damping Power (W)": 266.0569035244,
+        "Air Cavity Temp (C)": 0.0,
+        "Carcass Temp (C)": 0.0
+      },
+      "goal_error_n": -11.689221796400034,
+      "fy_over_actual_fz": -0.8236667125766228,
+      "exported_minus_geometric_angle_deg": 4.39005186692043e-06
+    }
+  ],
+  "symmetry": [
+    {
+      "absolute_lat_vel_ms": 1,
+      "channels": {
+        "fy_n": {
+          "hypothesized_parity": "odd",
+          "signed_residual": 10.43189301789971,
+          "relative_residual": 0.004742804462249451
+        },
+        "mz_nm": {
+          "hypothesized_parity": "odd",
+          "signed_residual": 0.14127130470000182,
+          "relative_residual": 0.00481670533285925
+        },
+        "mx_nm": {
+          "hypothesized_parity": "odd",
+          "signed_residual": -2.757874687600065,
+          "relative_residual": 0.004957971885304456
+        },
+        "fz_n": {
+          "hypothesized_parity": "even",
+          "signed_residual": 0.015039160100059235,
+          "relative_residual": 4.037399243953975e-06
+        },
+        "fx_n": {
+          "hypothesized_parity": "even",
+          "signed_residual": 0.19939872650000012,
+          "relative_residual": 0.02000010598178011
+        },
+        "rolling_moment_nm": {
+          "hypothesized_parity": "even",
+          "signed_residual": 0.0013508590000000003,
+          "relative_residual": 0.4515429623461105
+        }
+      }
+    },
+    {
+      "absolute_lat_vel_ms": 2,
+      "channels": {
+        "fy_n": {
+          "hypothesized_parity": "odd",
+          "signed_residual": -0.573288821999995,
+          "relative_residual": 0.00021548170728899073
+        },
+        "mz_nm": {
+          "hypothesized_parity": "odd",
+          "signed_residual": 0.277515597499999,
+          "relative_residual": 0.00943000869345164
+        },
+        "mx_nm": {
+          "hypothesized_parity": "odd",
+          "signed_residual": 0.06491371440006333,
+          "relative_residual": 9.469915894018093e-05
+        },
+        "fz_n": {
+          "hypothesized_parity": "even",
+          "signed_residual": 3.377120479899986,
+          "relative_residual": 0.0009043420971832617
+        },
+        "fx_n": {
+          "hypothesized_parity": "even",
+          "signed_residual": -1.1282117633999995,
+          "relative_residual": 0.05935645808277471
+        },
+        "rolling_moment_nm": {
+          "hypothesized_parity": "even",
+          "signed_residual": -0.2001535544,
+          "relative_residual": 1.2815141791724398
+        }
+      }
+    },
+    {
+      "absolute_lat_vel_ms": 3,
+      "channels": {
+        "fy_n": {
+          "hypothesized_parity": "odd",
+          "signed_residual": 11.00886084879994,
+          "relative_residual": 0.003586486316388295
+        },
+        "mz_nm": {
+          "hypothesized_parity": "odd",
+          "signed_residual": 0.6521051130000011,
+          "relative_residual": 0.04578897444656356
+        },
+        "mx_nm": {
+          "hypothesized_parity": "odd",
+          "signed_residual": -3.0679411764000406,
+          "relative_residual": 0.003833328153595007
+        },
+        "fz_n": {
+          "hypothesized_parity": "even",
+          "signed_residual": -4.5830028329000925,
+          "relative_residual": 0.0012326879418331342
+        },
+        "fx_n": {
+          "hypothesized_parity": "even",
+          "signed_residual": 1.3497843836000012,
+          "relative_residual": 0.07855428448059279
+        },
+        "rolling_moment_nm": {
+          "hypothesized_parity": "even",
+          "signed_residual": 0.15342981410000003,
+          "relative_residual": 0.4183628149759813
+        }
+      }
+    }
+  ],
+  "zero_lateral_velocity_observation": {
+    "source_row_ordinal": 15,
+    "case_ordinal": 3,
+    "test_index_raw": "3.8863300700",
+    "long_vel_ms": 20.0,
+    "lat_vel_ms": 0.0,
+    "goal_load_n": 3725.0,
+    "geometric_velocity_angle_deg": 0.0,
+    "fz_n": 3725.1483302783,
+    "fx_n": -9.3809672158,
+    "fy_n": 3.0485162323,
+    "mz_nm": -0.0094372085,
+    "mx_nm": -0.7702220705,
+    "rolling_moment_nm": 0.0049000864,
+    "slip_angle_deg": 0.0,
+    "slip_ratio_percent": 1.2725129562,
+    "rotation_rad_s": 69.8705788369,
+    "deflection_m": 0.0121473275,
+    "free_rolling": 1.0,
+    "wear_enabled": 0.0,
+    "thermodynamics_enabled": 1.0,
+    "gauge_pressure_kpa": 210.0,
+    "thermal_export_channels": {
+      "Temperature (C)": 75.0,
+      "RealRoad Temperature (C)": 27.0,
+      "Weather Ambient Temperature (C)": 25.0,
+      "Weather Track Temperature (C)": -273.15,
+      "Bristle Vertical Power (W)": 185.8295825696,
+      "Bristle In-Plane Power (W)": 8.9412077554,
+      "Bristle Sliding Power (W)": 0.0,
+      "Bristle Abrasion Rate (m/s)": 0.0,
+      "Bristle Average WLF Transform": -3.2844771555,
+      "Bristle Average Heat History (Ks)": 0.016,
+      "Ring Damping Power (W)": 0.0100665384,
+      "Air Cavity Temp (C)": 0.0,
+      "Carcass Temp (C)": 0.0
+    },
+    "goal_error_n": 0.14833027829990897,
+    "fy_over_actual_fz": 0.0008183610321021097,
+    "exported_minus_geometric_angle_deg": 0.0
+  },
+  "limitations": [
+    "No convergence claim: one exported value per case, no time history",
+    "Parity is a comparison hypothesis, not assumed exact tyre symmetry",
+    "Thermal channels are exported observations/settings, not validated physical temperatures",
+    "FreeRolling may override input rotation; exported slip ratio is not forced to zero"
+  ]
+}
