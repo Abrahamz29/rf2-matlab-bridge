@@ -7,7 +7,7 @@ import math
 from dataclasses import replace
 from qsa_geometry import geometry_from_tgm
 from qsa_initialization import build_mesh,finalize_link
-from qsa_material import MaterialTable
+from qsa_material import native_material_table
 from qsa_ply import ProfileAccumulator,LinkSlot,accumulate_ply,geometric_ply_weight
 from qsa_bulk import hex_mass_contributions
 
@@ -62,7 +62,7 @@ def initialize_source(model,*,temperature=298.15,section_count=None,layer_count=
         weights.append(tuple(geometric_ply_weight(v[d],v[(d-1)%8],v[(d+1)%8],v[c],v[e]) for d,(c,e) in enumerate(cardinal)))
     bulk=[]
     for i,node in enumerate(model.nodes):
-        bulk.append(MaterialTable([f.values for f in node.fields if f.key=='BulkMaterial']))
+        bulk.append(native_material_table([f.values for f in node.fields if f.key=='BulkMaterial']))
         plies=[];current=None
         for f in node.fields:
             if f.key=='PlyParams':
@@ -71,7 +71,7 @@ def initialize_source(model,*,temperature=298.15,section_count=None,layer_count=
                 if current is None:raise ValueError('Ply material without parameters')
                 current[1].append(f.values)
         for (degrees,thickness,flags),rows in plies:
-            table=MaterialTable(rows);reference=table.sample(298.15).values;material=table.sample(temperature).values
+            table=native_material_table(rows);reference=table.sample(298.15).values;material=table.sample(temperature).values
             for direction,weight in ply_schedule(degrees*0.017453292519943295,int(flags),[s.rest_length for s in profiles[i].slots],weights[i]):
                 if profiles[i].slots[direction].rest_length==0:
                     # Native absent-end slot performs0/0 but does not store

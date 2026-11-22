@@ -1,0 +1,36 @@
+{
+  "snapshots": [
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-qsa-step1-collapsed-20261122\\qsa-snapshot.json",
+      "sha256": "722da1e2184c22d8c2bd4b44fb339673dc283c565524661623fb23a56744a6df"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-qsa-step1-collapsed-repeat-20261122\\qsa-snapshot.json",
+      "sha256": "722da1e2184c22d8c2bd4b44fb339673dc283c565524661623fb23a56744a6df"
+    }
+  ],
+  "step_counters": [
+    0,
+    0
+  ],
+  "state_nodes": 28980,
+  "identical_nodes_by_field": {
+    "force": 28980,
+    "previous_force": 28980,
+    "position": 28980,
+    "velocity": 28980
+  },
+  "ui_flags": [
+    {
+      "0x8": 0,
+      "0x23a4": 0,
+      "0x16a0": 0
+    },
+    {
+      "0x8": 0,
+      "0x23a4": 0,
+      "0x16a0": 0
+    }
+  ],
+  "scope": "Two reads after collapsing force-recomputing UI displays; exact array stability, not atomic snapshot proof"
+}

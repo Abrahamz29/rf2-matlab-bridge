@@ -1,0 +1,14 @@
+{
+  "retrieval_date": "2026-11-22",
+  "purpose": "Prepared sticking trial, threshold branching, damping power and anchor moment",
+  "files": [
+    {
+      "path": "tyres/output/reconstruction/modmode-runtime/0x140989870.asm",
+      "sha256": "bfb6d805d6b9a29d0a9adc33a0cf55707a8e15712133ee84f3c6b744d6ab158d"
+    },
+    {
+      "path": "tyres/output/reconstruction/modmode-runtime/0x140989870.c",
+      "sha256": "3d938b32400350be434064b68815d013d853c354c820aa6b10d390a37f6dc6cb"
+    }
+  ]
+}

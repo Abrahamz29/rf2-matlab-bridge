@@ -11,6 +11,18 @@ from tgm_input import load_tgm
 
 
 class SourceInitTests(unittest.TestCase):
+    def test_real_material_extrapolates_below_axis(self):
+        from qsa_material import native_material_table,MaterialTable
+        rows=[f.values for f in self.reference().nodes[0].fields if f.key=='BulkMaterial']
+        actual=native_material_table(rows).sample(250.)
+        fraction=(250.-rows[0][0])*(1./(rows[1][0]-rows[0][0]))
+        expected=tuple((b-a)*fraction+a for a,b in zip(rows[0][1:],rows[1][1:]))
+        self.assertLess(actual.fraction,0.)
+        self.assertEqual(actual.values,expected)
+        self.assertNotEqual(actual.values,MaterialTable(rows).sample(250.).values)
+        result=initialize_source(self.reference(),temperature=250.,section_count=3)
+        self.assertTrue(all(math.isfinite(v) and v>0 for v in result['masses']))
+
     def reference(self):
         source=ROOT/'tyres/cache/tgm/BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm'
         if not source.exists():self.skipTest('Local reference absent')

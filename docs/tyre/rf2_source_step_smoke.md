@@ -23,7 +23,8 @@ Masses, link coefficients and bulk material values come from source. Anchor
 stiffness comes from the second `RingAndRim` component; reader9a6550/writer9a97b0
 map that component directly to profile+c8, consumed by the anchor loop.
 The scenario may explicitly replace anchor stiffness by a scalar or per-profile
-array. Plane stiffness may likewise be supplied explicitly. A null plane
+array. Plane stiffness may be supplied explicitly or selected as `source_tread`
+to use the native source preparation. A null plane
 coefficient is admitted only when every pre-step penetration is nonpositive,
 so the missing coefficient cannot silently suppress an active force. This is
 safe for this single-step workflow; repeated stepping would require another
@@ -32,8 +33,9 @@ contact admission check or completed source contact initialization.
 `gas` selects either fixed raw pressure or the reconstructed current inner
 air-volume calculation with explicit gas amount, temperature and rim volume.
 The initial force history is assembled before the step rather than filled with
-arbitrary zeros. Material initialization currently admits298.15K only, with
-thermal scale1. Axisymmetric stepping, equilibrium convergence, native
+arbitrary zeros. Material initialization uses native linear extrapolation and
+reference/current density thermal scale through `qsa_preparation.py`.
+Axisymmetric stepping, equilibrium convergence, native
 trajectory validation and the inverted-tetrahedron hardware fallback are not
 claimed.
 
@@ -54,11 +56,22 @@ displacement reflects the initial ramp and chosen timestep; it is a connection
 and arithmetic smoke check, not a meaningful relaxation or convergence test.
 Report: `tyres/output/reconstruction/r1-source-single-step.json`.
 
-`python -m unittest tyres.tools.test_smoke_qsa_source_step` passes three tests:
+`python -m unittest tyres.tools.test_smoke_qsa_source_step` passes four tests:
 explicit setting admission, per-profile coefficient admission and a complete
-source-only run with a temporary four-sector R1 derivative. The reduced mesh
+source-only run with a temporary four-sector R1 derivative, plus a250K loaded
+source-coefficient run. The reduced mesh
 is solely a fast integration test, not a substitute for the full-mesh run.
 
 Implementation evidence is collected in the source initialization, bulk,
 force assembly and step notes. No new external material formulas are introduced
 by this orchestration tool.
+
+For the additional contact smoke, replace the settings file with
+`tyres/scenarios/qsa_source_loaded_step.json` and output with
+`tyres/output/reconstruction/r1-source-loaded-step.json`. It selects
+`source_tread`, normal(0,1,0) and offset-0.28m. The full R1 run produced
+101761.03092757346N of initial contact load, a456.5975400500071N peak nodal
+force, and a4.996003610813204e-16m maximum displacement; all results were
+finite. This is the imposed unrelaxed geometry's initial load, not a calibrated
+operating load or an equilibrium result. No native loaded-step comparison is
+claimed.

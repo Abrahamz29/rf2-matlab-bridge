@@ -11,10 +11,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'reconstruction'))
 from tgm_input import load_tgm
 from qsa_source_init import initialize_source
 from qsa_geometry import geometry_from_tgm
-from qsa_material import MaterialTable
-from tyres.reconstruction.qsa_initialization import bulk_cells
-from tyres.reconstruction.qsa_bulk import initialize_hex
-from tyres.reconstruction.qsa_force_assembly import PreparedBulkCell,group_bulk_cells,assemble_forces
+from tyres.reconstruction.qsa_force_assembly import assemble_forces
+from tyres.reconstruction.qsa_preparation import source_anchor_stiffness,source_bulk_groups,source_plane_coefficients
 from tyres.reconstruction.qsa_step import StepState,GasSettings,nonaxisymmetric_step
 from tyres.reconstruction.qsa_air_volume import air_volume
 
@@ -45,28 +43,13 @@ def _profile_coefficients(value,count,name):
 def run_smoke(tgm,settings):
     validate_settings(settings)
     model=load_tgm(tgm).require_valid()
-    if settings['carcass_temperature_k']!=298.15:
-        raise NotImplementedError('Source smoke currently admits reference temperature298.15 only')
-    source=initialize_source(model,temperature=298.15)
+    temperature=settings['carcass_temperature_k']
+    source=initialize_source(model,temperature=temperature)
     geometry=geometry_from_tgm(model);inner=tuple(p.inner for p in geometry);outer=tuple(p.outer for p in geometry)
     p=source['positions'];m=source['masses'];sections=source['sections'];layers=source['layers'];count=len(inner)
     if any(not math.isfinite(v) or v<=0 for v in m):raise ValueError('Source initializer produced invalid masses')
-    material=[];anchors=[]
-    for node in model.nodes:
-        table=MaterialTable([f.values for f in node.fields if f.key=='BulkMaterial'])
-        if table.axis is None:raise ValueError('Explicit bulk material required')
-        material.append(table.sample(298.15).values)
-        ring=[f.values for f in node.fields if f.key=='RingAndRim']
-        if len(ring)!=1 or len(ring[0])!=2:raise ValueError('Exactly one explicit RingAndRim pair required')
-        anchors.append(ring[0][1])
-    if settings['anchor_stiffness']!='source_ring_and_rim':
-        anchors=_profile_coefficients(settings['anchor_stiffness'],count,'anchor_stiffness')
-    prepared=[]
-    for ids in bulk_cells(profile_count=count,section_count=sections,layer_count=layers):
-        profile=ids[0]%count;a,b=material[profile:profile+2];cp=tuple(p[i] for i in ids)
-        records=initialize_hex(cp,(a[1]+b[1])*.5,(a[2]+b[2])*.5,1.)
-        prepared.append(PreparedBulkCell(ids,cp,1.,records))
-    groups=group_bulk_cells(prepared,profile_count=count,layers=layers,sections=sections)
+    anchors=source_anchor_stiffness(model) if settings['anchor_stiffness']=='source_ring_and_rim' else _profile_coefficients(settings['anchor_stiffness'],count,'anchor_stiffness')
+    groups,bulk_pairs=source_bulk_groups(model,p,temperature=temperature,sections=sections,layers=layers)
     links=[]
     for profile in range(count):
         row=[]
@@ -79,7 +62,9 @@ def run_smoke(tgm,settings):
                 blend=settings['transition_blend']))
         links.append(tuple(row))
     normal=tuple(settings['plane_normal']);offset=settings['plane_offset']
-    if settings['plane_stiffness'] is None:
+    if settings['plane_stiffness']=='source_tread':
+        plane=tuple(row.stiffness for row in source_plane_coefficients(model,p,temperature=temperature,sections=sections,layers=layers))
+    elif settings['plane_stiffness'] is None:
         if any(offset-((point[1]*normal[1]+point[0]*normal[0])+point[2]*normal[2])>0 for point in p):
             raise ValueError('Contact requires explicit plane stiffness; absent coefficient only allowed on inactive branch')
         plane=(0.,)*count
@@ -118,7 +103,9 @@ def run_smoke(tgm,settings):
                                   for f,old in zip(final.forces,state.forces)) for c in range(3))
     return {'schema_version':1,'status':'offline_single_step_smoke','source':str(Path(tgm).resolve()),
             'source_sha256':model.sha256,'settings':settings,'profile_nodes':count,'layers':layers,'sections':sections,
-            'state_nodes':len(p),'bulk_cells':len(prepared),'mass_kg':sequential_sum(m),
+            'state_nodes':len(p),'bulk_cells':sum(map(len,groups)),'mass_kg':sequential_sum(m),
+            'bulk_thermal_scale_range':(min(pair.thermal_scale for pair in bulk_pairs),max(pair.thermal_scale for pair in bulk_pairs)),
+            'plane_stiffness_range':(min(plane),max(plane)),
             'initial_air_volume_m3':volume.volume,'pressure_pa':result.pressure_pa,'effective_dt_s':result.effective_dt,
             'next_step_counter':final.step_counter,'rotation_refreshed':result.refresh_rotations,'ramp':final.ramp,
             'damping':final.damping,'plane_offset':final.plane_offset,'measured_contact_load_n':result.measured_contact_load,
@@ -127,10 +114,10 @@ def run_smoke(tgm,settings):
             'max_force_n':max(math.sqrt(sum(v*v for v in row)) for row in final.forces),
             'max_displacement_m':max(math.sqrt(sum((a-b)**2 for a,b in zip(row,old))) for row,old in zip(final.positions,p)),
             'finite':True,'source_initialization':True,'native_snapshot_inputs':False,
-            'limitations':['Reference temperature298.15 only; initial thermal scale1',
-                           'One non-axisymmetric step; no equilibrium or native trajectory parity claim',
+            'limitations':['One non-axisymmetric step; no equilibrium or native trajectory parity claim',
                            'Explicit controls are experiment inputs, not inferred native defaults',
-                           'Plane stiffness must be explicit for active contact; null is admitted only before noncontact step',
+                           'Native material tables extrapolate linearly; physical validity outside source support is not established',
+                           'Null plane stiffness is admitted only before noncontact step; source_tread requires positive depths or explicit prior via module API',
                            'Inverted tetrahedron RSQRTSS fallback remains unsupported']}
 
 

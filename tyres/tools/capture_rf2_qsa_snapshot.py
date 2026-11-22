@@ -169,6 +169,7 @@ def capture(pid, tgm):
             address = profiles+i*0x2d0
             profile[i]['inner'] = struct.unpack('<2d', read(address+0xe8, 16, 'inner profile geometry'))
             profile[i]['c0_c8'] = struct.unpack('<2d', read(address+0xc0, 16, 'profile weights c0 c8'))
+            profile[i]['plane_stiffness_2c8'] = struct.unpack('<d', read(address+0x2c8, 8, 'profile plane penalty stiffness'))[0]
             slots = []
             for slot in range(8):
                 link = address+0xf8+slot*0x38
@@ -184,7 +185,7 @@ def capture(pid, tgm):
                             0x70,0x78,0x80,0x88,0x90,0x98,0xa0,0xb0,0xb8,0xc0,
                             0xc8,0xd0,0xd8,0xe0,0xe8,0xf0,0x120,0x128,0x130,0x138,0x140,0x268)
         settings = {hex(o):struct.unpack('<d',read(qsa+o,8,'QSA scalar '+hex(o)))[0] for o in settings_offsets}
-        settings_bytes = {hex(o):read(qsa+o,1,'QSA flag '+hex(o))[0] for o in (0x20,0x40,0xf8)}
+        settings_bytes = {hex(o):read(qsa+o,1,'QSA flag '+hex(o))[0] for o in (0,0x20,0x40,0xf8)}
         step_counter = struct.unpack('<I',read(qsa+4,4,'QSA step counter'))[0]
         bulk, nbulk = vector(qsa+0x168,0xbf8,256*68,'bulk cell vector bounds')
         if nbulk != sections*(layers-1)*(nodes-1):
@@ -202,7 +203,8 @@ def capture(pid, tgm):
             address = states+i*0xb0
             data = struct.unpack('<10d', read(address, 0x50, 'state force velocity position mass'))
             raw90 = read(address+0x90, 8, 'state contact field raw90')
-            result_states.append(dict(force=data[:3], velocity=data[3:6], position=data[6:9], mass=data[9], raw90=raw90.hex(), contact90=struct.unpack('<d',raw90)[0]))
+            history = struct.unpack('<3d',read(address+0x98,24,'state previous force history'))
+            result_states.append(dict(force=data[:3], velocity=data[3:6], position=data[6:9], mass=data[9], raw90=raw90.hex(), contact90=struct.unpack('<d',raw90)[0], previous_force=history))
         total_mass = struct.unpack('<d', read(qsa+0xa88, 8, 'TotalMass'))[0]
         ring_mass = struct.unpack('<d', read(qsa+0xaa8, 8, 'RingMass'))[0]
         if u64(leaf+0xa0, 'controller revalidation') != controller or vector(qsa+0x150,0xb0,69*2*256,'state bounds revalidation') != (states,nstates):
@@ -215,7 +217,7 @@ def capture(pid, tgm):
         k.CloseHandle(h)
     if hashlib.sha256(source.read_bytes()).hexdigest() != digest:
         raise RuntimeError('Source changed during capture')
-    return dict(pid=pid, source=str(source), source_sha256=digest, loaded_image_base=hex(base), controller=hex(controller), qsa=hex(qsa), tgm=str(tgm.resolve()), tgm_sha256=hashlib.sha256(raw_tgm).hexdigest(), layers=layers, sections=sections, nodes=nodes, total_mass=total_mass, ring_mass=ring_mass, profile=profile, states=result_states, settings_f64=settings, settings_u8=settings_bytes, step_counter=step_counter, ui_flags=ui_flags, selected_bulk=selected_bulk, reads=reads, method='ReadProcessMemory only; static UI chain; exact profile gate', limitations=['Process not suspended; no atomic snapshot guarantee', 'Idle flags checked before and after; transitions between checks remain possible', 'Field90 remains raw as well as decoded; no interpretation added'])
+    return dict(pid=pid, source=str(source), source_sha256=digest, loaded_image_base=hex(base), controller=hex(controller), qsa=hex(qsa), tgm=str(tgm.resolve()), tgm_sha256=hashlib.sha256(raw_tgm).hexdigest(), layers=layers, sections=sections, nodes=nodes, total_mass=total_mass, ring_mass=ring_mass, profile=profile, states=result_states, settings_f64=settings, settings_u8=settings_bytes, step_counter=step_counter, ui_flags=ui_flags, selected_bulk=selected_bulk, reads=reads, method='ReadProcessMemory only; static UI chain; exact profile gate', limitations=['Process not suspended; no atomic snapshot guarantee', 'Idle flags checked before and after; transitions between checks remain possible; UI getters may recompute force arrays while idle', 'Field90 remains raw as well as decoded; no interpretation added'])
 
 
 def main():

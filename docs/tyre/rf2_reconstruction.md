@@ -38,8 +38,10 @@ node counts disagree with their payload size must not be reshaped as valid data.
   temperature evolution and native transient validation remain open.
 - QSA relaxation, force history, residual and full ordered force assembly are
   implemented. A non-axisymmetric step connects pressure, rotation refresh,
-  assembly, integration and plane-load control with explicit settings. Native
-  full-step comparison and automatic equilibrium/test scheduling remain open.
+  assembly, integration and plane-load control with explicit settings. One
+  native initial-state step now matches positions within 8.33e-17 m and
+  velocities within 8.91e-11 m/s. Automatic equilibrium/test scheduling and
+  loaded/transient native comparisons remain open.
 - Native six-by-six compliance assignments, identity initialization, six
   Gaussian solves per test and twelve-field lookup packing are connected.
   Ring observers, initial force distribution, load feedback and automatic patch
@@ -57,6 +59,27 @@ node counts disagree with their payload size must not be reshaped as valid data.
   Positions, anchors and controls remain native inputs; no contact branch is
   active. This does not validate deformed equilibrium or runtime handling.
   See `rf2_qsa_force_assembly.md` and `rf2_qsa_step.md`.
+- All 69 R1 tread-plane stiffness values match native data exactly, including
+  fully source-generated geometry. Thermal bulk preparation uses the native
+  density ratio; source material tables now retain native linear extrapolation.
+  See `rf2_qsa_preparation.md`.
+- Two additional legacy Sport tyres independently reproduce stored mass and
+  inertia within 1.78e-15 kg and 1.11e-16 kg m^2 respectively. This broadens
+  initialization evidence, not force or transient validation.
+- The native 13-trial timestep calibration schedule is connected to actual
+  source-driven preparation and integration. Coarse-mesh results and explicit
+  controls are documented in `rf2_source_calibration_backend.md`. A full
+  210-section run completed with six accepted and seven rejected candidates;
+  its 7.2973-microsecond result is not yet native parity because controls differ.
+- Native UI force getters can overwrite force arrays even when integration is
+  idle. The step comparison uses stored force history and repeated stable
+  captures after collapsing the display, rather than assuming atomic reads.
+  See `rf2_native_step_validation.md`.
+- Runtime bristle state-1 elastic/damping trial, positive-load admission,
+  strict sticking threshold, world-force and anchor-arm torque are implemented
+  from assembly evidence. Equality enters sliding, whose kinetic force remains
+  unimplemented. This is an isolated constitutive branch with prepared inputs,
+  not the complete runtime contact model. See `rf2_runtime_bristle_trial.md`.
 - Twelve stationary observations and seven lateral-velocity cases are captured.
   The lateral cases have nonzero longitudinal slip even with FreeRolling;
   exported averages do not establish convergence. See

@@ -1,0 +1,224 @@
+[
+  {
+    "source": "tyres/cache/tgm/BFGoodrich_g-ForceSport_195-55-R15x7__c42149d61e12.tgm",
+    "sha256": "c42149d61e127e35094898df763288ce356b01cde176ec2f43ec9be7629ef6b2",
+    "nodes": 49,
+    "sections": 132,
+    "layers": 2,
+    "states": 12936,
+    "material_temperature_axes": {
+      "BulkMaterial": [
+        273.15,
+        373.15
+      ],
+      "PlyMaterial": [
+        273.15,
+        373.15
+      ],
+      "TreadMaterial": [
+        273.15,
+        323.15,
+        373.15,
+        423.15
+      ]
+    },
+    "material_row_counts": {
+      "BulkMaterial": 98,
+      "PlyMaterial": 382,
+      "TreadMaterial": 196
+    },
+    "ply_flags": [
+      3.0
+    ],
+    "mirror_directives": [],
+    "inner_geometry_overrides": 0,
+    "finite_masses": true,
+    "positive_masses": true,
+    "mass_range": [
+      0.00030409345626540937,
+      0.0020777250914218353
+    ],
+    "finite_links": true,
+    "nonnegative_links": true,
+    "finalized_direction_count": 386,
+    "stored_reference_comparisons": {
+      "TotalMass": {
+        "computed": [
+          9.412522719792774
+        ],
+        "stored": [
+          9.412522719792774
+        ],
+        "source_line": 22,
+        "difference": [
+          0.0
+        ]
+      },
+      "TotalInertiaStandard": {
+        "computed": [
+          0.6571633301107901,
+          0.37699329177024093,
+          0.3769932917702389
+        ],
+        "stored": [
+          0.65716333011079,
+          0.37699329177024093,
+          0.37699329177023894
+        ],
+        "source_line": 23,
+        "difference": [
+          1.1102230246251565e-16,
+          0.0,
+          -5.551115123125783e-17
+        ]
+      },
+      "RingMass": {
+        "computed": [
+          6.755485413509089
+        ],
+        "stored": [
+          6.755485413509089
+        ],
+        "source_line": 24,
+        "difference": [
+          0.0
+        ]
+      },
+      "RingInertiaStandard": {
+        "computed": [
+          0.5365119672586751,
+          0.2952477953563993,
+          0.2952477953563987
+        ],
+        "stored": [
+          0.536511967258675,
+          0.29524779535639917,
+          0.2952477953563986
+        ],
+        "source_line": 25,
+        "difference": [
+          1.1102230246251565e-16,
+          1.1102230246251565e-16,
+          1.1102230246251565e-16
+        ]
+      }
+    },
+    "status": "offline source audit against stored historical TGM scalars; no native capture or solver run for this tyre",
+    "limitations": [
+      "Initialization at298.15K only; material extrapolation not exercised.",
+      "Stored historical scalars do not establish current executable agreement.",
+      "No equilibrium, thermal trajectory, full force curve or transient validation."
+    ]
+  },
+  {
+    "source": "tyres/cache/tgm/BFGoodrich_g-ForceSport_225-50-R16x7__aad9761f6030.tgm",
+    "sha256": "aad9761f60301472fd6159acea918b78a67cdbcebe75b6a7e684beb973542171",
+    "nodes": 49,
+    "sections": 122,
+    "layers": 2,
+    "states": 11956,
+    "material_temperature_axes": {
+      "BulkMaterial": [
+        273.15,
+        373.15
+      ],
+      "PlyMaterial": [
+        273.15,
+        373.15
+      ],
+      "TreadMaterial": [
+        273.15,
+        323.15,
+        373.15,
+        423.15
+      ]
+    },
+    "material_row_counts": {
+      "BulkMaterial": 98,
+      "PlyMaterial": 382,
+      "TreadMaterial": 196
+    },
+    "ply_flags": [
+      3.0
+    ],
+    "mirror_directives": [],
+    "inner_geometry_overrides": 0,
+    "finite_masses": true,
+    "positive_masses": true,
+    "mass_range": [
+      0.0003920270959631593,
+      0.002697603290469349
+    ],
+    "finite_links": true,
+    "nonnegative_links": true,
+    "finalized_direction_count": 386,
+    "stored_reference_comparisons": {
+      "TotalMass": {
+        "computed": [
+          11.311250722447983
+        ],
+        "stored": [
+          11.311250722447982
+        ],
+        "source_line": 22,
+        "difference": [
+          1.7763568394002505e-15
+        ]
+      },
+      "TotalInertiaStandard": {
+        "computed": [
+          0.9110269167928752,
+          0.5239971778011232,
+          0.5239971778011269
+        ],
+        "stored": [
+          0.9110269167928752,
+          0.5239971778011231,
+          0.5239971778011269
+        ],
+        "source_line": 23,
+        "difference": [
+          0.0,
+          1.1102230246251565e-16,
+          0.0
+        ]
+      },
+      "RingMass": {
+        "computed": [
+          8.054621149050128
+        ],
+        "stored": [
+          8.054621149050126
+        ],
+        "source_line": 24,
+        "difference": [
+          1.7763568394002505e-15
+        ]
+      },
+      "RingInertiaStandard": {
+        "computed": [
+          0.7409932704181056,
+          0.4100378939954994,
+          0.410037893995497
+        ],
+        "stored": [
+          0.7409932704181056,
+          0.4100378939954994,
+          0.410037893995497
+        ],
+        "source_line": 25,
+        "difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "status": "offline source audit against stored historical TGM scalars; no native capture or solver run for this tyre",
+    "limitations": [
+      "Initialization at298.15K only; material extrapolation not exercised.",
+      "Stored historical scalars do not establish current executable agreement.",
+      "No equilibrium, thermal trajectory, full force curve or transient validation."
+    ]
+  }
+]

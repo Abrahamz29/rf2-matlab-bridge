@@ -42,5 +42,17 @@ class SourceStepSmokeTests(unittest.TestCase):
         self.assertEqual(report['pressure_pa'],246325.)
         self.assertLess(max(map(abs,report['momentum_balance_error'])),1e-18)
 
+    @unittest.skipUnless(SOURCE.exists(),'Local R1 source fixture not present')
+    def test_source_contact_and_native_250k_extrapolation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source=Path(folder)/'coarse-loaded-smoke.tgm'
+            source.write_text(SOURCE.read_text(encoding='utf-8-sig').replace('NumSections=210','NumSections=4',1),encoding='utf-8')
+            settings=self.settings();settings.update(carcass_temperature_k=250.,plane_stiffness='source_tread',plane_normal=[0.,1.,0.],plane_offset=-.28)
+            report=run_smoke(source,settings)
+        self.assertTrue(report['finite'])
+        self.assertGreater(report['measured_contact_load_n'],0)
+        self.assertGreater(report['plane_stiffness_range'][0],0)
+        self.assertLess(report['bulk_thermal_scale_range'][1],1)
+
 
 if __name__=='__main__':unittest.main()

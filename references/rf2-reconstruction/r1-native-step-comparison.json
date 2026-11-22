@@ -1,0 +1,68 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "before_sha256": "ff3bb953518e4c89ccc32d21a58e6ac3bca5608c276bbaccac177e73e754fe6e",
+  "after_sha256": "722da1e2184c22d8c2bd4b44fb339673dc283c565524661623fb23a56744a6df",
+  "state_nodes": 28980,
+  "native_step_counters": [
+    4294967295,
+    0
+  ],
+  "effective_dt_s": 9.495588921914063e-07,
+  "positions_m": {
+    "max_norm": 8.326672684688674e-17,
+    "rms_norm": 1.6181514366956724e-18,
+    "exact_components": 86902,
+    "components": 86940,
+    "worst_node": 3519
+  },
+  "velocities_m_s": {
+    "max_norm": 8.908371111095175e-11,
+    "rms_norm": 1.696567266526007e-12,
+    "exact_components": 80737,
+    "components": 86940,
+    "worst_node": 11591
+  },
+  "force_history_source": "after.previous_force native step history",
+  "stable_force_history_available": true,
+  "before_force_vs_recorded_history_n": {
+    "max_norm": 18.45565779659145,
+    "rms_norm": 2.0861288032034824,
+    "exact_components": 81141,
+    "components": 86940,
+    "worst_node": 21115,
+    "nodes_above_1e_8_n": 1933
+  },
+  "inferred_used_force_vs_recorded_history_n": {
+    "max_norm": 7.601582815929793e-15,
+    "rms_norm": 1.2035911239684968e-15,
+    "exact_components": 38401,
+    "components": 86940,
+    "worst_node": 5659
+  },
+  "reconstructed_used_force_vs_native_inferred_n": {
+    "max_norm": 2.3592239717373786e-08,
+    "rms_norm": 5.879714346798116e-10,
+    "exact_components": 38369,
+    "components": 86940,
+    "worst_node": 19320
+  },
+  "post_ui_forces_diagnostic_n": {
+    "max_norm": 4.7284173607962716e-08,
+    "rms_norm": 9.667226594472905e-10,
+    "exact_components": 85579,
+    "components": 86940,
+    "worst_node": 11523
+  },
+  "post_ui_force_comparison_is_validation": false,
+  "damping": {
+    "actual": 0.9994,
+    "native": 0.9994
+  },
+  "limitations": [
+    "Single stationary initial-state step, no equilibrium or loaded-contact validation",
+    "Native initial positions, recorded step history, geometry, anchors, plane coefficients and controls supplied",
+    "Masses, links and bulk parameters reconstructed from TGM",
+    "Idle flags gate integration; UI still recomputes current forces; current-force arrays are non-atomic diagnostics only",
+    "After.previous_force is stable until the next integration; absent recorded history makes integration comparison inconclusive"
+  ]
+}

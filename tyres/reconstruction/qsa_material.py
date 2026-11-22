@@ -5,7 +5,20 @@ source order. Axis search/extrapolation is shared with0x140093cd0.
 """
 from dataclasses import dataclass
 import math
-from lookup_runtime import Axis
+try:
+    from .lookup_runtime import Axis
+except ImportError:
+    from lookup_runtime import Axis
+
+
+def native_material_table(rows):
+    """Native bulk/tread/ply constructor extrapolation flags (0b18c0/9a6550).
+
+    General MaterialTable defaults remain the explicitly clamped offline API.
+    Native-source callers use linear extrapolation bounded by float32 max.
+    """
+    limit=3.4028234663852886e38
+    return MaterialTable(rows,low_scale=1.,low_min=-limit,high_scale=1.,high_max=limit)
 
 
 @dataclass(frozen=True)

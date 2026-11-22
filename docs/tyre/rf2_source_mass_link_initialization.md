@@ -44,17 +44,19 @@ All transition flags match. Sequential total mass is exactly the stored
 are in `references/rf2-reconstruction/r1_source_initialization_20261122.json`.
 Reproduce with `python -B tyres/tools/compare_source_qsa_initialization.py
 tyres/output/reconstruction/r1-native-qsa-idleverified-20261122/qsa-snapshot.json
---out REPORT.json` on one line. Four focused tests cover angle/flags boundaries,
+--out REPORT.json` on one line. Five focused tests cover angle/flags boundaries,
 the independent R1 mass/link result, invalid dimensions/temperature/directives,
-and reversed endpoint ordering of paired rest lengths.
+reversed endpoint ordering of paired rest lengths, and a real bulk-material
+row extrapolated below its axis at250K.
 
 Limits: current code consolidates inlined9917e0 ply formulas through997350;
 current-volume last-bit differences are measured rather than hidden. Python
 libm is not a bit-identical replacement for target transcendental functions.
 The validated source has explicit69 nodes and2 layers. Mirror directives and
-single-layer bulk initialization are explicitly rejected. MaterialTable uses
-its explicit clamped interpolation defaults; native outside-axis extrapolation
-constructor policy remains separate evidence. The tread radial spring field
+single-layer bulk initialization are explicitly rejected. Source initialization
+uses the native material helper with linear extrapolation and float32 bounds
+`(1,-FLT_MAX,1,+FLT_MAX)`, recovered from constructors0b18c0/reader9a6550.
+The general MaterialTable API still defaults to clamping. The tread radial spring field
 profile+2c8 and native bulk record construction are not outputs of this module.
 These results validate initialized masses and links on R1, not structural
 equilibrium, force history or the whole tyre model.

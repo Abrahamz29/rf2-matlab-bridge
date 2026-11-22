@@ -52,4 +52,7 @@ explicit rim-volume subtraction.
 `python -m unittest tyres.tools.test_qsa_step` passes five tests: force-history
 capture and dt, every32-step refresh and counter wrap, pre-move gas volume,
 automatic damping/contact-controller ordering, and admission errors. These are
-connected analytical tests; native one-step trajectory parity remains untested.
+connected analytical tests. A subsequent recorded-history native comparison
+of the stationary initial R1 step is documented in `rf2_native_step_validation.md`.
+It agrees to8.327e-17m in position and8.909e-11m/s in velocity under its stated
+native-input conditions; loaded and multi-step trajectories remain unvalidated.

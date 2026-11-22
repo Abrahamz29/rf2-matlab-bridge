@@ -41,3 +41,39 @@ QSA+0x10 UserDTMultiplier and +0x20 adaptive-damping flag are not overwritten
 in this wrapper. Actual step dt=(base_dt*UserDTMultiplier)*ramp
 (`1409a3cd0`). A faithful calibration therefore needs the complete native
 force/preparation chain and those control inputs, not a fitted timestep.
+
+Calibration initialization details: `1409917e0` zeroes all node forces,
+velocities and previous-force vectors, rebuilds positions/masses/neighbors,
+and sets the uint32 step counter to0xffffffff. It does not reset ramp or
+damping. Ramp therefore carries through the26 trial steps, and adaptive
+damping can override the wrapper's initial0.9 value.
+
+Material extrapolation matters at the250K calibration condition. Node
+constructor `1400b18c0` initializes bulk/tread axis options to float32
+(1,-FLT_MAX,1,+FLT_MAX); the ply temporary axis in `1409a6550` uses the same
+options. `1400b3410` therefore extrapolates linearly outside the material
+temperature range, rather than clamping to its endpoints. FLT_MAX is
+3.4028234663852886e38. A generic clamped MaterialTable must explicitly receive
+these native options in source-to-QSA preparation.
+
+The first calibration trial alone recomputes forces before the two steps,
+using `1409a44c0(...,recalculate=1)`. Therefore its first step saves a nonzero
+previous force; later trials start with preparation's zero forces. Residual
+recalculation passes rotation-refresh=false (assembly9a450f zeroes R8D).
+Actual first steps increment0xffffffff to0 and refresh bulk rotations.
+
+The tTool `Convergence Criteria` getter `1407e7a50` also recalculates forces
+on UI refresh, even when simulation iterations are disabled. The `Peak
+Criteria` getter `1407e7a10` does not. This explains nonzero captured forces
+in the initialized idle mesh; idle flags establish absence of integration,
+not absolute immutability of every force field during a read.
+
+`1409a44c0` returns the SUM of force norms, optionally scaled by section count
+in axisymmetric mode; its optional output pointer receives MAX. Assembly
+9a4621 accumulates XMM3,9a4670 writes the maximum to the output pointer,
+and9a4696 moves XMM3 into return register XMM0. Calibration uses the sum.
+
+The UI `Perform One Iteration` callback `1407e7610` calls `1409a3cd0` exactly
+once with QSA's byte0 axisymmetry flag, increments controller+0x23a0, then
+sets controller+0x16a0 iterations-per-frame to zero. No other state transform
+occurs in this callback.
