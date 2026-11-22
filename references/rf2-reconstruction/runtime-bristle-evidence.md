@@ -78,3 +78,10 @@ routine must not invent unconditional flag clearing.
 The law is inlined. Helper991300 only grows a surface cache. Helper0b2380
 exchanges heat between five depth layers;0b2210 updates wear depth and
 thermal coefficients. Neither helper implements the bristle trial.
+# Restick damping-energy audit
+
+In989870 the state2-to1 branch includes damping in its trial forces but leaves
+reported damping power at zero for that iteration. ASM stack slot[RBP+0x70]
+is zeroed at98bdfe; its only later writes are state1trial98bf07 and
+state0activation98c9cc. Postprocessing reads it at98cd83/98ceef. Therefore
+adding v-squared-times-damper heat on restick would depart from native behavior.

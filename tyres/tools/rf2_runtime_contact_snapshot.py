@@ -1,0 +1,59 @@
+"""Bounded named-field reader for the source/profile-gated tTool capture.
+
+Uses the caller's existing read budget and process handle. Never writes memory.
+"""
+import math
+import struct
+
+
+def read_runtime_contacts(read, runtime):
+    def values(offset, fmt, label):
+        return struct.unpack(fmt, read(runtime+offset, struct.calcsize(fmt), label))
+    pool_count = values(0x700,'<I','runtime contact pool count')[0]
+    pool = values(0x708,'<Q','runtime contact pool pointer')[0]
+    count = values(0xd68,'<I','runtime active contact count')[0]
+    vector = values(0xd70,'<Q','runtime active contact pointers')[0]
+    if pool_count != 504 or count > pool_count:
+        raise ValueError('Runtime contact allocation differs from proven72x7 layout')
+    if pool < 0x10000 or pool % 8:
+        raise ValueError('Invalid runtime contact pool pointer')
+    pointers = struct.unpack('<'+'Q'*count,read(vector,8*count,'active contact pointer array')) if count else ()
+    if len(set(pointers)) != count:
+        raise ValueError('Duplicate active contact pointer')
+    if any(p < pool or p >= pool+504*0x108 or (p-pool)%0x108 for p in pointers):
+        raise ValueError('Active contact pointer outside proven pool')
+    record = values(0x1020,'<52f','interpolated52 runtime values')
+    matrix = values(0xea0,'<9d','ring orientation matrix')
+    center = values(0xe50,'<3d','ring center')
+    materials = values(0x1248,'<Q','prepared material array')[0]
+    contacts = []
+    for index, pointer in enumerate(pointers):
+        data = read(pointer,0x108,'active contact record')
+        signed_index,surface,cell,material,states = struct.unpack_from('<hHHBB',data,0x60)
+        if signed_index != index or cell >= 72 or material >= 7:
+            raise ValueError('Active contact index/cell/material mismatch')
+        thickness = struct.unpack_from('<d',data,0x30)[0]
+        original = struct.unpack('<d',read(materials+(material+1)*0x1cf8+0x68,8,'material original thickness'))[0]
+        contacts.append(dict(pool_index=(pointer-pool)//0x108,active_index=signed_index,
+            surface_index=surface,geometry_cell=cell,material_index=material,packed_states=states,
+            remaining_thickness_30=thickness,material_thickness_68=original,
+            candidate_depth_c0=struct.unpack_from('<d',data,0xc0)[0],
+            normal=struct.unpack_from('<3d',data,0xc8),plane_constant=struct.unpack_from('<d',data,0xe0)[0],
+            anchors=tuple(struct.unpack_from('<3d',data,0x68+j*0x18) for j in range(2))))
+    if (values(0x700,'<I','pool count revalidation')[0],values(0x708,'<Q','pool pointer revalidation')[0],
+        values(0xd68,'<I','active count revalidation')[0],values(0xd70,'<Q','active vector revalidation')[0]) != (pool_count,pool,count,vector):
+        raise RuntimeError('Runtime contact allocation changed during capture')
+    if count and read(vector,8*count,'active pointer revalidation') != struct.pack('<'+'Q'*count,*pointers):
+        raise RuntimeError('Active contact ordering changed during capture')
+    floats = list(record)+list(matrix)+list(center)
+    for contact in contacts:
+        floats.extend((contact['remaining_thickness_30'],contact['material_thickness_68'],
+                       contact['candidate_depth_c0'],contact['plane_constant'],*contact['normal']))
+        floats.extend(x for anchor in contact['anchors'] for x in anchor)
+    if not all(map(math.isfinite,floats)):
+        raise ValueError('Nonfinite runtime geometry field')
+    return dict(runtime=hex(runtime),pool_count=pool_count,active_count=count,runtime52=record,
+                axis_a=matrix[0::3],axis_b=matrix[1::3],axis_c=matrix[2::3],ring_center=center,contacts=contacts,
+                limitations=['Named idle fields only; not an atomic snapshot',
+                    'Projected points are native stack temporaries and are not captured',
+                    'Stored anchors are not independent projected-point validation'])

@@ -32,7 +32,7 @@ def tgm_profile(path):
     return raw, rows
 
 
-def capture(pid, tgm):
+def capture(pid, tgm, *, runtime_contacts=False):
     raw_tgm, expected = tgm_profile(tgm)
     k = ctypes.WinDLL('kernel32', use_last_error=True)
     k.CreateToolhelp32Snapshot.argtypes = [w.DWORD, w.DWORD]
@@ -165,6 +165,10 @@ def capture(pid, tgm):
                 raise ValueError(f'TGM profile mismatch at node {i}; no state data read')
             profile.append(dict(outer=outer))
         # Only after every node matches: read the requested tyre fields.
+        runtime_snapshot = None
+        if runtime_contacts:
+            from rf2_runtime_contact_snapshot import read_runtime_contacts
+            runtime_snapshot = read_runtime_contacts(read,controller+0x1f8)
         for i in range(nodes):
             address = profiles+i*0x2d0
             profile[i]['inner'] = struct.unpack('<2d', read(address+0xe8, 16, 'inner profile geometry'))
@@ -217,7 +221,9 @@ def capture(pid, tgm):
         k.CloseHandle(h)
     if hashlib.sha256(source.read_bytes()).hexdigest() != digest:
         raise RuntimeError('Source changed during capture')
-    return dict(pid=pid, source=str(source), source_sha256=digest, loaded_image_base=hex(base), controller=hex(controller), qsa=hex(qsa), tgm=str(tgm.resolve()), tgm_sha256=hashlib.sha256(raw_tgm).hexdigest(), layers=layers, sections=sections, nodes=nodes, total_mass=total_mass, ring_mass=ring_mass, profile=profile, states=result_states, settings_f64=settings, settings_u8=settings_bytes, step_counter=step_counter, ui_flags=ui_flags, selected_bulk=selected_bulk, reads=reads, method='ReadProcessMemory only; static UI chain; exact profile gate', limitations=['Process not suspended; no atomic snapshot guarantee', 'Idle flags checked before and after; transitions between checks remain possible; UI getters may recompute force arrays while idle', 'Field90 remains raw as well as decoded; no interpretation added'])
+    result = dict(pid=pid, source=str(source), source_sha256=digest, loaded_image_base=hex(base), controller=hex(controller), qsa=hex(qsa), tgm=str(tgm.resolve()), tgm_sha256=hashlib.sha256(raw_tgm).hexdigest(), layers=layers, sections=sections, nodes=nodes, total_mass=total_mass, ring_mass=ring_mass, profile=profile, states=result_states, settings_f64=settings, settings_u8=settings_bytes, step_counter=step_counter, ui_flags=ui_flags, selected_bulk=selected_bulk, reads=reads, method='ReadProcessMemory only; static UI chain; exact profile gate', limitations=['Process not suspended; no atomic snapshot guarantee', 'Idle flags checked before and after; transitions between checks remain possible; UI getters may recompute force arrays while idle', 'Field90 remains raw as well as decoded; no interpretation added'])
+    if runtime_snapshot is not None: result['runtime_contacts'] = runtime_snapshot
+    return result
 
 
 def main():
@@ -225,10 +231,11 @@ def main():
     ap.add_argument('--pid', required=True, type=int)
     ap.add_argument('--tgm', required=True, type=Path)
     ap.add_argument('--out', required=True, type=Path)
+    ap.add_argument('--runtime-contacts', action='store_true', help='Also capture bounded named runtime contact geometry after source/profile gates')
     args = ap.parse_args()
     if args.out.exists():
         raise FileExistsError('Choose a new output directory')
-    result = capture(args.pid, args.tgm)
+    result = capture(args.pid, args.tgm, runtime_contacts=args.runtime_contacts)
     payload = json.dumps(result, indent=2, allow_nan=False)
     args.out.mkdir(parents=True, exist_ok=False)
     (args.out/'qsa-snapshot.json').write_text(payload, encoding='utf-8')

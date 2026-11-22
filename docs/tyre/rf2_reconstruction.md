@@ -102,6 +102,13 @@ node counts disagree with their payload size must not be reshaped as valid data.
   implemented with native operation ordering and explicit prepared coefficients.
   Their helper tests do not establish complete thermal, pressure or wear
   evolution. See `rf2_runtime_heat_wear.md` for caller-integration status.
+- The interpolated52-float record now maps explicitly to seven contact profiles.
+  Native72-cell angular sampling, wear-corrected geometry, plane projection and
+  tangent basis are reconstructed. Prepared contact activation connects to a
+  dispatcher for sticking, sliding and reversal, with exposed state/history.
+  Geometry-to-activation and multi-branch tests pass; collision admission,
+  complete material preprocessing and native contact trajectories remain open.
+  See `rf2_runtime_contact_geometry.md` and `rf2_runtime_bristle_dispatch.md`.
 - Twelve stationary observations and seven lateral-velocity cases are captured.
   The lateral cases have nonzero longitudinal slip even with FreeRolling;
   exported averages do not establish convergence. See
