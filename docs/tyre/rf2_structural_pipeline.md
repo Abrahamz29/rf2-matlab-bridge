@@ -40,8 +40,10 @@ and the later patch/volume-polynomial suite remain separate work.
 Tests cover fresh-source scheduling, completion gating, five correct modes,
 analytic observation-to-inverse wiring, and split checkpoint/resume identity.
 Synthetic observations verify orchestration only. The real R1 structural suite
-has NOT been executed by this tool; the ongoing bounded relaxation has different
-initial force/history/controller semantics and is not relabeled as Auto output.
+has subsequently been started with this tool; its baseline has converged and
+the first loaded case is still running, as recorded below. The separate bounded
+relaxation has different initial force/history/controller semantics and is not
+relabeled as Auto output.
 
 Sources: `references/rf2-reconstruction/qsa-automatic-schedule.md` and
 `qsa-automated-transition-audit.md`, local99f260 and7dc350 pseudocode/ASM.
@@ -87,3 +89,14 @@ header, captured-history/config bindings and checkpoint hashes. Frame20 starts
 Fx from fresh source geometry: allforce/velocity/contact entries zero,counter
 FFFFFFFF, force40*TotalMass. Four loaded cases still must converge before the
 matrix can be regarded as generated from this condition.
+
+## Verified continuation with compiled bulk forces
+
+Frame34 reaches14,000 Fx integration steps with residual0.020341999557N;
+the loaded case has not converged. The finite checkpoint and batch hashes are
+recorded in `references/rf2-reconstruction/r1-auto-frames27-34.json`.
+The next bounded continuation uses the optional compiled hex-force kernel.
+It preserves the force operation order and matched the complete Python state
+in two full R1 steps, including a rotation-refresh step; see
+`docs/tyre/rf2_compiled_bulk.md`. This changes execution cost, not the stopping
+criterion, initialization, scheduler or meaning of the eventual matrix.

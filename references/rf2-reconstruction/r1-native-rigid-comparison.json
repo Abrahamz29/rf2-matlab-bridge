@@ -1,0 +1,42 @@
+{
+  "directory": "tyres\\output\\reconstruction\\r1-native-rigid-phase-20261123",
+  "dt": 0.0004166666666666667,
+  "raw_sha256": {
+    "impulse_enter": "e5f61d88c8b6605a653cc70118b72f6d975152e87ca48b312c90f19822448c90",
+    "impulse_leave": "e4736689a5934a85e3c8cc5dd3c318fdacc6d2df0b5f81336c4468c2fff73832",
+    "drift_enter": "e4736689a5934a85e3c8cc5dd3c318fdacc6d2df0b5f81336c4468c2fff73832",
+    "drift_leave": "61d77f1bd780360c2ad39dd3782ed3eb7bf95dc477b9fb4b5c37f84bcd3fc545"
+  },
+  "impulse_to_drift_state_continuity": true,
+  "phases": {
+    "impulse_leave": {
+      "exact_scalars": 35,
+      "total_scalars": 35,
+      "max_error": 0.0
+    },
+    "drift_leave": {
+      "exact_scalars": 35,
+      "total_scalars": 35,
+      "max_error": 0.0
+    }
+  },
+  "accumulators": {
+    "impulse_leave": {
+      "force_unchanged": true,
+      "torque_unchanged": true
+    },
+    "drift_leave": {
+      "force_unchanged": true,
+      "torque_unchanged": true
+    }
+  },
+  "limitations": [
+    "Isolated native impulse and drift phases, not full caller frame correction",
+    "Impulse dt equality follows the proven caller; drift dt observed from native stack spill",
+    "General-angle trig defaults to host math; this capture only validates the observed branch"
+  ],
+  "report": {
+    "path": "tyres\\output\\reconstruction\\r1-native-rigid-comparison-bound.json",
+    "sha256": "fb6ae9fca975c2254c816d0761a9ad5ccaa6d1fb27394dbfa3ee9e34c474c232"
+  }
+}

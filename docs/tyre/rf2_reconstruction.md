@@ -1,7 +1,8 @@
 # rFactor 2 reconstruction ledger
 
-Status: investigation in progress. No independent QSA or runtime solver is
-validated yet. Target: installed 1.1.3.4, with exact executable identity recorded
+Status: investigation in progress. Individual native solver phases are now
+validated; a complete independent QSA/runtime tyre model is not. Target:
+installed 1.1.3.4, with exact executable identity recorded
 by the inventory command. File version alone is not a reproducible identity.
 
 ## Evidence rules
@@ -18,7 +19,30 @@ every field's physical meaning or equivalence of Dedicated and Mod Mode.
 Keep raw offsets authoritative, including unknown fields. Files whose declared
 node counts disagree with their payload size must not be reshaped as valid data.
 
-## Verified progress, 2026-11-22
+## Verified progress, updated 2026-11-23
+
+- The complete prepared `989870` contact invocation matches native output:
+  all54contacts, active-list order and indices, three force and three torque
+  components, bristle states/history, five-depth temperatures and wear fields
+  are exact. Inter-contact scratch-state carry and the axial normal-torque
+  correction are included. This is a function-boundary comparison with captured
+  collision/cache/runtime52 and thermal-material inputs, not a source-only tyre
+  simulation. See `../../references/rf2-reconstruction/runtime-force-phase-capture.md`.
+- Prepared ring/body coupling is reconstructed with six spring/damping loads,
+  explicit accumulator seeds, lever-arm signs and eight sector heat updates.
+  Ten analytic tests cover rotated coordinates and all twelve lookup
+  coefficients; native non-null-body coupling output remains unvalidated.
+  See `../../references/rf2-reconstruction/runtime-ring-coupling.md`.
+- Isolated native impulse and rotation phases each reproduce35/35 captured
+  state scalars exactly, including orientation, angular momentum, inverse world
+  inertia and rotation counter. The measured timestep comes from the native
+  drift stack save. Caller mass-center/external-acceleration/frame corrections,
+  general-angle CRT behavior and long trajectories remain separate gates.
+  See `../../references/rf2-reconstruction/runtime-rigid-integration.md`.
+- The optional compiled bulk-force kernel matches300deformed hex cases and
+  two complete R1 Python steps exactly. It accelerates the unchanged structural
+  solver and is explicitly selected on checkpoint resume; see
+  `rf2_compiled_bulk.md`.
 
 - 2026-11-23: the actual first structural baseline converged after 18,000
   integration steps, without changing its native residual threshold. The fresh
@@ -53,8 +77,9 @@ node counts disagree with their payload size must not be reshaped as valid data.
 - Terrain fixed-point channel interpolation and contact friction input
   preparation now expose wetness, groove effects, area weighting, temperature,
   degradation and adhesion scales. Their six focused tests include uint32
-  wrap and connection to the existing coefficient mixer. Native full friction
-  force validation remains open; see `rf2_runtime_contact_friction.md`.
+  wrap and connection to the existing coefficient mixer. The complete prepared
+  force-phase comparison above now covers one native invocation; independent
+  collision/cache generation remains open. See `rf2_runtime_contact_friction.md`.
 - Source WLF preparation, four cubic friction-curve blocks (including native
   base-coefficient scaling), and seven materials' adhesion coefficients now
   match68/68 captured binary64 fields exactly on R1. The adapter exposes
@@ -97,12 +122,14 @@ node counts disagree with their payload size must not be reshaped as valid data.
   native initial-state step now matches positions within 8.33e-17 m and
   velocities within 8.91e-11 m/s. The first five automatic structural tests now
   have a frame scheduler, fresh-source initialization, completion gates,
-  checkpoint/resume and observation-to-compliance wiring. Actual convergence
-  and multiframe native equivalence remain open, as do loaded/transient native
+  checkpoint/resume and observation-to-compliance wiring. The first baseline
+  converged; loaded-case convergence and multiframe native equivalence remain
+  open, as do loaded/transient native
   comparisons. See `rf2_structural_pipeline.md`.
   Its first real R1 Auto block (1000 steps at the first source grid condition)
   finished with residual1.048517106N versus threshold0.000164099689N; no completed
-  test or matrix record was accepted. The captured global history and explicit
+  test or matrix record was accepted at that first checkpoint. Later baseline
+  convergence is recorded above. The captured global history and explicit
   rounding/display assumptions are recorded in the scenario and
   `references/rf2-reconstruction/r1-auto-first-block.json`.
 - A bounded 32-step full-resolution source run reduced the combined force

@@ -77,7 +77,8 @@ ring_body_coupling with explicit positions, velocities, orientations, force and
 torque seeds, twelve prequantized lookup floats, six stiffness multipliers,
 six damping multipliers and eight sector heat values. A null body is a literal
 no-op including prior damping power. General rotation accepts injected acos/sin;
-host defaults carry no native CRT identity claim. Seven analytic tests cover
+host defaults carry no native CRT identity claim. Ten analytic tests cover
 null/equal bodies, spring action/reaction, damping energy, lever-arm sign,
-half-turn fallback and rejected non-float32 coefficients. No native coupling
+half-turn fallback, rotated-body projection, all twelve cross-coupling
+coefficients, cancellation-sensitive power and rejected non-float32 coefficients. No native coupling
 output comparison has yet been performed.
