@@ -67,3 +67,64 @@ is one possible explanation; actual generation history remains unknown.
 
 Neither selected lag correlations nor divisibility by the QSA grid establishes
 record boundaries. No header or universal per-condition width has been proved.
+
+## Native reader corroboration and container decoder
+
+`tyres/tools/tgm_container_schema.py` implements the now-observed transport and
+container rules from Dedicated executable SHA-256
+`694a10e444e20a51f10c125c3cdd744c0c68426b1746ba992a013590e6099b66`,
+Ghidra 12.1.4. Local evidence bundle:
+`tyres/output/reconstruction/dedicated-reader-evidence.json`.
+Reader `0x1404f6300` evidence
+`ev_e8aff4379c7a8f013682e54dcce3f56aebb6e342914da83ec3db5ca539f42638`;
+radix decoder `0x1404f93a0`; checksum `0x1400943f0`.
+
+- Native decoding stores each radix85 integer as little-endian uint32. The old
+  extractor's big-endian word bytes are a transport representation. Reverse bytes
+  within each word before interpreting native doubles/floats.
+- Reader binds `NumNodes` to object offset `+0xb28`.
+- LookupV2 expected length is `grid_points * (NumNodes + 6) * 32` bytes.
+- Each compact record has 192 leading bytes and 32 bytes per node. The decoder
+  exposes these as 24 candidate doubles and 4 candidate doubles/node, keeping
+  physical meanings and axis ordering unresolved.
+- Legacy source records use `192 + NumNodes*320` bytes. Reader copies the first
+  192 bytes and the first 32 bytes of each 320-byte node slot into compact data.
+  For versions before 1.102, compact header offsets 72..95 are set to zero.
+- Patch has 11 named cases, each R exactly 128 bytes. D runtime storage holds
+  `NumNodes*12*13` float words. Version 1.103 accepts seven rather than thirteen
+  values per row and expands them; decoder reports source/runtime sizes separately.
+- Lookup checksum sums native little-endian uint16 words with initial weight
+  0x3b91, increasing weight by 13 modulo 0x8000 and skipping weights below13.
+  Accumulator wraps uint32; result is signed int32. This reproduces R1 -539184238
+  and GY -576177383. Patch C checksums use an unresolved algorithm and are not
+  treated as verified by this function.
+
+**Primary GY input is internally inconsistent:** declared NumNodes75 gives
+155520 expected LookupV2 bytes, but actual length174720 corresponds to85 nodes.
+Its D cases contain13260 words, likewise85*12*13. Lookup checksum nevertheless
+matches: integrity of stored bytes does not validate their compatibility with
+edited inputs. The decoder rejects semantic record splitting for this mismatch.
+R1 Lookup length and checksum agree; its 1.103 D cases correctly contain5796
+words =69*12*7. Prefer R1 for the initial executable reference baseline.
+
+The offline radix85 decoder rejects uint32 overflow instead of reproducing the
+native wrapping behavior on malformed data. This stricter validation is deliberate.
+
+
+### Follow-up consumer confirmation
+
+`0x140501be0` now confirms double reads and conversion to runtime float32.
+The 192-byte header is24 doubles; each32-byte node slot is4 doubles, rather than
+merely a plausible numeric interpretation. `0x1404f4520` confirms axis order:
+pressure slowest, temperature middle, squared rotation fastest. Earlier
+hypothesis wording above describes the discovery stage, superseded by these
+consumer observations. Individual physical field meanings remain incomplete.
+
+
+Legacy byte-order check: the reader uses `sscanf(..., "%8x", uint32_destination)`
+for each eight hexadecimal characters, advancing destination by four bytes.
+Thus `Bin=12345678abcdef01` becomes native bytes `7856341201efcdab` on x86-64;
+it is not a direct hex-byte buffer. A dedicated regression covers this rule.
+Local R1 and legacy Sport regression tests verify record lengths, checksums where
+implemented, all11 patch cases, and source/compact strides. Missing ignored cache
+files produce explicit test skips instead of silently choosing a different tyre.

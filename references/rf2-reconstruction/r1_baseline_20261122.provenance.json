@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "run_id": "r1_baseline_20261122",
+  "sources": [
+    {
+      "path": "tyres/output/reconstruction/r1_baseline_20261122/CustomRealtimeTable.csv",
+      "sha256": "4d55e62bcd202ac77bc3ab67ea77d842bd08df288df382f6b450409f22fcb733"
+    },
+    {
+      "path": "tyres/scenarios/ttool/reconstruction/r1_stationary_baseline.ini",
+      "sha256": "7903e61138f1756704e02cc4d6ee69aac6ec7bc3f306f0a3731063043969459d"
+    },
+    {
+      "path": "tyres/scenarios/ttool/reconstruction/r1_stationary_baseline.manifest.json",
+      "sha256": "eeada2654d6334636f30a1b1c0237a935471893e423ad1652a01ab87f69d156f"
+    }
+  ],
+  "executed_tgm": {
+    "runtime_name": "something.tgm",
+    "sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+    "canonical_reference": "BFGoodrich_g-ForceR1_205-50-R15x7",
+    "hash_checked_after_run": true
+  },
+  "restored_custom_realtime_ini_sha256": "b95916406c4c1febe1522351901c89aaa9bac3e26d4e3224f5fd22c5ba4f4e06",
+  "execution_observations": {
+    "authority": "parent-agent UI observations, not CSV fields",
+    "pid": 51180,
+    "initial_goal_load_n": -1,
+    "initial_run_physics": false,
+    "action": "Run Custom Tests (Realtime)",
+    "loaded_nodes": 69,
+    "loaded_mass_kg": 8.409969,
+    "final_ui": {
+      "elapsed_display_s": 33.3,
+      "run_physics": false,
+      "realtime_test_index": 0,
+      "instantaneous_fz_n": 3725.08
+    }
+  },
+  "case_mapping": "CSV row ordinal matched to six-case sequential input; raw test indices preserved, not rounded",
+  "rows": [
+    {
+      "row_ordinal": 0,
+      "condition": "unloaded",
+      "exported_fields": {
+        "Realtime Test Index": "0.7726687370",
+        "Vertical Force (N)": "0.0000000000",
+        "Long Force (N)": "0.0000000000",
+        "Lat Force (N)": "0.0000000000",
+        "Goal Load (N)": "-1.0000000000",
+        "Deflection (m)": "-2.0000000000",
+        "Dynamic Unloaded Radius (m)": "0.2898860000",
+        "Nominal Radius (m)": "0.2875000000",
+        "Gauge Pressure (kPa)": "210.0000000000",
+        "Temperature (C)": "75.0000000000",
+        "Thermodynamics": "1.0000000000",
+        "Wear": "0.0000000000",
+        "Sample Rate": "2400.0000000000",
+        "Time Mult": "100.0000000000",
+        "Weather Track Temperature (C)": "-273.1500000000",
+        "Weather Ambient Temperature (C)": "25.0000000000",
+        "RealRoad Temperature (C)": "27.0000000000",
+        "Patch Area (m^2)": "0.0000000000"
+      }
+    },
+    {
+      "row_ordinal": 1,
+      "condition": "unloaded",
+      "exported_fields": {
+        "Realtime Test Index": "1.7726687369",
+        "Vertical Force (N)": "0.0000000000",
+        "Long Force (N)": "0.0000000000",
+        "Lat Force (N)": "0.0000000000",
+        "Goal Load (N)": "-1.0000000000",
+        "Deflection (m)": "-2.0000000000",
+        "Dynamic Unloaded Radius (m)": "0.2898860000",
+        "Nominal Radius (m)": "0.2875000000",
+        "Gauge Pressure (kPa)": "210.0000000000",
+        "Temperature (C)": "75.0000000000",
+        "Thermodynamics": "1.0000000000",
+        "Wear": "0.0000000000",
+        "Sample Rate": "2400.0000000000",
+        "Time Mult": "100.0000000000",
+        "Weather Track Temperature (C)": "-273.1500000000",
+        "Weather Ambient Temperature (C)": "25.0000000000",
+        "RealRoad Temperature (C)": "27.0000000000",
+        "Patch Area (m^2)": "0.0000000000"
+      }
+    },
+    {
+      "row_ordinal": 2,
+      "condition": "unloaded",
+      "exported_fields": {
+        "Realtime Test Index": "2.7726687369",
+        "Vertical Force (N)": "0.0000000000",
+        "Long Force (N)": "0.0000000000",
+        "Lat Force (N)": "0.0000000000",
+        "Goal Load (N)": "-1.0000000000",
+        "Deflection (m)": "-2.0000000000",
+        "Dynamic Unloaded Radius (m)": "0.2898860000",
+        "Nominal Radius (m)": "0.2875000000",
+        "Gauge Pressure (kPa)": "210.0000000000",
+        "Temperature (C)": "75.0000000000",
+        "Thermodynamics": "1.0000000000",
+        "Wear": "0.0000000000",
+        "Sample Rate": "2400.0000000000",
+        "Time Mult": "100.0000000000",
+        "Weather Track Temperature (C)": "-273.1500000000",
+        "Weather Ambient Temperature (C)": "25.0000000000",
+        "RealRoad Temperature (C)": "27.0000000000",
+        "Patch Area (m^2)": "0.0000000000"
+      }
+    },
+    {
+      "row_ordinal": 3,
+      "condition": "loaded",
+      "exported_fields": {
+        "Realtime Test Index": "3.7726687369",
+        "Vertical Force (N)": "3724.9910498250",
+        "Long Force (N)": "-0.0000324221",
+        "Lat Force (N)": "0.0031971854",
+        "Goal Load (N)": "3725.0000000000",
+        "Deflection (m)": "0.0101218313",
+        "Dynamic Unloaded Radius (m)": "0.2898987290",
+        "Nominal Radius (m)": "0.2875000000",
+        "Gauge Pressure (kPa)": "210.0000000000",
+        "Temperature (C)": "75.0000000000",
+        "Thermodynamics": "1.0000000000",
+        "Wear": "0.0000000000",
+        "Sample Rate": "2400.0000000000",
+        "Time Mult": "100.0000000000",
+        "Weather Track Temperature (C)": "-273.1500000000",
+        "Weather Ambient Temperature (C)": "25.0000000000",
+        "RealRoad Temperature (C)": "27.0000000000",
+        "Patch Area (m^2)": "0.0000000000"
+      }
+    },
+    {
+      "row_ordinal": 4,
+      "condition": "loaded",
+      "exported_fields": {
+        "Realtime Test Index": "4.7726687369",
+        "Vertical Force (N)": "3724.9910498250",
+        "Long Force (N)": "-0.0000324221",
+        "Lat Force (N)": "0.0031971854",
+        "Goal Load (N)": "3725.0000000000",
+        "Deflection (m)": "0.0101218313",
+        "Dynamic Unloaded Radius (m)": "0.2898987290",
+        "Nominal Radius (m)": "0.2875000000",
+        "Gauge Pressure (kPa)": "210.0000000000",
+        "Temperature (C)": "75.0000000000",
+        "Thermodynamics": "1.0000000000",
+        "Wear": "0.0000000000",
+        "Sample Rate": "2400.0000000000",
+        "Time Mult": "100.0000000000",
+        "Weather Track Temperature (C)": "-273.1500000000",
+        "Weather Ambient Temperature (C)": "25.0000000000",
+        "RealRoad Temperature (C)": "27.0000000000",
+        "Patch Area (m^2)": "0.0000000000"
+      }
+    },
+    {
+      "row_ordinal": 5,
+      "condition": "loaded",
+      "exported_fields": {
+        "Realtime Test Index": "5.7726687369",
+        "Vertical Force (N)": "3724.9910498250",
+        "Long Force (N)": "-0.0000324221",
+        "Lat Force (N)": "0.0031971854",
+        "Goal Load (N)": "3725.0000000000",
+        "Deflection (m)": "0.0101218313",
+        "Dynamic Unloaded Radius (m)": "0.2898987290",
+        "Nominal Radius (m)": "0.2875000000",
+        "Gauge Pressure (kPa)": "210.0000000000",
+        "Temperature (C)": "75.0000000000",
+        "Thermodynamics": "1.0000000000",
+        "Wear": "0.0000000000",
+        "Sample Rate": "2400.0000000000",
+        "Time Mult": "100.0000000000",
+        "Weather Track Temperature (C)": "-273.1500000000",
+        "Weather Ambient Temperature (C)": "25.0000000000",
+        "RealRoad Temperature (C)": "27.0000000000",
+        "Patch Area (m^2)": "0.0000000000"
+      }
+    }
+  ],
+  "limitations": [
+    "Single six-case batch, three reinitialized cases per condition; not three independent process runs",
+    "No time-series or QSA convergence proof",
+    "CSV QSA fields zero/unpopulated",
+    "Weather Track Temperature exports -273.15 C despite INI 300.15 K",
+    "UI final instantaneous force differs from CSV value; averaging/phase semantics unverified"
+  ],
+  "loaded_summary": {
+    "mean_fz_n": 3724.991049825,
+    "range_fz_n": 0.0,
+    "sample_stddev_fz_n": 0.0,
+    "goal_n": 3725.0,
+    "mean_error_n": -0.00895017499988171,
+    "relative_error_percent": -0.00024027315435924055
+  },
+  "runtime_csv": {
+    "path_relative_to_rf2": "pTool/something_2026_11_22_20_40_31/CustomRealtimeTable.csv",
+    "sha256": "4d55e62bcd202ac77bc3ab67ea77d842bd08df288df382f6b450409f22fcb733",
+    "matches_local_copy_after_completion": true
+  }
+}
