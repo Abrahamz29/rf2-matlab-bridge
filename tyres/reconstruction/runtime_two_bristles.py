@@ -2,9 +2,10 @@
 from .runtime_contact_geometry import prepare_contact_geometry
 from .runtime_first_bristle import replay_first_bristle
 from .runtime_thermal_contact import pre_bristle_thermal,post_bristle_thermal
+from .runtime_contact_removal import contact_removal_decision
 
 
-def replay_two_bristles(*,states,packed_states,dt,geometry_inputs,thermal_state,remaining_time_28,
+def replay_two_bristles(*,states,packed_states,active_index,dt,geometry_inputs,thermal_state,remaining_time_28,
                         wear_grip,thermal_enabled,wear_enabled,thermal_material,thermal_runtime,
                         post_thermal_inputs,bristle_inputs,sector_prephase_applied):
     """Caller must establish no omitted sector98d510 update for this contact.
@@ -18,7 +19,7 @@ def replay_two_bristles(*,states,packed_states,dt,geometry_inputs,thermal_state,
     states=tuple(states)
     if len(states)!=2:raise ValueError('Two captured bristle states required')
     geometry=prepare_contact_geometry(**geometry_inputs)
-    current=thermal_state;timer=remaining_time_28;grip=wear_grip;rows=[];final=[]
+    current=thermal_state;timer=remaining_time_28;grip=wear_grip;rows=[];final=[];removed=False
     totals=dict(normal_power_13d8=0.,damping_power_13e0=0.,sliding_power_13e8=0.,abrasion_rate_13f0=0.)
     for j,state in enumerate(states):
         def prephase(*,history,normal,friction):
@@ -34,9 +35,20 @@ def replay_two_bristles(*,states,packed_states,dt,geometry_inputs,thermal_state,
             prepared_geometry=geometry,bristle_index=j,thermal_prephase=prephase,
             contact_temperature=current.temperatures[4],wear_grip=grip,**bristle_inputs)
         dispatch=result['dispatch'];rows.append(dict(bristle=j,replay=result))
+        if result['status'] in ('whole_contact_gate_noop','negative_new_load_noop'):
+            final.append(state)
+            rows[-1]['post_thermal']=None
+            continue
         if dispatch is None or dispatch.world_force is None:
             return dict(status='partial_unsupported_contact_management',bristles=rows,thermal_state=current,
                         remaining_time_28=timer,wear_grip=grip,diagnostics=totals,geometry=geometry)
+        if dispatch.branch=='nonpositive_load_state_clear':
+            other=states[1].code if j==0 else final[0].code
+            removal=contact_removal_decision(prior_state=state.code,other_state=other,active_index=-1 if removed else active_index,
+                offsets=geometry.offsets,normal=geometry.normal,angular_velocity=bristle_inputs['velocity_inputs']['angular_velocity'],
+                linear_velocity=bristle_inputs['velocity_inputs']['linear_velocity'])
+            rows[-1]['removal_decision']=removal
+            removed=removed or removal['remove']
         post=post_bristle_thermal(current,thermal_enabled=thermal_enabled,wear_enabled=wear_enabled,dt=dt,
             sliding_power_unscaled=dispatch.sliding_power_unscaled,
             sliding_energy_multiplier=result['stages']['material_inputs']['sliding_energy_multiplier'],
@@ -49,4 +61,4 @@ def replay_two_bristles(*,states,packed_states,dt,geometry_inputs,thermal_state,
         totals['sliding_power_13e8']+=post.sliding_power_scaled
         totals['abrasion_rate_13f0']+=post.abrasion_rate_increment_13f0
     return dict(status='two_bristles_complete',bristles=rows,states=tuple(final),packed_states=final[0].code+4*final[1].code,
-                thermal_state=current,remaining_time_28=timer,wear_grip=grip,diagnostics=totals,geometry=geometry)
+                thermal_state=current,remaining_time_28=timer,wear_grip=grip,diagnostics=totals,geometry=geometry,removed=removed)

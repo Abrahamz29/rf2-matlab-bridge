@@ -35,12 +35,13 @@ def update_sector_thermal(states, materials, *, remaining_times_28, histories_f0
                           thermal_enabled, wear_enabled, sector_heat_58,
                           gas_temperature, gas_factor, angular_speed,
                           radius_718, emissivity_1250, history_origin_b58,
-                          history_rate_b60, dt=FIXED_INTERVAL):
+                          history_rate_b60, dt=FIXED_INTERVAL, gas_accumulator=None):
     """All inputs explicitly prepared; input arrays are not mutated.
 
 states shape10x9, materials9, timer/history shapes10x7. Cell order is the
 sector's native ten-index list, with distinct cells; last cell is a boundary.
-Gas temperature is frozen for exchange differences but accumulated sequentially.
+Gas temperature is frozen for exchange differences; gas_accumulator is the
+separate running gas state (defaults to gas_temperature for a standalone call).
 Depth reset/sidewall intervals remain the native constant even if dt differs.
     """
     if not isinstance(thermal_enabled, bool) or not isinstance(wear_enabled, bool):
@@ -51,7 +52,8 @@ Depth reset/sidewall intervals remain the native constant even if dt differs.
         raise ValueError('Timers and histories must have shape10x7')
     for row in states:
         for state in row: _state(state)
-    scalars=(sector_heat_58,gas_temperature,gas_factor,angular_speed,radius_718,
+    if gas_accumulator is None: gas_accumulator=gas_temperature
+    scalars=(gas_accumulator,sector_heat_58,gas_temperature,gas_factor,angular_speed,radius_718,
              emissivity_1250,history_origin_b58,history_rate_b60,dt)
     if not all(map(math.isfinite,scalars)):
         raise ValueError('Finite prepared sector scalars required')
@@ -80,7 +82,7 @@ Depth reset/sidewall intervals remain the native constant even if dt differs.
         if not math.isfinite(gas): raise ValueError('Nonfinite gas result')
         return SectorThermalResult(out,tuple(map(tuple,timers)),tuple(map(tuple,history)),gas,
                                    weighted,0.,tuple(conv),tuple(rad),tuple(stages))
-    if not thermal_enabled: return finish(gas_temperature)
+    if not thermal_enabled: return finish(gas_accumulator)
     for m in (0,8):
         heat=(sector_heat_58*0.006944444444444444)*materials[m]['108']
         for c in range(9): t[c][m][0]=heat+t[c][m][0]
@@ -116,7 +118,7 @@ Depth reset/sidewall intervals remain the native constant even if dt differs.
         outside=sector_power(base,mat['148']).value
         conv.append(((inside*mat['128']+mat['120'])*((mat['28']*mat['0'])*dt),
                      (outside*mat['140']+mat['138'])*((mat['48']*mat['20'])*dt)))
-    gas=gas_temperature
+    gas=gas_accumulator
     for c in range(9):
         for m,mat in enumerate(materials):
             q=(gas_temperature-old0[c][m])*conv[m][0]

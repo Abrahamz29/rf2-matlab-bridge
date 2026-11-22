@@ -1,0 +1,159 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "artifacts": [
+    {
+      "path": "tyres\\output\\reconstruction\\r1-runtime52.json",
+      "sha256": "0ab50aa1c61c66a436cf716e47bfbc8e35555f89a59e0151f1bd60a572ed93e5"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-chain-step11-20261123\\qsa-snapshot.json",
+      "sha256": "8c099363404dd524a8d315eb5153782d00b17aa326f4ca4918a5809645d60f29"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-chain-step12-20261123\\qsa-snapshot.json",
+      "sha256": "9dbe7c1edd36e981046f2e803f3bb103ab779e25f028c3b7b15ea66ca41ff4e5"
+    }
+  ],
+  "dt": 0.0004166666666666667,
+  "inertia": {
+    "principal_inertia": [
+      0.44591784477233887,
+      0.24763727188110352,
+      0.24763856828212738
+    ],
+    "reciprocal_inertia": [
+      2.2425655571387706,
+      4.038164337717803,
+      4.03814319771357
+    ],
+    "inverse_world_inertia": [
+      [
+        2.2427937541224616,
+        0.019881479805572397,
+        -0.003797395666154854
+      ],
+      [
+        0.019881479805572397,
+        4.037923047796432,
+        4.2617705598435585e-05
+      ],
+      [
+        -0.003797395666154854,
+        4.2617705598435585e-05,
+        4.038156290651246
+      ]
+    ],
+    "angular_velocity": [
+      -70.54537464223176,
+      0.03823096105896976,
+      -1.5151678648633937
+    ]
+  },
+  "thermal_schedule": {
+    "initial_phase": 450560,
+    "increment": 40960,
+    "final_phase": 491520,
+    "selected_sectors": [
+      7
+    ],
+    "affected_cells": [
+      0,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71
+    ],
+    "limitation": "Selection only; 98d510 sector heat update is not emulated"
+  },
+  "sector_affected_precontacts": 28,
+  "compared_contacts": 47,
+  "compared_bristles": 94,
+  "state_matches": 94,
+  "maximum_anchor_error": 0.0,
+  "maximum_history_velocity_error": 0.0,
+  "maximum_micro_history_error": 0.0,
+  "maximum_temperature_error": 0.0,
+  "maximum_thickness_error": 0.0,
+  "maximum_reciprocal_error": 0.0,
+  "maximum_transfer_coefficient_error": 0.0,
+  "limitations": [
+    "Only existing first bristles with resolved pre-cache and retained post-contact are compared",
+    "Sector prephase composed from captured grid/material inputs; final collision/removal topology remains external",
+    "Native forces are stack temporaries; comparison uses persistent state/anchor/history only"
+  ],
+  "compared_sector_affected_contacts": 28,
+  "affected_branch_counts": {
+    "negative_new_load_noop": 24,
+    "stick": 20,
+    "activation": 5,
+    "stick_to_slide": 1,
+    "whole_contact_gate_noop": 6
+  },
+  "all_branch_counts": {
+    "negative_new_load_noop": 33,
+    "stick": 20,
+    "whole_contact_gate_noop": 20,
+    "activation": 5,
+    "stick_to_slide": 5,
+    "slide": 6,
+    "nonpositive_load_state_clear": 5
+  },
+  "maximum_timer_error": 0.0,
+  "maximum_wear_grip_error": 0.0,
+  "positive_removals": [
+    {
+      "pool_index": 11,
+      "bristle": 0,
+      "used_removal": 4.731042579102752e-09
+    },
+    {
+      "pool_index": 11,
+      "bristle": 1,
+      "used_removal": 1.0166484684997661e-09
+    },
+    {
+      "pool_index": 9,
+      "bristle": 1,
+      "used_removal": 3.236688804613189e-09
+    },
+    {
+      "pool_index": 16,
+      "bristle": 0,
+      "used_removal": 1.434149061178546e-09
+    },
+    {
+      "pool_index": 8,
+      "bristle": 1,
+      "used_removal": 2.395764586942607e-09
+    },
+    {
+      "pool_index": 7,
+      "bristle": 0,
+      "used_removal": 1.4897645353881893e-09
+    }
+  ],
+  "statuses": {
+    "two_bristles_complete": 47,
+    "unresolved_cache_or_missing_post_contact": 5
+  },
+  "trace": {
+    "path": "tyres\\output\\reconstruction\\r1-sector-contact-overlap-comparison.json",
+    "sha256": "a15f839061256cea2543052e3665f2ac220e0e5be3e2d85f113db9523ff972dc"
+  },
+  "multi_sector_fidelity_regression": {
+    "evidence": "9ac770 C lines134..158 freezes initial gas temperature and Cp/factor before sector loop; running R12c0 remains separate",
+    "test": "test_multiple_sectors_freeze_cp_and_exchange_reference: two sectors, nonzero heat exchange, temperature-dependent Cp",
+    "single_sector_replay": {
+      "path": "tyres/output/reconstruction/r1-sector-contact-overlap-frozen-gas-comparison.json",
+      "sha256": "325a49a2853215d8eccb897d0c986dcf465b05bf465915549ee9da9d1de6dd54",
+      "compared_bristles": 94,
+      "state_matches": 94,
+      "maximum_temperature_error": 0.0
+    }
+  }
+}

@@ -35,9 +35,9 @@ class FirstBristleTests(unittest.TestCase):
         args=self.inputs();args['state']=BristleState(0,(0,0,0),(0,0),0.)
         args['packed_states']=0
         args['geometry_inputs']['ring_center']=(0,10,0)
-        self.assertEqual(replay_first_bristle(**args)['status'],'whole_contact_gate_rejected')
+        self.assertEqual(replay_first_bristle(**args)['status'],'whole_contact_gate_noop')
         args['packed_states']=4
-        self.assertEqual(replay_first_bristle(**args)['status'],'negative_new_load_outer_contact_management_required')
+        self.assertEqual(replay_first_bristle(**args)['status'],'negative_new_load_noop')
 
 
 if __name__=='__main__':unittest.main()

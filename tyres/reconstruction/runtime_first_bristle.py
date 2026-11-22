@@ -33,7 +33,7 @@ def replay_first_bristle(*,state,packed_states,dt,geometry_inputs,patch_inputs,v
     geometry=prepare_contact_geometry(**geometry_inputs) if prepared_geometry is None else prepared_geometry
     stages={'geometry':geometry,'dt':dt}
     if packed_states==0 and geometry.positive_depth_count==0:
-        return dict(status='whole_contact_gate_rejected',stages=stages,dispatch=None)
+        return dict(status='whole_contact_gate_noop',stages=stages,dispatch=None)
     patch=patch_half_load(depth=geometry.depths[bristle_index],state_code=state.code,tangent1=geometry.tangent1,
                           angular_direction=geometry.directions[bristle_index],**patch_inputs)
     normal=normal_contact_load(projected_point=geometry.projected_points[bristle_index],ring_center=geometry_inputs['ring_center'],
@@ -41,7 +41,7 @@ def replay_first_bristle(*,state,packed_states,dt,geometry_inputs,patch_inputs,v
         patch_half_load=patch['half_load'],state_code=state.code,**velocity_inputs)
     stages.update(patch=patch,normal=normal)
     if not normal['enter_dispatch']:
-        return dict(status='negative_new_load_outer_contact_management_required',stages=stages,dispatch=None)
+        return dict(status='negative_new_load_noop',stages=stages,dispatch=None)
     channels=normalized_terrain_channels(center_offset=geometry.offsets[2],center_depth=geometry.depths[2],normal=geometry.normal,
         ring_center=geometry_inputs['ring_center'],origin_xz=cache['origin_xz'],coefficients=cache['barycentric_coefficients'],vertex_rgba=cache['vertex_rgba'])
     terrain={key.removeprefix('0x'):value for key,value in cache['terrain_fields'].items()}

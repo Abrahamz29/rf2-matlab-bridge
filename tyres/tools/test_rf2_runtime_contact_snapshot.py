@@ -119,6 +119,9 @@ class SnapshotTests(unittest.TestCase):
         put(runtime+0x1298,'<3Q',0x84100,0x84110,0x84110)
         put(0x84000,'<4d',273.15,.01,373.15,0.)
         put(0x84100,'<2d',1000.,1100.)
+        put(runtime+0x11a8,'<I',7);put(runtime+0x11b0,'<Q',0x86000)
+        for offset in (0x1130,0x1158,0x1180):
+            put(runtime+offset,'<3Q4f',0x84000,0x84020,0x84020,1.,0.,1.,1.)
         put(right+71*0x60,'<d',319.25)
         result=read_runtime_sector_thermal(read,runtime)
         self.assertEqual(len(result['states']),648)
@@ -126,7 +129,7 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(len(result['materials']),9)
         self.assertEqual(result['gas_cp_axis'],((273.15,.01),(373.15,0.)))
         self.assertEqual(result['gas_cp_values'],(1000.,1100.))
-        self.assertLess(sum(n for _,n,_ in reads),90000)
+        self.assertLess(sum(n for _,n,_ in reads),95000)
         put(grid+8,'<Q',pool+0x108)
         reads.clear()
         with self.assertRaisesRegex(ValueError,'exact angular/material'):

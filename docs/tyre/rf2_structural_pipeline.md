@@ -73,3 +73,17 @@ Full adaptive trace and artifact hashes:
 `references/rf2-reconstruction/r1-auto-first-block.json`.
 
 The separate150kPa/298.15K bounded-relaxation trajectory is not this Auto test.
+
+## First converged actual baseline
+
+Frame19 completes the first source condition after18,000integration steps:
+error0.0001528099282N <= threshold0.0001640996891N. The original criterion was
+not changed. Header0..11 and native ring observations are stored. Airvolume is
+0.023725375624645034m³. This is the actual Auto baseline at0Pa gauge/273.15K/zero
+rotation, not the separate bounded150kPa/298.15K trajectory.
+
+`references/rf2-reconstruction/r1-auto-baseline-converged.json` records metrics,
+header, captured-history/config bindings and checkpoint hashes. Frame20 starts
+Fx from fresh source geometry: allforce/velocity/contact entries zero,counter
+FFFFFFFF, force40*TotalMass. Four loaded cases still must converge before the
+matrix can be regarded as generated from this condition.

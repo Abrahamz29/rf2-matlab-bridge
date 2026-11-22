@@ -147,7 +147,7 @@ def read_runtime_sector_thermal(read, runtime):
     rows=tuple({hex(o):scalar(materials+i*0x1cf8+o,'<d','sector material coefficient')[0]
                 for o in material_offsets} for i in range(9))
     fields={hex(o):scalar(runtime+o,'<d','sector runtime coefficient')[0]
-            for o in (0x718,0xb58,0xb60,0x1250,0x1268,0x12b8,0x12c0)}
+            for o in (0x718,0xb58,0xb60,0x1250,0x1268,0x12b0,0x12b8,0x12c0,0x12c8)}
     sectors=tuple(dict(cells=scalar(runtime+0x400+i*0x60,'<10H','sector ten-cell indices'),
                        fields=scalar(runtime+0x418+i*0x60,'<9d','sector mass moments temperature heat')) for i in range(8))
     cp_axis_vector=scalar(runtime+0x1270,'<3Q','gas Cp axis vector bounds')
@@ -180,7 +180,12 @@ def read_runtime_sector_thermal(read, runtime):
         raise RuntimeError('Sector grid changed during capture')
     if cp_axis_vector!=scalar(runtime+0x1270,'<3Q','gas Cp axis revalidation') or cp_value_vector!=scalar(runtime+0x1298,'<3Q','gas Cp values revalidation'):
         raise RuntimeError('Gas Cp vectors changed during capture')
+    try:
+        from .rf2_runtime_volume_snapshot import read_runtime_volume_lookup
+    except ImportError:
+        from rf2_runtime_volume_snapshot import read_runtime_volume_lookup
     return dict(states=states,materials=rows,runtime_fields=fields,sectors=sectors,
+                volume_lookup=read_runtime_volume_lookup(read,runtime),
                 gas_cp_axis=cp_axis,gas_cp_values=cp_values,gas_cp_boundary_policy=cp_policy,
                 limitations=['Named idle fields, not atomic; no target functions invoked',
                              '64-record Cp ceiling is an offline admission bound, not a native maximum'])

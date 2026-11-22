@@ -20,11 +20,25 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, 2026-11-22
 
+- 2026-11-23: the actual first structural baseline converged after 18,000
+  integration steps, without changing its native residual threshold. The fresh
+  Fx case is running; the complete five-case compliance matrix is still pending.
+- 2026-11-23: sector heat is connected to both bristles. A native overlapping
+  sector case reproduces 94 bristles and 235 temperatures exactly, including
+  28 active contacts changed by the sector phase and six positive wear events.
+  See `rf2_sector_contact_chain.md` for the remaining collision-list limits.
+- 2026-11-23: the four-correction gas solver matches native pressure, temperature
+  and volume exactly in four single-step cases. All 240 prepared volume
+  coefficients match the source table. The contact-load sum is still a captured
+  intermediate; see `../../references/rf2-reconstruction/runtime-gas-pressure.md`.
+- 2026-11-23: the sector removed-mass update matches all seven native mass,
+  first-moment and diagonal-inertia fields exactly, with 19 nonzero wear
+  contributions. See `../../references/rf2-reconstruction/runtime-sector-mass.md`.
 - Ordered two-bristle thermal replay also matches native persistent state,
   including a wear-enabled continuing-slide case with positive rubber removal.
   See `rf2_two_bristle_replay.md` for measured coverage and remaining contact
   lifecycle exclusions. The separate sector solver matches 450 temperatures
-  in the captured 90-state sector; its later gas-pressure solve remains open.
+  in the captured 90-state sector. Later gas-pressure validation is described above.
 - A source/prepared first-bristle replay now matches28/28 native persistent
   states, anchors, velocity histories and micro histories exactly:23 sticking,
   three sticking-to-sliding and two continuing-sliding cases. Activation,

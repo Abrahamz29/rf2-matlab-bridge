@@ -1,0 +1,11 @@
+# Sector prephase to contact replay
+
+`runtime_sector_contact_prephase.prepare_sector_contact_states` composes the recovered ten-cell schedule, full sector thermal update and contact input preparation. It consumes a bounded648-state snapshot and uses `PreparedGasCp` with captured inverse steps/boundary policy. Selected sectors execute sequentially. Native9ac770 freezes the initial gas temperature, Cp and gas factor before the loop; every sector uses that same exchange reference while the separate gas accumulator carries each preceding sector result. Angular speed uses the old incoming omega retained by native9ac770 across the separate inertia update.
+
+The updated grid supplies contact temperature, all five depth temperatures, depth-transfer coefficients, remaining timer and degradation history to the two-bristle replay. Boundary cells are included: their T0 exchange can matter even when their timer/history is not reset. Geometry, anchors, tangent history and wear-grip remain separate from this prephase.
+
+`compare_native_first_bristle.py --two-bristles --sector-prephase` applies this integration instead of excluding sector-affected contacts. Native step11→12 selects sector7, including boundary cell0, and changes phase450560→491520. All28 affected pre-step contacts are retained and compared in the full result:47 contacts/94 bristles,235 temperatures, anchors/histories, thickness/transfer fields, timers and grip all match exactly. Six positive wear events are reproduced. Five unresolved or missing post-contact associations remain excluded. Evidence and complete trace hash: `references/rf2-reconstruction/r1-native-sector-contact-overlap.json`.
+
+Synthetic tests additionally cover an affected interior contact, its tenth boundary contact, timer/history differences and the no-sector case. Earlier sector-cp and gas pairs provide regression checks but had no active-contact overlap; they are not used as the overlap proof.
+
+Sources: local ModMode98d510/9ac770 and associated notes under `references/rf2-reconstruction/runtime-sector-thermal.md` and `runtime-precontact-order.md`. The full grid and prepared thermal material coefficients are captured inputs; this does not claim source-only construction of those coefficients or full collision topology reconstruction.

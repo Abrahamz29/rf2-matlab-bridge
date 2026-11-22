@@ -185,6 +185,14 @@ def capture(pid, tgm, *, runtime_contacts=False, runtime_patch_tables=False, run
             runtime_snapshot = read_runtime_contacts(read,controller+0x1f8,include_patch_tables=runtime_patch_tables,
                                                     include_friction_cache=runtime_friction_cache,include_thermal=runtime_thermal,
                                                     include_sector_thermal=runtime_sector_thermal)
+            if runtime_sector_thermal:
+                if 0x1645b50+71*0x30+16>image_size:
+                    raise ValueError('Proven circumferential table outside loaded image')
+                centers=tuple(struct.unpack('<2d',read(base+0x1645b50+i*0x30,16,
+                              'proven static circumferential center sin cosine')) for i in range(72))
+                if not all(math.isfinite(v) for row in centers for v in row):
+                    raise ValueError('Nonfinite native circumferential center')
+                runtime_snapshot['sector_thermal_inputs']['circumferential_center_pairs']=centers
         for i in range(nodes):
             address = profiles+i*0x2d0
             profile[i]['inner'] = struct.unpack('<2d', read(address+0xe8, 16, 'inner profile geometry'))
@@ -261,7 +269,7 @@ def main():
     ap.add_argument('--runtime-patch-tables', action='store_true', help='Opt in to seven bounded 1716-float patch tables; requires --runtime-contacts')
     ap.add_argument('--runtime-friction-cache', action='store_true', help='Opt in to bounded terrain/cache/friction inputs; requires --runtime-contacts')
     ap.add_argument('--runtime-thermal', action='store_true', help='Opt in to named contact/material thermal inputs; requires --runtime-contacts')
-    ap.add_argument('--runtime-sector-thermal', action='store_true', help='Opt in to bounded 72x9 thermal grid and nine materials; requires --runtime-contacts')
+    ap.add_argument('--runtime-sector-thermal', action='store_true', help='Opt in to bounded 72x9 thermal grid, nine materials and prepared gas Cp/volume tables; requires --runtime-contacts')
     args = ap.parse_args()
     if args.out.exists():
         raise FileExistsError('Choose a new output directory')

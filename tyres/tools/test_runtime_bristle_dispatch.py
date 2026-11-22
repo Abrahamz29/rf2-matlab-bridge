@@ -45,7 +45,7 @@ class DispatchTests(unittest.TestCase):
         result=step();self.assertEqual(result.branch,'slide_to_stick');self.assertEqual(result.state.code,1)
         self.assertEqual(result.state.history_velocity,(1,0));self.assertEqual(calls,[(1,2),(2,1)])
 
-    def test_unused_providers_never_called_and_bypass_retains_state(self):
+    def test_unused_providers_never_called_and_nonpositive_clears_state(self):
         def forbidden(**kwargs):raise AssertionError('Unused branch provider called')
         common=self.common();state=BristleState(1,(0,0,0),(1,0),1.)
         result=dispatch_bristle(state,common=common,prepared_history=2,effective_load=20,activation_parameters={},
@@ -53,7 +53,10 @@ class DispatchTests(unittest.TestCase):
         self.assertEqual(result.state.micro_history_float32,2)
         result=dispatch_bristle(state,common=common,prepared_history=2,effective_load=0,activation_parameters={},
                                 transition_provider=forbidden,rsqrtss=forbidden)
-        self.assertIs(result.state,state);self.assertIsNone(result.world_force)
+        self.assertEqual(result.state.code,0)
+        self.assertEqual(result.state.anchor,state.anchor)
+        self.assertEqual(result.state.micro_history_float32,2.)
+        self.assertEqual(result.world_force,(0.,0.,0.))
 
     def test_unknown_packed_state_explicitly_rejected(self):
         with self.assertRaises(NotImplementedError):

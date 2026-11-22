@@ -12,7 +12,7 @@ class TwoBristleTests(unittest.TestCase):
         base['rsqrtss']=lambda value:10.  # Explicit deterministic test primitive, not native-parity evidence.
         geometry=fixture.FirstBristleTests().inputs()['geometry_inputs']
         return dict(states=(BristleState(2,(.25,0,0),(.1,0),0.),BristleState(2,(.25,0,2),(.1,0),0.)),packed_states=10,
-            dt=.001,geometry_inputs=geometry,thermal_state=DepthState((300.,)*5,.1,10.,(0.,)*4),remaining_time_28=1.,wear_grip=1.,
+            active_index=0,dt=.001,geometry_inputs=geometry,thermal_state=DepthState((300.,)*5,.1,10.,(0.,)*4),remaining_time_28=1.,wear_grip=1.,
             thermal_enabled=True,wear_enabled=False,thermal_material={key:0. for key in ('110','118','178','1a0','1a8','1b0','158','150')}|{'100':1.,'50':1.},
             thermal_runtime={'7e0':0.,'7e8':0.,'7f0':0.},
             post_thermal_inputs=dict(abrasion_origin_a48=0.,abrasion_scale_a50=1.,abrasion_table=(0.,)*32,wear_grip_table=(1.,)*32),
@@ -40,6 +40,26 @@ class TwoBristleTests(unittest.TestCase):
         self.assertTrue(all(row['post_thermal'].used_removal>0 for row in result['bristles']))
         self.assertEqual(result['bristles'][1]['replay']['stages']['geometry'].wear_depth,0)
         self.assertEqual(result['thermal_state'].reciprocal_38,1/(result['thermal_state'].thickness_30+1.1754943508222875e-38))
+
+    def test_negative_new_bristle_continues_second_without_heat(self):
+        args=self.inputs();args['states']=(BristleState(0,(7,8,9),(4,5),0.),BristleState(1,(.25,0,0),(0,0),0.));args['packed_states']=4
+        args['geometry_inputs']['geometry_pairs']=((1,0),(-1,0),(1,0))
+        result=replay_two_bristles(**args)
+        self.assertEqual(result['status'],'two_bristles_complete')
+        self.assertEqual(result['states'][0],args['states'][0])
+        self.assertEqual(result['bristles'][0]['replay']['status'],'negative_new_load_noop')
+        self.assertIsNone(result['bristles'][0]['post_thermal'])
+        self.assertEqual(result['bristles'][1]['replay']['status'],'stick')
+        self.assertEqual(result['remaining_time_28'],1.-.0005)
+
+    def test_whole_contact_noop_preserves_all_state(self):
+        args=self.inputs();args['states']=(BristleState(0,(7,8,9),(4,5),0.),)*2;args['packed_states']=0
+        args['geometry_inputs']['ring_center']=(0,10,0)
+        result=replay_two_bristles(**args)
+        self.assertEqual(result['states'],args['states'])
+        self.assertEqual(result['thermal_state'],args['thermal_state'])
+        self.assertEqual(result['remaining_time_28'],1)
+        self.assertEqual(result['diagnostics'],dict(normal_power_13d8=0.,damping_power_13e0=0.,sliding_power_13e8=0.,abrasion_rate_13f0=0.))
 
 
 if __name__=='__main__':unittest.main()

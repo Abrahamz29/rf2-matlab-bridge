@@ -1,0 +1,673 @@
+{
+  "date": "2026-11-23",
+  "reports": [
+    {
+      "trace_path": "tyres\\output\\reconstruction\\r1-native-gas-comparison-20261123.json",
+      "trace_sha256": "4d6220e4a3d588d3a603a07ff5693ccf46af3b286a1c8302030bdecf94a2fc28",
+      "artifacts": [
+        {
+          "path": "tyres\\output\\reconstruction\\r1-native-gas-before-20261123\\qsa-snapshot.json",
+          "sha256": "f82acbea0d978675e743506ac9c5042574bfa8cef846e687bbddd8bcb74b0fec"
+        },
+        {
+          "path": "tyres\\output\\reconstruction\\r1-native-gas-after-20261123\\qsa-snapshot.json",
+          "sha256": "6c889084a36c1fab98bba9df0df4696f28970d2ca77784cf1d5d67358bb6f02e"
+        },
+        {
+          "path": "tyres\\output\\reconstruction\\r1-runtime52.json",
+          "sha256": "0ab50aa1c61c66a436cf716e47bfbc8e35555f89a59e0151f1bd60a572ed93e5"
+        }
+      ],
+      "source_volume_values_verified": 240,
+      "sector_temperatures_exact": 0,
+      "captured_intermediate_normal_load": 2581.321485155175,
+      "inputs": {
+        "volume_m3": 0.024557603198282704,
+        "amount_mol": 2.6433157687843862,
+        "temperature_k": 348.12166853960656,
+        "absolute_pressure_pa": 311550.75523832766
+      },
+      "result": {
+        "state": {
+          "volume_m3": 0.02456570316156704,
+          "amount_mol": 2.6433157687843862,
+          "temperature_k": 348.07596523056367,
+          "absolute_pressure_pa": 311407.1401049029
+        },
+        "initial_pressure": 311550.7552383277,
+        "iterations": [
+          {
+            "iteration": 0,
+            "pressure_before": 311550.7552383277,
+            "mean_temperature": 348.12166853960656,
+            "specific_heat": 720.8873001123764,
+            "gamma": 1.3981244164619844,
+            "volume_coefficients": [
+              0.02461669307544445,
+              -1.1440534290454283e-08,
+              -2.997208155737719e-12,
+              -6.356471647880486e-17
+            ],
+            "probe_coefficients": [
+              0.02461669574703865,
+              -1.1440521184622511e-08,
+              -2.997203913605851e-12,
+              -6.356421015908568e-17
+            ],
+            "residual": 8.493813351263119e-06,
+            "slope": 5.912046288636397e-08,
+            "pressure_after": 311407.0856366944,
+            "temperature_after": 348.0759479562265,
+            "power_branches": [
+              "near_unity_polynomial",
+              "near_unity_polynomial",
+              "near_unity_polynomial"
+            ]
+          },
+          {
+            "iteration": 1,
+            "pressure_before": 311407.0856366944,
+            "mean_temperature": 348.0988082479165,
+            "specific_heat": 720.885928494875,
+            "gamma": 1.398125173966599,
+            "volume_coefficients": [
+              0.02461630924857053,
+              -1.1442417200083934e-08,
+              -2.9978176211333916e-12,
+              -6.363745923115648e-17
+            ],
+            "probe_coefficients": [
+              0.024616311920164727,
+              -1.144240409425216e-08,
+              -2.9978133790015222e-12,
+              -6.36369529114373e-17
+            ],
+            "residual": -3.222620819504085e-09,
+            "slope": 5.916505371739156e-08,
+            "pressure_after": 311407.14010501,
+            "temperature_after": 348.0759652305743,
+            "power_branches": [
+              "near_unity_polynomial",
+              "near_unity_polynomial",
+              "near_unity_polynomial"
+            ]
+          },
+          {
+            "iteration": 2,
+            "pressure_before": 311407.14010501,
+            "mean_temperature": 348.0988168850904,
+            "specific_heat": 720.8859290131054,
+            "gamma": 1.3981251736803946,
+            "volume_coefficients": [
+              0.024616309394087765,
+              -1.144241648623135e-08,
+              -2.997817390071614e-12,
+              -6.36374316527742e-17
+            ],
+            "probe_coefficients": [
+              0.024616312065681965,
+              -1.144240338039958e-08,
+              -2.997813147939745e-12,
+              -6.363692533305504e-17
+            ],
+            "residual": 6.342149028171207e-15,
+            "slope": 5.916503681077656e-08,
+            "pressure_after": 311407.1401049028,
+            "temperature_after": 348.07596523056367,
+            "power_branches": [
+              "near_unity_polynomial",
+              "near_unity_polynomial",
+              "near_unity_polynomial"
+            ]
+          },
+          {
+            "iteration": 3,
+            "pressure_before": 311407.1401049028,
+            "mean_temperature": 348.0988168850851,
+            "specific_heat": 720.885929013105,
+            "gamma": 1.398125173680395,
+            "volume_coefficients": [
+              0.024616309394087474,
+              -1.1442416486232753e-08,
+              -2.997817390072068e-12,
+              -6.36374316528285e-17
+            ],
+            "probe_coefficients": [
+              0.02461631206568167,
+              -1.1442403380400985e-08,
+              -2.997813147940199e-12,
+              -6.363692533310931e-17
+            ],
+            "residual": -6.938893903907228e-18,
+            "slope": 5.9165036807307114e-08,
+            "pressure_after": 311407.1401049029,
+            "temperature_after": 348.07596523056367,
+            "power_branches": [
+              "near_unity_polynomial",
+              "near_unity_polynomial",
+              "near_unity_polynomial"
+            ]
+          }
+        ],
+        "final_coefficients": [
+          0.024616309394087477,
+          -1.1442416486232753e-08,
+          -2.997817390072068e-12,
+          -6.363743165282844e-17
+        ]
+      },
+      "errors": {
+        "volume_m3": 0.0,
+        "temperature_k": 0.0,
+        "absolute_pressure_pa": 0.0
+      },
+      "exact_fields": 3,
+      "limitations": [
+        "Contact-normal load is a captured intermediate, not an end-to-end source-only input",
+        "At most one selected sector, fixed four pressure corrections, one captured step",
+        "CRT fallback uses host math.pow; branch traces identify whether it was used"
+      ]
+    },
+    {
+      "trace_path": "tyres\\output\\reconstruction\\r1-native-gas-sector-comparison-20261123.json",
+      "trace_sha256": "18154fdc20a2f32d5793eaa6754ca9c3dc8d8f2b59b50af429144305773bb7d0",
+      "artifacts": [
+        {
+          "path": "tyres\\output\\reconstruction\\r1-native-gas-after-20261123\\qsa-snapshot.json",
+          "sha256": "6c889084a36c1fab98bba9df0df4696f28970d2ca77784cf1d5d67358bb6f02e"
+        },
+        {
+          "path": "tyres\\output\\reconstruction\\r1-native-chain-step7-20261123\\qsa-snapshot.json",
+          "sha256": "814c9eb09ddc06a058877e6c0cc06d3c8268d24ee8083152f6059dc180909a3e"
+        },
+        {
+          "path": "tyres\\output\\reconstruction\\r1-runtime52.json",
+          "sha256": "0ab50aa1c61c66a436cf716e47bfbc8e35555f89a59e0151f1bd60a572ed93e5"
+        }
+      ],
+      "source_volume_values_verified": 240,
+      "sector_temperatures_exact": 450,
+      "captured_intermediate_normal_load": 2347.662014746602,
+      "inputs": {
+        "volume_m3": 0.02456570316156704,
+        "amount_mol": 2.6433157687843862,
+        "temperature_k": 348.07595658843576,
+        "absolute_pressure_pa": 311407.1401049029
+      },
+      "result": {
+        "state": {
+          "volume_m3": 0.02457187996852141,
+          "amount_mol": 2.6433157687843862,
+          "temperature_k": 348.04111855588224,
+          "absolute_pressure_pa": 311297.6916548985
+        },
+        "initial_pressure": 311407.13237319887,
+        "iterations": [
+          {
+            "iteration": 0,
+            "pressure_before": 311407.13237319887,
+            "mean_temperature": 348.07595658843576,
+            "specific_heat": 720.8845573953062,
+            "gamma": 1.3981259311880552,
+            "volume_coefficients": [
+              0.02461638797321417,
+              -1.1442222398172833e-08,
+              -2.997372881926151e-12,
+              -6.363868468432242e-17
+            ],
+            "probe_coefficients": [
+              0.02461639064481068,
+              -1.144220929233988e-08,
+              -2.9973686397938944e-12,
+              -6.363817836452694e-17
+            ],
+            "residual": 6.47883702849239e-06,
+            "slope": 5.915490467953144e-08,
+            "pressure_after": 311297.60912971484,
+            "temperature_after": 348.04109231866096,
+            "power_branches": [
+              "near_unity_polynomial",
+              "near_unity_polynomial",
+              "near_unity_polynomial"
+            ]
+          },
+          {
+            "iteration": 1,
+            "pressure_before": 311297.60912971484,
+            "mean_temperature": 348.05852445354833,
+            "specific_heat": 720.8835114672129,
+            "gamma": 1.3981265088279782,
+            "volume_coefficients": [
+              0.024616092865894477,
+              -1.1443553706126202e-08,
+              -2.9979456238265123e-12,
+              -6.370632287873445e-17
+            ],
+            "probe_coefficients": [
+              0.024616095628959563,
+              -1.144354440029592e-08,
+              -2.9979374340352274e-12,
+              -6.370537172428995e-17
+            ],
+            "residual": -4.893670382116744e-09,
+            "slope": 5.9298995807449684e-08,
+            "pressure_after": 311297.6916550648,
+            "temperature_after": 348.041118555908,
+            "power_branches": [
+              "near_unity_polynomial",
+              "near_unity_polynomial",
+              "near_unity_polynomial"
+            ]
+          },
+          {
+            "iteration": 2,
+            "pressure_before": 311297.6916550648,
+            "mean_temperature": 348.0585375721719,
+            "specific_heat": 720.8835122543303,
+            "gamma": 1.3981265083932723,
+            "volume_coefficients": [
+              0.024616093093917386,
+              -1.14435529381593e-08,
+              -2.9979449479611202e-12,
+              -6.370624438438104e-17
+            ],
+            "probe_coefficients": [
+              0.024616095856982476,
+              -1.144354363232902e-08,
+              -2.997936758169835e-12,
+              -6.370529322993652e-17
+            ],
+            "residual": 9.853229343548264e-15,
+            "slope": 5.929897015782837e-08,
+            "pressure_after": 311297.69165489863,
+            "temperature_after": 348.04111855588224,
+            "power_branches": [
+              "near_unity_polynomial",
+              "near_unity_polynomial",
+              "near_unity_polynomial"
+            ]
+          },
+          {
+            "iteration": 3,
+            "pressure_before": 311297.69165489863,
+            "mean_temperature": 348.058537572159,
+            "specific_heat": 720.8835122543295,
+            "gamma": 1.3981265083932728,
+            "volume_coefficients": [
+              0.024616093093916935,
+              -1.1443552938160847e-08,
+              -2.9979449479624814e-12,
+              -6.37062443845391e-17
+            ],
+            "probe_coefficients": [
+              0.024616095856982014,
+              -1.1443543632330566e-08,
+              -2.9979367581711956e-12,
+              -6.370529323009458e-17
+            ],
+            "residual": 6.938893903907228e-18,
+            "slope": 5.929897014742003e-08,
+            "pressure_after": 311297.6916548985,
+            "temperature_after": 348.04111855588224,
+            "power_branches": [
+              "near_unity_polynomial",
+              "near_unity_polynomial",
+              "near_unity_polynomial"
+            ]
+          }
+        ],
+        "final_coefficients": [
+          0.024616093093916935,
+          -1.1443552938160849e-08,
+          -2.9979449479624826e-12,
+          -6.370624438453922e-17
+        ]
+      },
+      "errors": {
+        "volume_m3": 0.0,
+        "temperature_k": 0.0,
+        "absolute_pressure_pa": 0.0
+      },
+      "exact_fields": 3,
+      "limitations": [
+        "Contact-normal load is a captured intermediate, not an end-to-end source-only input",
+        "At most one selected sector, fixed four pressure corrections, one captured step",
+        "CRT fallback uses host math.pow; branch traces identify whether it was used"
+      ]
+    },
+    {
+      "trace_path": "tyres\\output\\reconstruction\\r1-native-gas-overlap-comparison-20261123.json",
+      "trace_sha256": "3d2ea14c962d38bccc2003b92da3da9b67e048a1bb0ac16bc88b91b02f0c5264",
+      "artifacts": [
+        {
+          "path": "tyres\\output\\reconstruction\\r1-native-chain-step11-20261123\\qsa-snapshot.json",
+          "sha256": "8c099363404dd524a8d315eb5153782d00b17aa326f4ca4918a5809645d60f29"
+        },
+        {
+          "path": "tyres\\output\\reconstruction\\r1-native-chain-step12-20261123\\qsa-snapshot.json",
+          "sha256": "9dbe7c1edd36e981046f2e803f3bb103ab779e25f028c3b7b15ea66ca41ff4e5"
+        },
+        {
+          "path": "tyres\\output\\reconstruction\\r1-runtime52.json",
+          "sha256": "0ab50aa1c61c66a436cf716e47bfbc8e35555f89a59e0151f1bd60a572ed93e5"
+        }
+      ],
+      "source_volume_values_verified": 240,
+      "sector_temperatures_exact": 285,
+      "captured_intermediate_normal_load": 1857.898244088369,
+      "inputs": {
+        "volume_m3": 0.024582611051740724,
+        "amount_mol": 2.6433157687843862,
+        "temperature_k": 347.9806673536626,
+        "absolute_pressure_pa": 311107.7339361739
+      },
+      "result": {
+        "state": {
+          "volume_m3": 0.02458306539289998,
+          "amount_mol": 2.6433157687843862,
+          "temperature_k": 347.97810683742836,
+          "absolute_pressure_pa": 311099.71576769266
+        },
+        "initial_pressure": 311107.7547776925,
+        "iterations": [
+          {
+            "iteration": 0,
+            "pressure_before": 311107.7547776925,
+            "mean_temperature": 347.9806673536626,
+            "specific_heat": 720.8788400412197,
+            "gamma": 1.3981290887601645,
+            "volume_coefficients": [
+              0.02461512621988479,
+              -1.144641267245019e-08,
+              -3.0020007925316956e-12,
+              -6.387987794008716e-17
+            ],
+            "probe_coefficients": [
+              0.0246151289828866,
+              -1.144640336659638e-08,
+              -3.0019926027354844e-12,
+              -6.387892678616599e-17
+            ],
+            "residual": 4.769682421731924e-07,
+            "slope": 5.933030745516876e-08,
+            "pressure_after": 311099.71557711135,
+            "temperature_after": 347.9781067769206,
+            "power_branches": [
+              "near_unity_polynomial",
+              "near_unity_polynomial",
+              "near_unity_polynomial"
+            ]
+          },
+          {
+            "iteration": 1,
+            "pressure_before": 311099.71557711135,
+            "mean_temperature": 347.9793870652916,
+            "specific_heat": 720.8787632239175,
+            "gamma": 1.398129131185055,
+            "volume_coefficients": [
+              0.02461510400755902,
+              -1.1446487484075524e-08,
+              -3.002066631946152e-12,
+              -6.388752445724292e-17
+            ],
+            "probe_coefficients": [
+              0.024615106770560835,
+              -1.1446478178221716e-08,
+              -3.0020584421499414e-12,
+              -6.388657330332175e-17
+            ],
+            "residual": -1.130776375313225e-11,
+            "slope": 5.933281076175856e-08,
+            "pressure_after": 311099.7157676933,
+            "temperature_after": 347.9781068374285,
+            "power_branches": [
+              "near_unity_polynomial",
+              "near_unity_polynomial",
+              "near_unity_polynomial"
+            ]
+          },
+          {
+            "iteration": 2,
+            "pressure_before": 311099.7157676933,
+            "mean_temperature": 347.9793870955456,
+            "specific_heat": 720.8787632257328,
+            "gamma": 1.3981291311840527,
+            "volume_coefficients": [
+              0.024615104008085604,
+              -1.1446487482301995e-08,
+              -3.0020666303853247e-12,
+              -6.388752427597014e-17
+            ],
+            "probe_coefficients": [
+              0.024615106771087414,
+              -1.1446478176448188e-08,
+              -3.0020584405891142e-12,
+              -6.388657312204898e-17
+            ],
+            "residual": 3.8163916471489756e-17,
+            "slope": 5.933281069236962e-08,
+            "pressure_after": 311099.71576769266,
+            "temperature_after": 347.97810683742836,
+            "power_branches": [
+              "near_unity_polynomial",
+              "near_unity_polynomial",
+              "near_unity_polynomial"
+            ]
+          },
+          {
+            "iteration": 3,
+            "pressure_before": 311099.71576769266,
+            "mean_temperature": 347.97938709554546,
+            "specific_heat": 720.8787632257328,
+            "gamma": 1.3981291311840527,
+            "volume_coefficients": [
+              0.024615104008085604,
+              -1.1446487482302001e-08,
+              -3.00206663038533e-12,
+              -6.388752427597076e-17
+            ],
+            "probe_coefficients": [
+              0.02461510677108741,
+              -1.1446478176448193e-08,
+              -3.002058440589119e-12,
+              -6.388657312204959e-17
+            ],
+            "residual": 0.0,
+            "slope": 5.933281069236962e-08,
+            "pressure_after": 311099.71576769266,
+            "temperature_after": 347.97810683742836,
+            "power_branches": [
+              "near_unity_polynomial",
+              "near_unity_polynomial",
+              "near_unity_polynomial"
+            ]
+          }
+        ],
+        "final_coefficients": [
+          0.024615104008085604,
+          -1.1446487482302001e-08,
+          -3.00206663038533e-12,
+          -6.388752427597076e-17
+        ]
+      },
+      "errors": {
+        "volume_m3": 0.0,
+        "temperature_k": 0.0,
+        "absolute_pressure_pa": 0.0
+      },
+      "exact_fields": 3,
+      "limitations": [
+        "Contact-normal load is a captured intermediate, not an end-to-end source-only input",
+        "At most one selected sector, fixed four pressure corrections, one captured step",
+        "CRT fallback uses host math.pow; branch traces identify whether it was used"
+      ]
+    },
+    {
+      "trace_path": "tyres\\output\\reconstruction\\r1-native-gas-wrap-comparison-20261123.json",
+      "trace_sha256": "4a7b1ced6dbf0cccce5a6062798a12c984d2ddd21e6f4e56931190d2881a9596",
+      "artifacts": [
+        {
+          "path": "tyres\\output\\reconstruction\\r1-native-mass-before-20261123\\qsa-snapshot.json",
+          "sha256": "1409b1c3059cc05baa2340f8a8d9f9afe59cc9a54363dd12c29d296f26d10130"
+        },
+        {
+          "path": "tyres\\output\\reconstruction\\r1-native-mass-after-20261123\\qsa-snapshot.json",
+          "sha256": "386862be5de699334893cd49e064e5a4455b33570cb33745643332eb21c6f2f4"
+        },
+        {
+          "path": "tyres\\output\\reconstruction\\r1-runtime52.json",
+          "sha256": "0ab50aa1c61c66a436cf716e47bfbc8e35555f89a59e0151f1bd60a572ed93e5"
+        }
+      ],
+      "source_volume_values_verified": 240,
+      "sector_temperatures_exact": 310,
+      "captured_intermediate_normal_load": 1815.5978022252075,
+      "inputs": {
+        "volume_m3": 0.02458306539289998,
+        "amount_mol": 2.6433157687843862,
+        "temperature_k": 347.9781311103958,
+        "absolute_pressure_pa": 311099.71576769266
+      },
+      "result": {
+        "state": {
+          "volume_m3": 0.024583882404708043,
+          "amount_mol": 2.6433157687843862,
+          "temperature_k": 347.973526867326,
+          "absolute_pressure_pa": 311085.28233974933
+        },
+        "initial_pressure": 311099.737468234,
+        "iterations": [
+          {
+            "iteration": 0,
+            "pressure_before": 311099.737468234,
+            "mean_temperature": 347.9781311103958,
+            "specific_heat": 720.8786878666237,
+            "gamma": 1.3981291728036163,
+            "volume_coefficients": [
+              0.02461498634973644,
+              -1.1446778139395618e-08,
+              -3.0027322786422788e-12,
+              -6.388563273731405e-17
+            ],
+            "probe_coefficients": [
+              0.02461498911272141,
+              -1.1446768833535547e-08,
+              -3.0027240888447573e-12,
+              -6.388468158353227e-17
+            ],
+            "residual": 8.576678696449458e-07,
+            "slope": 5.933071476130203e-08,
+            "pressure_after": 311085.2817538018,
+            "temperature_after": 347.97352668131805,
+            "power_branches": [
+              "near_unity_polynomial",
+              "near_unity_polynomial",
+              "near_unity_polynomial"
+            ]
+          },
+          {
+            "iteration": 1,
+            "pressure_before": 311085.2817538018,
+            "mean_temperature": 347.9758288958569,
+            "specific_heat": 720.8785497337515,
+            "gamma": 1.3981292490920927,
+            "volume_coefficients": [
+              0.024614946408814842,
+              -1.1446912662251356e-08,
+              -3.002850668016515e-12,
+              -6.389938234476459e-17
+            ],
+            "probe_coefficients": [
+              0.024614949171799797,
+              -1.1446903356391285e-08,
+              -3.0028424782189923e-12,
+              -6.38984311909828e-17
+            ],
+            "residual": -3.4767411172254015e-11,
+            "slope": 5.933521650403062e-08,
+            "pressure_after": 311085.2823397508,
+            "temperature_after": 347.97352686732637,
+            "power_branches": [
+              "near_unity_polynomial",
+              "near_unity_polynomial",
+              "near_unity_polynomial"
+            ]
+          },
+          {
+            "iteration": 2,
+            "pressure_before": 311085.2823397508,
+            "mean_temperature": 347.97582898886105,
+            "specific_heat": 720.8785497393317,
+            "gamma": 1.3981292490890107,
+            "volume_coefficients": [
+              0.024614946410433804,
+              -1.1446912656798597e-08,
+              -3.0028506632177107e-12,
+              -6.389938178743698e-17
+            ],
+            "probe_coefficients": [
+              0.02461494917341877,
+              -1.1446903350938527e-08,
+              -3.0028424734201892e-12,
+              -6.38984306336552e-17
+            ],
+            "residual": 8.326672684688674e-17,
+            "slope": 5.933521633055827e-08,
+            "pressure_after": 311085.2823397494,
+            "temperature_after": 347.973526867326,
+            "power_branches": [
+              "near_unity_polynomial",
+              "near_unity_polynomial",
+              "near_unity_polynomial"
+            ]
+          },
+          {
+            "iteration": 3,
+            "pressure_before": 311085.2823397494,
+            "mean_temperature": 347.9758289888609,
+            "specific_heat": 720.8785497393317,
+            "gamma": 1.3981292490890107,
+            "volume_coefficients": [
+              0.024614946410433804,
+              -1.1446912656798612e-08,
+              -3.0028506632177232e-12,
+              -6.389938178743831e-17
+            ],
+            "probe_coefficients": [
+              0.024614949173418763,
+              -1.144690335093854e-08,
+              -3.002842473420201e-12,
+              -6.389843063365654e-17
+            ],
+            "residual": 3.469446951953614e-18,
+            "slope": 5.9335216327088824e-08,
+            "pressure_after": 311085.28233974933,
+            "temperature_after": 347.973526867326,
+            "power_branches": [
+              "near_unity_polynomial",
+              "near_unity_polynomial",
+              "near_unity_polynomial"
+            ]
+          }
+        ],
+        "final_coefficients": [
+          0.024614946410433804,
+          -1.144691265679861e-08,
+          -3.0028506632177232e-12,
+          -6.389938178743838e-17
+        ]
+      },
+      "errors": {
+        "volume_m3": 0.0,
+        "temperature_k": 0.0,
+        "absolute_pressure_pa": 0.0
+      },
+      "exact_fields": 3,
+      "limitations": [
+        "Contact-normal load is a captured intermediate, not an end-to-end source-only input",
+        "At most one selected sector, fixed four pressure corrections, one captured step",
+        "CRT fallback uses host math.pow; branch traces identify whether it was used"
+      ]
+    }
+  ]
+}

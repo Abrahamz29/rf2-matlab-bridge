@@ -72,7 +72,10 @@ def dispatch_bristle(state,*,common,prepared_history,effective_load,activation_p
         final=BristleState(1,result.anchor,state.history_velocity,result.stored_history_float32)
         return BristleDispatch(final,'activation',result.world_force,result.world_torque,result.damping_power,0.,result.effective_load,result.history,tuple(stages))
     if load<=0:
-        return BristleDispatch(state,'nonpositive_load_outer_contact_management_required',None,None,None,None,load,history,())
+        #98cbb6..cd7a bypasses world force/torque accumulation. Scratch tangent
+        #register values are unspecified; these zeros mean no accumulated force.
+        final=BristleState(0,state.anchor,state.history_velocity,_f32(history))
+        return BristleDispatch(final,'nonpositive_load_state_clear', (0.,0.,0.),(0.,0.,0.),0.,0.,load,history,())
     damping_power=0.
     if state.code==1:
         trial=sticking_trial(anchor=state.anchor,effective_load=load,**args);stages.append(('sticking_trial',trial))

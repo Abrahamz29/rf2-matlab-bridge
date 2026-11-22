@@ -1,0 +1,89 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "artifacts": [
+    {
+      "path": "tyres\\output\\reconstruction\\r1-runtime52.json",
+      "sha256": "0ab50aa1c61c66a436cf716e47bfbc8e35555f89a59e0151f1bd60a572ed93e5"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-sector-cp-after-20261122\\qsa-snapshot.json",
+      "sha256": "4e0fa97453f6846fb7120260f1ca14a2bb3d4965b4cd11ca2ee42dcb11d1ba7c"
+    },
+    {
+      "path": "tyres\\output\\reconstruction\\r1-native-wear-step5-20261122\\qsa-snapshot.json",
+      "sha256": "eb8b5817adf4d1d96b7ccd6095fe5e5b764fe476641cdba0e7b2f0e4e6747a57"
+    }
+  ],
+  "dt": 0.0004166666666666667,
+  "thermal_schedule": {
+    "initial_phase": 163840,
+    "increment": 40960,
+    "final_phase": 204800,
+    "selected_sectors": [
+      3
+    ],
+    "affected_cells": [
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36
+    ],
+    "limitation": "Selection only; 98d510 sector heat update is not emulated"
+  },
+  "compared_contacts": 52,
+  "compared_bristles": 104,
+  "state_matches": 104,
+  "maximum_anchor_error": 0.0,
+  "maximum_history_velocity_error": 0.0,
+  "maximum_micro_history_error": 0.0,
+  "maximum_temperature_error": 0.0,
+  "maximum_thickness_error": 0.0,
+  "maximum_reciprocal_error": 0.0,
+  "maximum_transfer_coefficient_error": 0.0,
+  "limitations": [
+    "Only existing first bristles with resolved pre-cache and retained post-contact are compared",
+    "Sector-affected contacts excluded; collision/removal remain external",
+    "Native forces are stack temporaries; comparison uses persistent state/anchor/history only"
+  ],
+  "branches": {
+    "negative_new_load_noop": 30,
+    "whole_contact_gate_noop": 22,
+    "stick": 36,
+    "stick_to_slide": 9,
+    "nonpositive_load_state_clear": 5,
+    "slide": 2
+  },
+  "statuses": {
+    "two_bristles_complete": 52,
+    "unresolved_cache_or_missing_post_contact": 4
+  },
+  "predicted_transient_removal_pool_indices": [
+    33,
+    36
+  ],
+  "removal_validation": "Predicate and swap-list arithmetic have focused tests; final active-list identity is not validated by idle postcapture. Predicted transient removals can remain/reappear active.",
+  "maximum_timer_error": 0.0,
+  "maximum_wear_grip_error": 0.0,
+  "positive_removals": [
+    {
+      "pool_index": 12,
+      "bristle": 1,
+      "used_removal": 4.672024417398865e-09
+    },
+    {
+      "pool_index": 11,
+      "bristle": 0,
+      "used_removal": 3.0946078424081984e-09
+    }
+  ],
+  "trace": {
+    "path": "tyres\\output\\reconstruction\\r1-two-bristle-stateclear-comparison.json",
+    "sha256": "361f6df06a774223beea12a1f7ea696874c5bbf1b603ca62e51629d6b3f7e045"
+  }
+}

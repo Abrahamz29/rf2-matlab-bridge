@@ -21,9 +21,10 @@ from tyres.reconstruction.native_sse import load_rsqrtss
 from tyres.reconstruction.runtime_two_bristles import replay_two_bristles
 from tyres.reconstruction.runtime_heat_wear import DepthState
 from tyres.reconstruction.runtime_thermal_schedule import thermal_sector_schedule
+from tyres.reconstruction.runtime_sector_contact_prephase import prepare_sector_contact_states
 
 
-def compare(source,table,before_path,after_path,dll,*,two_bristles=False):
+def compare(source,table,before_path,after_path,dll,*,two_bristles=False,sector_prephase=False):
     lookup=compare_lookup(table,before_path,after_path)
     if lookup['exact_values']!=52:raise ValueError('Updated source lookup must match52fields')
     model=load_tgm(source);areas=source_material_areas(model);friction_source=source_friction_inputs(model);pressure=pressure_from_tgm(model)
@@ -46,15 +47,18 @@ def compare(source,table,before_path,after_path,dll,*,two_bristles=False):
     cache=pre['friction_cache'];runtime_friction={k.removeprefix('0x'):v for k,v in cache['runtime_fields'].items()}
     association={row['pool_index']:row for row in cache['contact_associations']};native_by_pool={row['pool_index']:row for row in post['contacts']}
     normal_source=source_normal_damping_from_tgm(model);rsqrtss=load_rsqrtss(str(dll));rows=[]
-    schedule=None
+    schedule=None;sector_result=None
+    if sector_prephase and not two_bristles:raise ValueError('Sector prephase requires two-bristle thermal replay')
     if two_bristles:
         thermal=pre['thermal_inputs'];schedule=thermal_sector_schedule(thermal['sector_phase'],dt,thermal['sector_cells'])
         for key in ('thermal_enabled','wear_enabled'):
             if thermal[key]!=post['thermal_inputs'][key]:raise ValueError('Thermal/wear flag changed across replay pair')
         if schedule['final_phase']!=post['thermal_inputs']['sector_phase']:raise ValueError('Thermal schedule phase mismatch')
+        if sector_prephase:sector_result=prepare_sector_contact_states(pre,dt)
     for contact in pre['contacts']:
+        if sector_result is not None:contact=dict(contact,**sector_result['contacts'][contact['pool_index']])
         pool=contact['pool_index'];m=contact['material_index'];assoc=association[pool]
-        if two_bristles and contact['geometry_cell'] in schedule['affected_cells']:
+        if two_bristles and not sector_prephase and contact['geometry_cell'] in schedule['affected_cells']:
             rows.append(dict(pool_index=pool,status='sector_heat_prephase_not_reconstructed'));continue
         if assoc['resolved_cache_index'] is None or pool not in native_by_pool:
             rows.append(dict(pool_index=pool,status='unresolved_cache_or_missing_post_contact'));continue
@@ -81,7 +85,7 @@ def compare(source,table,before_path,after_path,dll,*,two_bristles=False):
             ti=contact['thermal_state'];tm={k.removeprefix('0x'):v for k,v in thermal['materials'][m].items()}
             tr={k.removeprefix('0x'):v for k,v in thermal['runtime_fields'].items()}
             bristle_inputs={k:v for k,v in replay_inputs.items() if k not in ('state','packed_states','dt','geometry_inputs','contact_temperature','wear_grip')}
-            replay=replay_two_bristles(states=(state,state1),packed_states=contact['packed_states'],dt=dt,geometry_inputs=geometry,
+            replay=replay_two_bristles(states=(state,state1),packed_states=contact['packed_states'],active_index=contact['active_index'],dt=dt,geometry_inputs=geometry,
                 thermal_state=DepthState(tuple(ti['temperatures']),ti['thickness_30'],ti['reciprocal_38'],tuple(ti['coefficients_40_58'])),
                 remaining_time_28=ti['remaining_time_28'],wear_grip=contact['wear_grip_f8'],thermal_enabled=thermal['thermal_enabled'],
                 wear_enabled=thermal['wear_enabled'],thermal_material=tm,thermal_runtime=tr,sector_prephase_applied=True,
@@ -110,7 +114,9 @@ def compare(source,table,before_path,after_path,dll,*,two_bristles=False):
                 micro_history_error=dispatch.state.micro_history_float32-native['micro_history_b8'][0])
         rows.append(dict(pool_index=pool,old_state=state.code,status=replay['status'],comparison=comparison,replay=replay))
     compared=[row['comparison'] for row in rows if row.get('comparison') is not None]
-    return dict(source_sha256=model.sha256,artifacts=lookup['artifacts'],dt=dt,inertia=inertia,thermal_schedule=schedule,rows=rows,
+    return dict(source_sha256=model.sha256,artifacts=lookup['artifacts'],dt=dt,inertia=inertia,thermal_schedule=schedule,
+        sector_prephase_stages=None if sector_result is None else sector_result['stages'],
+        sector_affected_precontacts=0 if sector_result is None else sum(c['sector_affected'] for c in sector_result['contacts'].values()),rows=rows,
         compared_contacts=len(compared),compared_bristles=len(compared)*(2 if two_bristles else 1),
         state_matching_contacts=sum(c['state_equal'] for c in compared),state_matches=sum(c['state_equal'] for c in compared)*(2 if two_bristles else 1),
         maximum_anchor_error=max((abs(v) for c in compared for v in c['anchor_errors']),default=None),
@@ -121,16 +127,16 @@ def compare(source,table,before_path,after_path,dll,*,two_bristles=False):
         maximum_reciprocal_error=max((abs(c.get('reciprocal_error',0)) for c in compared),default=None),
         maximum_transfer_coefficient_error=max((abs(v) for c in compared for v in c.get('transfer_coefficient_errors',())),default=None),
         limitations=['Only existing first bristles with resolved pre-cache and retained post-contact are compared',
-                    ('Sector-affected contacts excluded; collision/removal remain external' if two_bristles else 'Collision phase/contact removal remains outside replay; no bristle1 thermal update'),
+                    ('Sector prephase composed from captured grid/material inputs; final collision/removal topology remains external' if sector_prephase else 'Sector-affected contacts excluded; collision/removal remain external' if two_bristles else 'Collision phase/contact removal remains outside replay; no bristle1 thermal update'),
                     'Native forces are stack temporaries; comparison uses persistent state/anchor/history only'])
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('source','table','before','after','dll'):parser.add_argument(name,type=Path)
-    parser.add_argument('--out',type=Path,required=True);parser.add_argument('--two-bristles',action='store_true');args=parser.parse_args()
+    parser.add_argument('--out',type=Path,required=True);parser.add_argument('--two-bristles',action='store_true');parser.add_argument('--sector-prephase',action='store_true');args=parser.parse_args()
     if args.out.exists():parser.error('Choose a new output path')
-    report=compare(args.source,args.table,args.before,args.after,args.dll,two_bristles=args.two_bristles)
+    report=compare(args.source,args.table,args.before,args.after,args.dll,two_bristles=args.two_bristles,sector_prephase=args.sector_prephase)
     args.out.parent.mkdir(parents=True,exist_ok=True)
     args.out.write_text(json.dumps(report,indent=2,allow_nan=False,default=lambda value:asdict(value) if is_dataclass(value) else str(value))+'\n',encoding='utf-8')
     print(json.dumps({k:report[k] for k in ('compared_bristles','state_matches','maximum_anchor_error','maximum_history_velocity_error','maximum_micro_history_error','maximum_temperature_error','maximum_thickness_error','maximum_reciprocal_error','maximum_transfer_coefficient_error')}))

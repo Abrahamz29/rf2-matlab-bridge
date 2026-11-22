@@ -1,0 +1,79 @@
+{
+  "status": "first_actual_auto_baseline_converged",
+  "condition": {
+    "gauge_pressure": 0.0,
+    "temperature": 273.15,
+    "rotation_squared": 0.0
+  },
+  "integration_steps": 18000,
+  "frame": 19,
+  "observation": {
+    "test_index": 0,
+    "ring": {
+      "center": [
+        -2.1155895209160634e-17,
+        -9.517200129015148e-10,
+        -2.0445366543149864e-16
+      ],
+      "rotation": [
+        -3.4032713433493464e-13,
+        1.4850186776509497e-10,
+        2.590257079455127e-17
+      ]
+    },
+    "completion": {
+      "active_force_sum": 0.007305508204356488,
+      "scaled_force_sum": 1.5341567229148625,
+      "maximum_force_norm": 9.987146295948532e-05,
+      "mean_force_norm": 5.293846524896006e-05,
+      "combined_error": 0.0001528099282084454,
+      "threshold": 0.0001640996890820712,
+      "progress_percent": 100.0,
+      "complete": true,
+      "full_state_count": 28980,
+      "axisymmetric": true
+    },
+    "observation_state": "integration buffer before controller display expansion",
+    "header0_11": [
+      0.5596704649475591,
+      0.3266474348916279,
+      0.3266474394352117,
+      -2.1155895209160634e-17,
+      -3.4032713433493464e-13,
+      0.4390017099560488,
+      0.24423049087460438,
+      0.24423049369826658,
+      0.023725375624645034,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "history": {
+    "counter": 18000,
+    "previous_mean": 5.293846524896006e-05,
+    "previous_previous_mean": 5.2889289727148924e-05,
+    "reference_mean": 5.2889289727148924e-05,
+    "stagnant_samples": 1
+  },
+  "ramp": 1.0,
+  "damping": 0.9994870569077791,
+  "config_sha256": "563765df5e90d4905f2d3b0e23a7991ffed4603065737545779ffa14d833dd8c",
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "helper_sha256": "a6abe0b8f8095dcf112af7bfb0cab1ff940478746e327d58042fdda416933402",
+  "artifacts": {
+    "metadata.json": {
+      "path": "tyres\\output\\reconstruction\\r1-auto-frames19-26\\checkpoint-000019\\metadata.json",
+      "sha256": "a47dcb380fac3244c1663e6f4732a4d5ac59f1e0be344de135a16ad7b282d060"
+    },
+    "state.json.gz": {
+      "path": "tyres\\output\\reconstruction\\r1-auto-frames19-26\\checkpoint-000019\\state.json.gz",
+      "sha256": "cb634622e94fc9ce437d114b3b1879726f1563df9f8126d55131f4baa548125d"
+    }
+  },
+  "limitations": [
+    "One source grid baseline only; four loadcases remain",
+    "Explicit selected display phase and assumednearest-even; no native fulltrajectory claim",
+    "No patch suite or generatedcompleteTGM"
+  ]
+}
