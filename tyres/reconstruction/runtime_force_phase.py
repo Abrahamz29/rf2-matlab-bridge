@@ -10,6 +10,7 @@ from .runtime_prepared_contact import replay_prepared_contact
 from .runtime_source_area import source_material_areas
 from .runtime_source_friction import source_friction_inputs
 from .runtime_source_pressure import pressure_from_tgm
+from .runtime_source_thermal import source_thermal_materials
 from .runtime_contact_load import patch_weights,source_normal_damping_from_tgm
 
 
@@ -39,7 +40,8 @@ def replay_force_phase(model, before_runtime_contacts, enter_runtime_contacts, *
     runtime_patch={k.removeprefix('0x'):v for k,v in pre['patch_lookup']['runtime_fields'].items()}
     weights=patch_weights(absolute_pressure=spring['absolute_pressure'],carcass_temperature=temperature,angular_velocity=omega,runtime=runtime_patch)
     cache=pre['friction_cache']
-    context=dict(pre=pre,lookup={'reconstructed':pre['runtime52']},areas=source_material_areas(model),
+    source_thermal=source_thermal_materials(model)
+    context=dict(source_thermal=source_thermal,pre=pre,lookup={'reconstructed':pre['runtime52']},areas=source_material_areas(model),
         spring=spring,temperature=temperature,r2=r2,friction_source=source_friction_inputs(model),pressure=pressure_from_tgm(model),
         runtime_patch=runtime_patch,weights=weights,omega=omega,normal_inputs=normal,normal_source=source_normal_damping_from_tgm(model),
         cache=cache,runtime_friction={k.removeprefix('0x'):v for k,v in cache['runtime_fields'].items()},rsqrtss=rsqrtss,dt=dt)
@@ -53,8 +55,13 @@ def replay_force_phase(model, before_runtime_contacts, enter_runtime_contacts, *
         if result['bristles'][0]['replay']['status']!='whole_contact_gate_noop':
             scratch_state1=result['states'][1].code
         return result
-    return replay_active_contacts([c['pool_index'] for c in contacts],replay,
+    result=replay_active_contacts([c['pool_index'] for c in contacts],replay,
                                   initial_force=initial_force,initial_torque=initial_torque)
+    result['source_thermal_coverage']=dict(source_sha256=model.sha256,material_indices=tuple(range(1,8)),
+        replaced_offsets=tuple(source_thermal['materials'][1]['fields']),
+        runtime_offsets=tuple(source_thermal['runtime_fields']),
+        remaining_inputs='Abrasion/wear-grip tables and their a48/a50 coordinates, flags and dynamic thermal state remain captured' )
+    return result
 
 
 

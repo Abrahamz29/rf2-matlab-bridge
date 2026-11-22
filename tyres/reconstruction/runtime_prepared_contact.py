@@ -10,7 +10,7 @@ from tyres.reconstruction.runtime_two_bristles import replay_two_bristles
 def replay_prepared_contact(contact, *, pre, lookup, areas, spring, temperature, r2,
                             friction_source, pressure, runtime_patch, weights, omega,
                             normal_inputs, normal_source, cache, runtime_friction,
-                            rsqrtss, dt, removal_prior_state1=None):
+                            rsqrtss, dt, removal_prior_state1=None, source_thermal=None):
     m=contact['material_index'];pool=contact['pool_index'];thermal=pre['thermal_inputs']
     association={r['pool_index']:r for r in cache['contact_associations']}
     assoc=association[pool]
@@ -36,7 +36,10 @@ def replay_prepared_contact(contact, *, pre, lookup, areas, spring, temperature,
         pressure_coefficients=pressure['coefficients'],static_rate=areas['source_constants']['rates']['748'],kinetic_rate=areas['source_constants']['rates']['750'],rsqrtss=rsqrtss)
     state1=BristleState((contact['packed_states']>>2)&3,tuple(contact['anchors'][1]),tuple(contact['history_velocity'][1]),contact['micro_history_b8'][1])
     ti=contact['thermal_state'];tm={k.removeprefix('0x'):v for k,v in thermal['materials'][m].items()}
+    if source_thermal is not None:
+        tm.update({k.removeprefix('0x'):v for k,v in source_thermal['materials'][m+1]['fields'].items()})
     tr={k.removeprefix('0x'):v for k,v in thermal['runtime_fields'].items()}
+    if source_thermal is not None:tr.update({k.removeprefix('0x'):v for k,v in source_thermal['runtime_fields'].items()})
     bristle_inputs={k:v for k,v in replay_inputs.items() if k not in ('state','packed_states','dt','geometry_inputs','contact_temperature','wear_grip')}
     replay=replay_two_bristles(states=(state,state1),packed_states=contact['packed_states'],active_index=contact['active_index'],dt=dt,geometry_inputs=geometry,
         thermal_state=DepthState(tuple(ti['temperatures']),ti['thickness_30'],ti['reciprocal_38'],tuple(ti['coefficients_40_58'])),

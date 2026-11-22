@@ -1,0 +1,93 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "executable_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "raw_sha256": "a357fc52b89f4a773db6d206deba62433da6d9604020daa6810ec95ec9269d33",
+  "compared": 435,
+  "exact": 435,
+  "maximum_error": 0.0,
+  "counts": {
+    "materials": 9,
+    "unique_material_fields_per_group": 48,
+    "runtime_fields": 3
+  },
+  "report": {
+    "path": "tyres\\output\\reconstruction\\r1-native-source-thermal-convection-v2-20261123.json",
+    "sha256": "b440a134327589b25137e6dba707cb313823399f1c2fb7926dbcb05797201fed"
+  },
+  "integrated_force_phase": {
+    "report": "tyres\\output\\reconstruction\\r1-native-force-phase-source-convection-v2-20261123.json",
+    "sha256": "f11444534ec749ba4948fe28c8045ac8b99a7f713c703027913766462d0bbc63",
+    "summary": {
+      "contacts": 54,
+      "active_list_equal": true,
+      "force_errors": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "torque_errors": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "packed_states_equal": true,
+      "active_indices_equal": true,
+      "max_anchor_errors": 0.0,
+      "max_history_velocity_errors": 0.0,
+      "max_micro_history_errors": 0.0,
+      "max_temperature_errors": 0.0,
+      "max_coupling_errors": 0.0,
+      "max_thickness_error": 0.0,
+      "max_reciprocal_error": 0.0,
+      "max_remaining_time_error": 0.0,
+      "max_wear_grip_error": 0.0
+    },
+    "coverage": {
+      "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+      "material_indices": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "replaced_offsets": [
+        "0xf8",
+        "0x100",
+        "0x108",
+        "0x110",
+        "0x118",
+        "0x178",
+        "0x180",
+        "0x188",
+        "0x190",
+        "0x198",
+        "0x1a0",
+        "0x1a8",
+        "0x1b0",
+        "0x50",
+        "0x68",
+        "0x70",
+        "0x80",
+        "0x88",
+        "0x90",
+        "0x120",
+        "0x128",
+        "0x130",
+        "0x138",
+        "0x140",
+        "0x148",
+        "0x150",
+        "0x158"
+      ],
+      "runtime_offsets": [
+        "0x7e0",
+        "0x7e8",
+        "0x7f0"
+      ],
+      "remaining_inputs": "Abrasion/wear-grip tables and their a48/a50 coordinates, flags and dynamic thermal state remain captured"
+    }
+  }
+}
