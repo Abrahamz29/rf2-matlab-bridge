@@ -19,6 +19,14 @@ positions and velocities into every other sector, then calls `1400b71d0`
 over all bulk records before writing byte0=0. No geometry rebuild or counter
 reset occurs in this setter. This distinction matters for before/after captures.
 
+The controller frame-update `1407dc350` also invokes this broadcast for display:
+ASM `1407dce12..1407dce3b` checks QSAbyte0, increments controller+0x169c,
+and every eighth update (`TEST byte[counter],7`) calls `9a4850(QSA,0,0)`
+before restoring QSAbyte0=1. Third argument zero skips bulk-rotation refresh.
+Consequently an idle UI snapshot can contain replicated positions/velocities
+in every sector after one symmetric step. This is observer-side propagation,
+not evidence that the step integrator writes all sectors.
+
 Only sector0 forces are initialized, at every layer/node. Other sector forces
 receive neighbor contributions but are not integrated by the axisymmetric step.
 

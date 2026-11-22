@@ -1,0 +1,22 @@
+{
+  "retrieval_date": "2026-11-22",
+  "purpose": "Native bounded five-depth heat transfer and wear thickness/coupling update",
+  "files": [
+    {
+      "path": "tyres/output/reconstruction/modmode-runtime/0x1400b2210.asm",
+      "sha256": "bb62c89c6a71432e297ebb5bfe04775f0e29377a2d27d1465e62e9936f973e4d"
+    },
+    {
+      "path": "tyres/output/reconstruction/modmode-runtime/0x1400b2210.c",
+      "sha256": "96fb8bf3adfa948372666ab86b0df91ec7eeafbf5188dd068842dbb8631a1e1c"
+    },
+    {
+      "path": "tyres/output/reconstruction/modmode-runtime/0x1400b2380.asm",
+      "sha256": "393204bcf4a64cde176b6fd283540d3114d175a5f330a25b44c6c83ebfb4074c"
+    },
+    {
+      "path": "tyres/output/reconstruction/modmode-runtime/0x1400b2380.c",
+      "sha256": "e7866ca435155f502911cdd80e5e5260bb33f2a70ac9154e3a9ed6a737c9ac4e"
+    }
+  ]
+}

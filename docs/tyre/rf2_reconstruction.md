@@ -46,7 +46,10 @@ node counts disagree with their payload size must not be reshaped as valid data.
   residual from 25.88 to 14.71 N without converging. Checkpoints can be restored
   with strict source/settings identity; split-run tests reproduce uninterrupted
   states. A separate native-style axisymmetric assembler and step are now
-  implemented and analytically tested, pending native trajectory comparison.
+  implemented. One native initial axisymmetric step matches all 414 active
+  position and 414 active velocity components exactly. A 128-step source run
+  remains unconverged (9.91 N versus 0.0001641 N). Longer trajectories and loaded
+  equilibrium remain unvalidated. See `rf2_axisymmetric.md`.
 - Native six-by-six compliance assignments, identity initialization, six
   Gaussian solves per test and twelve-field lookup packing are connected.
   Ring observers, initial force distribution, load feedback and automatic patch
@@ -82,6 +85,11 @@ node counts disagree with their payload size must not be reshaped as valid data.
   idle. The step comparison uses stored force history and repeated stable
   captures after collapsing the display, rather than assuming atomic reads.
   See `rf2_native_step_validation.md`.
+- The controller also expands the active symmetric sector around the whole
+  circumference every eighth display update. This is separate from integration,
+  which synchronizes only the two neighboring sectors. `qsa_display.py` models
+  the display branch while preserving forces, contact state and bulk rotations.
+  See `rf2_qsa_display.md`.
 - Runtime sticking, sliding continuation, direction-reversal re-sticking and
   prepared history updates are implemented. A local compiled RSQRTSS helper
   executes the actual host instruction for the kinetic branch. Native table
@@ -90,6 +98,10 @@ node counts disagree with their payload size must not be reshaped as valid data.
   material/state producers and native contact trajectory validation remain
   open; this is not yet a complete runtime model. See the runtime bristle,
   log-speed and prepared-friction notes.
+- Five-depth heat exchange and removed-material temperature mixing are
+  implemented with native operation ordering and explicit prepared coefficients.
+  Their helper tests do not establish complete thermal, pressure or wear
+  evolution. See `rf2_runtime_heat_wear.md` for caller-integration status.
 - Twelve stationary observations and seven lateral-velocity cases are captured.
   The lateral cases have nonzero longitudinal slip even with FreeRolling;
   exported averages do not establish convergence. See

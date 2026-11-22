@@ -1,0 +1,117 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "before_sha256": "db49346d92a5aa657bf70a175a054b1df5a410863e8bf54486f814fa3cb95cdc",
+  "after_sha256": "09c24e65e1f36ee9bf9dbc3e0d32978cd5a00f07ae43e151d3bc4c16e104c7e2",
+  "state_nodes": 28980,
+  "active_nodes": 138,
+  "axisymmetric": true,
+  "native_step_counters": [
+    4294967295,
+    0
+  ],
+  "effective_dt_s": 9.495588921914063e-07,
+  "positions_m": {
+    "max_norm": 6.687124874603743e-08,
+    "rms_norm": 3.036975080156555e-08,
+    "exact_components": 1104,
+    "components": 86940,
+    "worst_node": 701
+  },
+  "velocities_m_s": {
+    "max_norm": 0.07042348746997387,
+    "rms_norm": 0.031983009219472065,
+    "exact_components": 1104,
+    "components": 86940,
+    "worst_node": 333
+  },
+  "force_history_source": "after.previous_force native step history",
+  "stable_force_history_available": true,
+  "before_force_vs_recorded_history_n": {
+    "max_norm": 0.0,
+    "rms_norm": 0.0,
+    "exact_components": 414,
+    "components": 414,
+    "worst_node": 0,
+    "nodes_above_1e_8_n": 0
+  },
+  "inferred_used_force_vs_recorded_history_n": {
+    "max_norm": 3.66205343881779e-15,
+    "rms_norm": 9.808370749224419e-16,
+    "exact_components": 187,
+    "components": 414,
+    "worst_node": 67
+  },
+  "reconstructed_used_force_vs_native_inferred_n": {
+    "max_norm": 3.66205343881779e-15,
+    "rms_norm": 9.808370749224419e-16,
+    "exact_components": 187,
+    "components": 414,
+    "worst_node": 67
+  },
+  "post_ui_forces_diagnostic_n": {
+    "max_norm": 5.766122031350537e-09,
+    "rms_norm": 8.339368668415411e-10,
+    "exact_components": 0,
+    "components": 414,
+    "worst_node": 67
+  },
+  "post_ui_force_comparison_is_validation": false,
+  "axisymmetric_subsets": {
+    "active_positions_m": {
+      "max_norm": 0.0,
+      "rms_norm": 0.0,
+      "exact_components": 414,
+      "components": 414,
+      "worst_node": 0
+    },
+    "active_velocities_m_s": {
+      "max_norm": 0.0,
+      "rms_norm": 0.0,
+      "exact_components": 414,
+      "components": 414,
+      "worst_node": 0
+    },
+    "neighbor_positions_m": {
+      "max_norm": 1.0061396160665481e-16,
+      "rms_norm": 6.356025704398948e-17,
+      "exact_components": 690,
+      "components": 828,
+      "worst_node": 229
+    },
+    "neighbor_velocities_m_s": {
+      "max_norm": 1.1926223897340549e-17,
+      "rms_norm": 4.9982326823365304e-18,
+      "exact_components": 690,
+      "components": 828,
+      "worst_node": 166
+    },
+    "display_branch_counter": 7,
+    "display_counter_was_captured": false,
+    "display_branch_note": "Select verified every-eighth-frame expansion branch; actual frame counter not captured",
+    "after_display_positions_m": {
+      "max_norm": 5.551115123125783e-17,
+      "rms_norm": 4.351664276527866e-18,
+      "exact_components": 86204,
+      "components": 86940,
+      "worst_node": 3463
+    },
+    "after_display_velocities_m_s": {
+      "max_norm": 3.469446951953614e-18,
+      "rms_norm": 3.4974053471589824e-19,
+      "exact_components": 86159,
+      "components": 86940,
+      "worst_node": 3454
+    }
+  },
+  "damping": {
+    "actual": 0.9995,
+    "native": 0.9995
+  },
+  "limitations": [
+    "Single stationary initial-state step, no equilibrium or loaded-contact validation",
+    "Native initial positions, recorded step history, geometry, anchors, plane coefficients and controls supplied",
+    "Masses, links and bulk parameters reconstructed from TGM",
+    "Idle flags gate integration; UI still recomputes current forces; current-force arrays are non-atomic diagnostics only",
+    "After.previous_force is stable until the next integration; absent recorded history makes integration comparison inconclusive"
+  ]
+}

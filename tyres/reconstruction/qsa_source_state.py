@@ -1,5 +1,5 @@
 """Reusable source-prepared initial state for bounded relaxation workflows."""
-from dataclasses import dataclass
+from dataclasses import dataclass,replace
 import math
 from .qsa_source_init import initialize_source
 from .qsa_geometry import geometry_from_tgm
@@ -19,9 +19,10 @@ class PreparedSourceState:
     bulk_pairs: tuple
     source_transition: object
     transition_is_override: bool
+    plane_magnitudes: tuple = ()
 
 
-def prepare_source_state(model,settings):
+def prepare_source_state(model,settings,*,axisymmetric=False):
     """Prepare once; explicit scenario controls use the single-step JSON schema."""
     temperature=settings['carcass_temperature_k'];source=initialize_source(model,temperature=temperature)
     geometry=geometry_from_tgm(model);inner=tuple(g.inner for g in geometry);outer=tuple(g.outer for g in geometry)
@@ -43,7 +44,7 @@ def prepare_source_state(model,settings):
     links=[]
     for profile in range(n):
         row=[]
-        for direction in range(4):
+        for direction in range(8 if axisymmetric else 4):
             link=source['links'].get((profile,direction))
             row.append(None if link is None else dict(rest_length=link.rest_length_a,tension_stiffness=link.tension_stiffness,
                 compression_stiffness=link.compression_stiffness,damping=link.damping,bypass_transition=link.bypass_transition,
@@ -59,6 +60,19 @@ def prepare_source_state(model,settings):
     if settings['plane_stiffness'] is None:
         from .qsa_relaxation_driver import require_noncontact
         require_noncontact(state,inputs)
-    from .qsa_relaxation_driver import refresh_observation
-    state,_,_=refresh_observation(state,assembly_inputs=inputs,gas=gas)
-    return PreparedSourceState(state,inputs,gas,model.sha256,settings['plane_stiffness'] is None,pairs,source_transition,transition_is_override)
+    contact=()
+    if axisymmetric:
+        from .qsa_axisymmetric import assemble_axisymmetric
+        inputs.pop('rotational_blend') # native axisymmetric branch has no blend
+        volume=None if gas.fixed_pressure else air_volume(p,[x[0] for x in inner],section_count=sections,layer_count=layers,rim_volume=gas.rim_volume,axisymmetric=True)
+        if volume is not None and (not math.isfinite(volume.volume) or volume.volume<=0):raise ValueError('Positive gas volume required')
+        pressure=gas.pressure_pa if gas.fixed_pressure else (gas.moles*8.31447215*gas.temperature_k)/volume.volume
+        assembly=assemble_axisymmetric(p,v,m,bulk_groups=groups,plane_offset=state.plane_offset,
+            patch_force=state.patch_force,width_parameter=state.width_parameter,inner_pressure=pressure,
+            existing_forces=v,existing_plane_magnitudes=(0.,)*len(p),refresh_rotations=False,capture_stages=False,**inputs)
+        state=replace(state,forces=assembly.forces,patch_force=assembly.feedback.patch_force,width_parameter=assembly.feedback.width_parameter)
+        contact=assembly.plane_magnitudes
+    else:
+        from .qsa_relaxation_driver import refresh_observation
+        state,_,_=refresh_observation(state,assembly_inputs=inputs,gas=gas)
+    return PreparedSourceState(state,inputs,gas,model.sha256,settings['plane_stiffness'] is None,pairs,source_transition,transition_is_override,contact)

@@ -80,5 +80,7 @@ an einer asymmetrischen Matrix. Singuläre Matrizen liefern keine erfundene
 Inverse: der native Caller lässt fehlgeschlagene Ergebnisspalten unverändert,
 deren lokale Vorbelegung nicht belegt ist. Die Offline-API meldet hier einen
 Fehlerstatus mit den bereits erhaltenen Löser-Traces.
-Ein Vergleich mit neu berechneten nativen QSA-Zuständen
-steht aus; insbesondere fehlen noch Teile der vollständigen Kraftassemblierung.
+Ein Vergleich mit neu berechneten nativen QSA-Gleichgewichtszuständen steht
+aus. Die vollständige Kraftassemblierung ist inzwischen implementiert und an
+einem unbelasteten Anfangszustand verglichen; konvergierte Zustände für diese
+vier Strukturtests und deren native Matrixwerte fehlen weiterhin.

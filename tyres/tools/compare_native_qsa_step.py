@@ -12,6 +12,7 @@ from qsa_source_init import initialize_source
 from tyres.reconstruction.qsa_preparation import source_bulk_groups
 from tyres.reconstruction.qsa_step import StepState,GasSettings,nonaxisymmetric_step
 from tyres.reconstruction.qsa_force_assembly import assemble_forces
+from tyres.reconstruction.qsa_axisymmetric import axisymmetric_step,assemble_axisymmetric
 
 
 def difference(actual,expected):
@@ -26,9 +27,11 @@ def compare(before,after,tgm):
     a=json.loads(before.read_text());b=json.loads(after.read_text());model=load_tgm(tgm).require_valid()
     for snapshot in (a,b):
         if snapshot['tgm_sha256']!=model.sha256:raise ValueError('TGM identity mismatch')
-        if snapshot['settings_u8']['0x0']:raise ValueError('Only full non-axisymmetric step admitted')
+
         if set(snapshot['ui_flags'])!={'0x8','0x23a4','0x16a0'} or any(snapshot['ui_flags'].values()):
             raise ValueError('All three idle flags required')
+    if a['settings_u8']['0x0']!=b['settings_u8']['0x0']:raise ValueError('Mode changed between captures')
+    axisymmetric=bool(a['settings_u8']['0x0'])
     for key in ('source_sha256','pid','qsa','nodes','sections','layers'):
         if a[key]!=b[key]:raise ValueError('Native identity/dimensions changed: '+key)
     if b['step_counter']!=(a['step_counter']+1)&0xffffffff:raise ValueError('Not exactly one native step')
@@ -45,7 +48,7 @@ def compare(before,after,tgm):
     links=[]
     for profile in range(count):
         row=[]
-        for direction in range(4):
+        for direction in range(8 if axisymmetric else 4):
             link=initialized['links'].get((profile,direction))
             row.append(None if link is None else dict(rest_length=link.rest_length_a,
                 tension_stiffness=link.tension_stiffness,compression_stiffness=link.compression_stiffness,
@@ -60,29 +63,50 @@ def compare(before,after,tgm):
         target_x=s['0x98'],target_z=s['0xa0'],angular_speed=s['0x68'],rotational_blend=s['0x268'],
         selected_force=tuple(s[hex(o)] for o in (0xc8,0xd0,0xd8)),
         selected_torque=tuple(s[hex(o)] for o in (0xe0,0xe8,0xf0)),reference_geometry=bool(flags['0xf8']))
-    stable_history=all('previous_force' in node for node in b['states'])
+    active=count*layers if axisymmetric else len(positions)
+    if axisymmetric:inputs.pop('rotational_blend')
+    stable_history=all('previous_force' in node for node in b['states'][:active])
     # The UI recomputes current forces even while integration is idle. A memory
     # snapshot can therefore contain force-phase intermediates. After-step
     # previous_force(+98/a0/a8) is the history actually copied by9a3cd0 and is
     # stable until the next integration; prefer it over before.force.
-    history=tuple(tuple(n['previous_force']) for n in b['states']) if stable_history else tuple(tuple(n['force']) for n in a['states'])
+    history=tuple(tuple(n['previous_force']) for n in b['states'][:active]) if stable_history else tuple(tuple(n['force']) for n in a['states'][:active])
+    carried=history+tuple(tuple(n['force']) for n in a['states'][active:])
     state=StepState(positions,tuple(tuple(n['velocity']) for n in a['states']),
-        history,initialized['masses'],groups,s['0x18'],a['step_counter'],
+        carried,initialized['masses'],groups,s['0x18'],a['step_counter'],
         s['0x28'],s['0x88'],(s['0xb8'],s['0xc0']),s['0xb0'])
-    result=nonaxisymmetric_step(state,assembly_inputs=inputs,
+    step=axisymmetric_step if axisymmetric else nonaxisymmetric_step
+    extra={'previous_plane_magnitudes':tuple(n['contact90'] for n in a['states'])} if axisymmetric else {}
+    result=step(state,assembly_inputs=inputs,**extra,
         gas=GasSettings(bool(flags['0x40']),s['0x48'],s['0x50'],s['0x58'],s['0x120']),
         step_factor=s['0x10'],time_scale=s['0x8'],auto_damping=bool(flags['0x20']),goal_load=s['0x90'],capture_stages=False)
     new=result.state
     # UI Convergence Criteria getter recalculates forces after movement without
     # refreshing rotations. Compare that separately from forces used to move.
-    ui=assemble_forces(new.positions,new.velocities,new.masses,bulk_groups=new.bulk_groups,
+    assembler=assemble_axisymmetric if axisymmetric else assemble_forces
+    extra={'existing_forces':new.forces,'existing_plane_magnitudes':result.assembly.plane_magnitudes} if axisymmetric else {}
+    ui=assembler(new.positions,new.velocities,new.masses,bulk_groups=new.bulk_groups,
         plane_offset=new.plane_offset,patch_force=new.patch_force,width_parameter=new.width_parameter,
-        inner_pressure=result.pressure_pa,refresh_rotations=False,capture_stages=False,**inputs)
-    artifact=difference([n['force'] for n in a['states']],history)
+        inner_pressure=result.pressure_pa,refresh_rotations=False,capture_stages=False,**extra,**inputs)
+    artifact=difference([n['force'] for n in a['states'][:active]],history)
     artifact['nodes_above_1e_8_n']=sum(math.sqrt(sum((x-y)**2 for x,y in zip(node['force'],row)))>1e-8 for node,row in zip(a['states'],history))
     inferred=tuple(tuple((v*node['mass']/result.effective_dt+.1*old)/1.1 for v,old in zip(node['velocity'],row)) for node,row in zip(b['states'],history))
+    subset={}
+    if axisymmetric:
+        subset['active_positions_m']=difference(new.positions[:active],[n['position'] for n in b['states'][:active]])
+        subset['active_velocities_m_s']=difference(new.velocities[:active],[n['velocity'] for n in b['states'][:active]])
+        ids=list(range(active,active*2))+list(range(active*(sections-1),active*sections))
+        subset['neighbor_positions_m']=difference([new.positions[i] for i in ids],[b['states'][i]['position'] for i in ids])
+        subset['neighbor_velocities_m_s']=difference([new.velocities[i] for i in ids],[b['states'][i]['velocity'] for i in ids])
+        from tyres.reconstruction.qsa_display import update_axisymmetric_display
+        displayed=update_axisymmetric_display(new,symmetric=True,counter=7,profile_count=count,layer_count=layers,section_count=sections)
+        subset['display_branch_counter']=7
+        subset['display_counter_was_captured']=False
+        subset['display_branch_note']='Select verified every-eighth-frame expansion branch; actual frame counter not captured'
+        subset['after_display_positions_m']=difference(displayed.state.positions,[n['position'] for n in b['states']])
+        subset['after_display_velocities_m_s']=difference(displayed.state.velocities,[n['velocity'] for n in b['states']])
     return dict(source_sha256=model.sha256,before_sha256=hashlib.sha256(before.read_bytes()).hexdigest(),
-        after_sha256=hashlib.sha256(after.read_bytes()).hexdigest(),state_nodes=len(positions),
+        after_sha256=hashlib.sha256(after.read_bytes()).hexdigest(),state_nodes=len(positions),active_nodes=active,axisymmetric=axisymmetric,
         native_step_counters=[a['step_counter'],b['step_counter']],effective_dt_s=result.effective_dt,
         positions_m=difference(new.positions,[n['position'] for n in b['states']]),
         velocities_m_s=difference(new.velocities,[n['velocity'] for n in b['states']]),
@@ -90,9 +114,10 @@ def compare(before,after,tgm):
         stable_force_history_available=stable_history,
         before_force_vs_recorded_history_n=artifact,
         inferred_used_force_vs_recorded_history_n=difference(inferred,history),
-        reconstructed_used_force_vs_native_inferred_n=difference(result.assembly.forces,inferred),
-        post_ui_forces_diagnostic_n=difference(ui.forces,[n['force'] for n in b['states']]),
+        reconstructed_used_force_vs_native_inferred_n=difference(result.assembly.forces[:active],inferred),
+        post_ui_forces_diagnostic_n=difference(ui.forces[:active],[n['force'] for n in b['states'][:active]]),
         post_ui_force_comparison_is_validation=False,
+        axisymmetric_subsets=subset,
         damping=dict(actual=new.damping,native=b['settings_f64']['0x28']),
         limitations=['Single stationary initial-state step, no equilibrium or loaded-contact validation',
                     'Native initial positions, recorded step history, geometry, anchors, plane coefficients and controls supplied',
