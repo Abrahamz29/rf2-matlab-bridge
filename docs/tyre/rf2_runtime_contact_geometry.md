@@ -55,6 +55,29 @@ Kontaktprojektion oder Kontaktkräfte. Der kompakte Befund steht in
 Die Erfassung prüft Binärhash,69 Profilpunkte, Leerlaufflags, Poolgrenzen,
 aktive Indizes und Material-/Geometrieindizes vor dem jeweiligen Lesen.
 
+Nach einmaligem Betätigen von `Run Single Timestep` wurden63 aktive
+Kontaktkandidaten erfasst. Ihre126 gepackten Borstenzustände enthielten85 mal
+Zustand1 und41 mal Zustand0. Die vollständige wiederholte Aufnahme war
+byteidentisch (SHA256 `e52fed6a5cd7a39c935eaa9fc769b3e6136a94645fb654fd05c2541191c69983`).
+Die Rekonstruktion aus diesen aktuellen Ring-/Profilwerten liegt mit maximal
+`1.39e-17 m` Rest auf der Ebene. Das ist eine Konsistenzprüfung der Projektion,
+kein Vergleich mit den nicht gespeicherten nativen Projektions-Zwischenwerten.
+
+Der Zustand entstand mit den bereits eingestellten Laufzeitparametern:
+Längsgeschwindigkeit20 m/s, Quergeschwindigkeit3 m/s, Solllast3725 N,
+FreeRolling und Thermodynamik an, Verschleiß aus. Kontinuierliche Physik und
+automatisierte Tests blieben aus. Es wurde kein TGM gespeichert. Die UI-
+Einzelschrittbetätigung allein belegt noch keinen extern gemessenen Zeitschritt.
+
+Reproduzierbare Auswertung:
+
+```powershell
+python tyres/tools/analyze_native_contact_geometry.py tyres/output/reconstruction/r1-native-runtime-active1-20261122/qsa-snapshot.json --repeat tyres/output/reconstruction/r1-native-runtime-active1-repeat-20261122/qsa-snapshot.json --out tyres/output/reconstruction/contact-geometry-review.json
+```
+
+Der Bericht mit sämtlichen63 Zwischenzuständen steht unter
+`references/rf2-reconstruction/r1-native-contact-geometry-20261122.json`.
+
 Quellen und konkrete Adressen:
 `references/rf2-reconstruction/runtime-contact-geometry.md`,
 `references/rf2-reconstruction/runtime-contact-activation.md` und

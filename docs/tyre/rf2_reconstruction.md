@@ -109,6 +109,13 @@ node counts disagree with their payload size must not be reshaped as valid data.
   Geometry-to-activation and multi-branch tests pass; collision admission,
   complete material preprocessing and native contact trajectories remain open.
   See `rf2_runtime_contact_geometry.md` and `rf2_runtime_bristle_dispatch.md`.
+- A loaded native runtime step now validates all42 prepared spring, inverse-
+  spring and damping values exactly across seven materials. Inputs were captured
+  before the step and outputs after; the old contact counter85 differs from the
+  resulting81. Initial history/load and pressure/friction input production are
+  connected with explicit upstream constants. Source construction of those
+  constants and whole-force parity remain open. See
+  `rf2_runtime_bristle_input_production.md`.
 - Twelve stationary observations and seven lateral-velocity cases are captured.
   The lateral cases have nonzero longitudinal slip even with FreeRolling;
   exported averages do not establish convergence. See

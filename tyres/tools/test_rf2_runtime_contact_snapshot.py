@@ -31,7 +31,8 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(result['contacts'][0]['pool_index'],3)
         self.assertEqual(result['contacts'][0]['geometry_cell'],71)
         self.assertEqual(result['contacts'][0]['material_thickness_68'],.004)
-        self.assertLess(sum(n for _,n,_ in reads),1000)
+        self.assertEqual(len(result['material_coefficients']),7)
+        self.assertLess(sum(n for _,n,_ in reads),2000)
 
     def test_bad_pool_pointer_rejected_before_record_read(self):
         runtime,pool,vector,contact,put,read,reads=self.fixture()

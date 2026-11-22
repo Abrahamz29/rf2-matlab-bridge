@@ -112,3 +112,16 @@ Four-step versus two-step/save/load/two-step small-mesh states and carried conta
 arrays match exactly. Tests also reject source/settings/helper mismatch and NaN
 contact. Checkpoints made by the earlier separate-contact-file prototype are
 intentionally rejected; they are not silently treated as zero-contact states.
+
+## 2048-step continuation checkpoint
+
+The actual R1 run completed2048steps in641.48s, representing1.944697ms simulated
+time. Error25.87882→0.495773788N, score1.81933%, maximum active speed0.322901m/s;
+threshold remains0.000164099689N. No contact and no nonfinite state occurred.
+The final embedded-contact checkpoint was reopened and validated. Fulltrace and
+artifact hashes: `references/rf2-reconstruction/r1-source-axisymmetric2048.json`.
+
+A same-controls continuation was launched with8192 additional steps and periodic
+128-step checkpoints under `tyres/output/reconstruction/r1-source-axisymmetric10240`.
+Its starting error exactly equals the previous final error. That in-progress run
+must not be represented as converged until its report establishes the criterion.
