@@ -7,7 +7,7 @@ from .runtime_contact_removal import contact_removal_decision
 
 def replay_two_bristles(*,states,packed_states,active_index,dt,geometry_inputs,thermal_state,remaining_time_28,
                         wear_grip,thermal_enabled,wear_enabled,thermal_material,thermal_runtime,
-                        post_thermal_inputs,bristle_inputs,sector_prephase_applied):
+                        post_thermal_inputs,bristle_inputs,sector_prephase_applied,removal_prior_state1=None):
     """Caller must establish no omitted sector98d510 update for this contact.
 
     ``sector_prephase_applied`` is an explicit evidence/admission flag, not a
@@ -43,7 +43,12 @@ def replay_two_bristles(*,states,packed_states,active_index,dt,geometry_inputs,t
             return dict(status='partial_unsupported_contact_management',bristles=rows,thermal_state=current,
                         remaining_time_28=timer,wear_grip=grip,diagnostics=totals,geometry=geometry)
         if dispatch.branch=='nonpositive_load_state_clear':
-            other=states[1].code if j==0 else final[0].code
+            #98cbd1 reads the local scratch slot, not the other packed bit.
+            #At j0, j1 has not yet overwritten the preceding contact's slot.
+            if j==0 and removal_prior_state1 is None and active_index>=0 and not removed:
+                raise ValueError('Removal reads unknown incoming j1 scratch state')
+            other=removal_prior_state1 if j==0 else final[0].code
+            if other is None:other=0 # inactive records bypass the native read
             removal=contact_removal_decision(prior_state=state.code,other_state=other,active_index=-1 if removed else active_index,
                 offsets=geometry.offsets,normal=geometry.normal,angular_velocity=bristle_inputs['velocity_inputs']['angular_velocity'],
                 linear_velocity=bristle_inputs['velocity_inputs']['linear_velocity'])

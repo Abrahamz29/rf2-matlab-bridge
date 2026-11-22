@@ -1,0 +1,45 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "executable_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "artifacts": {
+    "989870_enter.bin": "a357fc52b89f4a773db6d206deba62433da6d9604020daa6810ec95ec9269d33",
+    "989870_leave.bin": "ff2bceaed32b83fbabaf62f5e92faf1b54e4d06ed6199942f3e40b9ed4e153c2"
+  },
+  "dt": 0.0004166666666666667,
+  "summary": {
+    "contacts": 54,
+    "active_list_equal": true,
+    "force_errors": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "torque_errors": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "packed_states_equal": true,
+    "active_indices_equal": true,
+    "max_anchor_errors": 0.0,
+    "max_history_velocity_errors": 0.0,
+    "max_micro_history_errors": 0.0,
+    "max_temperature_errors": 0.0,
+    "max_coupling_errors": 0.0,
+    "max_thickness_error": 0.0,
+    "max_reciprocal_error": 0.0,
+    "max_remaining_time_error": 0.0,
+    "max_wear_grip_error": 0.0
+  },
+  "torque_limitation": null,
+  "capture_directory": "tyres\\output\\reconstruction\\r1-native-force-phase-20261123",
+  "method": "Single exact-runtime Frida Interceptor enter/leave pair; successful unload/detach before offline decode",
+  "topology_status": "Exact54-contact list and all active indices after preserving native inter-contact j1 scratch carry",
+  "scope": "54 complete force-phase contacts; prepared thermal coefficients and onEnter geometry/cache/runtime52 remain captured inputs",
+  "report": {
+    "path": "tyres\\output\\reconstruction\\r1-native-force-phase-comparison-20261123-v4.json",
+    "sha256": "bca0c0106ade67519d6c291d7f1366d2cbd96538c24375afc1dd4ab9d0559160"
+  },
+  "scratch_evidence": "98b14c writes current-bristle local only;98cbd1 j0 reads previous-contact j1 local before current j1 is initialized",
+  "torque_evidence": "98c084..0f0,98c72c..787,98cb4f..bac normal force products precede arm products;98d32b projection subtracts axial normal torque"
+}

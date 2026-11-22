@@ -27,6 +27,16 @@ class TwoBristleTests(unittest.TestCase):
         self.assertIs(first['replay']['stages']['geometry'],second['replay']['stages']['geometry'])
         self.assertEqual(result['remaining_time_28'],(1.-.0005)-.0005)
 
+    def test_removal_uses_prior_contact_j1_scratch_not_current_packed_j1(self):
+        args=self.inputs();args['states']=(BristleState(1,(0,0,0),(0,0),0.),BristleState(0,(0,0,0),(0,0),0.));args['packed_states']=1
+        args['bristle_inputs']['patch_inputs']['table']=((-100.,)+(0.,)*10)*156
+        args['bristle_inputs']['velocity_inputs']['linear_velocity']=(0.,1.,0.)
+        with self.assertRaisesRegex(ValueError,'unknown incoming j1 scratch'):replay_two_bristles(**args)
+        kept=replay_two_bristles(**args,removal_prior_state1=1)
+        removed=replay_two_bristles(**args,removal_prior_state1=0)
+        self.assertFalse(kept['removed']);self.assertTrue(removed['removed'])
+        self.assertEqual(kept['states'],removed['states'])
+
     def test_sector_admission_is_explicit(self):
         args=self.inputs();args['sector_prephase_applied']=False
         with self.assertRaises(ValueError):replay_two_bristles(**args)
