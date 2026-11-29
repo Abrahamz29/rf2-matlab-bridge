@@ -28,6 +28,12 @@ into the local circumferential tangent:
 | after4 | -3.228317154871 N | -3.228317191045 N | 6.2783e-8 N |
 | after32 | 0.398261173127 N | 0.007428903666 N | 0.512316 N |
 
+The same local projection of native position and velocity has even-minus-odd
+differences of only 2.18e-17 m and 3.70e-11 m/s after step 4, growing to
+2.48949e-10 m and 4.08292e-4 m/s after step 32. The force alternation is
+thus accompanied by a dynamic state difference, rather than being only a
+readout transformation.
+
 The after32 native force sequence in that neighborhood alternates strongly
 between even and odd sectors; its scale grew by many orders of magnitude
 between the saved after4 and after32 checkpoints. This is a **native** spatial
@@ -50,6 +56,21 @@ The link branch thus differs across these native sectors by this checkpoint.
 That is a concrete sensitivity point, but the snapshots do not show when a
 branch first split or whether it caused the offline/native difference.
 
+A separate offline 32-step replay diagnostic in
+[`r1-native-fy-spatial-diagnosis.json`](r1-native-fy-spatial-diagnosis.json)
+recomputes the captured trajectory and locates all force-vector errors above
+1 mN. There are **383 of 28,980 nodes**, entirely in the inner-layer edge
+profiles: node 0 (125), 1 (74), 67 (59), and 68 (125). The ten largest errors
+are also at node 0 or 68 in neighboring sectors 25…32. At global index 4070
+the replay's final assembled force comes from substantial cancellations:
+after bulk color 7 `(-16.709,-7.983,-9.578)` N, after inner links
+`(-13.747,-0.939,0.937)` N, after boundary pressure
+`(-17.626,-0.203,1.805)` N, and after the stiff anchor
+`(-1.784,0.303,-0.196)` N. Only the **offline** stage vectors were retained;
+native stage vectors are still required to attribute the difference to one
+force producer. The concentration at both profile edges reinforces the
+high-stiffness/branch sensitivity hypothesis without proving its origin.
+
 The native step counter is 0 after step 1, 3 after step 4, and 31 after step
 32. `9a3cd0` refreshes bulk rotations when `(new_counter & 31)==0`, so the
 only refresh inside this measured interval is step 1. Step 33 refreshes next;
@@ -61,11 +82,19 @@ Reproduce the bounded native-only projection without touching tTool:
 python tyres/tools/analyze_native_fy_alternation.py tyres/output/reconstruction/r1-native-fy-trajectory-20261129 --out NEW_REPORT.json
 ```
 
+`tyres/tools/diagnose_native_fy_divergence.py` repeats the 32-step same-state
+replay and writes the spatial/stage report; it does not attach to tTool.
+
 The next decisive capture should narrow the native entry epochs between
 after4 and after32 on the **same Fy test**, especially around the first
-growth of the alternating component. At the earliest divergent step, retain
+growth of the alternating component. A bounded next pass can record full
+step-entry states after steps 5, 8, 16, 24 and 32, then refine the first
+divergent interval in a fresh run. At the earliest divergent step, retain
 native force vectors immediately after `0ba210` bulk assembly and at
 `0b82e0` return, plus the adjacent node 67–68 bulk records and link state.
 Compare those stages against an offline replay initialized from the same
-preceding native state. A later test at another P/T/ω² point is useful for
-mechanism checks but cannot locate the first step of this exact trajectory.
+preceding native state. Gate the exact EXE/TGM, 69×2×210 state layout,
+test ID 3, nonaxisymmetric flag and actual step counter; reserve roughly
+5.2 MB per full-state epoch and stop after the declared points. A later test
+at another P/T/ω² point is useful for mechanism checks but cannot locate the
+first step of this exact trajectory.

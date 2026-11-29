@@ -30,6 +30,8 @@
       "even_mean_n": 10.53091299080354,
       "odd_mean_n": 10.530912992205499,
       "even_minus_odd_n": -1.4019594374303779e-09,
+      "even_minus_odd_velocity_m_s": -2.16908088712664e-12,
+      "even_minus_odd_position_m": -7.930163988933625e-18,
       "max_adjacent_difference_n": 9.142119949956395e-09,
       "link_gap_min_m": 3.085463894797469e-09,
       "link_gap_max_m": 3.085463964186408e-09,
@@ -45,6 +47,8 @@
             -30.84194927258282
           ],
           "local_tangent_n": 10.530912993768588,
+          "local_tangent_velocity_m_s": 0.016293179398088893,
+          "local_tangent_position_m": 1.547133335333406e-08,
           "circumferential_link_gap_m": 3.0854639034710862e-09
         },
         {
@@ -56,6 +60,8 @@
             -32.74067706791309
           ],
           "local_tangent_n": 10.530912991232757,
+          "local_tangent_velocity_m_s": 0.016293179394165552,
+          "local_tangent_position_m": 1.5471333381089636e-08,
           "circumferential_link_gap_m": 3.0854639156141506e-09
         },
         {
@@ -67,6 +73,8 @@
             -34.61009752113118
           ],
           "local_tangent_n": 10.530912991043461,
+          "local_tangent_velocity_m_s": 0.016293179393872675,
+          "local_tangent_position_m": 1.5471333367211848e-08,
           "circumferential_link_gap_m": 3.0854639164815123e-09
         },
         {
@@ -78,6 +86,8 @@
             -36.44853725026346
           ],
           "local_tangent_n": 10.530912990135182,
+          "local_tangent_velocity_m_s": 0.01629317939246737,
+          "local_tangent_position_m": 1.5471333381089636e-08,
           "circumferential_link_gap_m": 3.0854639589822375e-09
         },
         {
@@ -89,6 +99,8 @@
             -38.25435060051235
           ],
           "local_tangent_n": 10.530912991461474,
+          "local_tangent_velocity_m_s": 0.016293179394519366,
+          "local_tangent_position_m": 1.5471333367211848e-08,
           "circumferential_link_gap_m": 3.085463931226662e-09
         },
         {
@@ -100,6 +112,8 @@
             -40.02592112640908
           ],
           "local_tangent_n": 10.530912992408993,
+          "local_tangent_velocity_m_s": 0.01629317939598536,
+          "local_tangent_position_m": 1.5471333367211848e-08,
           "circumferential_link_gap_m": 3.085463926889853e-09
         },
         {
@@ -111,6 +125,8 @@
             -41.76166303292474
           ],
           "local_tangent_n": 10.530912992234068,
+          "local_tangent_velocity_m_s": 0.016293179395714737,
+          "local_tangent_position_m": 1.5471333381089636e-08,
           "circumferential_link_gap_m": 3.085463920818321e-09
         },
         {
@@ -122,6 +138,8 @@
             -43.46002259484616
           ],
           "local_tangent_n": 10.53091299239832,
+          "local_tangent_velocity_m_s": 0.016293179395968888,
+          "local_tangent_position_m": 1.5471333381089636e-08,
           "circumferential_link_gap_m": 3.085463907807895e-09
         },
         {
@@ -133,6 +151,8 @@
             -45.11947955374169
           ],
           "local_tangent_n": 10.530912987907662,
+          "local_tangent_velocity_m_s": 0.01629317938902103,
+          "local_tangent_position_m": 1.5471333367211848e-08,
           "circumferential_link_gap_m": 3.0854639381655558e-09
         },
         {
@@ -144,6 +164,8 @@
             -46.738548459599635
           ],
           "local_tangent_n": 10.530912995769409,
+          "local_tangent_velocity_m_s": 0.016293179401184542,
+          "local_tangent_position_m": 1.5471333381089636e-08,
           "circumferential_link_gap_m": 3.085463894797469e-09
         },
         {
@@ -155,6 +177,8 @@
             -48.31578004555144
           ],
           "local_tangent_n": 10.530912986627289,
+          "local_tangent_velocity_m_s": 0.016293179387040058,
+          "local_tangent_position_m": 1.5471333394967424e-08,
           "circumferential_link_gap_m": 3.085463964186408e-09
         },
         {
@@ -166,6 +190,8 @@
             -49.849762454661814
           ],
           "local_tangent_n": 10.530912993818202,
+          "local_tangent_velocity_m_s": 0.01629317939816565,
+          "local_tangent_position_m": 1.5471333367211848e-08,
           "circumferential_link_gap_m": 3.0854639303593e-09
         },
         {
@@ -177,6 +203,8 @@
             -51.339122580259414
           ],
           "local_tangent_n": 10.530912992582238,
+          "local_tangent_velocity_m_s": 0.016293179396253424,
+          "local_tangent_position_m": 1.5471333367211848e-08,
           "circumferential_link_gap_m": 3.0854639034710862e-09
         },
         {
@@ -188,6 +216,8 @@
             -52.78252723899498
           ],
           "local_tangent_n": 10.530912989675628,
+          "local_tangent_velocity_m_s": 0.016293179391756396,
+          "local_tangent_position_m": 1.5471333394967424e-08,
           "circumferential_link_gap_m": 3.085463940767641e-09
         }
       ]
@@ -197,6 +227,8 @@
       "even_mean_n": -3.228317154871022,
       "odd_mean_n": -3.2283171910454973,
       "even_minus_odd_n": 3.617447541515162e-08,
+      "even_minus_odd_velocity_m_s": 3.6985952495127705e-11,
+      "even_minus_odd_position_m": 2.1807951796748082e-17,
       "max_adjacent_difference_n": 6.278297703943281e-08,
       "link_gap_min_m": 1.2229937982471961e-09,
       "link_gap_max_m": 1.2229939335556272e-09,
@@ -212,6 +244,8 @@
             6.670036205440649
           ],
           "local_tangent_n": -3.2283171665276056,
+          "local_tangent_velocity_m_s": -0.010686863206218325,
+          "local_tangent_position_m": 6.135951538532858e-09,
           "circumferential_link_gap_m": 1.2229938737076673e-09
         },
         {
@@ -223,6 +257,8 @@
             7.131160092657957
           ],
           "local_tangent_n": -3.2283171900949377,
+          "local_tangent_velocity_m_s": -0.0106868632224725,
+          "local_tangent_position_m": 6.13595152465507e-09,
           "circumferential_link_gap_m": 1.2229938268701335e-09
         },
         {
@@ -234,6 +270,8 @@
             7.585900665970875
           ],
           "local_tangent_n": -3.228317156509924,
+          "local_tangent_velocity_m_s": -0.010686863195133664,
+          "local_tangent_position_m": 6.135951538532858e-09,
           "circumferential_link_gap_m": 1.2229938789118378e-09
         },
         {
@@ -245,6 +283,8 @@
             8.033850792974981
           ],
           "local_tangent_n": -3.228317185325121,
+          "local_tangent_velocity_m_s": -0.010686863227953508,
+          "local_tangent_position_m": 6.13595152465507e-09,
           "circumferential_link_gap_m": 1.222993861564603e-09
         },
         {
@@ -256,6 +296,8 @@
             8.474609578506431
           ],
           "local_tangent_n": -3.2283171513699305,
+          "local_tangent_velocity_m_s": -0.010686863184551691,
+          "local_tangent_position_m": 6.135951538532858e-09,
           "circumferential_link_gap_m": 1.2229938919222638e-09
         },
         {
@@ -267,6 +309,8 @@
             8.907782368895496
           ],
           "local_tangent_n": -3.2283171914075925,
+          "local_tangent_velocity_m_s": -0.010686863224487097,
+          "local_tangent_position_m": 6.135951510777282e-09,
           "circumferential_link_gap_m": 1.2229938563604326e-09
         },
         {
@@ -278,6 +322,8 @@
             9.332981572208517
           ],
           "local_tangent_n": -3.228317147461488,
+          "local_tangent_velocity_m_s": -0.010686863174007681,
+          "local_tangent_position_m": 6.13595152465507e-09,
           "circumferential_link_gap_m": 1.2229938589625178e-09
         },
         {
@@ -289,6 +335,8 @@
             9.74982641483625
           ],
           "local_tangent_n": -3.2283172019196007,
+          "local_tangent_velocity_m_s": -0.010686863246864159,
+          "local_tangent_position_m": 6.13595152465507e-09,
           "circumferential_link_gap_m": 1.2229937982471961e-09
         },
         {
@@ -300,6 +348,8 @@
             10.157943923320751
           ],
           "local_tangent_n": -3.2283171476349946,
+          "local_tangent_velocity_m_s": -0.010686863183019361,
+          "local_tangent_position_m": 6.135951566288433e-09,
           "circumferential_link_gap_m": 1.2229939335556272e-09
         },
         {
@@ -311,6 +361,8 @@
             10.556968596833563
           ],
           "local_tangent_n": -3.2283172104179716,
+          "local_tangent_velocity_m_s": -0.010686863247233839,
+          "local_tangent_position_m": 6.135951510777282e-09,
           "circumferential_link_gap_m": 1.2229937982471961e-09
         },
         {
@@ -322,6 +374,8 @@
             10.946543455613835
           ],
           "local_tangent_n": -3.2283171477738684,
+          "local_tangent_velocity_m_s": -0.010686863181701624,
+          "local_tangent_position_m": 6.135951552410646e-09,
           "circumferential_link_gap_m": 1.2229939248820099e-09
         },
         {
@@ -333,6 +387,8 @@
             11.326319608110047
           ],
           "local_tangent_n": -3.2283171817323044,
+          "local_tangent_velocity_m_s": -0.010686863220043072,
+          "local_tangent_position_m": 6.135951510777282e-09,
           "circumferential_link_gap_m": 1.2229938424826448e-09
         },
         {
@@ -344,6 +400,8 @@
             11.695957192933768
           ],
           "local_tangent_n": -3.228317166819343,
+          "local_tangent_velocity_m_s": -0.010686863212089334,
+          "local_tangent_position_m": 6.135951538532858e-09,
           "circumferential_link_gap_m": 1.2229938572277943e-09
         },
         {
@@ -355,6 +413,8 @@
             12.055125313916477
           ],
           "local_tangent_n": -3.228317176420954,
+          "local_tangent_velocity_m_s": -0.010686863206569173,
+          "local_tangent_position_m": 6.135951538532858e-09,
           "circumferential_link_gap_m": 1.2229938754423908e-09
         }
       ]
@@ -364,6 +424,8 @@
       "even_mean_n": 0.39826117312650594,
       "odd_mean_n": 0.0074289036664211185,
       "even_minus_odd_n": 0.3908322694600848,
+      "even_minus_odd_velocity_m_s": 0.0004082924172927896,
+      "even_minus_odd_position_m": 2.4894899039055033e-10,
       "max_adjacent_difference_n": 0.512316281907212,
       "link_gap_min_m": -3.99924007972452e-10,
       "link_gap_max_m": 2.5002917097838306e-10,
@@ -379,6 +441,8 @@
             0.2849359487657237
           ],
           "local_tangent_n": 0.31792630608187816,
+          "local_tangent_velocity_m_s": -0.00018295500079426342,
+          "local_tangent_position_m": 1.562850404646099e-09,
           "circumferential_link_gap_m": 9.104157532024981e-11
         },
         {
@@ -390,6 +454,8 @@
             0.07138452100678094
           ],
           "local_tangent_n": 0.057380193003138985,
+          "local_tangent_velocity_m_s": -0.0004556135820011582,
+          "local_tangent_position_m": 1.3962714456861036e-09,
           "circumferential_link_gap_m": -2.7862770250741686e-10
         },
         {
@@ -401,6 +467,8 @@
             0.32068475224511284
           ],
           "local_tangent_n": 0.3752483501886929,
+          "local_tangent_velocity_m_s": -0.00012303515966638874,
+          "local_tangent_position_m": 1.5994082308568025e-09,
           "circumferential_link_gap_m": 1.6222931938786322e-10
         },
         {
@@ -412,6 +480,8 @@
             0.029528122164359516
           ],
           "local_tangent_n": 0.002896195966141022,
+          "local_tangent_velocity_m_s": -0.0005124820021338949,
+          "local_tangent_position_m": 1.361633916729943e-09,
           "circumferential_link_gap_m": -3.447557395813705e-10
         },
         {
@@ -423,6 +493,8 @@
             0.3454211362271531
           ],
           "local_tangent_n": 0.42502363654740527,
+          "local_tangent_velocity_m_s": -7.119441011850861e-05,
+          "local_tangent_position_m": 1.6309055772545378e-09,
           "circumferential_link_gap_m": 2.203257385563484e-10
         },
         {
@@ -434,6 +506,8 @@
             0.0005794840304667037
           ],
           "local_tangent_n": -0.039400308125135335,
+          "local_tangent_velocity_m_s": -0.0005564100889872082,
+          "local_tangent_position_m": 1.3350292815683673e-09,
           "circumferential_link_gap_m": -3.908907676708484e-10
         },
         {
@@ -445,6 +519,8 @@
             0.3519717078084508
           ],
           "local_tangent_n": 0.4563346812924984,
+          "local_tangent_velocity_m_s": -3.879950189319048e-05,
+          "local_tangent_position_m": 1.6504398264727271e-09,
           "circumferential_link_gap_m": 2.5002917097838306e-10
         },
         {
@@ -456,6 +532,8 @@
             -0.0073506386486925646
           ],
           "local_tangent_n": -0.05598160061471359,
+          "local_tangent_velocity_m_s": -0.0005734309620287457,
+          "local_tangent_position_m": 1.324858403539686e-09,
           "circumferential_link_gap_m": -3.99924007972452e-10
         },
         {
@@ -467,6 +545,8 @@
             0.3330225907647355
           ],
           "local_tangent_n": 0.45496377847278013,
+          "local_tangent_velocity_m_s": -4.043694687989581e-05,
+          "local_tangent_position_m": 1.6493013205165497e-09,
           "circumferential_link_gap_m": 2.353547712621862e-10
         },
         {
@@ -478,6 +558,8 @@
             0.010291374508063278
           ],
           "local_tangent_n": -0.034802564012828725,
+          "local_tangent_velocity_m_s": -0.0005512664851844264,
+          "local_tangent_position_m": 1.338397850880746e-09,
           "circumferential_link_gap_m": -3.6062641761702707e-10
         },
         {
@@ -489,6 +571,8 @@
             0.28874687997784276
           ],
           "local_tangent_n": 0.41418098305690054,
+          "local_tangent_velocity_m_s": -8.287932645818384e-05,
+          "local_tangent_position_m": 1.623537068673464e-09,
           "circumferential_link_gap_m": 1.732407984428308e-10
         },
         {
@@ -500,6 +584,8 @@
             0.047642909119775645
           ],
           "local_tangent_n": 0.022998710831337914,
+          "local_tangent_velocity_m_s": -0.00049123497223503,
+          "local_tangent_position_m": 1.3747558230692292e-09,
           "circumferential_link_gap_m": -2.8030311665511176e-10
         },
         {
@@ -511,6 +597,8 @@
             0.23063405189912123
           ],
           "local_tangent_n": 0.3441504762453862,
+          "local_tangent_velocity_m_s": -0.0001555538472985447,
+          "local_tangent_position_m": 1.5795620644798447e-09,
           "circumferential_link_gap_m": 8.161704385251101e-11
         },
         {
@@ -522,6 +610,8 @@
             0.08915321835291601
           ],
           "local_tangent_n": 0.09891169861700756,
+          "local_tangent_velocity_m_s": -0.00041246302158803936,
+          "local_tangent_position_m": 1.4224148386920987e-09,
           "circumferential_link_gap_m": -1.8563192649700966e-10
         }
       ]
