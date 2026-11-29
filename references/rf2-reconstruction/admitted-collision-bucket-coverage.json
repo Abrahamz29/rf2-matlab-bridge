@@ -1,0 +1,16 @@
+{
+  "capture": "tyres\\output\\reconstruction\\r1-native-admitted-linked-force-20261129",
+  "force_enter_sha256": "8422d539efa9e80e8e34c6356432ac424c625445e3f9c95c254c2396c97edb6f",
+  "range_files": 17,
+  "pointers": {
+    "segments_df8": "0x2492cf16190",
+    "segment_mapping_e00": "0x248d9cbb290",
+    "pool_mapping_e08": "0x248d9f77930"
+  },
+  "coverage": {
+    "segments_df8": [],
+    "segment_mapping_e00": [],
+    "pool_mapping_e08": []
+  },
+  "conclusion": "No df8/e00/e08 payload coverage; aaac90 temporary indices and six bucket arrays not captured"
+}
