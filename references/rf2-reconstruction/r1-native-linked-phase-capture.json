@@ -1,0 +1,173 @@
+{
+  "date": "2026-11-29",
+  "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "manifest_path": "tyres\\output\\reconstruction\\r1-native-linked-phases-20261129\\manifest.json",
+  "manifest_sha256": "bd4a8785e3a55aafa67ccd02cc54beb62626232701c42f6f891c533aa19b5631",
+  "records": [
+    {
+      "sequence": 0,
+      "phase": "caller",
+      "edge": "enter",
+      "sha256": "3d7a520e5ba678b695329a0056fb2a7e0bf0c10c77961c55d9ca6d38e8fcd14b",
+      "bytes": 1173
+    },
+    {
+      "sequence": 1,
+      "phase": "collision",
+      "edge": "enter",
+      "sha256": "8d5b19a079e727d57cdb52b4435f50f5691d7afa59c57d4e0af17e6597f687b5",
+      "bytes": 1173
+    },
+    {
+      "sequence": 2,
+      "phase": "collision",
+      "edge": "leave",
+      "sha256": "8d5b19a079e727d57cdb52b4435f50f5691d7afa59c57d4e0af17e6597f687b5",
+      "bytes": 1173
+    },
+    {
+      "sequence": 3,
+      "phase": "sector",
+      "edge": "enter",
+      "sha256": "8d5b19a079e727d57cdb52b4435f50f5691d7afa59c57d4e0af17e6597f687b5",
+      "bytes": 1173
+    },
+    {
+      "sequence": 4,
+      "phase": "sector",
+      "edge": "leave",
+      "sha256": "1ffd39490aacfe9b99389d7a8aabe85246381b0ef4f0ca11dbf9e2fa1365cce0",
+      "bytes": 1173
+    },
+    {
+      "sequence": 5,
+      "phase": "contacts",
+      "edge": "enter",
+      "sha256": "1ffd39490aacfe9b99389d7a8aabe85246381b0ef4f0ca11dbf9e2fa1365cce0",
+      "bytes": 1173
+    },
+    {
+      "sequence": 6,
+      "phase": "contacts",
+      "edge": "leave",
+      "sha256": "1ffd39490aacfe9b99389d7a8aabe85246381b0ef4f0ca11dbf9e2fa1365cce0",
+      "bytes": 1173
+    },
+    {
+      "sequence": 7,
+      "phase": "gas",
+      "edge": "enter",
+      "sha256": "1ffd39490aacfe9b99389d7a8aabe85246381b0ef4f0ca11dbf9e2fa1365cce0",
+      "bytes": 1173
+    },
+    {
+      "sequence": 8,
+      "phase": "gas",
+      "edge": "leave",
+      "sha256": "224f88576b2f7910ccc44d446539621109fadd629f5f88d67bd2675f27eae4f9",
+      "bytes": 1173
+    },
+    {
+      "sequence": 9,
+      "phase": "coupling",
+      "edge": "enter",
+      "sha256": "224f88576b2f7910ccc44d446539621109fadd629f5f88d67bd2675f27eae4f9",
+      "bytes": 1173
+    },
+    {
+      "sequence": 10,
+      "phase": "coupling",
+      "edge": "leave",
+      "sha256": "537f19fce8df3796a99d9d0c309bf4f3ec4b039eed8002262c252e7e3449430e",
+      "bytes": 1173
+    },
+    {
+      "sequence": 11,
+      "phase": "frame",
+      "edge": "enter",
+      "sha256": "537f19fce8df3796a99d9d0c309bf4f3ec4b039eed8002262c252e7e3449430e",
+      "bytes": 1173
+    },
+    {
+      "sequence": 12,
+      "phase": "frame",
+      "edge": "leave",
+      "sha256": "9ddf778abd789970a186d423a745ae6b8ffde835ad097efd827eabd3ad011493",
+      "bytes": 1173
+    },
+    {
+      "sequence": 13,
+      "phase": "caller",
+      "edge": "leave",
+      "sha256": "9ddf778abd789970a186d423a745ae6b8ffde835ad097efd827eabd3ad011493",
+      "bytes": 1173
+    }
+  ],
+  "conditional_frame_replay": {
+    "exact_scalars": 41,
+    "total_scalars": 41,
+    "dt_from_controller": 0.0004166666666666667,
+    "assumed_external_acceleration": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scope": "Conditional consistency, not independently captured acceleration/dt input parity"
+  },
+  "transition_changed_fields": [
+    {
+      "transition": "caller.enter -> collision.enter",
+      "count": 3
+    },
+    {
+      "transition": "collision.enter -> collision.leave",
+      "count": 0
+    },
+    {
+      "transition": "collision.leave -> sector.enter",
+      "count": 0
+    },
+    {
+      "transition": "sector.enter -> sector.leave",
+      "count": 3
+    },
+    {
+      "transition": "sector.leave -> contacts.enter",
+      "count": 0
+    },
+    {
+      "transition": "contacts.enter -> contacts.leave",
+      "count": 0
+    },
+    {
+      "transition": "contacts.leave -> gas.enter",
+      "count": 0
+    },
+    {
+      "transition": "gas.enter -> gas.leave",
+      "count": 3
+    },
+    {
+      "transition": "gas.leave -> coupling.enter",
+      "count": 0
+    },
+    {
+      "transition": "coupling.enter -> coupling.leave",
+      "count": 10
+    },
+    {
+      "transition": "coupling.leave -> frame.enter",
+      "count": 0
+    },
+    {
+      "transition": "frame.enter -> frame.leave",
+      "count": 13
+    },
+    {
+      "transition": "frame.leave -> caller.leave",
+      "count": 0
+    }
+  ],
+  "scope": "One bounded native same-thread invocation; named persistent fields only; runtime/sector/contact dynamic pools not fully captured"
+}
