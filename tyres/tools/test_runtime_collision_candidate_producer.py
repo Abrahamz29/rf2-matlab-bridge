@@ -2,7 +2,7 @@ from pathlib import Path
 import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'reconstruction'))
-from runtime_collision_candidate_producer import grid_candidate
+from runtime_collision_candidate_producer import grid_candidate,select_primitive
 
 
 class GridCandidateTests(unittest.TestCase):
@@ -29,6 +29,22 @@ class GridCandidateTests(unittest.TestCase):
 
     def test_degenerate_explicit(self):
         with self.assertRaises(ValueError):self.candidate((0.,0.,0.),(1.,0.,0.))
+
+    def test_primitive_lazy_order_and_ties(self):
+        calls=[]
+        def distance(p,point):calls.append(p);return {1:3.,2:2.,3:2.}[p]
+        self.assertEqual(select_primitive(1,2,3,(0.,0.,0.),distance),2)
+        self.assertEqual(calls,[1,2,3])
+        calls.clear();self.assertEqual(select_primitive(1,1,1,(0.,0.,0.),distance),1)
+        self.assertEqual(calls,[])
+
+    def test_primitive_null_and_duplicate(self):
+        calls=[]
+        def distance(p,point):calls.append(p);return 1.
+        self.assertEqual(select_primitive(0,0,3,(0.,0.,0.),distance),3)
+        self.assertEqual(calls,[3])
+        calls.clear();self.assertEqual(select_primitive(1,0,3,(0.,0.,0.),distance),1)
+        self.assertEqual(calls,[1,3])
 
 
 if __name__=='__main__':unittest.main()

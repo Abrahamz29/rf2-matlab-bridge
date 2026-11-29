@@ -5,6 +5,7 @@ Finite prepared geometry only; degenerate coplanar division is rejected.
 """
 from dataclasses import dataclass
 import math
+import sys
 
 
 @dataclass(frozen=True)
@@ -14,6 +15,31 @@ class GridCandidate:
     depth: float
     plane_constant: float
     segment_fraction: float
+
+
+def select_primitive(first,second,third,point,distance):
+    """990f12..990ff3 lazy primitive selector; 0 denotes native null.
+
+distance(identity,point) supplies the not-yet-reconstructed aac390 metric.
+Retains the first encountered primitive on equal distances. Call ordering is
+intentional, including reevaluation when a prior result equals DBL_MAX.
+"""
+    if any(type(p) is not int or p<0 for p in (first,second,third)):
+        raise ValueError('Nonnegative primitive identities required')
+    if len(point)!=3 or not all(map(math.isfinite,point)):raise ValueError('Finite point3 required')
+    def measure(p):
+        value=distance(p,point)
+        if not math.isfinite(value):raise ValueError('Finite supplied primitive metric required')
+        return value
+    selected=first;best=sys.float_info.max
+    if second!=first and second!=0:
+        if first!=0:best=measure(first)
+        score=measure(second)
+        if score<best:best=score;selected=second
+    if third!=first and third!=second and third!=0:
+        if best==sys.float_info.max and selected!=0:best=measure(selected)
+        if measure(third)<best:selected=third
+    return selected
 
 
 def grid_candidate(start,end,*,origin,edge_a,edge_b,normal_y,x_bounds,z_bounds,

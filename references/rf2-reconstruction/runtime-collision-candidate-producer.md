@@ -42,3 +42,25 @@ terrain98 allocation + vertexIndex*40hex +18hex and emits64byte records:
 uint32 pool index0, depth double8, point doubles10/18/20, normal28/30/38.
 On 2026-11-29 REA reported no open app; no new target was opened or attached.
 All equations above were recovered from retained evidence.
+
+## Primitive choice and same-invocation preparation
+
+The first-branch selector at990f12..990ff3 is now implemented as
+`select_primitive` with an explicit supplied aac390 metric. Initialize selected
+to first and best to DBL_MAX. If second is nonnull and differs from first,
+measure first when nonnull, measure second, and replace on strict smaller.
+For a nonnull third different from both first and second, lazily measure the
+selected primitive when best still equals DBL_MAX, then measure third and
+replace on strict smaller. Equality retains the earlier selection. Duplicate
+identities avoid calls. The metric itself is unknown: no retained exports of
+aaac90/aac590/aac390/aab010 were found. Seven geometry/selector tests pass.
+
+Prepared-only `tyres/tools/capture_runtime_linked_phases.js` observes one matching
+9ac770 invocation and same-thread entry/leave barriers for collision, any
+thermal sectors, contacts, gas, coupling and frame tail. It captures only named
+persistent sector/rigid/gas fields, not complete contact replay inputs. A host
+must still source/profile-gate the runtime/base, persist bytes, validate messages,
+and supply timeout/unload/detach before execution. No runner or live attach is
+performed by this preparation. `runtime_phase_order.py` checks nesting, ordering,
+completion and runtime/thread identity; four synthetic tests pass. The JS
+passes syntax validation. This establishes no new native parity.
