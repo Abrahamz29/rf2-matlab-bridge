@@ -1,0 +1,154 @@
+{
+  "capture": "tyres\\output\\reconstruction\\r1-native-late-triangle-20261129",
+  "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "files_sha256": {
+    "manifest.json": "107e4ae59645d5c01c53838d146d9ccb098969d4389ca2f4d9653b5ae7b50014",
+    "observation.json": "eca97b73a429281e01c9c909c1978729df10ee06e7d83e4616d76d333e17f066",
+    "triangle_input.bin": "9d107c4db0eab651393db4789fc43b02716b62972b8945589f327bdb4b1f855c",
+    "triangle_output.bin": "ac54452df20b27fedba8285b6a8eba9dc59e7b443c1fca0ac635d08e6d04fd02"
+  },
+  "candidate_count": 17,
+  "exact_reverse_winding_normal_count": 17,
+  "max_abs_plane_residual": 1.3877787807814457e-17,
+  "depth_range": [
+    0.002223202773481592,
+    0.01043077180497598
+  ],
+  "checks": {
+    "geometric_normal": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "plane_constant": 0.0,
+    "rows": [
+      {
+        "pool_index": 118,
+        "plane_residual": 1.3877787807814457e-17,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      },
+      {
+        "pool_index": 125,
+        "plane_residual": 1.3877787807814457e-17,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      },
+      {
+        "pool_index": 132,
+        "plane_residual": 0.0,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      },
+      {
+        "pool_index": 117,
+        "plane_residual": 0.0,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      },
+      {
+        "pool_index": 124,
+        "plane_residual": 0.0,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      },
+      {
+        "pool_index": 131,
+        "plane_residual": 0.0,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      },
+      {
+        "pool_index": 123,
+        "plane_residual": 0.0,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      },
+      {
+        "pool_index": 130,
+        "plane_residual": 0.0,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      },
+      {
+        "pool_index": 139,
+        "plane_residual": 0.0,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      },
+      {
+        "pool_index": 146,
+        "plane_residual": 0.0,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      },
+      {
+        "pool_index": 138,
+        "plane_residual": 0.0,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      },
+      {
+        "pool_index": 145,
+        "plane_residual": 0.0,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      },
+      {
+        "pool_index": 137,
+        "plane_residual": 1.3877787807814457e-17,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      },
+      {
+        "pool_index": 144,
+        "plane_residual": -1.3877787807814457e-17,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      },
+      {
+        "pool_index": 136,
+        "plane_residual": 1.3877787807814457e-17,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      },
+      {
+        "pool_index": 143,
+        "plane_residual": 0.0,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      },
+      {
+        "pool_index": 142,
+        "plane_residual": 1.3877787807814457e-17,
+        "unoriented_normal_error": 0.0,
+        "exact_reverse_winding_normal": true,
+        "depth_is_positive": true
+      }
+    ],
+    "limitation": "Plane consistency only: no segment endpoints or native helper internals supplied"
+  },
+  "missing_inputs": [
+    "runtime+de8 collision-geometry structure",
+    "segment endpoints and their mapping to returned pool indices",
+    "aab010 traversal/admission and winding algorithm"
+  ],
+  "limitation": "No independently reconstructed depth, point or candidate membership; normals consistent with one explicit geometric winding only"
+}

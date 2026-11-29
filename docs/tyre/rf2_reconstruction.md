@@ -47,9 +47,12 @@ node counts disagree with their payload size must not be reshaped as valid data.
   six row counts were observed. A separately gated next R1 step captured the
   later `aab010` path: its first of two ground triangles produced 17 candidate
   records. This identifies a real upstream source for contact admission, while
-  source-only reconstruction of the helper remains open. See
+  source-only reconstruction of the helper remains open. All 17 observed
+  normals are geometrically consistent with the captured ground triangle;
+  their depths and membership still need the missing collision inputs. See
   `../../references/rf2-reconstruction/runtime-collision-candidate-producer.md`
-  and `../../references/rf2-reconstruction/collision-bucket-capture-plan.md`.
+  `../../references/rf2-reconstruction/collision-bucket-capture-plan.md` and
+  `../../references/rf2-reconstruction/r1-late-triangle-plane-consistency.md`.
 - The reconstructed offline first Auto-QSA source condition now has its
   zero-load baseline, Fx and Mx cases converged. Fx crossed the unchanged native
   criterion after 80,000 loaded integration steps at frame 100:
