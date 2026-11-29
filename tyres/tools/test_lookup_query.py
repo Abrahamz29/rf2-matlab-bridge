@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'reconstruction'))
-from lookup_query import query_lookup, AXIS_ORDER
+from lookup_query import query_lookup, AXIS_ORDER, R1_AXES, R1_BOUNDARY_POLICY, R1_TGM_SHA256
 
 
 class QueryTests(unittest.TestCase):
@@ -48,6 +48,35 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(result['volume_law']['volume_m3'],.375)
         self.assertEqual(result['volume_law']['coefficient_units'],['m^3','m^3/N','m^3/N^2','m^3/N^3'])
         self.assertEqual(result['polynomial_at_zero'],.5)
+
+    def test_opt_in_r1_clamp_at_all_three_outer_boundaries(self):
+        self.document['source_sha256'] = R1_TGM_SHA256
+        self.document['axes'] = {name: list(R1_AXES[name]) for name in R1_AXES}
+        self.document['table'] = [[float(i)] * 52 for i in range(5 * 3 * 4)]
+        with self.assertRaises(ValueError):
+            query_lookup(self.document, (-1, 500, 100000))
+        result = query_lookup(self.document, (-1, 500, 100000),
+                              boundary_policy=R1_BOUNDARY_POLICY)
+        self.assertEqual(result['runtime52'], [11.0] * 52)
+        self.assertEqual(result['coefficients_float64'], [11.0] * 4)
+        self.assertEqual(result['intervals'], [
+            {'axis': 'GaugePressure', 'lower_index': 0, 'fraction': 0.0},
+            {'axis': 'CarcassTemperature', 'lower_index': 1, 'fraction': 1.0},
+            {'axis': 'RotationSquared', 'lower_index': 2, 'fraction': 1.0}])
+        self.assertEqual(result['boundary_evidence']['name'], R1_BOUNDARY_POLICY)
+        self.assertFalse(result['boundary_evidence']['native_out_of_grid_output_compared'])
+
+    def test_r1_policy_rejects_wrong_source_or_axis(self):
+        self.document['source_sha256'] = R1_TGM_SHA256
+        self.document['axes'] = {name: list(R1_AXES[name]) for name in R1_AXES}
+        self.document['table'] = [[float(i)] * 52 for i in range(5 * 3 * 4)]
+        self.document['source_sha256'] = '0' * 64
+        with self.assertRaises(ValueError):
+            query_lookup(self.document, (-1, 500, 100000), boundary_policy=R1_BOUNDARY_POLICY)
+        self.document['source_sha256'] = R1_TGM_SHA256
+        self.document['axes']['RotationSquared'][-1] += 1
+        with self.assertRaises(ValueError):
+            query_lookup(self.document, (-1, 500, 100000), boundary_policy=R1_BOUNDARY_POLICY)
 
 
 if __name__ == '__main__': unittest.main()

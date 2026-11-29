@@ -38,9 +38,13 @@ For R1 at (210000,348.15,0), row28 has weight1 and all other corners weight0.
 For an interior query, pressure is slowest and rotation fastest in flattened
 index `(p * temperature_count + t) * rotation_count + r`.
 
-Out-of-grid inputs are deliberately rejected: the interpolation primitive
-supports native extrapolation parameters, but this command has not established
-their configuration in the actual target. Interpolated directions are not
+Out-of-grid inputs are rejected by default. For the exact R1 TGM and axis grid,
+`--boundary-policy r1-native-clamp-20261129` explicitly applies the three
+captured native runtime controls `(1,0,1,1)`, which clamp each coordinate to
+its support. The command checks the R1 source hash and axis arrays before
+using that option. [Boundary evidence](../../references/rf2-reconstruction/lookup-runtime-boundary-policy.md)
+describes the rule and its limit: no native out-of-grid result was compared.
+Interpolated directions are not
 silently normalized. A query result is not evidence of native runtime equality.
 The MATLAB bridge preserves the query object unchanged; see
 `rf2_reconstruction_matlab.md`.
