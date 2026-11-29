@@ -61,7 +61,7 @@ Die erzeugten Kraft- und Momentgrößen werden in N bzw. Nm verwendet. Baseline 
 
 Die Beobachter verwenden native Ringgewichtung und Winkelreduktion. Rotationsdifferenzen werden in Radiant geführt; der Winkelhelfer begrenzt Differenzen auf `[-pi,pi)`. Belastete Y-/Z-Antworten werden beim Matrixaufbau direkt verwendet; nur die X-Antworten subtrahieren den Grundzustand. Eine vermeintlich symmetrischere Differenzenbildung wäre eine Änderung des Verfahrens.
 
-Belege und ausführbarer Ablauf: [Strukturpipeline](rf2_structural_pipeline.md), [qsa_compliance.py](../../tyres/reconstruction/qsa_compliance.py). Die dokumentierte rekonstruierte Offline-R1-Automatik hat einen konvergierten Grundzustand; das ist kein nativer tTool-Endzustandsbeleg und belegt keine abgeschlossene Folge aller vier belasteten Tests. Referenz: [R1-Grundzustand](../../references/rf2-reconstruction/r1-auto-baseline-converged.json). Für einen echten nativen Matrixvergleich siehe die [Vergleichscheckliste](../../references/rf2-reconstruction/qsa-native-matrix-comparison-checklist.md).
+Belege und ausführbarer Ablauf: [Strukturpipeline](rf2_structural_pipeline.md), [qsa_compliance.py](../../tyres/reconstruction/qsa_compliance.py). Die rekonstruierte Offline-R1-Automatik hat Grundzustand, Fx und Mx konvergiert; Fy steht nach 200 Vollmodellschritten noch bei 53,8554 N Restfehler gegen 0,016410 N Schwelle, My wurde noch nicht gestartet. Das ist kein nativer tTool-Endzustandsbeleg und keine abgeschlossene Fünf-Test-Folge. Referenzen: [R1-Grundzustand](../../references/rf2-reconstruction/r1-auto-baseline-converged.json), [Fy-Checkpoint](../../references/rf2-reconstruction/r1-auto-frames123-124-controlled-stop.json). Für einen echten nativen Matrixvergleich siehe die [Vergleichscheckliste](../../references/rf2-reconstruction/qsa-native-matrix-comparison-checklist.md).
 
 ## 3. So entsteht die 6×6-Matrix
 
@@ -148,7 +148,9 @@ Das Vorzeichen ist anhand der implementierten Basis zu lesen: Normalanteil `norm
 
 Ein funktionsgenauer Eintritt-/Austrittsvergleich von ModMode 989870 reproduziert für R1 **54 Kontakte mit sämtlichen Kraft- und Momentkomponenten, Kontaktliste, Zuständen, Historien, Temperaturen und Verschleißfeldern exakt**. Quelle und dynamische Eingaben sind dabei sauber getrennt: thermische Materialkoeffizienten, Abrasion/Wear-Grip und die rekonstruierten Reibungsparameter kommen aus der TGM; Geometrie-/Kollisions- und dynamische Zustandsdaten sind für diesen Vergleich erfasst. Dies ist keine abgeschlossene unabhängige Fahrzeug- oder komplette Reifenzeitintegration.
 
-Aktuelle Belege: [Kraftphase](../../references/rf2-reconstruction/r1-native-force-phase-comparison.json), [Source-Wear und Sektoren](../../references/rf2-reconstruction/r1-native-source-wear-sector.json), [Sektorvorlauf](../../references/rf2-reconstruction/r1-native-sector-source-overlay.json).
+Ein zusätzlicher zusammenhängender Schritt bei 0,0372 m Realtime Deflection erzeugte tatsächlich Kontaktkraft. Sein vorbereiteter 40-Kontakt-Eintritt/Austritt-Vergleich hat ebenfalls exakt gleiche Kraft- und Momentvektoren, Kontaktliste, Zustände und geprüfte Historien-/Temperaturfelder. Die native Kollision liefert weiterhin Eingaben; der genaue Kraftphasenvergleich ersetzt keinen unabhängigen Source-to-Force-Test.
+
+Aktuelle Belege: [Kraftphase](../../references/rf2-reconstruction/r1-native-force-phase-comparison.json), [krafttragender verbundener Schritt](../../references/rf2-reconstruction/r1-native-admitted-force-comparison.json), [Source-Wear und Sektoren](../../references/rf2-reconstruction/r1-native-source-wear-sector.json), [Sektorvorlauf](../../references/rf2-reconstruction/r1-native-sector-source-overlay.json).
 
 ## Evidenzgrad und verbleibende Arbeit
 

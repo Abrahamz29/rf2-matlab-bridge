@@ -1,0 +1,195 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "config_sha256": "563765df5e90d4905f2d3b0e23a7991ffed4603065737545779ffa14d833dd8c",
+  "frames": 124,
+  "requested_final_frame": 130,
+  "completed_tests": [
+    {
+      "test_index": 0,
+      "ring": {
+        "center": [
+          -2.1155895209160634e-17,
+          -9.517200129015148e-10,
+          -2.0445366543149864e-16
+        ],
+        "rotation": [
+          -3.4032713433493464e-13,
+          1.4850186776509497e-10,
+          2.590257079455127e-17
+        ]
+      },
+      "completion": {
+        "active_force_sum": 0.007305508204356488,
+        "scaled_force_sum": 1.5341567229148625,
+        "maximum_force_norm": 9.987146295948532e-05,
+        "mean_force_norm": 5.293846524896006e-05,
+        "combined_error": 0.0001528099282084454,
+        "threshold": 0.0001640996890820712,
+        "progress_percent": 100.0,
+        "complete": true,
+        "full_state_count": 28980,
+        "axisymmetric": true
+      },
+      "observation_state": "integration buffer before controller display expansion",
+      "header0_11": [
+        0.5596704649475591,
+        0.3266474348916279,
+        0.3266474394352117,
+        -2.1155895209160634e-17,
+        -3.4032713433493464e-13,
+        0.4390017099560488,
+        0.24423049087460438,
+        0.24423049369826658,
+        0.023725375624645034,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "test_index": 1,
+      "ring": {
+        "center": [
+          0.0012973482109752694,
+          3.828805573627747e-10,
+          3.723916453554465e-10
+        ],
+        "rotation": [
+          -1.5096549363745308e-05,
+          -2.2532297134497584e-12,
+          6.781657770667687e-07
+        ]
+      },
+      "completion": {
+        "active_force_sum": 0.007865243626200797,
+        "scaled_force_sum": 1.6517011615021673,
+        "maximum_force_norm": 0.00010116461446456077,
+        "mean_force_norm": 5.699451903044056e-05,
+        "combined_error": 0.00015815913349500132,
+        "threshold": 0.0001640996890820712,
+        "progress_percent": 100.0,
+        "complete": true,
+        "full_state_count": 28980,
+        "axisymmetric": true
+      },
+      "observation_state": "integration buffer before controller display expansion"
+    },
+    {
+      "test_index": 2,
+      "ring": {
+        "center": [
+          -2.554776747440646e-06,
+          -1.808296106104954e-09,
+          -4.549408594546454e-09
+        ],
+        "rotation": [
+          0.00041426223041246123,
+          5.722116294325736e-11,
+          -7.43934564183824e-08
+        ]
+      },
+      "completion": {
+        "active_force_sum": 0.0060143772743709465,
+        "scaled_force_sum": 1.2630192276178989,
+        "maximum_force_norm": 0.00011078744999733541,
+        "mean_force_norm": 4.3582444017180774e-05,
+        "combined_error": 0.00015436989401451618,
+        "threshold": 0.0001640996890820712,
+        "progress_percent": 100.0,
+        "complete": true,
+        "full_state_count": 28980,
+        "axisymmetric": true
+      },
+      "observation_state": "integration buffer before controller display expansion"
+    }
+  ],
+  "done": false,
+  "reduction": null,
+  "stop_reason": "Parent requested controlled interrupt after next complete hash-verified checkpoint due full-state cost",
+  "process_exit_code": 1,
+  "interrupt": "Ctrl-C after verified checkpoint124; any in-flight125 work discarded",
+  "finite_checkpoint_verified": true,
+  "fy_steps": 200,
+  "last_completion": {
+    "active_force_sum": 92668.74786862968,
+    "scaled_force_sum": 92668.74786862968,
+    "maximum_force_norm": 50.6577084384773,
+    "mean_force_norm": 3.197679360546228,
+    "combined_error": 53.855387799023525,
+    "threshold": 0.01640996890820712,
+    "progress_percent": 1.7455781632387357,
+    "complete": false,
+    "full_state_count": 28980,
+    "axisymmetric": false
+  },
+  "frame_summary": [
+    {
+      "frame": 122,
+      "event": "relaxed_block",
+      "test_index": 3,
+      "completion": {
+        "active_force_sum": 274394.0939809168,
+        "scaled_force_sum": 274394.0939809168,
+        "maximum_force_norm": 728.0231567508849,
+        "mean_force_norm": 9.468395237436741,
+        "combined_error": 737.4915519883217,
+        "threshold": 0.01640996890820712,
+        "progress_percent": 0.47171029439291395,
+        "complete": false,
+        "full_state_count": 28980,
+        "axisymmetric": false
+      },
+      "display_expanded": false,
+      "display_counter": 1461581
+    },
+    {
+      "frame": 123,
+      "event": "relaxed_block",
+      "test_index": 3,
+      "completion": {
+        "active_force_sum": 92668.74786862968,
+        "scaled_force_sum": 92668.74786862968,
+        "maximum_force_norm": 50.6577084384773,
+        "mean_force_norm": 3.197679360546228,
+        "combined_error": 53.855387799023525,
+        "threshold": 0.01640996890820712,
+        "progress_percent": 1.7455781632387357,
+        "complete": false,
+        "full_state_count": 28980,
+        "axisymmetric": false
+      },
+      "display_expanded": false,
+      "display_counter": 1461581
+    }
+  ],
+  "walltime_s": {
+    "observed_start_to_checkpoint123": 249.62397146224976,
+    "checkpoint123_to124": 244.44753766059875
+  },
+  "topology_provenance": {
+    "resume": "tyres/output/reconstruction/r1-auto-frames115-122-compiled/checkpoint-000122",
+    "requested_final_frame": 130,
+    "observed_start_utc": "2026-11-29T20:48:01.002992+00:00",
+    "topology_scope": "axisymmetric only; Fy uses full-state ordered assembler with compiled bulk force",
+    "implementation_sha256": {
+      "qsa_bulk_topology.py": "66290e1ae2a28aa7848dbbc97cc88219d06e825adce3298240a6b1e3534e8656",
+      "qsa_axisymmetric.py": "1ebb68fb7fe15f474168115f2de05be51a6d178c67c3320e22c75a1603bbbd6a",
+      "qsa_automated.py": "63284aae22cf9fc1f08160c7808cc1ff67f85358de9bbf3dbe0c2701b455476c",
+      "qsa_axisymmetric_driver.py": "ec522fbf7d340018145c5422b9c77fb7713cfd187a9c9f6358d956b1352962f5",
+      "qsa_step.py": "9cb4880796064b30b8a6a4970bfdadf2c159593d29a8fe22a17dda3b72e220b9",
+      "qsa_force_assembly.py": "e30be46468b821074ea8701b3b9aa3d318d3236c8461b2d234b73c5d688493db"
+    },
+    "parity_report_sha256": "d3805548c225ebab027c1d4c82f1d043c3ab3df7bd1353efb67e524a0482f030"
+  },
+  "artifacts": {
+    "tyres\\output\\reconstruction\\r1-auto-frames123-130-compiled\\frames.jsonl": "293bb77427de023929966d055c85a9f8813a7c904955da19f133a1295729628a",
+    "tyres\\output\\reconstruction\\r1-auto-frames123-130-compiled\\checkpoint-000124\\metadata.json": "585f16453947b53b2d0d42c7d41bd1150c61a5645c7b7c9f02e7e013d3e93987",
+    "tyres\\output\\reconstruction\\r1-auto-frames123-130-compiled\\checkpoint-000124\\state.json.gz": "cdf725b1d9bbdf6df62f896b71dbce9f0b01f16b8268109e7b96f55ff770f23d",
+    "tyres\\output\\reconstruction\\r1-auto-frames123-130-compiled\\topology-provenance.json": "b60bcb754ccf2e2101d8009912beabd084017b520098cd419e41c3bfed385413"
+  },
+  "limitations": [
+    "Three completed structural cases; Fy200steps remains unconverged; My unstarted",
+    "Full force metric threshold uses nativefullfactor0.001, not axisymmetric0.00001",
+    "No claim of native multiframe trajectory parity"
+  ]
+}

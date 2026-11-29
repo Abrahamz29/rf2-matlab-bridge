@@ -1,0 +1,41 @@
+{
+  "source_text_sha256": "898974211881c8ec55aed4bb391bab6909b9fcb820a9d34f87865dd409474486",
+  "window_bytes": 16,
+  "signatures": {
+    "entry": {
+      "rva": 10089056,
+      "size": 16,
+      "hex": "488bc44c894018895010488948085553"
+    },
+    "completion_passed": {
+      "rva": 10095402,
+      "size": 16,
+      "hex": "498b8ff80a0000492b8ff00a000048c1"
+    },
+    "fx_center_returned": {
+      "rva": 10096699,
+      "size": 16,
+      "hex": "f20f103d4d9f66000f28f7f2410f5ef1"
+    },
+    "fx_rotation_returned": {
+      "rva": 10096751,
+      "size": 16,
+      "hex": "f20f1045b0f2420f5c44f720f20f59c6"
+    },
+    "fx_matrix_written": {
+      "rva": 10096776,
+      "size": 16,
+      "hex": "e9e101000083fb027557e819460000f2"
+    },
+    "solve_returned": {
+      "rva": 10097474,
+      "size": 16,
+      "hex": "85c07553f20f108590020000f20f1146"
+    },
+    "header_written": {
+      "rva": 10097787,
+      "size": 16,
+      "hex": "83fb044c8bbd300900000f85b0250000"
+    }
+  }
+}

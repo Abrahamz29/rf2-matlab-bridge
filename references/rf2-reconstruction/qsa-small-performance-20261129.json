@@ -1,0 +1,544 @@
+{
+  "scope": "Repeated identical small fixture; profiler overhead included; not full R1 timing",
+  "nodes": 16,
+  "dll_sha256": "a7b553570d02a471d92d2ef1ef9a6c7462641ce009210a3cd8018143f76dbc1f",
+  "parity": "exact complete step result",
+  "results": [
+    {
+      "counter": 0,
+      "backend": "python",
+      "repetitions": 20,
+      "elapsed_seconds": 0.09110499988310039,
+      "rows": [
+        {
+          "function": "qsa_step.py:48:nonaxisymmetric_step",
+          "primitive_calls": 20,
+          "calls": 20,
+          "self_seconds": 0.0003216,
+          "cumulative_seconds": 0.090918
+        },
+        {
+          "function": "qsa_force_assembly.py:54:assemble_forces",
+          "primitive_calls": 20,
+          "calls": 20,
+          "self_seconds": 0.0026910000000000002,
+          "cumulative_seconds": 0.0852503
+        },
+        {
+          "function": "qsa_bulk.py:275:hex_force_step",
+          "primitive_calls": 80,
+          "calls": 80,
+          "self_seconds": 0.0033326000000000002,
+          "cumulative_seconds": 0.055202100000000004
+        },
+        {
+          "function": "qsa_bulk.py:246:tetra_force_step",
+          "primitive_calls": 800,
+          "calls": 800,
+          "self_seconds": 0.011191600000000001,
+          "cumulative_seconds": 0.0449333
+        },
+        {
+          "function": "qsa_bulk.py:13:_vectors",
+          "primitive_calls": 4240,
+          "calls": 4240,
+          "self_seconds": 0.0070768,
+          "cumulative_seconds": 0.024131200000000002
+        },
+        {
+          "function": "qsa_bulk.py:223:linear_tetra_forces",
+          "primitive_calls": 800,
+          "calls": 800,
+          "self_seconds": 0.0027744,
+          "cumulative_seconds": 0.015620100000000001
+        },
+        {
+          "function": "qsa_bulk.py:15:<genexpr>",
+          "primitive_calls": 22160,
+          "calls": 22160,
+          "self_seconds": 0.007371900000000001,
+          "cumulative_seconds": 0.0106923
+        },
+        {
+          "function": "qsa_links.py:58:accumulate_link",
+          "primitive_calls": 400,
+          "calls": 400,
+          "self_seconds": 0.002343,
+          "cumulative_seconds": 0.0076771
+        },
+        {
+          "function": "qsa_pressure.py:9:_vec",
+          "primitive_calls": 2400,
+          "calls": 2400,
+          "self_seconds": 0.0032161000000000004,
+          "cumulative_seconds": 0.006345000000000001
+        },
+        {
+          "function": "qsa_bulk.py:14:<genexpr>",
+          "primitive_calls": 22160,
+          "calls": 22160,
+          "self_seconds": 0.0060203,
+          "cumulative_seconds": 0.0060203
+        },
+        {
+          "function": "qsa_pressure.py:15:pressure_quad",
+          "primitive_calls": 160,
+          "calls": 160,
+          "self_seconds": 0.0020514,
+          "cumulative_seconds": 0.006012
+        },
+        {
+          "function": "qsa_relaxation.py:32:relaxation_step",
+          "primitive_calls": 20,
+          "calls": 20,
+          "self_seconds": 0.0009666000000000001,
+          "cumulative_seconds": 0.005038900000000001
+        },
+        {
+          "function": "qsa_initial_forces.py:39:_inputs",
+          "primitive_calls": 120,
+          "calls": 120,
+          "self_seconds": 0.0009544000000000001,
+          "cumulative_seconds": 0.004889200000000001
+        },
+        {
+          "function": "qsa_links.py:67:<genexpr>",
+          "primitive_calls": 2800,
+          "calls": 2800,
+          "self_seconds": 0.0016949,
+          "cumulative_seconds": 0.0036307
+        },
+        {
+          "function": "qsa_relaxation.py:11:_vectors",
+          "primitive_calls": 80,
+          "calls": 80,
+          "self_seconds": 0.0003123,
+          "cumulative_seconds": 0.0034898000000000004
+        },
+        {
+          "function": "qsa_bulk.py:231:dot",
+          "primitive_calls": 7200,
+          "calls": 7200,
+          "self_seconds": 0.0030718000000000004,
+          "cumulative_seconds": 0.0030718000000000004
+        },
+        {
+          "function": "qsa_pressure.py:36:anchor_force",
+          "primitive_calls": 320,
+          "calls": 320,
+          "self_seconds": 0.0008302,
+          "cumulative_seconds": 0.0030199000000000003
+        },
+        {
+          "function": "qsa_initial_forces.py:46:<genexpr>",
+          "primitive_calls": 2040,
+          "calls": 2040,
+          "self_seconds": 0.0013101,
+          "cumulative_seconds": 0.0028169000000000002
+        }
+      ]
+    },
+    {
+      "counter": 0,
+      "backend": "compiled",
+      "repetitions": 20,
+      "elapsed_seconds": 0.04249769984744489,
+      "rows": [
+        {
+          "function": "qsa_step.py:48:nonaxisymmetric_step",
+          "primitive_calls": 20,
+          "calls": 20,
+          "self_seconds": 0.00030500000000000004,
+          "cumulative_seconds": 0.042337900000000005
+        },
+        {
+          "function": "qsa_force_assembly.py:54:assemble_forces",
+          "primitive_calls": 20,
+          "calls": 20,
+          "self_seconds": 0.0027009,
+          "cumulative_seconds": 0.036414600000000005
+        },
+        {
+          "function": "qsa_links.py:58:accumulate_link",
+          "primitive_calls": 400,
+          "calls": 400,
+          "self_seconds": 0.0023568,
+          "cumulative_seconds": 0.0076560000000000005
+        },
+        {
+          "function": "qsa_pressure.py:9:_vec",
+          "primitive_calls": 2400,
+          "calls": 2400,
+          "self_seconds": 0.0032997,
+          "cumulative_seconds": 0.006494300000000001
+        },
+        {
+          "function": "qsa_pressure.py:15:pressure_quad",
+          "primitive_calls": 160,
+          "calls": 160,
+          "self_seconds": 0.0021042,
+          "cumulative_seconds": 0.0060261
+        },
+        {
+          "function": "native_bulk.py:19:__call__",
+          "primitive_calls": 80,
+          "calls": 80,
+          "self_seconds": 0.0016729000000000002,
+          "cumulative_seconds": 0.005924100000000001
+        },
+        {
+          "function": "qsa_relaxation.py:32:relaxation_step",
+          "primitive_calls": 20,
+          "calls": 20,
+          "self_seconds": 0.0010156,
+          "cumulative_seconds": 0.005287900000000001
+        },
+        {
+          "function": "qsa_initial_forces.py:39:_inputs",
+          "primitive_calls": 120,
+          "calls": 120,
+          "self_seconds": 0.0009441,
+          "cumulative_seconds": 0.004927600000000001
+        },
+        {
+          "function": "qsa_relaxation.py:11:_vectors",
+          "primitive_calls": 80,
+          "calls": 80,
+          "self_seconds": 0.00031620000000000004,
+          "cumulative_seconds": 0.0036423000000000002
+        },
+        {
+          "function": "qsa_links.py:67:<genexpr>",
+          "primitive_calls": 2800,
+          "calls": 2800,
+          "self_seconds": 0.0016889000000000001,
+          "cumulative_seconds": 0.0035859000000000004
+        },
+        {
+          "function": "qsa_pressure.py:36:anchor_force",
+          "primitive_calls": 320,
+          "calls": 320,
+          "self_seconds": 0.0008839000000000001,
+          "cumulative_seconds": 0.0032132000000000003
+        },
+        {
+          "function": "qsa_initial_forces.py:46:<genexpr>",
+          "primitive_calls": 2040,
+          "calls": 2040,
+          "self_seconds": 0.0013246,
+          "cumulative_seconds": 0.0028411
+        },
+        {
+          "function": "qsa_initial_forces.py:91:initial_forces",
+          "primitive_calls": 20,
+          "calls": 20,
+          "self_seconds": 0.0014837000000000001,
+          "cumulative_seconds": 0.0028374000000000003
+        },
+        {
+          "function": "~:0:<built-in method math.isfinite>",
+          "primitive_calls": 31840,
+          "calls": 31840,
+          "self_seconds": 0.0021049000000000003,
+          "cumulative_seconds": 0.0021049000000000003
+        },
+        {
+          "function": "qsa_relaxation.py:13:<genexpr>",
+          "primitive_calls": 1360,
+          "calls": 1360,
+          "self_seconds": 0.0008897000000000001,
+          "cumulative_seconds": 0.0019592
+        },
+        {
+          "function": "qsa_pressure.py:11:<genexpr>",
+          "primitive_calls": 9600,
+          "calls": 9600,
+          "self_seconds": 0.0013415,
+          "cumulative_seconds": 0.0018281
+        },
+        {
+          "function": "qsa_feedback.py:56:feedback_prepare",
+          "primitive_calls": 20,
+          "calls": 20,
+          "self_seconds": 9.88e-05,
+          "cumulative_seconds": 0.0017549000000000002
+        },
+        {
+          "function": "qsa_bulk.py:13:_vectors",
+          "primitive_calls": 160,
+          "calls": 160,
+          "self_seconds": 0.00042330000000000004,
+          "cumulative_seconds": 0.00166
+        }
+      ]
+    },
+    {
+      "counter": 31,
+      "backend": "python",
+      "repetitions": 20,
+      "elapsed_seconds": 0.1209863000549376,
+      "rows": [
+        {
+          "function": "qsa_step.py:48:nonaxisymmetric_step",
+          "primitive_calls": 20,
+          "calls": 20,
+          "self_seconds": 0.00035630000000000004,
+          "cumulative_seconds": 0.12072340000000001
+        },
+        {
+          "function": "qsa_force_assembly.py:54:assemble_forces",
+          "primitive_calls": 20,
+          "calls": 20,
+          "self_seconds": 0.0029209,
+          "cumulative_seconds": 0.1149406
+        },
+        {
+          "function": "qsa_bulk.py:275:hex_force_step",
+          "primitive_calls": 80,
+          "calls": 80,
+          "self_seconds": 0.0037726,
+          "cumulative_seconds": 0.0578554
+        },
+        {
+          "function": "qsa_bulk.py:246:tetra_force_step",
+          "primitive_calls": 800,
+          "calls": 800,
+          "self_seconds": 0.011790700000000001,
+          "cumulative_seconds": 0.0469368
+        },
+        {
+          "function": "qsa_bulk.py:13:_vectors",
+          "primitive_calls": 5920,
+          "calls": 5920,
+          "self_seconds": 0.010320600000000001,
+          "cumulative_seconds": 0.0352427
+        },
+        {
+          "function": "qsa_bulk.py:191:update_hex_rotations",
+          "primitive_calls": 80,
+          "calls": 80,
+          "self_seconds": 0.00025800000000000004,
+          "cumulative_seconds": 0.0258623
+        },
+        {
+          "function": "qsa_bulk.py:195:<genexpr>",
+          "primitive_calls": 880,
+          "calls": 880,
+          "self_seconds": 0.0008704,
+          "cumulative_seconds": 0.024738100000000002
+        },
+        {
+          "function": "qsa_bulk.py:135:update_rotation",
+          "primitive_calls": 800,
+          "calls": 800,
+          "self_seconds": 0.0045023,
+          "cumulative_seconds": 0.0200163
+        },
+        {
+          "function": "qsa_bulk.py:223:linear_tetra_forces",
+          "primitive_calls": 800,
+          "calls": 800,
+          "self_seconds": 0.0028672000000000003,
+          "cumulative_seconds": 0.0160574
+        },
+        {
+          "function": "qsa_bulk.py:15:<genexpr>",
+          "primitive_calls": 30880,
+          "calls": 30880,
+          "self_seconds": 0.0108035,
+          "cumulative_seconds": 0.0155131
+        },
+        {
+          "function": "qsa_bulk.py:14:<genexpr>",
+          "primitive_calls": 30880,
+          "calls": 30880,
+          "self_seconds": 0.008915600000000001,
+          "cumulative_seconds": 0.008915600000000001
+        },
+        {
+          "function": "qsa_links.py:58:accumulate_link",
+          "primitive_calls": 400,
+          "calls": 400,
+          "self_seconds": 0.002421,
+          "cumulative_seconds": 0.0078378
+        },
+        {
+          "function": "qsa_pressure.py:9:_vec",
+          "primitive_calls": 2400,
+          "calls": 2400,
+          "self_seconds": 0.0031986000000000002,
+          "cumulative_seconds": 0.0062728
+        },
+        {
+          "function": "qsa_pressure.py:15:pressure_quad",
+          "primitive_calls": 160,
+          "calls": 160,
+          "self_seconds": 0.0020356000000000003,
+          "cumulative_seconds": 0.0058883
+        },
+        {
+          "function": "qsa_initial_forces.py:39:_inputs",
+          "primitive_calls": 120,
+          "calls": 120,
+          "self_seconds": 0.0010840000000000001,
+          "cumulative_seconds": 0.005438200000000001
+        },
+        {
+          "function": "qsa_bulk.py:66:polar_rotation",
+          "primitive_calls": 800,
+          "calls": 800,
+          "self_seconds": 0.0035736,
+          "cumulative_seconds": 0.005321200000000001
+        },
+        {
+          "function": "qsa_relaxation.py:32:relaxation_step",
+          "primitive_calls": 20,
+          "calls": 20,
+          "self_seconds": 0.0010075000000000001,
+          "cumulative_seconds": 0.005063300000000001
+        },
+        {
+          "function": "dataclasses.py:1754:replace",
+          "primitive_calls": 900,
+          "calls": 900,
+          "self_seconds": 0.0006651000000000001,
+          "cumulative_seconds": 0.004385
+        }
+      ]
+    },
+    {
+      "counter": 31,
+      "backend": "compiled",
+      "repetitions": 20,
+      "elapsed_seconds": 0.07559620006941259,
+      "rows": [
+        {
+          "function": "qsa_step.py:48:nonaxisymmetric_step",
+          "primitive_calls": 20,
+          "calls": 20,
+          "self_seconds": 0.00029580000000000003,
+          "cumulative_seconds": 0.07543960000000001
+        },
+        {
+          "function": "qsa_force_assembly.py:54:assemble_forces",
+          "primitive_calls": 20,
+          "calls": 20,
+          "self_seconds": 0.0028493000000000004,
+          "cumulative_seconds": 0.0696829
+        },
+        {
+          "function": "qsa_bulk.py:191:update_hex_rotations",
+          "primitive_calls": 80,
+          "calls": 80,
+          "self_seconds": 0.00023270000000000002,
+          "cumulative_seconds": 0.025753900000000003
+        },
+        {
+          "function": "qsa_bulk.py:195:<genexpr>",
+          "primitive_calls": 880,
+          "calls": 880,
+          "self_seconds": 0.0008536,
+          "cumulative_seconds": 0.024658100000000002
+        },
+        {
+          "function": "qsa_bulk.py:135:update_rotation",
+          "primitive_calls": 800,
+          "calls": 800,
+          "self_seconds": 0.0044782,
+          "cumulative_seconds": 0.0200484
+        },
+        {
+          "function": "native_bulk.py:19:__call__",
+          "primitive_calls": 80,
+          "calls": 80,
+          "self_seconds": 0.0062148,
+          "cumulative_seconds": 0.013666600000000001
+        },
+        {
+          "function": "qsa_bulk.py:13:_vectors",
+          "primitive_calls": 1920,
+          "calls": 1920,
+          "self_seconds": 0.0036278,
+          "cumulative_seconds": 0.0125638
+        },
+        {
+          "function": "qsa_links.py:58:accumulate_link",
+          "primitive_calls": 400,
+          "calls": 400,
+          "self_seconds": 0.0023810000000000003,
+          "cumulative_seconds": 0.007665300000000001
+        },
+        {
+          "function": "qsa_pressure.py:9:_vec",
+          "primitive_calls": 2400,
+          "calls": 2400,
+          "self_seconds": 0.0032305000000000003,
+          "cumulative_seconds": 0.0063116000000000005
+        },
+        {
+          "function": "qsa_pressure.py:15:pressure_quad",
+          "primitive_calls": 160,
+          "calls": 160,
+          "self_seconds": 0.0020581,
+          "cumulative_seconds": 0.0059379
+        },
+        {
+          "function": "qsa_bulk.py:15:<genexpr>",
+          "primitive_calls": 10880,
+          "calls": 10880,
+          "self_seconds": 0.0038947,
+          "cumulative_seconds": 0.005619600000000001
+        },
+        {
+          "function": "qsa_bulk.py:66:polar_rotation",
+          "primitive_calls": 800,
+          "calls": 800,
+          "self_seconds": 0.003661,
+          "cumulative_seconds": 0.005462600000000001
+        },
+        {
+          "function": "qsa_relaxation.py:32:relaxation_step",
+          "primitive_calls": 20,
+          "calls": 20,
+          "self_seconds": 0.0009899000000000002,
+          "cumulative_seconds": 0.0051523
+        },
+        {
+          "function": "qsa_initial_forces.py:39:_inputs",
+          "primitive_calls": 120,
+          "calls": 120,
+          "self_seconds": 0.0009528000000000001,
+          "cumulative_seconds": 0.0049779
+        },
+        {
+          "function": "dataclasses.py:1754:replace",
+          "primitive_calls": 900,
+          "calls": 900,
+          "self_seconds": 0.000634,
+          "cumulative_seconds": 0.0042798
+        },
+        {
+          "function": "qsa_links.py:67:<genexpr>",
+          "primitive_calls": 2800,
+          "calls": 2800,
+          "self_seconds": 0.0016825000000000002,
+          "cumulative_seconds": 0.0035812
+        },
+        {
+          "function": "qsa_relaxation.py:11:_vectors",
+          "primitive_calls": 80,
+          "calls": 80,
+          "self_seconds": 0.0003133,
+          "cumulative_seconds": 0.0035406
+        },
+        {
+          "function": "dataclasses.py:1773:_replace",
+          "primitive_calls": 900,
+          "calls": 900,
+          "self_seconds": 0.0019556,
+          "cumulative_seconds": 0.0032575000000000004
+        }
+      ]
+    }
+  ]
+}

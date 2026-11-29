@@ -35,3 +35,13 @@ python -m unittest tyres.tools.test_prepare_qsa_fx_capture
 - Der kompakte Plan prüft Beobachterausgaben→Matrix→Header. Für einen **unabhängigen** Positionen→Beobachter-Vergleich fehlen zusätzlich dieselben konvergierten Positionen, Massen, Profil-Ringgewichte und die dokumentierte achsensymmetrische Expansion.
 
 Die Hookadressen sind damit anhand vorhandener Assembly hinreichend bestimmt; die fehlende Live-Zulassung ist kein Anlass, diese Sicherheits- und Epochenbedingungen durch Annahmen zu ersetzen. Die implementierten zwei Tests prüfen Opt-in/Identität/Adressgates, Relokation, Matrixbereich und sechs Solverereignisse. Sie behaupten keinen erfolgten nativen Capture.
+
+## Ergänzung: Offline-Code- und Gittervalidierung
+
+`tyres/tools/qsa_fx_capture_validation.py` nutzt das vorhandene `loaded-text.bin`, dessen gesamte 13.649.134 Bytes mit SHA256 `898974211881c8ec55aed4bb391bab6909b9fcb820a9d34f87865dd409474486` gegen die Capture-Provenienz geprüft werden. Erst dann werden sieben 16-Byte-Fenster an den Hook-RVAs extrahiert. Die Signaturen stehen in `qsa-fx-code-signatures.json`. `validate_code_windows` vergleicht extern gelieferte **Vor-Hook-Codebytes** exakt; es liest selbst keinen Prozess. Die Hybrid-Provenienz weist null normalisierte DIR64-Relokationen aus. Eine bereits durch einen Hook veränderte Instruktion ist deshalb kein zulässiges Vergleichsfenster.
+
+`validate_lookup_record` prüft explizite, unabhängig zugelassene Allokationsgrenzen, Nodezahl, P/T/R-Gittergrößen und Indizes sowie den nativen Recordpointer und R14-Offset in doubles. Die Allokation muss exakt `nP*nT*nR*(N+6)*32` Bytes umfassen; Index `(p*nT+t)*nR+r` muss beide nativen Adressangaben reproduzieren. Zurückgegeben werden nur Baseline3/4- und Inversen12..23-Bereiche. Die Grenzen 4096 Nodes/Achsenlänge und 1 GiB Allokation sind bewusste Offline-Sicherheitslimits, keine behaupteten nativen Maxima.
+
+Verbleibende Grenze: Der existierende Export belegt die Größenberechnung und den Lookup-Basiszeiger bei QSA+b48, aber keinen unabhängig aufgenommenen Allokationsendzeiger. Ein Recorder muss daher den zugelassenen Source-Grid mit den nativen Achsenvektoren und Nodezahl abgleichen und die Lesbarkeit der begrenzten Recordspanne prüfen; vom Kandidatenpointer rückwärts erfundene Allokationsgrenzen sind keine Validierung. Der Offline-Validator kann die Herkunft seiner Bounds nicht beweisen. Live-Bytes, native Achsen und TGM-Identität wurden in dieser Aufgabe nicht neu aufgenommen.
+
+Zwei weitere Tests bestehen: echte retained-Codehash-/Signaturprüfung mit gezielter Byteverfälschung und ein letzter Gitterrecord mit Grenz-, Pointer-, Offset-, Längen- und Typverletzungen. Aufruf: `python -m unittest tyres.tools.test_qsa_fx_capture_validation`.
