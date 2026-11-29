@@ -1,0 +1,192 @@
+{
+  "status": "exact",
+  "candidate_count": 17,
+  "unique_candidate_count": 17,
+  "pre_active_count": 40,
+  "native_post_active_count": 40,
+  "predicted_post_active_count": 40,
+  "exact_active_slots": 40,
+  "compared_active_slots": 40,
+  "exact_candidate_indices": 17,
+  "compared_candidate_indices": 17,
+  "exact_qwords": 102,
+  "compared_qwords": 102,
+  "sentinel_pre_count": 17,
+  "admitted_count": 0,
+  "selected_count": 17,
+  "first_divergence": null,
+  "rows": [
+    {
+      "pool_index": 118,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    },
+    {
+      "pool_index": 125,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    },
+    {
+      "pool_index": 132,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    },
+    {
+      "pool_index": 117,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    },
+    {
+      "pool_index": 124,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    },
+    {
+      "pool_index": 131,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    },
+    {
+      "pool_index": 123,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    },
+    {
+      "pool_index": 130,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    },
+    {
+      "pool_index": 139,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    },
+    {
+      "pool_index": 146,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    },
+    {
+      "pool_index": 138,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    },
+    {
+      "pool_index": 145,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    },
+    {
+      "pool_index": 137,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    },
+    {
+      "pool_index": 144,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    },
+    {
+      "pool_index": 136,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    },
+    {
+      "pool_index": 143,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    },
+    {
+      "pool_index": 142,
+      "admitted": false,
+      "selected": true,
+      "pre_sentinel_bits": true,
+      "exact_index": true,
+      "exact_qwords": 6,
+      "differences": []
+    }
+  ],
+  "limitation": "Prepared aab010 candidates only; no independent BVH, inactive admission, or later contact lifecycle proof",
+  "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "capture": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\reconstruction\\r1-native-triangle-admission-20261129",
+  "primitive_pointer": "0x1da532c3a50",
+  "files_sha256": {
+    "admission_post-ranges.json": "c10e8188470ca131705267e2ba9d70d5e57c79b62b4bd270fbc696f04e0e2c31",
+    "admission_post.bin": "d58235bd15e57953e10948c07935991efde07a8ad364e9c09de7aee42e69b352",
+    "admission_pre-ranges.json": "15f58bd0520093c9f2b529568af56d8806526b4c29a673d880abaa6e45150bd8",
+    "admission_pre.bin": "844535b2855c4fec0106303f9bf258bbccb749a6531e0cb59f2df5874a076294",
+    "before.json": "2a48fd9b7c892e910a41ea61024addcebe778f0c7a8078223ffd360dcfa81f2f",
+    "completion.json": "d68c73771715345765a0d9b907a212b93dca7d749e170066d168261166e4a878",
+    "manifest.json": "48b0e65db5da0fda6f52f48367c8539dfa8c62bdd7eaed20fce55eb6499381f6",
+    "observation.json": "5b0934f1d308e4fe7f12c08e52a8c305d9871204b3d24d36228606526c7edd34",
+    "triangle_input-ranges.json": "13181028ba6935cf6b68040166aa8eab3ad2df157782abe5c98a825e4083460f",
+    "triangle_input.bin": "b1e0b440aa7cbc39cdbc1ab0cfb8cfd81e6f9989b90213cf97320b3ea98a1ac1",
+    "triangle_output-ranges.json": "452190d9bfd1ed506cc5be30fbaad40653743ec3f1e397d4cd58e7e56e87fb2e",
+    "triangle_output.bin": "3b29834bcda181b2b18b0b87270e8085e3e78c21526159f8e0c33b44ccc0f6e6"
+  }
+}

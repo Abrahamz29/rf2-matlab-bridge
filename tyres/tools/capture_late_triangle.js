@@ -48,7 +48,10 @@ hooks.push(Interceptor.attach(base.add(0x991181),{onEnter(){
   if(end.compare(begin)<0||end.sub(begin).compare(ptr(504*64))>0)throw Error('Output count bound');const size=end.sub(begin).toUInt32();
   if(size%64||!begin.and(ptr(7)).isNull()||runtime.add(0x700).readU32()!==504)throw Error('Output layout/pool gate');
   const entries=[[runtime.add(0xdb8),16,'candidate begin/end'],[runtime.add(0x700),4,'pool count']];if(size)entries.push([begin,size,'candidate records']);
-  const output=packet('triangle_output',entries,{...pending.info,record_count:size/64});const pair=[pending.input];
+  const output=packet('triangle_output',entries,{...pending.info,record_count:size/64});
+  if(cfg.admission){const ids=admissionIds(begin,size/64),pre=admissionSnapshot('admission_pre',ids);
+   pending.output=output;pending.admission={begin,end,count:size/64,ids,pre};return;}
+  const pair=[pending.input];
   if(cfg.accepted_leaves)pair.push(finishLeaves(size/64));
   pair.push(output);pending=null;
   if(size){finish(pair,'nonempty_triangle');return;}emptyCount++;if(firstEmpty===null)firstEmpty=pair;

@@ -23,9 +23,11 @@ Ein folgender R1-Schritt erfasste am späteren nativen Dreieckspfad `aab010`
 17 Kandidaten des ersten Geländedreiecks. Der Pfad ist somit aktiv; seine
 Segment-Eingaben wurden inzwischen in einem weiteren, begrenzten R1-Schritt
 erfasst. Aus diesen Eingaben reproduziert unser isolierter Segmentkern alle 17
-Kandidaten mit bitgenauen IDs, Normalen, Punkten und Tiefen. Offen bleiben die
-Erzeugung dieser Segmente, die Vollständigkeit der BVH-Auswahl und die
-Kontaktpersistenz.
+Kandidaten mit bitgenauen IDs, Normalen, Punkten und Tiefen. Ein weiterer
+Native-Vergleich reproduziert die Aktualisierung der 17 bereits aktiven
+Kontaktfelder und aller 40 Listenplätze bitgenau. Offen bleiben die Erzeugung
+der Segmente, die Vollständigkeit der BVH-Auswahl, die Neuaufnahme inaktiver
+Kandidaten und die Kontaktpersistenz.
 Ein vorbereiteter
 40-Kontakt-Eintritt darf nicht als unabhängig aus der TGM erzeugter Kontakt
 ausgegeben werden.
@@ -48,5 +50,6 @@ Belege: [Native Kraftvergleich](../../references/rf2-reconstruction/r1-native-ad
 [Terrain-Bucket-Diagnose](../../references/rf2-reconstruction/collision-bucket-capture-plan.md),
 [Dreieck-Kandidaten-Captureplan](../../references/rf2-reconstruction/late-triangle-candidate-capture-plan.md),
 [Segmentkern-Vergleich](../../references/rf2-reconstruction/r1-native-accepted-leaves-comparison.json),
+[Kontaktaufnahme-Vergleich](../../references/rf2-reconstruction/r1-native-triangle-admission-comparison.md),
 [Fy-Checkpoints](../../references/rf2-reconstruction/r1-auto-frame128-summary.json),
 [Dateninventur](../../references/rf2-reconstruction/r1-measurement-validation-inventory.md).

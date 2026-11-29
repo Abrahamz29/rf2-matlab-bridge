@@ -59,7 +59,7 @@ def decode_epoch(meta,raw):
     return dict(phase=phase,record_count=n,candidates=candidates)
 
 
-def validate_directory(directory,runtime,*,accepted_leaves=False):
+def validate_directory(directory,runtime,*,accepted_leaves=False,admission=False):
     directory=Path(directory);completion=json.loads((directory/'completion.json').read_text());kind=completion['result']
     if kind not in ('empty_triangle_list','all_observed_triangles_empty','nonempty_triangle'):raise ValueError('Completion kind')
     names=('empty_list',) if kind=='empty_triangle_list' else ('triangle_input','triangle_output')
@@ -83,11 +83,22 @@ def validate_directory(directory,runtime,*,accepted_leaves=False):
             raise ValueError('Accepted leaf identity')
         result['accepted_leaves']=decode_leaves(meta,(directory/'accepted_leaves.bin').read_bytes(),output[-1]['candidates'])
         hashes['accepted_leaves']=meta['sha256']
+    if admission and kind!='empty_triangle_list':
+        from rf2_triangle_admission_schema import decode_admission,validate_pair
+        observed=[]
+        for phase in ('admission_pre','admission_post'):
+            meta=json.loads((directory/(phase+'-ranges.json')).read_text())
+            if meta['runtime']!=runtime or tuple(meta.get(k) for k in ('thread','frame','ordinal','primitive'))!=identity:
+                raise ValueError('Admission invocation identity')
+            observed.append(decode_admission(meta,(directory/(phase+'.bin')).read_bytes(),output[-1]['candidates']))
+            hashes[phase]=meta['sha256']
+        result['admission']=validate_pair(*observed)
     return result
 
 
-def run(pid,tgm,out,*,timeout=45,accepted_leaves=False):
+def run(pid,tgm,out,*,timeout=45,accepted_leaves=False,admission=False):
     if not 1<=timeout<=60:raise ValueError('Timeout1..60 required')
+    if accepted_leaves and admission:raise ValueError('Choose one opt-in extension')
     out=Path(out);tgm=Path(tgm)
     if out.exists():raise ValueError('Fresh output directory required')
     before=capture(pid,tgm,runtime_contacts=True);c=before['realtime_controller']
@@ -96,14 +107,19 @@ def run(pid,tgm,out,*,timeout=45,accepted_leaves=False):
     config=dict(runtime=before['runtime_contacts']['runtime'],base=before['loaded_image_base'],signatures=[dict(rva=r,hex=h) for r,h in SIGNATURES])
     config['accepted_leaves']=accepted_leaves
     if accepted_leaves:config['signatures'].append(dict(rva=0xaab7d5,hex='418b4d1c498b4320f20f1065a8'))
+    config['admission']=admission
+    if admission:config['signatures'].append(dict(rva=0x99127d,hex='41ffc6488b87a80d0000482b87a00d0000'))
     source=Path(__file__).with_suffix('.js').read_text().replace('const cfg=CONFIG','const cfg='+json.dumps(config),1)
     if accepted_leaves:
         source=source.replace("send({kind:'armed',runtime:runtime.toString()});",'')
         source+='\n'+Path(__file__).with_name('capture_accepted_leaves.js').read_text()+"\nsend({kind:'armed',runtime:runtime.toString()});"
+    if admission:
+        source=source.replace("send({kind:'armed',runtime:runtime.toString()});",'')
+        source+='\n'+Path(__file__).with_name('capture_triangle_admission.js').read_text()+"\nsend({kind:'armed',runtime:runtime.toString()});"
     if not Path('C:/Users/Victor/.local/share/rea-tools/node_modules/frida/build/src/frida.js').is_file():raise FileNotFoundError('Existing Frida binding required')
     out.mkdir(parents=True);save_json(out/'before.json',before)
-    subprocess.run(['node',str(Path(__file__).with_name('capture_late_triangle_bridge.mjs'))],input=json.dumps(dict(pid=pid,script=source,out=str(out.resolve()),runtime=config['runtime'],timeout=timeout,accepted_leaves=accepted_leaves)),text=True,check=True)
-    result=validate_directory(out,config['runtime'],accepted_leaves=accepted_leaves)
+    subprocess.run(['node',str(Path(__file__).with_name('capture_late_triangle_bridge.mjs'))],input=json.dumps(dict(pid=pid,script=source,out=str(out.resolve()),runtime=config['runtime'],timeout=timeout,accepted_leaves=accepted_leaves,admission=admission)),text=True,check=True)
+    result=validate_directory(out,config['runtime'],accepted_leaves=accepted_leaves,admission=admission)
     if hashlib.sha256(tgm.read_bytes()).hexdigest()!=before['tgm_sha256']:raise ValueError('TGM changed')
     save_json(out/'observation.json',result)
     save_json(out/'manifest.json',dict(source_sha256=EXPECTED_SOURCE,tgm_sha256=before['tgm_sha256'],configuration=config,
@@ -116,4 +132,5 @@ def run(pid,tgm,out,*,timeout=45,accepted_leaves=False):
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('pid',type=int);p.add_argument('tgm',type=Path);p.add_argument('--out',required=True,type=Path);p.add_argument('--timeout',type=int,default=45)
     p.add_argument('--accepted-leaves',action='store_true')
-    a=p.parse_args();print(run(a.pid,a.tgm,a.out,timeout=a.timeout,accepted_leaves=a.accepted_leaves))
+    p.add_argument('--admission',action='store_true')
+    a=p.parse_args();print(run(a.pid,a.tgm,a.out,timeout=a.timeout,accepted_leaves=a.accepted_leaves,admission=a.admission))

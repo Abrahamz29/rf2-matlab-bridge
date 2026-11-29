@@ -50,11 +50,16 @@ node counts disagree with their payload size must not be reshaped as valid data.
   endpoints and pool ID from the same invocation. The isolated `aab010` leaf
   arithmetic now reproduces all 17 candidate IDs, depths, points and normals
   bitwise (136 compared fields). The `98f150` segment producer is statically
-  identified, but its upstream inputs, BVH traversal, admission and persistent
-  contacts still need independent same-invocation validation. See
+  identified, but its upstream inputs and BVH traversal still need independent
+  same-invocation validation. A separate native admission capture replayed the
+  ordered 17 candidates against the selected-pool branch: all 40 active slots,
+  17 candidate indices and 102 stored qwords matched bitwise. All candidates
+  were already active, so new-contact insertion and subsequent persistence
+  remain open. See
   `../../references/rf2-reconstruction/runtime-collision-candidate-producer.md`
   `../../references/rf2-reconstruction/collision-bucket-capture-plan.md` and
   `../../references/rf2-reconstruction/r1-native-accepted-leaves-comparison.json`
+  `../../references/rf2-reconstruction/r1-native-triangle-admission-comparison.md`
   and `../../references/rf2-reconstruction/runtime-df8-segment-upstream.md`.
 - The reconstructed offline first Auto-QSA source condition now has its
   zero-load baseline, Fx and Mx cases converged. Fx crossed the unchanged native
