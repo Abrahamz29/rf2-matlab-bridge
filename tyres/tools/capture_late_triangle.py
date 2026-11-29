@@ -59,7 +59,7 @@ def decode_epoch(meta,raw):
     return dict(phase=phase,record_count=n,candidates=candidates)
 
 
-def validate_directory(directory,runtime):
+def validate_directory(directory,runtime,*,accepted_leaves=False):
     directory=Path(directory);completion=json.loads((directory/'completion.json').read_text());kind=completion['result']
     if kind not in ('empty_triangle_list','all_observed_triangles_empty','nonempty_triangle'):raise ValueError('Completion kind')
     names=('empty_list',) if kind=='empty_triangle_list' else ('triangle_input','triangle_output')
@@ -75,10 +75,18 @@ def validate_directory(directory,runtime):
     if kind=='nonempty_triangle' and (not output[-1]['record_count'] or output[0]['ordinal']!=empty):raise ValueError('Nonempty result inconsistency')
     if kind=='all_observed_triangles_empty' and (output[-1]['record_count']!=0 or output[0]['ordinal']!=0 or output[0]['triangle_count']!=empty):raise ValueError('All-empty inconsistency')
     if kind=='empty_triangle_list' and empty!=0:raise ValueError('Empty list count inconsistency')
-    return dict(result=kind,empty_triangles=empty,epochs=output,raw_sha256=hashes)
+    result=dict(result=kind,empty_triangles=empty,epochs=output,raw_sha256=hashes)
+    if accepted_leaves and kind!='empty_triangle_list':
+        from rf2_accepted_leaf_schema import decode_leaves
+        meta=json.loads((directory/'accepted_leaves-ranges.json').read_text())
+        if meta['runtime']!=runtime or tuple(meta.get(k) for k in ('thread','frame','ordinal','primitive'))!=identity:
+            raise ValueError('Accepted leaf identity')
+        result['accepted_leaves']=decode_leaves(meta,(directory/'accepted_leaves.bin').read_bytes(),output[-1]['candidates'])
+        hashes['accepted_leaves']=meta['sha256']
+    return result
 
 
-def run(pid,tgm,out,*,timeout=45):
+def run(pid,tgm,out,*,timeout=45,accepted_leaves=False):
     if not 1<=timeout<=60:raise ValueError('Timeout1..60 required')
     out=Path(out);tgm=Path(tgm)
     if out.exists():raise ValueError('Fresh output directory required')
@@ -86,11 +94,16 @@ def run(pid,tgm,out,*,timeout=45):
     if before['source_sha256']!=EXPECTED_SOURCE or hashlib.sha256(tgm.read_bytes()).hexdigest()!=before['tgm_sha256']:raise ValueError('Source/TGM gate')
     if any(before['ui_flags'].values()) or c['test_mode']>-2 or c['pending_single_step'] or c['sample_rate']<=0 or c['single_step_dt']!=1./c['sample_rate']:raise ValueError('Idle gate')
     config=dict(runtime=before['runtime_contacts']['runtime'],base=before['loaded_image_base'],signatures=[dict(rva=r,hex=h) for r,h in SIGNATURES])
+    config['accepted_leaves']=accepted_leaves
+    if accepted_leaves:config['signatures'].append(dict(rva=0xaab7d5,hex='418b4d1c498b4320f20f1065a8'))
     source=Path(__file__).with_suffix('.js').read_text().replace('const cfg=CONFIG','const cfg='+json.dumps(config),1)
+    if accepted_leaves:
+        source=source.replace("send({kind:'armed',runtime:runtime.toString()});",'')
+        source+='\n'+Path(__file__).with_name('capture_accepted_leaves.js').read_text()+"\nsend({kind:'armed',runtime:runtime.toString()});"
     if not Path('C:/Users/Victor/.local/share/rea-tools/node_modules/frida/build/src/frida.js').is_file():raise FileNotFoundError('Existing Frida binding required')
     out.mkdir(parents=True);save_json(out/'before.json',before)
-    subprocess.run(['node',str(Path(__file__).with_name('capture_late_triangle_bridge.mjs'))],input=json.dumps(dict(pid=pid,script=source,out=str(out.resolve()),runtime=config['runtime'],timeout=timeout)),text=True,check=True)
-    result=validate_directory(out,config['runtime'])
+    subprocess.run(['node',str(Path(__file__).with_name('capture_late_triangle_bridge.mjs'))],input=json.dumps(dict(pid=pid,script=source,out=str(out.resolve()),runtime=config['runtime'],timeout=timeout,accepted_leaves=accepted_leaves)),text=True,check=True)
+    result=validate_directory(out,config['runtime'],accepted_leaves=accepted_leaves)
     if hashlib.sha256(tgm.read_bytes()).hexdigest()!=before['tgm_sha256']:raise ValueError('TGM changed')
     save_json(out/'observation.json',result)
     save_json(out/'manifest.json',dict(source_sha256=EXPECTED_SOURCE,tgm_sha256=before['tgm_sha256'],configuration=config,
@@ -102,4 +115,5 @@ def run(pid,tgm,out,*,timeout=45):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('pid',type=int);p.add_argument('tgm',type=Path);p.add_argument('--out',required=True,type=Path);p.add_argument('--timeout',type=int,default=45)
-    a=p.parse_args();print(run(a.pid,a.tgm,a.out,timeout=a.timeout))
+    p.add_argument('--accepted-leaves',action='store_true')
+    a=p.parse_args();print(run(a.pid,a.tgm,a.out,timeout=a.timeout,accepted_leaves=a.accepted_leaves))

@@ -36,6 +36,7 @@ hooks.push(Interceptor.attach(base.add(0x99117c),{onEnter(){
   const entries=[[runtime.add(0xda0),16,'triangle begin/end'],[begin.add(ordinal*8),8,'selected triangle pointer'],[primitive,12,'three vertex indices'],[this.context.r15.add(0x98),8,'vertex allocation pointer']];
   for(const p of positions)entries.push([p,24,'native vertex position']);
   pending={info,input:packet('triangle_input',entries,info),listBegin:begin,listEnd:end};
+  if(cfg.accepted_leaves)pending.leaves=beginLeaves();
  }catch(e){fail(e);}
 }}));
 hooks.push(Interceptor.attach(base.add(0x991181),{onEnter(){
@@ -47,7 +48,9 @@ hooks.push(Interceptor.attach(base.add(0x991181),{onEnter(){
   if(end.compare(begin)<0||end.sub(begin).compare(ptr(504*64))>0)throw Error('Output count bound');const size=end.sub(begin).toUInt32();
   if(size%64||!begin.and(ptr(7)).isNull()||runtime.add(0x700).readU32()!==504)throw Error('Output layout/pool gate');
   const entries=[[runtime.add(0xdb8),16,'candidate begin/end'],[runtime.add(0x700),4,'pool count']];if(size)entries.push([begin,size,'candidate records']);
-  const output=packet('triangle_output',entries,{...pending.info,record_count:size/64});const pair=[pending.input,output];pending=null;
+  const output=packet('triangle_output',entries,{...pending.info,record_count:size/64});const pair=[pending.input];
+  if(cfg.accepted_leaves)pair.push(finishLeaves(size/64));
+  pair.push(output);pending=null;
   if(size){finish(pair,'nonempty_triangle');return;}emptyCount++;if(firstEmpty===null)firstEmpty=pair;
  }catch(e){fail(e);}
 }}));

@@ -21,7 +21,11 @@ R1-Einzelschritt trafen alle sechs Terrain-Grid-Hooks, aber `aaac90` lieferte
 sechsmal null neue Segmente. Bereits aktive Kontakte erzeugten dennoch Kraft.
 Ein folgender R1-Schritt erfasste am späteren nativen Dreieckspfad `aab010`
 17 Kandidaten des ersten Geländedreiecks. Der Pfad ist somit aktiv; seine
-Eingangsstruktur und die Kontaktpersistenz müssen getrennt erklärt werden.
+Segment-Eingaben wurden inzwischen in einem weiteren, begrenzten R1-Schritt
+erfasst. Aus diesen Eingaben reproduziert unser isolierter Segmentkern alle 17
+Kandidaten mit bitgenauen IDs, Normalen, Punkten und Tiefen. Offen bleiben die
+Erzeugung dieser Segmente, die Vollständigkeit der BVH-Auswahl und die
+Kontaktpersistenz.
 Ein vorbereiteter
 40-Kontakt-Eintritt darf nicht als unabhängig aus der TGM erzeugter Kontakt
 ausgegeben werden.
@@ -43,5 +47,6 @@ tTool-Beobachtungen vor, aber keine unabhängigen Reifenprüfstandsdaten.
 Belege: [Native Kraftvergleich](../../references/rf2-reconstruction/r1-native-admitted-force-comparison.json),
 [Terrain-Bucket-Diagnose](../../references/rf2-reconstruction/collision-bucket-capture-plan.md),
 [Dreieck-Kandidaten-Captureplan](../../references/rf2-reconstruction/late-triangle-candidate-capture-plan.md),
+[Segmentkern-Vergleich](../../references/rf2-reconstruction/r1-native-accepted-leaves-comparison.json),
 [Fy-Checkpoints](../../references/rf2-reconstruction/r1-auto-frames126-127-compiled-stages.json),
 [Dateninventur](../../references/rf2-reconstruction/r1-measurement-validation-inventory.md).

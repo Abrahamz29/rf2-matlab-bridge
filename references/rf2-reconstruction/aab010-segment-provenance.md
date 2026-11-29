@@ -1,6 +1,6 @@
 # aab010: triangle/segment narrow phase and input provenance
 
-2026-11-29, static offline analysis. No attachment or recorder change.
+2026-11-29, static analysis followed by one opt-in native R1 capture.
 
 Source: `tyres/output/reconstruction/modmode-runtime/modmode.analysis.pe`, SHA256
 `f691415989272ff52276cfda631dd4cb81d723d6a6d6c3abac9768f8c95f55fa`.
@@ -60,10 +60,10 @@ then multiply each component (aab6ff..aab76f). Depth is
 
 Five analytic tests pass: ground crossing, three edge rejections/inclusive
 boundaries, directional plane rejection, tilted triangle, explicit unsupported
-degenerate/coplanar inputs. No native parity claim yet: the existing 17-record
-capture contains outputs and triangle vertices, but not these segment inputs.
+degenerate/coplanar inputs. The subsequent opt-in capture below supplies the
+segment inputs for an independent replay of one native invocation.
 
-## Minimal next capture, not executed
+## Bounded accepted-leaf capture
 
 Keep existing EXE/TGM/profile/idle, triangle input/output and same-thread/frame
 gates. Add one narrowly bounded accepted-leaf barrier at RVA aab7d5, before the
@@ -87,3 +87,42 @@ and IDs without dumping the tree. It **cannot** prove candidate-set completeness
 or correctness of BVH rejection. That would require the bounded tree and all
 segment inputs or a separate visited-leaf trace. Do not equate accepted-only
 replay with full broadphase validation.
+
+## Opt-in implementation and measured result
+
+```powershell
+python tyres/tools/capture_late_triangle.py PID PATH_TO_R1.tgm --out FRESH_DIRECTORY --timeout 60 --accepted-leaves
+```
+
+The existing mode is unchanged unless `--accepted-leaves` is supplied. The
+extension `capture_accepted_leaves.js` adds the one signature-gated barrier above.
+The host persists `accepted_leaves.bin` and `accepted_leaves-ranges.json` between
+triangle input/output. Its payload is a fixed40-byte container plus N records
+of82 bytes, capped at41368 bytes. Metadata retains source addresses/local
+ordinals. Container bytes are revalidated at function return. Each event also
+checks actual output-vector length equals the number of accepted events so far.
+
+`rf2_accepted_leaf_schema.py` verifies hash, exact size, count, node/segment/map
+membership, finite endpoints and output pool-ID ordering. Partial records,
+missing phases, reordered outputs and changed container/triangle/frame fail.
+Empty triangle outputs retain an empty accepted-leaf payload; an empty triangle
+list retains the existing explicit empty-list observation. The bridge uses the
+existing exclusive temporary-write/rename persistence and finally unload/detach
+on timeout or error. Failed partial captures have no completed observation.
+
+Verification: existing seven recorder tests and five new schema tests passed;
+Node syntax checks passed for recorder, extension and bridge. One live R1
+single-step capture used this mode after loading the byte-identical R1 TGM,
+setting 0.0372 m deflection and bootstrapping the contact state. It retained
+the first of two terrain triangles, 17 accepted leaves and 17 native outputs.
+`compare_native_accepted_leaves.py` replayed the captured endpoints through
+`runtime_triangle_segment.py`: all 17 IDs and 136 compared fields (depth,
+three point and three normal doubles per candidate, plus ID) match bitwise,
+including signed-zero checks. The capture was freshly decoded and its
+EXE/TGM and raw-file hashes checked. Compact result:
+`r1-native-accepted-leaves-comparison.json`. Raw observation and manifest
+remain under ignored `tyres/output/reconstruction/r1-native-late-triangle-leaves-20261129`;
+the manifest SHA256 is
+`20aebf8a5f8c09f10a4e5d52690e9bece695033cced4fe52f757997e94ae978f`.
+This proves this leaf arithmetic for the captured inputs, not the upstream
+segment construction, BVH candidate completeness, or full contact persistence.
