@@ -67,7 +67,7 @@ def vector_difference(predicted, native):
             "components": len(errors)*3}
 
 
-def replay_steps(folder: Path, tgm: Path, steps: int = 1):
+def replay_steps(folder: Path, tgm: Path, steps: int = 1, *, before_step=None):
     folder, tgm = Path(folder), Path(tgm)
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     before = json.loads((folder / "before.json").read_text(encoding="utf-8"))
@@ -143,7 +143,9 @@ def replay_steps(folder: Path, tgm: Path, steps: int = 1):
         struct.unpack("<I",ranges["stagnant_samples"])[0])
     previous_assembled = forces
     refreshes = []
-    for _ in range(steps):
+    for ordinal in range(1, steps + 1):
+        if before_step is not None:
+            before_step(ordinal, state, inputs, gas)
         previous_assembled = state.forces
         step = nonaxisymmetric_step(state,assembly_inputs=inputs,gas=gas,
                                    step_factor=struct.unpack_from("<d",h,0x10)[0],

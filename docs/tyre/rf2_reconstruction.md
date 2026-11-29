@@ -25,7 +25,25 @@ every field's physical meaning or equivalence of Dedicated and Mod Mode.
 Keep raw offsets authoritative, including unknown fields. Files whose declared
 node counts disagree with their payload size must not be reshaped as valid data.
 
-## Verified progress, updated 2026-11-29
+## Verified progress, updated 2026-11-30
+
+- A fresh R1 tTool Fy run yielded eight bounded native states from the first
+  lateral-load case through integration step 32. The offline replay agrees to
+  5.30e-8 N after step 4, then its largest force difference grows to
+  0.003100077 N at step 24 and 0.323262 N at step 32. A separate native
+  force-stage capture at step 24 has a final force vector bitwise identical
+  to the first run. Given the same native entry state, the reconstructed
+  post-bulk and final forces differ by at most 6.54e-14 N and 2.36e-8 N,
+  respectively. This localizes the millinewton difference to accumulated
+  trajectory state, without proving its initial cause or full-run convergence.
+  See `../../references/rf2-reconstruction/r1-fy-virgin-divergence-20261130.md`
+  and `../../references/rf2-reconstruction/r1-fy-stage24-same-entry-20261130.md`.
+- The first Fy integrator update reproduces all 86,940 native velocity and
+  86,940 position components bitwise when supplied the captured native
+  assembled forces. The first observed discrepancy is therefore upstream of
+  that update, within force preparation or assembly. The exact operation
+  remains unknown. See
+  `../../references/rf2-reconstruction/r1-fy-first-step-integration-precision-20261130.md`.
 
 - The captured runtime caller's ring frame correction, impulse, drift and
   position update now match all 41 measured state, force and torque values in
