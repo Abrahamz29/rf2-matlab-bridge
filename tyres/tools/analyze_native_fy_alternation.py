@@ -40,11 +40,16 @@ def _read_phase(folder: Path, phase: str, expected_sha: str, link_rest: float) -
     for sector in SECTORS:
         index = (sector * LAYERS) * NODES + PROFILE
         fx, fy, fz = struct.unpack_from("<3d", raw, start + index * STRIDE)
+        _, vy, vz = struct.unpack_from("<3d", raw, start + index * STRIDE + 0x18)
+        _, py, pz = struct.unpack_from("<3d", raw, start + index * STRIDE + 0x30)
         angle = (sector * 6.283185307179586) / SECTION_COUNT
-        tangent = -fy * math.sin(angle) + fz * math.cos(angle)
+        sine, cosine = math.sin(angle), math.cos(angle)
+        tangent = -fy * sine + fz * cosine
         link_gap = math.dist(position(sector), position(sector + 1)) - link_rest
         rows.append({"sector": sector, "state_index": index,
                      "force_xyz_n": [fx, fy, fz], "local_tangent_n": tangent,
+                     "local_tangent_velocity_m_s": -vy * sine + vz * cosine,
+                     "local_tangent_position_m": -py * sine + pz * cosine,
                      "circumferential_link_gap_m": link_gap})
     return rows
 
@@ -71,9 +76,14 @@ def analyze(folder: Path) -> dict:
         gaps = [row["circumferential_link_gap_m"] for row in rows]
         even = statistics.mean(row["local_tangent_n"] for row in rows if row["sector"] % 2 == 0)
         odd = statistics.mean(row["local_tangent_n"] for row in rows if row["sector"] % 2 == 1)
+        def parity_difference(key: str) -> float:
+            return (statistics.mean(row[key] for row in rows if row["sector"] % 2 == 0)
+                    - statistics.mean(row[key] for row in rows if row["sector"] % 2 == 1))
         result[phase] = {"raw_sha256": observation["raw_sha256"][phase],
                          "even_mean_n": even, "odd_mean_n": odd,
                          "even_minus_odd_n": even - odd,
+                         "even_minus_odd_velocity_m_s": parity_difference("local_tangent_velocity_m_s"),
+                         "even_minus_odd_position_m": parity_difference("local_tangent_position_m"),
                          "max_adjacent_difference_n": max(abs(a-b) for a, b in zip(tangents[1:], tangents[:-1])),
                          "link_gap_min_m": min(gaps), "link_gap_max_m": max(gaps),
                          "link_tension_count": sum(gap > 0 for gap in gaps),
