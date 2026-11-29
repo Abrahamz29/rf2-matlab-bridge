@@ -5,6 +5,9 @@ validated; a complete independent QSA/runtime tyre model is not. Target:
 installed 1.1.3.4, with exact executable identity recorded
 by the inventory command. File version alone is not a reproducible identity.
 
+For the complete input-to-matrix-to-runtime chain, see
+[`rf2_matrix_pipeline.md`](rf2_matrix_pipeline.md).
+
 ## Evidence rules
 
 Every finding records artifact SHA-256, file offset or RVA, observation method,
@@ -38,9 +41,11 @@ node counts disagree with their payload size must not be reshaped as valid data.
   primitive selection and the later triangle helper remain open. See
   `../../references/rf2-reconstruction/runtime-collision-candidate-producer.md`.
 - The first Auto-QSA source condition has only its zero-load baseline
-  converged. The Fx case remains above its original threshold after 30,000
-  integration steps at frame 50; no compliance matrix record exists yet. See
-  `rf2_structural_pipeline.md`.
+  converged. The Fx case remains above its original threshold after 38,000
+  loaded integration steps at frame 58; no compliance matrix record exists yet.
+  A source-identical bulk-topology cache reduced the measured 128-step R1
+  runtime by about 29-32% in two alternating comparisons. See
+  `rf2_structural_pipeline.md` and `rf2_axisymmetric_topology_cache.md`.
 
 - The complete prepared `989870` contact invocation matches native output:
   all54contacts, active-list order and indices, three force and three torque

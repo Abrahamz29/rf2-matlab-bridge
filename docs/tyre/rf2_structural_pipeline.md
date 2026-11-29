@@ -106,6 +106,11 @@ The compiled continuation through frame50 is stored in
 `references/rf2-reconstruction/r1-auto-frames43-50-compiled.json`. The latter
 records verified finite checkpoint files and the Fx residual after30,000 loaded
 steps:0.008956480490487135N against the unchanged0.0001640996890820712N
-threshold. Fx is still incomplete. The next eight-frame batch resumes from
-checkpoint50; its intermediate observations are not accepted as a completed
-test or as a compliance-matrix entry.
+threshold. Fx was still incomplete at frame50.
+
+The next bounded continuation completed frame58 and is recorded in
+`references/rf2-reconstruction/r1-auto-frames51-58-compiled.json`. Fx then had
+38,000 loaded integration steps and residual0.005698118973534848N against the
+same0.0001640996890820712N threshold. The checkpoint is finite and resumable;
+Fx remains incomplete. Subsequent blocks may use the separately parity-checked
+bulk-topology index described in `rf2_axisymmetric_topology_cache.md`.

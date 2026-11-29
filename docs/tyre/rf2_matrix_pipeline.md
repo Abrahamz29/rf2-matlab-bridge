@@ -1,0 +1,165 @@
+# rFactor 2: vom Reifenquerschnitt über die Strukturmatrix zur Kontaktkraft
+
+Stand: 29.11.2026. Diese Übersicht beschreibt den im Projekt rekonstruierten Ablauf. Ein **Betriebspunkt** ist zunächst eine Kombination aus Druck, Karkassentemperatur und Drehzahlquadrat. Für jeden Betriebspunkt entstehen strukturelle Messwerte. Erst die Sammlung dieser Datensätze bildet die große Lookup-Tabelle.
+
+Eine wichtige Präzisierung: Es gibt hier nicht sechs unabhängige 6×6-Matrizen. Die Automatik baut **eine 6×6-Nachgiebigkeitsmatrix** auf und löst anschließend **sechs Gleichungssysteme**, um ihre sechs inversen Spalten zu berechnen. Ein12-Feld-Ausschnitt dieser Inversen wird gespeichert. Zusätzlich existieren Zwischenmatrizen nach den einzelnen Strukturtests.
+
+## Der gesamte Datenfluss
+
+```mermaid
+flowchart TD
+  A[TGM: Querschnitt, Materialien, Ply-Lagen und QSA-Achsen] --> B[Geometrie, Massen, Verbindungen und Gas initialisieren]
+  B --> C[Je P/T/omega²: Grundzustand + Fx, Mx, Fy, My]
+  C --> D[Ringmittelpunkt und Ringrotation beobachten]
+  D --> E[6x6 Nachgiebigkeit C]
+  E --> F[Sechsmal C v = Einheitsvektor lösen]
+  F --> G[12 Einträge aus C invers in Header12 bis23]
+  C --> H[Trägheiten und unbelastetes Gasvolumen]
+  H --> I[24 Headerwerte und4 Werte je Querschnittsknoten]
+  G --> I
+  J[Weitere Kontakt-/Lasttests: elf Patch-Fälle] --> K[PatchV1: R-Metadaten und D-Kontaktfelder]
+  J --> L[Volumenpolynom über Kontakt-Normalkraft]
+  L --> I
+  I --> M[LookupV2: gespeichertes P/T/omega²-Gitter]
+  M --> N[Querschnitt auf7 Abtastpunkte reduzieren: Runtime52]
+  N --> O[Acht Gitterecken interpolieren]
+  K --> P[Lokale Patchlast und Normaldämpfung]
+  O --> P
+  P --> Q[Zwei Borsten: Haftung, Gleiten, Zustandswechsel]
+  Q --> R[Kräfte und Momente summieren; Wärme und Verschleiß fortschreiben]
+```
+
+Die Diagrammlinien beschreiben die rekonstruierte Verarbeitung. Sie bedeuten nicht, dass bereits ein kompletter neuer TGM-Lookup aus allen konvergierten Tests erzeugt und als Gesamtmodell validiert wurde.
+
+## 1. TGM-Eingaben und Koordinaten
+
+| Eingang | Verwendung und Einheit |
+|---|---|
+| `Geometry=(X,Y,thickness)` | Meter. Im belegten nativen Aufbau istX die Koordinate entlang der Reifenachse,Y die Profilradiuskoordinate; ein rotationssymmetrischer Punkt entsteht als `(X,Y*cos(theta),Y*sin(theta))`. Die Geometrie nicht aufgrund anderslautender älterer Arbeitsnotizen vertauschen. |
+| `TreadDepth`, Ply-Dicken | Meter; Profil-/Gummidicke und Laufstreifentiefe sind unterschiedliche Größen. |
+| `BulkMaterial`, `TreadMaterial`, Ply-Material | Temperaturabhängige Materialzeilen; unter anderem Dichte, Elastizität, Wärmekapazität und Leitfähigkeit. Ihre Spalten und native Interpolation bleiben explizit. |
+| `NumNodes`, `NumSections`, `NumLayers` | Anzahl Profilknoten, Umfangssektoren und Strukturlagen; kein Druck-/Temperaturgitter. |
+| `GaugePressure` | Überdruck inPa; bei Gasgleichungen wird mit101325Pa zum Absolutdruck ergänzt. |
+| `CarcassTemperature` | Kelvin; Celsiusanzeige ist eine UI-Umrechnung. |
+| `RotationSquared` | Quadrat der Winkelgeschwindigkeit,rad²/s²; weder Drehzahl inrpm noch bereits eine Winkelgeschwindigkeit. |
+
+Der strikte Parser erhält wiederholte Node-Abschnitte und Zeilennummern. Er repariert mehrdeutige Zahlen nicht automatisch. Die native Innengeometrie, Massenverteilung und Ringgewichtung werden getrennt aufgebaut. Ein einfacher Mittelwert aller Knoten würde die nachfolgenden Ringbeobachtungen ändern.
+
+Code: [tgm_input.py](../../tyres/reconstruction/tgm_input.py), [qsa_geometry.py](../../tyres/reconstruction/qsa_geometry.py), [qsa_observers.py](../../tyres/reconstruction/qsa_observers.py). Die oben benannten Achsen sind Reifen-/Strukturkoordinaten. Die Runtime transformiert sie mit der Ringorientierung in Weltkoordinaten; sie dürfen nicht pauschal als Fahrzeuglängs-/querachse eingesetzt werden.
+
+## 2. Fünf Strukturtests je Betriebspunkt
+
+| Test | Anregung | Auswertung |
+|---|---|---|
+| 0 | Grundzustand | Referenzmittelpunkt/Rotation, Trägheiten und Gasvolumen |
+| 1 | KraftFx mit Amplitude `40*TotalMass` | X-Verschiebung und X-Rotation relativ zum Grundzustand |
+| 2 | MomentMx mit Amplitude `12.5*TotalMass` | X-Verschiebung und X-Rotation relativ zum Grundzustand |
+| 3 | KraftFy mit derselben Kraftamplitude | Y-/Z-Verschiebungen und Y-/Z-Rotationen |
+| 4 | MomentMy mit derselben Momentamplitude | Y-/Z-Verschiebungen und Y-/Z-Rotationen |
+
+Die erzeugten Kraft- und Momentgrößen werden in N bzw. Nm verwendet. Baseline und X-Tests laufen im belegten Automatikablauf achsensymmetrisch, die Y-Tests mit vollständiger Umfangsassemblierung. Jeder Test beginnt mit frischer Strukturinitialisierung; bestimmte Reglerhistorien werden nativ weitergetragen. Nur ein erfülltes Abschlusskriterium erlaubt die nächste Stufe. Ein gespeicherter Zwischenstand ist deshalb noch kein fertiger Test.
+
+Die Beobachter verwenden native Ringgewichtung und Winkelreduktion. Rotationsdifferenzen werden in Radiant geführt; der Winkelhelfer begrenzt Differenzen auf `[-pi,pi)`. Belastete Y-/Z-Antworten werden beim Matrixaufbau direkt verwendet; nur die X-Antworten subtrahieren den Grundzustand. Eine vermeintlich symmetrischere Differenzenbildung wäre eine Änderung des Verfahrens.
+
+Belege und ausführbarer Ablauf: [Strukturpipeline](rf2_structural_pipeline.md), [qsa_compliance.py](../../tyres/reconstruction/qsa_compliance.py). Die dokumentierte echte R1-Automatik hat einen konvergierten Grundzustand; dies belegt noch keine abgeschlossene Folge aller vier belasteten Tests. Referenz: [R1-Grundzustand](../../references/rf2-reconstruction/r1-auto-baseline-converged.json).
+
+## 3. So entsteht die 6×6-Matrix
+
+Die **native Speicherordnung** verwendet Belastungen als Zeilen und Antworten als Spalten:
+
+- Zeilen: `Fx,Fy,Fz,Mx,My,Mz`.
+- Spalten: `x,y,z,rotation_x,rotation_y,rotation_z`.
+
+Nach allen vier Störungen hat die Matrix diese Struktur:
+
+```text
+       x    y    z    rx   ry   rz
+Fx     a    0    0    b    0    0
+Fy     0    c    d    0    e    f
+Fz     0   -d    c    0   -f    e
+Mx     g    0    0    h    0    0
+My     0    i    j    0    k    l
+Mz     0   -j    i    0   -l    k
+```
+
+Beispielsweise gilt `a=(x_Fx-x_0)/F`, `b=(rx_Fx-rx_0)/F`, `g=(x_Mx-x_0)/M`, `h=(rx_Mx-rx_0)/M`. Die Y-Z-Paare werden mit den dargestellten Vorzeichen aus den Y-Tests abgeleitet; zusätzliche unabhängige Fz-/Mz-Tests sind für diesen Block nicht erforderlich. Insgesamt werden 20 Speicherplätze beschrieben. Die 16 übrigen Plätze bleiben0 nach der nativen Einheitsinitialisierung und dem Überschreiben aller Diagonalelemente.
+
+| Block von C | Einheit |
+|---|---|
+| Kraftzeilen / Verschiebungsspalten | m/N |
+| Kraftzeilen / Rotationsspalten | rad/N |
+| Momentzeilen / Verschiebungsspalten | m/(Nm) |
+| Momentzeilen / Rotationsspalten | rad/(Nm) |
+
+Für die übliche Darstellung mit Spaltenvektoren bedeutet diese gespeicherte Orientierung `Antwort=C^T*Belastung`. Der Code speichert die Matrix trotzdem in seiner nativen Orientierung. Eine stille Transposition würde die Auswahl der späteren Headerfelder verfälschen.
+
+Für jede Spalte wird `C*v_i=e_i` gelöst. Der native Gauß-Löser arbeitet mit Pivotwahl nach Betrag und weist exakt nullwertige Pivots zurück. Es wird keine Pseudoinverse oder frei gewählte Regularisierung ergänzt. Vier Zwischenstufen mit je sechs Löserspuren machen den Aufbau nachvollziehbar.
+
+Aus `K=C^-1` kommen diese row-major-Indizes in Header12..23:
+
+`0,3,7,8,10,11,18,21,25,26,28,29`.
+
+Das entspricht `K00,K03,K11,K12,K14,K15,K30,K33,K41,K42,K44,K45`. Der Begriff „Steifigkeit“ benötigt weiterhin die oben erklärte Speicherorientierung und die gemischten Kraft-/Moment-/Weg-/Winkeleinheiten. Weitere Zuordnungen einzelner gemischter Felder werden nicht aus einem Zahlenwert geraten.
+
+Details: [6×6-Matrix und Zwischenstufen](rf2_qsa_compliance_matrix.md). Die sechs Löser und Headerauswahl sind rekonstruiert und analytisch getestet; ein vollständiger nativer Vergleich einer neu konvergierten belasteten Fünf-Test-Folge bleibt eine andere Validierungsaufgabe.
+
+## 4. LookupV2 und PatchV1 sind unterschiedliche Datenkörper
+
+### LookupV2: ein Datensatz je P/T/omega²
+
+Für N Profilknoten enthält ein Datensatz `24+4*N` float64-Werte, also `192+32*N` Bytes. Der native Inhalt ist little endian. Fünf Zeichen der verwendeten Basis85-Darstellung transportieren ein 32-Bit-Wort; Textkodierung und numerischer Datentyp sind unterschiedliche Ebenen.
+
+| Headerposition, nullbasiert | Rekonstruierter Inhalt |
+|---|---|
+| 0..2 | Gesamte Trägheitskomponenten aus dem Grundzustand,kg*m² |
+| 3 | X-Ringmittelpunkt,m |
+| 4 | X-Ringrotation,rad |
+| 5..7 | Ringträgheitskomponenten,kg*m² |
+| 8 | Gasvolumen bei Kontakt-Normallast0,m³ |
+| 9..11 | Weitere Koeffizienten des Last-Volumen-Polynoms,m³/N,m³/N²,m³/N³ |
+| 12..23 | Zwölf Einträge aus der inversen Strukturmatrix |
+| danach | Je Profilknoten vier doubles: zwei räumliche Koordinaten und zwei Richtungskomponenten |
+
+Der Volumenblock entsteht zusätzlich aus vier ausgewählten Kontaktlasttests je Patch-Fall und einem eigenen4×5-Gleichungssystem. Seine Variable ist die **summierte Kontakt-Normalkraft inN**, nicht Einfederung oder Schlupf. Header8 bleibt das Grundvolumen; die übrigen Koeffizienten werden daran normiert. Siehe [Volumenpipeline](rf2_qsa_volume_pipeline.md).
+
+Das Gitter wird abgelegt als `(p*AnzahlT+t)*AnzahlR+r`: Druck läuft am langsamsten, Rotation am schnellsten. Die Gesamtgröße beträgt `AnzahlP*AnzahlT*AnzahlR*(N+6)*32` Bytes. Format- und Prüfsummenbelege: [Container-Schema](../../tyres/tools/tgm_container_schema.py), [Writer](../../tyres/tools/tgm_container_writer.py). Ein erfolgreiches Lesen/Schreiben beweist die Formatverträglichkeit, nicht die physikalische Richtigkeit eines neu generierten Datensatzes.
+
+### PatchV1: elf bedingte Kontaktfelder
+
+Die Fallreihenfolge lautet `MID,LGP,HGP,LCT,HCT,LRS,HRS,NFX,PFX,NFZ,PFZ`. Jeder Fall besitzt einen eigenenR-Block mit 128 Bytes, entsprechend 16 doubles bzw. 32 Transportwörtern, und einenD-Block mit `N*156` float32-Werten (`N*12*13`). R undD sind keine gemeinsame6×6-Matrix.
+
+In der vorbereiteten Runtime hat jedes der sieben Laufstreifenmaterialien ein Feld mit `12 Tiefen * 13 Winkelpositionen * 11 Kanälen =1716 float32`. Kanal0 ist der Grundwert, die weiteren Kanäle sind bedingte Differenzbeiträge. Druck-/Temperatur-/Rotationsdifferenzen wählen jeweils einen der beiden entsprechenden Kanäle. Zwei weitere Kanälepaare verwenden native Kraft-Rückkopplungsgrößen.
+
+**Es gibt hier keine belegte vierte LookupV2-Achse „Schlupf“.** Die13 Patch-Winkelpositionen dürfen ebenfalls nicht ohne Weiteres in eine übliche Schlupfwinkelachse umbenannt werden. Ihre Runtime-Koordinate folgt einer Projektion der lokalen Geometrie auf die Kontaktbasis. Tangentialgeschwindigkeit und Haft-/Gleitzustand werden später explizit verarbeitet. Beleg: [Patch-Abfrage und lokale Geschwindigkeit](../../references/rf2-reconstruction/runtime-contact-load.md).
+
+## 5. Von den gespeicherten Knoten zuRuntime52
+
+Die Initialisierung wählt sieben feste Abtaststellen entlang des undeformierten Laufstreifenbogens. Quellnachbarn und Interpolationsfraktionen werden für alle Betriebspunkte wiederverwendet. Die zwei Ortswerte werden mit SizeMultiplier skaliert; die beiden Richtungskomponenten werden beim Aufbau normalisiert. Masse-/Trägheitsmultiplikatoren und explizite Overrides können Headerwerte beeinflussen.
+
+Es entstehen je Betriebspunkt **52 float32-Werte**: 24 Headerwerte plus 7×4 Profilwerte, zusammen 208 Bytes. Erst diese aufbereitete Tabelle wird zur Laufzeit abgefragt. Für P/T/omega² werden acht Ecken in der Reihenfolge `000,001,010,011,100,101,110,111` gewichtet. Float32-Gewichte, Produkte und Additionen folgen der nativen Rundungsreihenfolge. Die Volumenkoeffizienten8..11 haben daneben einen separaten Pfad mit double-Gewichten; sie sind nicht einfach ein Ausschnitt des bereits gerundeten52-Feld-Ergebnisses.
+
+Bei R1 wurde ein innerer Betriebspunkt mit acht positiven Eckgewichten verglichen: **52/52 Werte exakt**. Das belegt diesen Interpolationspfad am gespeicherten Original-Lookup, nicht eine neu berechnete QSA-Tabelle. Referenz: [Acht-Ecken-Vergleich](../../references/rf2-reconstruction/r1-native-runtime52-all-eight-corners-20261122.json). Code und aufrufbares Beispiel: [Lookup-Abfrage](rf2_lookup_query.md).
+
+## 6. Wie daraus Kräfte und Momente werden
+
+Runtime52 liefert Geometrie und strukturelle Daten, aber noch keine fertige Reifenkraft. Der Ablauf ergänzt Kollisionsfläche und Normalenrichtung, bestimmt die Patchlast, zieht Normaldämpfung ab und verarbeitet zwei Borsten je Kontakt. Deren Zustand unterscheidet neuen Kontakt, Haften und Gleiten. Quellparameter und Temperatur-/Geschwindigkeitsfunktionen bestimmen Federung, Dämpfung, Haftgrenze und Gleitkraft. Weltkraft und Moment werden aus der lokalen Basis und dem Ankerhebelarm gebildet. Wärme, Abrasion und verbleibende Dicke verändern den nächsten Zustand.
+
+Das Vorzeichen ist anhand der implementierten Basis zu lesen: Normalanteil `normalLoad*N`, dazu die zwei tangentialen Komponenten. Das Moment verwendet den Anker relativ zum Ringzentrum. Eine globale Fahrzeug-Slip-Konvention wird daraus nicht automatisch festgelegt. Ebenso beeinflussen Aktualisierungen der Trägheit die für Kontaktgeschwindigkeiten verwendete Winkelgeschwindigkeit; die Tabellenabfrage und die Kraftphase können deshalb unterschiedliche, jeweils korrekt zugeordnete Omega-Werte verwenden.
+
+Ein funktionsgenauer Eintritt-/Austrittsvergleich von ModMode 989870 reproduziert für R1 **54 Kontakte mit sämtlichen Kraft- und Momentkomponenten, Kontaktliste, Zuständen, Historien, Temperaturen und Verschleißfeldern exakt**. Quelle und dynamische Eingaben sind dabei sauber getrennt: thermische Materialkoeffizienten, Abrasion/Wear-Grip und die rekonstruierten Reibungsparameter kommen aus der TGM; Geometrie-/Kollisions- und dynamische Zustandsdaten sind für diesen Vergleich erfasst. Dies ist keine abgeschlossene unabhängige Fahrzeug- oder komplette Reifenzeitintegration.
+
+Aktuelle Belege: [Kraftphase](../../references/rf2-reconstruction/r1-native-force-phase-comparison.json), [Source-Wear und Sektoren](../../references/rf2-reconstruction/r1-native-source-wear-sector.json), [Sektorvorlauf](../../references/rf2-reconstruction/r1-native-sector-source-overlay.json).
+
+## Evidenzgrad und verbleibende Arbeit
+
+| Stufe | Was belegt/geprüft ist | Was daraus noch nicht folgt |
+|---|---|---|
+| TGM→Strukturinitialisierung | Reader/ASM, strikter Parser, gezielte native Geometrie-/Material-/Kraftvergleiche | Vollständige Materialidentifikation eines realen Reifens |
+| Fünf Strukturtests→C | Native Anregungen, Beobachter, 20 Zuweisungen und Vorzeichen; analytische Tests; echter Grundzustand konvergiert | Vollständige neu konvergierte Fünf-Test-Matrix mit nativer Endvergleichsserie |
+| C→K→12Headerfelder | Sechs native Löserpfade und exakte Auswahl implementiert | Gute Konditionierung beliebiger Eingaben |
+| LookupV2/PatchV1 | Längen, Datentypen, Reihenfolge, Kodierung/Prüfsummen rekonstruiert | Selbst erzeugte vollständige Lookup-/Patch-Daten physikalisch validiert |
+| Lookup→Runtime52 | Siebenpunktreduktion und native Interpolation;52/52 an innerem Testpunkt | Alle Gitterpunkte und jede Extrapolation getestet |
+| Vorbereitete Kontaktphase | Reales 54-Kontakt-Paar mit Kräften/Momenten/Zuständen exakt | Vollständige unabhängige Kollisionsneuanlage und langzeitstabile Gesamtsimulation |
+| Source-Thermik/Sektoren |462/462 Material-/Runtimewerte, 66/66 Wearwerte; 285/285 unabhängige Sektortemperaturen im Beispiel exakt | Gesamtes thermisches Modell über alle Zustände/Lasten experimentell validiert |
+
+Die Binärbelege beziehen sich auf konkret gehashte Dedicated- und ModMode-Versionen. Ältere Detailnotizen beschreiben teilweise frühere Zwischenstände; bei Widersprüchen zum Fortschrittsstatus sind die hier verlinkten neueren, gehashten Vergleichsreferenzen maßgeblich. Weder Codeidentität unterschiedlicher Versionen noch unbekannte Einheiten werden ohne Beleg vorausgesetzt.
