@@ -41,11 +41,19 @@ node counts disagree with their payload size must not be reshaped as valid data.
   primitive selection and the later triangle helper remain open. See
   `../../references/rf2-reconstruction/runtime-collision-candidate-producer.md`.
 - The first Auto-QSA source condition has only its zero-load baseline
-  converged. The Fx case remains above its original threshold after 38,000
-  loaded integration steps at frame 58; no compliance matrix record exists yet.
+  converged. The Fx case remains above its original threshold after 54,000
+  loaded integration steps at frame 74: 0.001701580029578592 N against
+  0.0001640996890820712 N. This is the solver's own node-force residual,
+  not a measured discrepancy against tTool. No compliance matrix record exists yet.
   A source-identical bulk-topology cache reduced the measured 128-step R1
   runtime by about 29-32% in two alternating comparisons. See
   `rf2_structural_pipeline.md` and `rf2_axisymmetric_topology_cache.md`.
+- A second source/profile-gated tTool single-step capture recorded five bounded
+  gas, coupled-body and frame input snapshots in one invocation, as well as
+  actual native dt = 1/2400 s. The prepared gas tables did not change between
+  phase entry and exit; the coupled body did receive force and torque. This
+  supplies missing inputs for a connected replay, but does not itself establish
+  end-to-end parity. See `../../references/rf2-reconstruction/r1-native-linked-replay-inputs.json`.
 
 - The complete prepared `989870` contact invocation matches native output:
   all54contacts, active-list order and indices, three force and three torque

@@ -114,3 +114,13 @@ The next bounded continuation completed frame58 and is recorded in
 same0.0001640996890820712N threshold. The checkpoint is finite and resumable;
 Fx remains incomplete. Subsequent blocks may use the separately parity-checked
 bulk-topology index described in `rf2_axisymmetric_topology_cache.md`.
+
+Further bounded continuations are recorded in
+`references/rf2-reconstruction/r1-auto-frames59-66-compiled.json` and
+`references/rf2-reconstruction/r1-auto-frames67-74-compiled.json`. At frame74,
+54,000 Fx integration steps give a combined node-force residual of
+0.001701580029578592 N against the unchanged 0.0001640996890820712 N
+threshold. The 28,980-node checkpoint is finite and resumable; Fx has not
+converged and the 6x6 compliance matrix has not yet been assembled. This
+residual measures the current structural relaxation, not an observed force
+error between the reconstruction and native tTool.

@@ -1,0 +1,67 @@
+{
+  "date": "2026-11-29",
+  "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "manifest_path": "tyres\\output\\reconstruction\\r1-native-linked-replay-inputs-20261129\\manifest.json",
+  "manifest_sha256": "bd69ce4aae95533cf86f8646d4da78bdd292961367aa0224da7772547ad603b9",
+  "barrier_count": 12,
+  "thread": 36496,
+  "actual_dt_seconds": 0.0004166666666666667,
+  "extra_records": {
+    "gas_enter": {
+      "sha256": "729d74f7a8775dd7b5763a5b4e77c11f48c89166ee1cae853b3a891ab0aa6681",
+      "bytes": 13021
+    },
+    "gas_leave": {
+      "sha256": "729d74f7a8775dd7b5763a5b4e77c11f48c89166ee1cae853b3a891ab0aa6681",
+      "bytes": 13021
+    },
+    "coupling_enter": {
+      "sha256": "36a627cad04cf222a1610f59e88b0c68376fdf22a4f12eab6b0a49967624c0e5",
+      "bytes": 344
+    },
+    "coupling_leave": {
+      "sha256": "c6253647c3debe5bf42ba07fcf7afc91d7bcb3bc10c5b3ff6363f76856b42872",
+      "bytes": 344
+    },
+    "frame_enter": {
+      "sha256": "9d908ecfb6b256def8b49a7c504e6c889c4b0e41fe6ce3e01863dd7b61a20aa0",
+      "bytes": 24
+    }
+  },
+  "observations": {
+    "gas_factor": 34.51846738004833,
+    "cp_axis_points": 6,
+    "gas_inputs_unchanged": true,
+    "coupled_body_pointer": "0x232fa9533a0",
+    "coupled_body_force_before": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "coupled_body_force_after": [
+      3.858466992620838e-06,
+      0.0,
+      0.0
+    ],
+    "coupled_body_torque_before": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "coupled_body_torque_after": [
+      -0.0003670835768673557,
+      0.0,
+      0.0
+    ],
+    "external_acceleration": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "limits": [
+    "One idle single-step invocation; no connected replay parity yet",
+    "Named bounded inputs and persistent observables, not full contact pool or all runtime state"
+  ]
+}\n

@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
 const input=await new Promise(resolve=>{let s='';process.stdin.setEncoding('utf8');process.stdin.on('data',c=>s+=c);process.stdin.on('end',()=>resolve(JSON.parse(s)));});
 const frida=await import(pathToFileURL('C:/Users/Victor/.local/share/rea-tools/node_modules/frida/build/src/frida.js').href);
-let session,script,timer,owner=null,stack=[],stage=0,collision=false,done=false,count=0;
+let session,script,timer,owner=null,stack=[],stage=0,collision=false,done=false,count=0,extraCount=0,dt=false;
+const extras=['gas_enter','gas_leave','coupling_enter','coupling_leave','frame_enter'];
 function atomic(name,data){const final=`${input.out}/${name}`,temp=final+'.tmp';if(fs.existsSync(final))throw Error('Existing output');fs.writeFileSync(temp,data,{flag:'wx'});fs.renameSync(temp,final);}
 function accept(p){
  if(done||p.runtime!==input.runtime||!Number.isInteger(p.thread)||p.sequence!==count||count>=64)throw Error('Barrier identity/budget');
@@ -28,8 +29,15 @@ try{
    accept(p);const raw=Buffer.from(data);
    if(raw.length!==p.total_bytes||raw.length>2048||!Array.isArray(p.ranges)||p.ranges.length!==6)throw Error('Raw payload budget');
    const stem=String(count).padStart(3,'0');atomic(stem+'.bin',raw);atomic(stem+'-ranges.json',JSON.stringify(p,null,2));count++;
+  }else if(p.kind==='replay_inputs'){
+   if(!input.replay_inputs||p.runtime!==input.runtime||p.thread!==owner||`${p.phase}_${p.edge}`!==extras[extraCount])throw Error('Replay input identity/order');
+   const raw=Buffer.from(data);if(raw.length!==p.total_bytes||raw.length>1000000||!Array.isArray(p.ranges)||p.ranges.length>20)throw Error('Replay input budget');
+   const stem='replay-'+extras[extraCount++];atomic(stem+'.bin',raw);atomic(stem+'-ranges.json',JSON.stringify(p,null,2));
+  }else if(p.kind==='native_dt'){
+   if(!input.replay_inputs||dt||p.runtime!==input.runtime||p.thread!==owner||!Number.isFinite(p.value)||p.value<=0)throw Error('Native dt identity');
+   dt=true;atomic('native-dt.json',JSON.stringify(p,null,2));
   }else if(p.kind==='failure')throw Error(p.error);
-  else if(p.kind==='complete'){if(!done)throw Error('Premature completion');finish();}
+  else if(p.kind==='complete'){if(!done||(input.replay_inputs&&(extraCount!==5||!dt)))throw Error('Premature completion');finish();}
   else throw Error('Unexpected payload');
  }catch(e){fail(e);}});
  timer=setTimeout(()=>fail(Error('Matching caller timeout')),input.timeout*1000);

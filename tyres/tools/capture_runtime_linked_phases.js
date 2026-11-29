@@ -25,14 +25,14 @@ hooks.push(Interceptor.attach(base.add(0x9ac770),{
 }));
 for(const [phase,rva] of [['collision',0x98f150],['sector',0x98d510],['contacts',0x989870],['gas',0x9894d0],['coupling',0x988a30]]){
  hooks.push(Interceptor.attach(base.add(rva),{
-  onEnter(args){this.chosen=!closed&&callerDepth===1&&this.threadId===owner&&args[0].equals(runtime);if(!this.chosen)return;try{barrier(phase,'enter',owner);}catch(e){fail(e);}},
+  onEnter(args){this.chosen=!closed&&callerDepth===1&&this.threadId===owner&&args[0].equals(runtime);if(!this.chosen)return;try{barrier(phase,'enter',owner,args);}catch(e){fail(e);}},
   onLeave(){if(!this.chosen||closed)return;try{barrier(phase,'leave',owner);}catch(e){fail(e);}}
  }));
 }
 for(const [edge,rva] of [['enter',0x9acd39],['leave',0x9ad088]]){
  hooks.push(Interceptor.attach(base.add(rva),{onEnter(){
   if(closed||callerDepth!==1||this.threadId!==owner||!this.context.rdi.equals(runtime))return;
-  try{frameOpen=edge==='enter';barrier('frame',edge,owner);}catch(e){fail(e);}
+  try{frameOpen=edge==='enter';barrier('frame',edge,owner,null,this.context);}catch(e){fail(e);}
  }}));
 }
 send({kind:'armed',runtime:runtime.toString(),scope:'same-invocation phase barriers; prepared only'});
