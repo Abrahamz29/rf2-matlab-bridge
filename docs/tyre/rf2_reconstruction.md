@@ -46,13 +46,16 @@ node counts disagree with their payload size must not be reshaped as valid data.
   segment candidates despite force-bearing contacts. The hook identity and all
   six row counts were observed. A separately gated next R1 step captured the
   later `aab010` path: its first of two ground triangles produced 17 candidate
-  records. This identifies a real upstream source for contact admission, while
-  source-only reconstruction of the helper remains open. All 17 observed
-  normals are geometrically consistent with the captured ground triangle;
-  their depths and membership still need the missing collision inputs. See
+  records. A further bounded capture supplied each accepted leaf's segment
+  endpoints and pool ID from the same invocation. The isolated `aab010` leaf
+  arithmetic now reproduces all 17 candidate IDs, depths, points and normals
+  bitwise (136 compared fields). The `98f150` segment producer is statically
+  identified, but its upstream inputs, BVH traversal, admission and persistent
+  contacts still need independent same-invocation validation. See
   `../../references/rf2-reconstruction/runtime-collision-candidate-producer.md`
   `../../references/rf2-reconstruction/collision-bucket-capture-plan.md` and
-  `../../references/rf2-reconstruction/r1-late-triangle-plane-consistency.md`.
+  `../../references/rf2-reconstruction/r1-native-accepted-leaves-comparison.json`
+  and `../../references/rf2-reconstruction/runtime-df8-segment-upstream.md`.
 - The reconstructed offline first Auto-QSA source condition now has its
   zero-load baseline, Fx and Mx cases converged. Fx crossed the unchanged native
   criterion after 80,000 loaded integration steps at frame 100:
@@ -63,8 +66,11 @@ node counts disagree with their payload size must not be reshaped as valid data.
   500 full-state steps; its 22.16746 N residual is still above the distinct
   0.016410 N full-state threshold. The last 100 steps used an optional
   bitwise-tested link/pressure backend and preserved all input identities.
-  The residual changed only 22.29295 to 22.16746 N over the last 100 steps;
-  this is being diagnosed before another long run.
+  The residual changed only 22.29295 to 22.16746 N over the last 100 steps.
+  A read-only diagnosis shows that this does not establish a plateau: maximum
+  and mean residual moved in opposite directions, and the nodes continued to
+  oscillate over only 0.283 ms of modeled time. See
+  `../../references/rf2-reconstruction/r1-fy-residual-diagnosis124-127.md`.
   My remains unstarted; no full compliance
   matrix record exists yet. The
   offline result is not a native tTool end-state comparison.
