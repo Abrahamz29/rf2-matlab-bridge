@@ -43,9 +43,11 @@ node counts disagree with their payload size must not be reshaped as valid data.
   establishes native candidate parity yet; terrain query, broadphase,
   primitive selection and the later triangle helper remain open. In a new
   loaded R1 step, all six native `aaac90` terrain rows returned zero new
-  segment candidates despite force-bearing retained contacts. The hook identity
-  and all six row counts were observed; a later `aab010` triangle path remains
-  a separate candidate source. See
+  segment candidates despite force-bearing contacts. The hook identity and all
+  six row counts were observed. A separately gated next R1 step captured the
+  later `aab010` path: its first of two ground triangles produced 17 candidate
+  records. This identifies a real upstream source for contact admission, while
+  source-only reconstruction of the helper remains open. See
   `../../references/rf2-reconstruction/runtime-collision-candidate-producer.md`
   and `../../references/rf2-reconstruction/collision-bucket-capture-plan.md`.
 - The reconstructed offline first Auto-QSA source condition now has its
@@ -54,9 +56,11 @@ node counts disagree with their payload size must not be reshaped as valid data.
   0.00015815913349500132 N against 0.0001640996890820712 N. This is the
   solver's own node-force residual, not a measured discrepancy against tTool.
   Mx crossed after 20,000 loaded steps at frame 121: 0.00015436989401451618 N
-  against the same threshold. Fy was safely checkpointed at frame 124 after
-  200 full-state steps; its 53.8554 N residual is still above the distinct
-  0.016410 N full-state threshold. My remains unstarted; no full compliance
+  against the same threshold. Fy was safely checkpointed at frame 125 after
+  300 full-state steps; its 34.92331 N residual is still above the distinct
+  0.016410 N full-state threshold. The last 100 steps used an optional
+  bitwise-tested link/pressure backend and preserved all input identities.
+  My remains unstarted; no full compliance
   matrix record exists yet. The
   offline result is not a native tTool end-state comparison.
   A source-identical bulk-topology cache reduced the measured 128-step R1

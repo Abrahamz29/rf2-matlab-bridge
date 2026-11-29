@@ -19,15 +19,17 @@ zeitliche Kopplung aus Ausgangsdaten erzeugt werden.
 Die konkrete noch offene Grenze vor der Kraftphase ist messbar: Im geladenen
 R1-Einzelschritt trafen alle sechs Terrain-Grid-Hooks, aber `aaac90` lieferte
 sechsmal null neue Segmente. Bereits aktive Kontakte erzeugten dennoch Kraft.
-Der spätere native Dreieckspfad `aab010` und die persistente Kontaktliste sind
-damit als mögliche Quellen getrennt zu prüfen. Ein vorbereiteter
+Ein folgender R1-Schritt erfasste am späteren nativen Dreieckspfad `aab010`
+17 Kandidaten des ersten Geländedreiecks. Der Pfad ist somit aktiv; seine
+Eingangsstruktur und die Kontaktpersistenz müssen getrennt erklärt werden.
+Ein vorbereiteter
 40-Kontakt-Eintritt darf nicht als unabhängig aus der TGM erzeugter Kontakt
 ausgegeben werden.
 
 Bei der QSA ist „Restfehler“ eine andere Zahl: MAX+MEAN der inneren
 Knotenkräfte unseres Offline-Solvers gegen das rekonstruierte native
-Abschlusskriterium. Baseline, Fx und Mx erfüllen es; Fy liegt nach 200
-Vollmodellschritten noch bei 53,8554 N gegen 0,016410 N. Das ist keine
+Abschlusskriterium. Baseline, Fx und Mx erfüllen es; Fy liegt nach 300
+Vollmodellschritten noch bei 34,92331 N gegen 0,016410 N. Das ist keine
 gemessene Abweichung der Reifenkraft von rFactor 2. Ohne konvergiertes Fy und
 anschließendes My entsteht kein vollständig neu berechneter 6×6-Datensatz.
 
@@ -40,5 +42,6 @@ tTool-Beobachtungen vor, aber keine unabhängigen Reifenprüfstandsdaten.
 
 Belege: [Native Kraftvergleich](../../references/rf2-reconstruction/r1-native-admitted-force-comparison.json),
 [Terrain-Bucket-Diagnose](../../references/rf2-reconstruction/collision-bucket-capture-plan.md),
-[Fy-Checkpoint](../../references/rf2-reconstruction/r1-auto-frames123-124-controlled-stop.json),
+[Dreieck-Kandidaten-Captureplan](../../references/rf2-reconstruction/late-triangle-candidate-capture-plan.md),
+[Fy-Checkpoint](../../references/rf2-reconstruction/r1-auto-frame125-compiled-stages.json),
 [Dateninventur](../../references/rf2-reconstruction/r1-measurement-validation-inventory.md).

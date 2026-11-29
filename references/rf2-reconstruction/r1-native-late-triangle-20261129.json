@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-29",
+  "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "capture_directory": "tyres/output/reconstruction/r1-native-late-triangle-20261129",
+  "manifest_sha256": "107e4ae59645d5c01c53838d146d9ccb098969d4389ca2f4d9653b5ae7b50014",
+  "observation_sha256": "eca97b73a429281e01c9c909c1978729df10ee06e7d83e4616d76d333e17f066",
+  "input_raw_sha256": "9d107c4db0eab651393db4789fc43b02716b62972b8945589f327bdb4b1f855c",
+  "output_raw_sha256": "ac54452df20b27fedba8285b6a8eba9dc59e7b443c1fca0ac635d08e6d04fd02",
+  "result": "nonempty_triangle",
+  "triangle_ordinal": 0,
+  "triangle_count": 2,
+  "candidate_count": 17,
+  "candidate_pool_indices": [118, 125, 132, 117, 124, 131, 123, 130, 139, 146, 138, 145, 137, 144, 136, 143, 142],
+  "depth_range_m": [0.002223202773481592, 0.01043077180497598],
+  "scope": "One bounded native aab010 call; inputs include three captured ground vertices but runtime+de8 remains an implicit input"
+}

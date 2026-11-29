@@ -53,6 +53,30 @@ need the corresponding pre/post active-list and selected pool fields. That
 additional mutation oracle is deliberately separate from the minimal producer
 capture above. Capacity fields beyond proven begin/end must not be invented.
 
+## Standalone implementation, prepared only
+
+`tyres/tools/capture_late_triangle.py`, `.js` and `_bridge.mjs` now implement
+the bounded oracle independently of all existing runners. Exact loaded-byte
+signatures at98f150/99117c/991181 are checked before hooking; all three were
+verified against the retained hybrid PE. The normal EXE/TGM/profile/idle gates,
+fresh atomic files, same-thread/frame/triangle identities,32,256byte candidate
+ceiling,512triangle ceiling and timeout/unload/detach apply.
+
+The first nonempty result is retained. If every observed triangle is empty,
+the first empty input/output pair is retained together with the verified total
+empty count. If the native triangle list itself is empty, its begin/end header
+is retained as an explicit successful empty observation. Missing hooks on a
+nonempty list or unmatched calls fail rather than masquerading as emptiness.
+Successful observation does not imply numerical model validation.
+
+```
+python tyres/tools/capture_late_triangle.py PID R1.tgm --out FRESH_DIRECTORY --timeout 60
+```
+
+Seven targeted tests cover nonempty/empty records, permitted source addresses,
+pool bounds, hashes and empty-list persistence. Both JS files pass syntax checks.
+No live attachment or commit was performed while preparing this tool.
+
 Open proof needed for source-only generation: aab010 implementation itself,
 terrain triangle discovery/selection, and any collision geometry records under
 runtime+de8 read by that helper. Capturing only triangle vertices cannot prove
