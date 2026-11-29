@@ -1,0 +1,114 @@
+[
+  {
+    "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-main\\tyres\\input\\tgm\\G_9.2-20.0-13x10_Soft_Slick_1975.tgm",
+    "sha256": "f668b0a5ab53669901c858c9e0ac989e11a25af2fd3905bbbd91ea3296d1f75f",
+    "bytes": 1063297,
+    "modified_utc": "2026-05-23T07:16:40.650884+00:00",
+    "same_current_path_hash": true
+  },
+  {
+    "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-main\\tyres\\input\\ods\\Realtime tTool Batch Tester V0.20 - Brabham BT44B Rears.ods",
+    "sha256": "b3dfb1ab97554d839e253d73d456b91f6c8ac2fd0bb16588adcd48e16db4dc0e",
+    "bytes": 9294492,
+    "modified_utc": "2026-05-22T20:33:56.805484+00:00",
+    "same_current_path_hash": true
+  },
+  {
+    "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-main\\tyres\\input\\ods\\QSA Batch Tester V0.28 - BT44B Front.ods",
+    "sha256": "e35dc91e0d954f32f335f12f7c6d900b98a6da5e90c497434b6318cf253697ae",
+    "bytes": 3381346,
+    "modified_utc": "2026-05-22T20:33:49.176563+00:00",
+    "same_current_path_hash": true
+  },
+  {
+    "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-main\\tyres\\scenarios\\ttool\\results\\something_2026_05_21_23_37_04\\CustomRealtimeTable.csv",
+    "sha256": "347cbb80abb1b4d83e1b3de6c45b2aae9587beb5c9152625974a7e7fa054bc28",
+    "bytes": 38428,
+    "modified_utc": "2026-05-21T21:40:40.151378+00:00",
+    "same_current_path_hash": true
+  },
+  {
+    "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-main\\tyres\\database\\rf2_tyre_database.sqlite",
+    "sha256": "ffad7c87fbb1b6ed9cc5b6f1951ac32ed6525a2874dddf3cedba188a45859f74",
+    "bytes": 1077248,
+    "modified_utc": "2026-05-23T09:15:26.968094+00:00",
+    "same_current_path_hash": false
+  },
+  {
+    "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-main\\docs\\tyre\\tgm_lookup_table_research.md",
+    "sha256": "24593ce3d4b2cdb6c6a9af66d6694bdb195eed548bdae0e7911581fc76b1cab4",
+    "bytes": 3329,
+    "modified_utc": "2026-05-23T09:40:26.482145+00:00",
+    "same_current_path_hash": false
+  },
+  {
+    "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-main\\tyres\\references\\rF2_TGM_TyreTool_QuickStart_V3.pdf",
+    "sha256": "ec3e6fdf032c286854459b74a8995ff56cd9dd618b4d0a563124ea2e61571157",
+    "bytes": 896927,
+    "modified_utc": "2026-05-23T08:49:29.818820+00:00",
+    "same_current_path_hash": true
+  },
+  {
+    "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-main\\tyres\\references\\Optimisation+of+the+tyre+model+in+rFactor2+environment+for+AVEHIL+professional+simulator.pdf",
+    "sha256": "77ffb5751a6a99bea23439259a2d11bfc9aeca594e9b708b1da075c372828cd2",
+    "bytes": 4422738,
+    "modified_utc": "2026-05-22T20:31:57.094542+00:00",
+    "same_current_path_hash": true
+  },
+  {
+    "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-track\\tyres\\input\\tgm\\G_9.2-20.0-13x10_Soft_Slick_1975.tgm",
+    "sha256": "f668b0a5ab53669901c858c9e0ac989e11a25af2fd3905bbbd91ea3296d1f75f",
+    "bytes": 1063297,
+    "modified_utc": "2026-05-23T09:55:16.536326+00:00",
+    "same_current_path_hash": true
+  },
+  {
+    "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-track\\tyres\\input\\ods\\Realtime tTool Batch Tester V0.20 - Brabham BT44B Rears.ods",
+    "sha256": "b3dfb1ab97554d839e253d73d456b91f6c8ac2fd0bb16588adcd48e16db4dc0e",
+    "bytes": 9294492,
+    "modified_utc": "2026-05-23T09:55:16.531166+00:00",
+    "same_current_path_hash": true
+  },
+  {
+    "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-track\\tyres\\input\\ods\\QSA Batch Tester V0.28 - BT44B Front.ods",
+    "sha256": "e35dc91e0d954f32f335f12f7c6d900b98a6da5e90c497434b6318cf253697ae",
+    "bytes": 3381346,
+    "modified_utc": "2026-05-23T09:55:16.486740+00:00",
+    "same_current_path_hash": true
+  },
+  {
+    "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-track\\tyres\\scenarios\\ttool\\results\\something_2026_05_21_23_37_04\\CustomRealtimeTable.csv",
+    "sha256": "347cbb80abb1b4d83e1b3de6c45b2aae9587beb5c9152625974a7e7fa054bc28",
+    "bytes": 38428,
+    "modified_utc": "2026-05-23T09:55:16.701655+00:00",
+    "same_current_path_hash": true
+  },
+  {
+    "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-track\\tyres\\database\\rf2_tyre_database.sqlite",
+    "sha256": "ffad7c87fbb1b6ed9cc5b6f1951ac32ed6525a2874dddf3cedba188a45859f74",
+    "bytes": 1077248,
+    "modified_utc": "2026-05-23T09:55:16.460386+00:00",
+    "same_current_path_hash": false
+  },
+  {
+    "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-track\\docs\\tyre\\tgm_lookup_table_research.md",
+    "sha256": "6bc5ff85cba2876275a287b0f52411c4ad1f742e1e6c75dc68eaf2363c5cc9f3",
+    "bytes": 3406,
+    "modified_utc": "2026-05-23T09:55:16.325360+00:00",
+    "same_current_path_hash": false
+  },
+  {
+    "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-track\\tyres\\references\\rF2_TGM_TyreTool_QuickStart_V3.pdf",
+    "sha256": "ec3e6fdf032c286854459b74a8995ff56cd9dd618b4d0a563124ea2e61571157",
+    "bytes": 896927,
+    "modified_utc": "2026-05-23T09:55:16.692187+00:00",
+    "same_current_path_hash": true
+  },
+  {
+    "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-track\\tyres\\references\\Optimisation+of+the+tyre+model+in+rFactor2+environment+for+AVEHIL+professional+simulator.pdf",
+    "sha256": "77ffb5751a6a99bea23439259a2d11bfc9aeca594e9b708b1da075c372828cd2",
+    "bytes": 4422738,
+    "modified_utc": "2026-05-23T09:55:16.593639+00:00",
+    "same_current_path_hash": true
+  }
+]
