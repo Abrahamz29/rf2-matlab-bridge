@@ -7,6 +7,9 @@ by the inventory command. File version alone is not a reproducible identity.
 
 For the complete input-to-matrix-to-runtime chain, see
 [`rf2_matrix_pipeline.md`](rf2_matrix_pipeline.md).
+For the exact-force boundary and the distinct meanings of native parity,
+QSA residual and physical validation, see
+[`rf2_force_exactness.md`](rf2_force_exactness.md).
 
 ## Evidence rules
 

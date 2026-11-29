@@ -1,0 +1,44 @@
+# Was bei der rFactor-2-Reifenkraft bereits exakt ist
+
+Stand 29.11.2026. „Exakt“ braucht einen definierten Eingang und eine
+Ausgangsgrenze. Die rekonstruierte Kontaktkraftphase `989870` stimmt für einen
+früheren R1-Zustand mit 54 Kontakten und für einen zusammenhängend erfassten,
+krafttragenden R1-Schritt mit 40 Kontakten überein. Im zweiten Fall sind alle
+drei Kraft- und Momentkomponenten, Kontaktliste, Zustände und geprüften
+Historien-/Temperaturfelder am Phasenaustritt gleich. Der Vergleich verwendet
+dieselben erfassten Eintrittszustände und den nativen RSQRTSS-Helfer.
+
+Das beantwortet eine engere Frage: **Wenn die vorbereiteten Kontakte und
+Material-/Terrain-Eingaben gegeben sind, kann der rekonstruierte Code ihre
+Kraft für diese geprüften Schritte exakt berechnen.** Ein TGM allein enthält
+den laufenden Kontaktzustand nicht. Für eine unabhängige Vorhersage müssen
+auch Struktur-Lookup-Erzeugung, Runtime-Interpolation, Gelände-/Kollisions-
+Kandidaten, Kontaktpersistenz, Gas-/Thermik-/Verschleißzustand und ihre
+zeitliche Kopplung aus Ausgangsdaten erzeugt werden.
+
+Die konkrete noch offene Grenze vor der Kraftphase ist messbar: Im geladenen
+R1-Einzelschritt trafen alle sechs Terrain-Grid-Hooks, aber `aaac90` lieferte
+sechsmal null neue Segmente. Bereits aktive Kontakte erzeugten dennoch Kraft.
+Der spätere native Dreieckspfad `aab010` und die persistente Kontaktliste sind
+damit als mögliche Quellen getrennt zu prüfen. Ein vorbereiteter
+40-Kontakt-Eintritt darf nicht als unabhängig aus der TGM erzeugter Kontakt
+ausgegeben werden.
+
+Bei der QSA ist „Restfehler“ eine andere Zahl: MAX+MEAN der inneren
+Knotenkräfte unseres Offline-Solvers gegen das rekonstruierte native
+Abschlusskriterium. Baseline, Fx und Mx erfüllen es; Fy liegt nach 200
+Vollmodellschritten noch bei 53,8554 N gegen 0,016410 N. Das ist keine
+gemessene Abweichung der Reifenkraft von rFactor 2. Ohne konvergiertes Fy und
+anschließendes My entsteht kein vollständig neu berechneter 6×6-Datensatz.
+
+Strenge bitweise Tests sind für **Software-Rekonstruktion** sinnvoll: Sie
+lokalisieren falsche Eingangsepochen, Vorzeichen, Zustandsübergänge und
+Rundungsreihenfolge. Physikalische Güte verlangt zusätzlich unabhängige
+Kraft-/Momentmessungen über Last, Schlupf, Druck und Temperatur mit
+Zeitverläufen und Unsicherheit. Im geprüften R1-Bestand liegen 19 eindeutige
+tTool-Beobachtungen vor, aber keine unabhängigen Reifenprüfstandsdaten.
+
+Belege: [Native Kraftvergleich](../../references/rf2-reconstruction/r1-native-admitted-force-comparison.json),
+[Terrain-Bucket-Diagnose](../../references/rf2-reconstruction/collision-bucket-capture-plan.md),
+[Fy-Checkpoint](../../references/rf2-reconstruction/r1-auto-frames123-124-controlled-stop.json),
+[Dateninventur](../../references/rf2-reconstruction/r1-measurement-validation-inventory.md).
