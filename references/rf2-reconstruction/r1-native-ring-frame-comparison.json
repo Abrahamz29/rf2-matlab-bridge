@@ -1,0 +1,38 @@
+{
+  "directory": "tyres\\output\\reconstruction\\r1-native-ring-frame-20261123",
+  "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "raw_sha256": {
+    "frame_enter": "fca63cbc08c81a06f8d1a81cb441efe951a69a00d13908aa19ae7e65cb71ea4c",
+    "frame_leave": "b2041756b8b9e95234c6aa2d9679ba7359ced34dac8778fb6c195f04e6fa4c33"
+  },
+  "dt": 0.0004166666666666667,
+  "exact_scalars": 41,
+  "total_scalars": 41,
+  "max_error": 0.0,
+  "local_mass_offset": [
+    1.5711634527143435e-10,
+    9.632507450982977e-10,
+    7.119392622956028e-09
+  ],
+  "old_world_offset": [
+    2.2617451952926212e-10,
+    6.844627099916831e-09,
+    -2.1767438557359827e-09
+  ],
+  "new_world_offset": [
+    2.192785674510721e-10,
+    6.778074059654312e-09,
+    -2.3765348336143604e-09
+  ],
+  "external_acceleration": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "limitations": [
+    "Enabled caller tail only, after coupling; upstream preparation is captured input",
+    "One observed branch; general-angle native CRT and other trajectories not validated"
+  ],
+  "verification_date": "2026-11-29"
+}

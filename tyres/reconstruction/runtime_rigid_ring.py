@@ -1,7 +1,8 @@
 """Prepared ab3d40 impulse and ab3790 rigid-ring drift, without caller forces.
 
 Native matrix arithmetic and small-angle polynomials; general sin/cos remain
-injectable host defaults. No native numerical validation claimed.
+injectable host defaults. One captured impulse/drift pair matches 35/35 state
+scalars per phase; see runtime-rigid-integration.md for scope and hashes.
 """
 from dataclasses import dataclass,replace
 import math
