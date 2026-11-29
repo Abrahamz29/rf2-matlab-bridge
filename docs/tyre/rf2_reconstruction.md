@@ -38,8 +38,13 @@ node counts disagree with their payload size must not be reshaped as valid data.
 - The ordered collision admission and first terrain-grid geometric candidate
   branch have source-based implementations and focused analytic tests. Neither
   establishes native candidate parity yet; terrain query, broadphase,
-  primitive selection and the later triangle helper remain open. See
-  `../../references/rf2-reconstruction/runtime-collision-candidate-producer.md`.
+  primitive selection and the later triangle helper remain open. In a new
+  loaded R1 step, all six native `aaac90` terrain rows returned zero new
+  segment candidates despite force-bearing retained contacts. The hook identity
+  and all six row counts were observed; a later `aab010` triangle path remains
+  a separate candidate source. See
+  `../../references/rf2-reconstruction/runtime-collision-candidate-producer.md`
+  and `../../references/rf2-reconstruction/collision-bucket-capture-plan.md`.
 - The reconstructed offline first Auto-QSA source condition now has its
   zero-load baseline, Fx and Mx cases converged. Fx crossed the unchanged native
   criterion after 80,000 loaded integration steps at frame 100:
@@ -274,8 +279,12 @@ node counts disagree with their payload size must not be reshaped as valid data.
   `rf2_runtime_bristle_input_production.md`.
 - Twelve stationary observations and seven lateral-velocity cases are captured.
   The lateral cases have nonzero longitudinal slip even with FreeRolling;
-  exported averages do not establish convergence. See
-  `rf2_r1_lateral_velocity_20261122.md` and the load-settling report.
+  exported averages do not establish convergence. The three cumulative CSVs
+  contain 19 unique R1 observations, all at one pressure/temperature/camber
+  setting. No independent real-tyre force/moment measurements were found in
+  the checked corpus. See `rf2_r1_lateral_velocity_20261122.md`, the
+  load-settling report and
+  `../../references/rf2-reconstruction/r1-measurement-validation-inventory.md`.
 - MATLAB imports and exports the 60-by-52 R1 table with a verified R2025b
   roundtrip. MATLAB now also reconstructs contact geometry from52 runtime
   values:63 captured candidates and2961 intermediate values match Python within

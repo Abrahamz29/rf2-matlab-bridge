@@ -60,3 +60,62 @@ Success means all six ordered bucket lists agree exactly under the measured
 origin/spacing and referenced segments. It would validate bucket assignment,
 not aaac90's broadphase selection, aac590 terrain sampling or aac390 primitive
 distance. Those remain explicit source-to-force gaps.
+
+## Standalone prepared implementation
+
+`tyres/tools/capture_collision_buckets.py`, its `.js` and separate Node bridge
+implement this plan without changing the linked runner. Exact loaded instruction
+signatures at all four hook sites (including98f150 entry) are checked before
+any hook is installed; all four match the retained hybrid PE bytes. The source,
+TGM, loaded runtime/profile and idle controls are gated before attachment.
+Only the first complete nonempty row of one matching invocation is retained.
+Conservative bounds reject oversized/unaligned results; no scanning is used.
+The bridge persists fresh raw files atomically and unloads/detaches on timeout,
+failure or completion. Offline decoding verifies hash/frame/row/mapping/slab
+identity and compares all six ordered buckets before writing the manifest.
+
+```
+python tyres/tools/capture_collision_buckets.py PID R1.tgm --out FRESH_DIRECTORY --timeout 60
+```
+
+Fourteen targeted capture/schema/bucket tests pass, including sparse mapping IDs,
+raw tampering, wrong frame, oversized/empty/incomplete row rejection, unmapped
+segment rejection, invalid source-pointer bounds and exact terrain-origin address.
+The origin is additionally constrained toRBP+420+rowIndex*24 for rowIndex in
+0,7,14,21,28,35; missing nonempty rows fail on collision return. Both JS files pass
+syntax checks. No live attachment was executed during preparation; actual
+native bucket parity remains unestablished until the parent coordinates a run.
+
+## First coordinated attempt: no completed nonempty row
+
+The parent ran PID50468 with verified R1 and one single timestep; directory
+`r1-native-collision-buckets-20261129` contains only its gated before snapshot.
+The bridge armed, then the matching98f150 onLeave reported no completed
+nonempty row. This proves entry runtime selection occurred; it does not prove
+whether mid hooks matched or all six native query results were empty.
+
+Static review confirms RCX/args0→RDI explicitly at98f1de, so no evidence supports
+removing the runtime guard. Zero aaac90 result is explicitly handled by
+990964..990967 jumping straight to990a66; late aab010 candidates are processed
+after this grid path. Active contacts therefore do not guarantee nonempty
+aaac90 buckets. Without per-row telemetry, these alternatives cannot be
+distinguished from the first failed attempt.
+
+The tool now persists bounded `failure.json` counters for entry and each mid
+hook (hits/matches), plus at most six row IDs/counts including empty rows.
+`classify_failure` distinguishes observed all-empty native rows from identity
+mismatch or missing hooks. No bounds/identity guard was relaxed, and no new
+attachment was performed. Sixteen tests pass, including both failure classes.
+
+The parent's diagnostic rerun is now conclusive:
+`r1-native-collision-buckets-diagnostic-20261129/failure.json` records one
+matching entry, six hits and six identity matches at every origin/input/output
+site, and sample_count0 for rows0,7,14,21,28,35. Therefore the observed call
+really has **six empty native aaac90 result lists**; this is not a mid-hook
+runtime/thread mismatch. No nonempty numerical bucket oracle exists in that
+call. Force-bearing contacts may be retained from previous steps or supplied
+by the later aab010 path; this capture does not choose between those causes.
+The diagnostic file SHA-256 is
+`dd3e4f4de58e64f380b6c2edb605c6ff14eb1c45c78b5b36f464c2122e49cfbe`.
+This resolves the first attempt's uncertainty; it does not invalidate its
+recorded failure or retrospectively add missing telemetry to that attempt.
