@@ -75,5 +75,8 @@ captured, but remains necessary for independent source-to-segment generation.
 Verification: seven new BVH tests cover six AABB separations, binary32
 triangle-bound rounding, both internal plane rejects, leaf plane bypass,
 first-child/second-child order, raw layout and malformed bounds. Together
-with five existing leaf-kernel tests, 12 targeted tests passed. No full-tree
-native parity is claimed until the bounded oracle is collected and compared.
+with five existing leaf-kernel tests, 12 targeted tests passed. The bounded
+R1 full-tree oracle was subsequently collected and replayed: 16/16 ordered
+candidates and 128/128 fields match bitwise for that invocation. See
+[the native comparison](r1-native-full-bvh-comparison.json). The prepared
+tree and segment inputs are still captured, not generated from a TGM alone.

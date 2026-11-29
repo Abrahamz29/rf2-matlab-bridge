@@ -1,0 +1,133 @@
+{
+  "status": "exact",
+  "candidate_count": 16,
+  "predicted_candidate_count": 16,
+  "exact_candidates": 16,
+  "compared_fields": 128,
+  "exact_fields": 128,
+  "first_divergence": null,
+  "traversal": {
+    "visited_nodes": 73,
+    "visited_leaves": 23,
+    "visited_segments": 46,
+    "culling": {
+      "internal": 36,
+      "leaf": 23,
+      "aabb_reject": 14,
+      "plane_min_reject": 0,
+      "plane_max_reject": 0
+    }
+  },
+  "rows": [
+    {
+      "ordinal": 0,
+      "pool_index": 111,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "ordinal": 1,
+      "pool_index": 118,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "ordinal": 2,
+      "pool_index": 125,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "ordinal": 3,
+      "pool_index": 132,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "ordinal": 4,
+      "pool_index": 117,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "ordinal": 5,
+      "pool_index": 124,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "ordinal": 6,
+      "pool_index": 131,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "ordinal": 7,
+      "pool_index": 130,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "ordinal": 8,
+      "pool_index": 139,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "ordinal": 9,
+      "pool_index": 138,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "ordinal": 10,
+      "pool_index": 145,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "ordinal": 11,
+      "pool_index": 137,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "ordinal": 12,
+      "pool_index": 144,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "ordinal": 13,
+      "pool_index": 136,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "ordinal": 14,
+      "pool_index": 143,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "ordinal": 15,
+      "pool_index": 142,
+      "exact": true,
+      "differences": []
+    }
+  ],
+  "limitation": "One captured prepared BVH/segment epoch, not source-only segment construction or contact persistence",
+  "capture": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\reconstruction\\r1-native-full-bvh-20261129",
+  "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "files_sha256": {
+    "before.json": "ee4eebdcc806e64a1455ef4aef6d82832bb53a13957b63db82bd5fbd09c3a876",
+    "completion.json": "d68c73771715345765a0d9b907a212b93dca7d749e170066d168261166e4a878",
+    "full_tree_input-ranges.json": "51b361d1fdac17dbe06027593f31ebea40bf8cb2ddf9ceb778ad4788a88013e5",
+    "full_tree_input.bin": "298a6be15a67a5e1f8f9790322e3e96713d6f01cab51f70516d3cacd7e7f3dd4",
+    "manifest.json": "e0e54599c0f6a98efda6c79eb8341757a7d3035bb3a71fc5a770dce440249e75",
+    "observation.json": "c75f8a511dc8f995dc359ddf5d725c1733237cf65da8b6523914a0ee33c09e3e",
+    "triangle_output-ranges.json": "2896697732616515f04cae20d6585ca6b394a88857f7415f815f44e51fbc236d",
+    "triangle_output.bin": "a2d330ed6052c12c9b50a0d10610cf8f848a707dc6759ae884d7f1876048cb85"
+  }
+}

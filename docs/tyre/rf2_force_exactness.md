@@ -27,8 +27,10 @@ Kandidaten mit bitgenauen IDs, Normalen, Punkten und Tiefen. Ein weiterer
 Native-Vergleich reproduziert die Aktualisierung der 17 bereits aktiven
 Kontaktfelder und aller 40 Listenplätze bitgenau. Die 504 Segmente eines
 separaten nativen Aufrufs werden aus erfassten Profil-/Frame-Eingaben mit
-3.024/3.024 bitgleichen Koordinaten erzeugt. Offen bleiben die Erzeugung
-dieser vorbereiteten Eingaben, die Vollständigkeit der BVH-Auswahl und die Neuaufnahme inaktiver
+3.024/3.024 bitgleichen Koordinaten erzeugt. Ein vollständiger BVH-Aufruf
+liefert aus erfassten Baum- und Segmentdaten dieselben 16 Kandidaten mit
+128/128 bitgleichen Feldern. Offen bleiben die Erzeugung der vorbereiteten
+Eingaben und des Baums sowie die Neuaufnahme inaktiver
 Kandidaten und die Kontaktpersistenz.
 Ein vorbereiteter
 40-Kontakt-Eintritt darf nicht als unabhängig aus der TGM erzeugter Kontakt
@@ -53,6 +55,7 @@ Belege: [Native Kraftvergleich](../../references/rf2-reconstruction/r1-native-ad
 [Dreieck-Kandidaten-Captureplan](../../references/rf2-reconstruction/late-triangle-candidate-capture-plan.md),
 [Segmentkern-Vergleich](../../references/rf2-reconstruction/r1-native-accepted-leaves-comparison.json),
 [Segmenterzeugung-Vergleich](../../references/rf2-reconstruction/r1-native-segment-producer-comparison.json),
+[BVH-Vergleich](../../references/rf2-reconstruction/r1-native-full-bvh-comparison.json),
 [Kontaktaufnahme-Vergleich](../../references/rf2-reconstruction/r1-native-triangle-admission-comparison.md),
 [Fy-Checkpoints](../../references/rf2-reconstruction/r1-auto-frame128-summary.json),
 [Dateninventur](../../references/rf2-reconstruction/r1-measurement-validation-inventory.md).
