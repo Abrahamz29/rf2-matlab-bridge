@@ -52,8 +52,12 @@ node counts disagree with their payload size must not be reshaped as valid data.
   gas, coupled-body and frame input snapshots in one invocation, as well as
   actual native dt = 1/2400 s. The prepared gas tables did not change between
   phase entry and exit; the coupled body did receive force and torque. This
-  supplies missing inputs for a connected replay, but does not itself establish
-  end-to-end parity. See `../../references/rf2-reconstruction/r1-native-linked-replay-inputs.json`.
+  supplies missing inputs for a connected replay. Reusing the existing models
+  on this same invocation reproduces gas volume, temperature and pressure 3/3,
+  and nonnull-body ring coupling 57/57 scalars exactly. Earlier contact and
+  sector states are still captured inputs, so this is not source-only end-to-end
+  parity. See `../../references/rf2-reconstruction/r1-native-linked-replay-inputs.json`
+  and `../../references/rf2-reconstruction/r1-linked-gas-coupling-replay.md`.
 
 - The complete prepared `989870` contact invocation matches native output:
   all54contacts, active-list order and indices, three force and three torque
