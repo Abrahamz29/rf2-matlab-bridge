@@ -22,7 +22,20 @@ from tyres.reconstruction.qsa_preparation import source_bulk_groups
 from tyres.reconstruction.qsa_step import GasSettings, StepState, nonaxisymmetric_step
 from tyres.reconstruction.qsa_automated import AdaptiveHistory, adaptive_update
 from tyres.reconstruction.qsa_convergence import completion_metric
-from capture_rf2_fy_trajectory import validate_directory
+from capture_rf2_fy_trajectory import validate_directory as validate_legacy_directory
+from capture_rf2_fy_divergence import validate_directory as validate_divergence_directory
+
+PHASE_BY_STEP = {1: "after1", 4: "after4", 5: "after5", 8: "after8",
+                 16: "after16", 24: "after24", 32: "after32"}
+
+
+def validate_capture(folder: Path, before: dict) -> set[int]:
+    """Validate one complete native capture and return its measured endpoints."""
+    if (folder / "after5-ranges.json").exists():
+        validate_divergence_directory(folder, before)
+        return set(PHASE_BY_STEP)
+    validate_legacy_directory(folder, before)
+    return {1, 4, 32}
 
 
 def read_phase(folder: Path, phase: str):
@@ -58,14 +71,14 @@ def replay_steps(folder: Path, tgm: Path, steps: int = 1):
     folder, tgm = Path(folder), Path(tgm)
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     before = json.loads((folder / "before.json").read_text(encoding="utf-8"))
-    validate_directory(folder, before)
+    available_steps = validate_capture(folder, before)
     model = load_tgm(tgm).require_valid()
     if model.sha256 != manifest["tgm_sha256"] or before["source_sha256"] != manifest["source_sha256"]:
         raise ValueError("TGM hash differs from capture")
     start, h, rows, _, ranges = read_phase(folder, "start")
-    phase = {1:"after1",4:"after4",32:"after32"}.get(steps)
-    if phase is None:
-        raise ValueError("Target steps must be 1, 4, or 32")
+    phase = PHASE_BY_STEP.get(steps)
+    if steps not in available_steps:
+        raise ValueError(f"Target step {steps} absent from validated native capture")
     after, h1, rows1, old1, r1 = read_phase(folder, phase)
     if (start["ordinal"], after["ordinal"]) != (0, steps) or len(rows) != len(rows1):
         raise ValueError("Nonadjacent or changing trajectory")
@@ -161,7 +174,7 @@ def replay_steps(folder: Path, tgm: Path, steps: int = 1):
             "adaptive_history":{"offline":vars(history),"native":{
                 key:(struct.unpack("<d",r1[key])[0] if key in ("previous_mean","previous_previous_mean","reference_mean")
                      else struct.unpack("<I",r1[key])[0]) for key in ("previous_mean","previous_previous_mean","reference_mean","counter","stagnant_samples")}},
-            "limits":["Native dynamic state/profile/control values supplied", "Bulk static cells reconstructed from TGM", "Selected 1/4/32-step endpoints only; no completed matrix parity"]}
+            "limits":["Native dynamic state/profile/control values supplied", "Bulk static cells reconstructed from TGM", "Only saved native endpoints compared; no completed matrix parity"]}
     return report
 
 
@@ -169,7 +182,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("folder",type=Path)
     p.add_argument("tgm",type=Path)
-    p.add_argument("--steps",type=int,choices=(1,4,32),default=1)
+    p.add_argument("--steps",type=int,choices=tuple(PHASE_BY_STEP),default=1)
     p.add_argument("--out",type=Path,required=True)
     a=p.parse_args()
     report=replay_steps(a.folder,a.tgm,a.steps)
