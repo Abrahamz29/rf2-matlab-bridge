@@ -1,0 +1,82 @@
+{
+  "checkpoint": "tyres\\output\\reconstruction\\r1-auto-frames123-130-compiled\\checkpoint-000124",
+  "checkpoint_sha256": "cdf725b1d9bbdf6df62f896b71dbce9f0b01f16b8268109e7b96f55ff770f23d",
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "build": {
+    "source": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\tools\\native\\rf2_qsa_stages.c",
+    "source_sha256": "a7affa2afd3f8b75702b2645c1afbfaf26823ce2e1a94e69fdf3403522973d84",
+    "compiler": "C:\\Program Files\\GNU Octave\\Octave-10.1.0\\mingw64\\bin\\gcc.exe",
+    "compiler_sha256": "25c282d3ad4880f11f381d07316e65e21a42d691887e9cc580fd9196b492b1d3",
+    "command": [
+      "C:\\Program Files\\GNU Octave\\Octave-10.1.0\\mingw64\\bin\\gcc.exe",
+      "-O2",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-fno-tree-vectorize",
+      "-msse2",
+      "-mno-avx",
+      "-shared",
+      "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\tools\\native\\rf2_qsa_stages.c",
+      "-o",
+      "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\reconstruction\\native\\rf2_qsa_stages.dll"
+    ],
+    "output": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\reconstruction\\native\\rf2_qsa_stages.dll",
+    "output_sha256": "2ec1faf961a66c950d5a2ebe7df9f9014524b4ff7a2f70ae01b5d432a917de18",
+    "fma_in_disassembly": false
+  },
+  "comparisons": [
+    {
+      "case": "normal",
+      "reference_seconds": 2.8497916001360863,
+      "native_seconds": 1.2172573001589626,
+      "entire_result_equal": true,
+      "dynamic_and_stage_float64_bits_equal": true,
+      "cache_state": "Reference starts with empty shared bulk packing cache; accelerated evaluation benefits from that warmup. Not a controlled cold/cold speed comparison."
+    },
+    {
+      "case": "normal_repeat",
+      "reference_seconds": 1.8631684998981655,
+      "native_seconds": 1.406009699916467,
+      "entire_result_equal": true,
+      "dynamic_and_stage_float64_bits_equal": true,
+      "cache_state": "Both evaluations reuse the same warmed immutable bulk records."
+    },
+    {
+      "case": "refresh",
+      "reference_seconds": 5.894809299847111,
+      "native_seconds": 4.821514399955049,
+      "entire_result_equal": true,
+      "dynamic_and_stage_float64_bits_equal": true,
+      "cache_state": "Each backend recomputes rotation records independently; fresh records are repacked in each evaluation."
+    }
+  ],
+  "scope": "Three independent one-step evaluations only, including native rotation refresh. No long run or convergence claim.",
+  "implementation_sha256": {
+    "tyres\\reconstruction\\native_qsa_stages.py": "7b11f84030fcbb7690ad37f19c23018cdba216ae3df72fa8b5a2e4db0f841d61",
+    "tyres\\reconstruction\\qsa_force_assembly.py": "33711ab2627504a133ea432557759223d24e1a5b555f9332ef2d20a53289118c",
+    "tyres\\tools\\native\\rf2_qsa_stages.c": "a7affa2afd3f8b75702b2645c1afbfaf26823ce2e1a94e69fdf3403522973d84"
+  },
+  "profile": {
+    "path": "tyres/output/reconstruction/fy-step-profile.txt",
+    "sha256": "c47586b64e33e948a099c59447c275c1d04bcffbbc039601a1d918f7cd35e897",
+    "full_step_unprofiled_seconds": 2.5452674999833107,
+    "profiled_cumulative_seconds": {
+      "bulk_wrappers": 1.279,
+      "links": 1.218,
+      "pressure_quads": 1.14
+    },
+    "note": "Profiler overhead makes these attribution values unsuitable as wall-clock forecasts."
+  },
+  "validation": {
+    "targeted_tests": 20,
+    "random_small_full_steps": 64,
+    "float64_bit_comparison": "positions, velocities, forces, previous forces, every captured assembly stage; complete StepResult equality also required",
+    "source_evidence": [
+      "docs/tyre/rf2_qsa_force_assembly.md",
+      "tyres/reconstruction/qsa_force_assembly.py",
+      "tyres/reconstruction/qsa_links.py",
+      "tyres/reconstruction/qsa_pressure.py"
+    ],
+    "native_trajectory_parity_claimed": false
+  }
+}

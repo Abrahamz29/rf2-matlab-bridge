@@ -24,6 +24,7 @@ def save_pipeline(directory,pipeline,*,config_hash,helper_hash):
         adaptive_history=asdict(pipeline.history),current_settings=pipeline.current_settings,
         contact=pipeline.contact,completed=pipeline.completed,reduction=pipeline.reduction)
     metadata['bulk_kernel_sha256']=None if pipeline.bulk_force_kernel is None else pipeline.bulk_force_kernel.build_report['output_sha256']
+    metadata['stage_kernel_sha256']=None if pipeline.stage_kernel is None else pipeline.stage_kernel.build_report['output_sha256']
     temporary=directory/'metadata.json.tmp'
     temporary.write_text(json.dumps(metadata,default=json_default,allow_nan=False),encoding='utf-8')
     temporary.replace(directory/'metadata.json')
@@ -56,11 +57,12 @@ def restore_pipeline(directory,pipeline,*,config_hash,helper_hash):
     pipeline.current_settings=d['current_settings'];pipeline.completed=completed;pipeline.reduction=d['reduction']
     if pipeline.rsqrtss is not None:pipeline.prepared.assembly_inputs['rsqrtss']=pipeline.rsqrtss
     if pipeline.bulk_force_kernel is not None:pipeline.prepared.assembly_inputs['bulk_force_kernel']=pipeline.bulk_force_kernel
+    if pipeline.stage_kernel is not None and not pipeline.symmetric:pipeline.prepared.assembly_inputs['stage_kernel']=pipeline.stage_kernel
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('tgm',type=Path);p.add_argument('--config',type=Path,required=True)
     p.add_argument('--frames',type=int,required=True);p.add_argument('--out-dir',type=Path,required=True)
-    p.add_argument('--resume',type=Path);p.add_argument('--sse-helper',type=Path);p.add_argument('--bulk-helper',type=Path);args=p.parse_args()
+    p.add_argument('--resume',type=Path);p.add_argument('--sse-helper',type=Path);p.add_argument('--bulk-helper',type=Path);p.add_argument('--stage-helper',type=Path);args=p.parse_args()
     if args.frames<1:p.error('Positive bounded frame count required')
     if args.out_dir.exists() and any(args.out_dir.iterdir()):p.error('Fresh output directory required')
     raw=args.config.read_bytes();config=json.loads(raw);digest=hashlib.sha256(raw).hexdigest()
@@ -77,9 +79,13 @@ def main():
     if args.bulk_helper:
         from tyres.reconstruction.native_bulk import NativeHexForce
         bulk=NativeHexForce(args.bulk_helper)
+    stage=None
+    if args.stage_helper:
+        from tyres.reconstruction.native_qsa_stages import NativeQsaStages
+        stage=NativeQsaStages(args.stage_helper)
     pipeline=StructuralPipeline(model,config['settings'],total_mass=mass,condition=config['condition'],
         adaptive_history=AdaptiveHistory(**config['adaptive_history']),display_counter=config['display_counter'],
-        rounding_policy=config['rounding_policy'],rsqrtss=helper,bulk_force_kernel=bulk)
+        rounding_policy=config['rounding_policy'],rsqrtss=helper,bulk_force_kernel=bulk,stage_kernel=stage)
     if args.resume:restore_pipeline(args.resume,pipeline,config_hash=digest,helper_hash=helper_hash)
     args.out_dir.mkdir(parents=True,exist_ok=True)
     with (args.out_dir/'frames.jsonl').open('w',encoding='utf-8') as stream:
@@ -93,6 +99,8 @@ def main():
         limitations=['First five structural tests only; no patch suite or TGM generation','Native multiframe/multitest parity not established',
         'Explicit global/controller initialization is caller-supplied','Baseline outer-node normal record packing not included'])
     report['bulk_kernel_build']=None if bulk is None else bulk.build_report
+    report['stage_kernel_build']=None if stage is None else stage.build_report
+    report['stage_backend_note']='Optional exact-tested full-state link/pressure backend; source/config/SSE bindings unchanged on resume'
     report['bulk_backend_note']='Explicit --bulk-helper may change only exact-tested force evaluation backend on resume; source/settings/SSE identities remain bound'
     (args.out_dir/'report.json').write_text(json.dumps(report,default=json_default,indent=2,allow_nan=False),encoding='utf-8')
 if __name__=='__main__':main()

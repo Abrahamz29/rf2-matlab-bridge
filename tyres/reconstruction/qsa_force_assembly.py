@@ -57,7 +57,7 @@ def assemble_forces(positions,velocities,masses,inner_geometry,outer_geometry,*,
                     target_x=0.,target_z=0.,patch_force=(0.,0.),width_parameter=0.,
                     angular_speed=0.,rotational_blend=0.,selected_force=(0.,0.,0.),
                     selected_torque=(0.,0.,0.),reference_geometry=False,
-                    refresh_rotations=True,capture_stages=True,rsqrtss=None,bulk_force_kernel=None):
+                    refresh_rotations=True,capture_stages=True,rsqrtss=None,bulk_force_kernel=None,stage_kernel=None):
     """Run initial → eight bulk groups → inner links → pressure → anchors → plane.
 
     link_coefficients is profile_count rows of four keyword dicts for
@@ -115,24 +115,31 @@ def assemble_forces(positions,velocities,masses,inner_geometry,outer_geometry,*,
             values=(hex_force_step if bulk_force_kernel is None else bulk_force_kernel)(cp,cell.reference_positions,cell.thermal_scale,records,[forces[i] for i in cell.nodes])
             for i,value in zip(cell.nodes,values): forces[i]=value
         updated.append(tuple(next_group)); snapshot(f'bulk_color_{color}')
-    for section in range(sections):
-        for node in range(count):
-            a=index(section,0,node)
-            for slot,(ds,dn) in enumerate(((1,0),(1,1),(0,1),(-1,1))):
-                if node+dn>=count: continue
-                b=index(section+ds,0,node+dn)
-                coefficients=link_coefficients[node][slot]
-                if coefficients is None: raise ValueError('Missing prepared coefficient for a native nonnull link')
-                forces[a],forces[b]=accumulate_link(p[a],p[b],v[a],v[b],forces[a],forces[b],**coefficients)
+    if stage_kernel is not None:
+        forces=stage_kernel.links(p,v,forces,link_coefficients,count=count,layers=layers,sections=sections)
+    else:
+        for section in range(sections):
+            for node in range(count):
+                a=index(section,0,node)
+                for slot,(ds,dn) in enumerate(((1,0),(1,1),(0,1),(-1,1))):
+                    if node+dn>=count: continue
+                    b=index(section+ds,0,node+dn)
+                    coefficients=link_coefficients[node][slot]
+                    if coefficients is None: raise ValueError('Missing prepared coefficient for a native nonnull link')
+                    forces[a],forces[b]=accumulate_link(p[a],p[b],v[a],v[b],forces[a],forces[b],**coefficients)
     snapshot('inner_links')
-    for section in range(sections):
-        for layer in (0,layers-1):
-            pressure=-inner_pressure if layer==0 else outer_pressure
-            for node in range(count-1):
-                quad=(index(section,layer,node),index(section+1,layer,node),
-                      index(section+1,layer,node+1),index(section,layer,node+1))
-                result=pressure_quad(*(p[i] for i in quad),pressure,[forces[i] for i in quad])
-                for i,value in zip(quad,result): forces[i]=value
+    if stage_kernel is not None:
+        forces=stage_kernel.pressure(p,forces,count=count,layers=layers,sections=sections,
+                                     inner_pressure=inner_pressure,outer_pressure=outer_pressure)
+    else:
+        for section in range(sections):
+            for layer in (0,layers-1):
+                pressure=-inner_pressure if layer==0 else outer_pressure
+                for node in range(count-1):
+                    quad=(index(section,layer,node),index(section+1,layer,node),
+                          index(section+1,layer,node+1),index(section,layer,node+1))
+                    result=pressure_quad(*(p[i] for i in quad),pressure,[forces[i] for i in quad])
+                    for i,value in zip(quad,result): forces[i]=value
     snapshot('boundary_pressure')
     for section in range(sections):
         for node in range(count):

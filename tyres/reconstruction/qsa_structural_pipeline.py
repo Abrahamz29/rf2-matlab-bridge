@@ -14,13 +14,13 @@ from .qsa_preparation import _field
 
 class StructuralPipeline:
     def __init__(self,model,base_settings,*,total_mass,condition,adaptive_history,display_counter,rounding_policy,
-                 rsqrtss=None,bulk_force_kernel=None,prepare=prepare_structural_test,block=run_structural_block):
+                 rsqrtss=None,bulk_force_kernel=None,stage_kernel=None,prepare=prepare_structural_test,block=run_structural_block):
         if rounding_policy!='nearest_even':raise ValueError('Only explicit default-MXCSR nearest_even currently implemented')
         if type(display_counter) is not int or not 0<=display_counter<=0xffffffff:raise ValueError('uint32 displaycounter required')
         self.model=model;self.base=dict(base_settings);self.total_mass=total_mass;self.condition=dict(condition)
         self.history=adaptive_history;self.display_counter=display_counter;self.rounding_policy=rounding_policy
         self.rsqrtss=rsqrtss;self.prepare=prepare;self.block=block
-        self.bulk_force_kernel=bulk_force_kernel
+        self.bulk_force_kernel=bulk_force_kernel;self.stage_kernel=stage_kernel
         self.case_index=0;self.initialized=False;self.prepared=None;self.state=None;self.contact=()
         self.frames=0;self.completed=[];self.last_completion=None;self.last_adaptive=();self.reduction=None
         self.current_settings=None;self.symmetric=True
@@ -40,6 +40,7 @@ class StructuralPipeline:
             self.contact=prepared.plane_magnitudes;self.symmetric=symmetric;self.initialized=True
             if self.rsqrtss is not None:self.prepared.assembly_inputs['rsqrtss']=self.rsqrtss
             if self.bulk_force_kernel is not None:self.prepared.assembly_inputs['bulk_force_kernel']=self.bulk_force_kernel
+            if self.stage_kernel is not None and not symmetric:self.prepared.assembly_inputs['stage_kernel']=self.stage_kernel
             event['event']='initialized_fresh_source'
         else:
             result=self.block(self.state,assembly_inputs=self.prepared.assembly_inputs,gas=self.prepared.gas,
