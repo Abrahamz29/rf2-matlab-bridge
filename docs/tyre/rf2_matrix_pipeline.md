@@ -133,7 +133,7 @@ Das Gitter wird abgelegt als `(p*AnzahlT+t)*AnzahlR+r`: Druck läuft am langsams
 
 ### PatchV1: elf bedingte Kontaktfelder
 
-Die Fallreihenfolge lautet `MID,LGP,HGP,LCT,HCT,LRS,HRS,NFX,PFX,NFZ,PFZ`. Jeder Fall besitzt einen eigenenR-Block mit 128 Bytes, entsprechend 16 doubles bzw. 32 Transportwörtern. Im aktuellen Layout hat derD-Block `N*156` float32-Werte (`N*12*13`); Version1.103 speichert dagegen `N*12*7`. R undD sind keine gemeinsame6×6-Matrix.
+Die Fallreihenfolge lautet `MID,LGP,HGP,LCT,HCT,LRS,HRS,NFX,PFX,NFZ,PFZ`. Jeder Fall besitzt einen eigenenR-Block mit 128 Bytes, entsprechend 16 doubles bzw. 32 Transportwörtern. Der aktuelle Arbeits-D-Block hat `N*156` float32-Werte (`N*12*13`). Auch mit Version1.103 kann diese volle Länge gespeichert werden. Ältere R1-Daten enthalten `N*12*7`; der native Lader erweitert jede 7er-Reihe auf 13 Werte, während der Schreiber die tatsächliche Vektorlänge ausgibt. [Formatbeleg](../../references/rf2-reconstruction/patch-v1103-load-expansion-and-write-shape.md). R undD sind keine gemeinsame6×6-Matrix.
 
 In der vorbereiteten Runtime hat jedes der sieben Laufstreifenmaterialien ein Feld mit `12 Tiefen * 13 Winkelpositionen * 11 Kanälen =1716 float32`. Kanal0 ist der Grundwert, die weiteren Kanäle sind bedingte Differenzbeiträge. Druck-/Temperatur-/Rotationsdifferenzen wählen jeweils einen der beiden entsprechenden Kanäle. Zwei weitere Kanälepaare verwenden native Kraft-Rückkopplungsgrößen.
 

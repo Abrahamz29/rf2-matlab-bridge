@@ -30,11 +30,12 @@ separaten nativen Aufrufs werden aus erfassten Profil-/Frame-Eingaben mit
 3.024/3.024 bitgleichen Koordinaten erzeugt. Ein vollständiger BVH-Aufruf
 liefert aus erfassten Baum- und Segmentdaten dieselben 16 Kandidaten mit
 128/128 bitgleichen Feldern. Offen bleiben die Erzeugung der vorbereiteten
-Eingaben und des Baums sowie die Neuaufnahme inaktiver
-Kandidaten und die Kontaktpersistenz.
-Ein vorbereiteter
-40-Kontakt-Eintritt darf nicht als unabhängig aus der TGM erzeugter Kontakt
-ausgegeben werden.
+Eingaben und des Baums sowie die einzelnen Schreibvorgänge bei der Neuaufnahme
+inaktiver Kandidaten und die Kontaktpersistenz. In einem separat erfassten
+Kollisionsschritt wächst die aktive Liste nativ von 17 auf 20 Kontakte; die
+neuen IDs 291, 290 und 289 haben positive Kandidatentiefen, aber noch keinen
+aktivierten Borstenstatus. Ein vorbereiteter 40-Kontakt-Eintritt darf nicht als
+unabhängig aus der TGM erzeugter Kontakt ausgegeben werden.
 
 Bei der QSA ist „Restfehler“ eine andere Zahl: MAX+MEAN der inneren
 Knotenkräfte unseres Offline-Solvers gegen das rekonstruierte native
@@ -42,6 +43,12 @@ Abschlusskriterium. Baseline, Fx und Mx erfüllen es; Fy liegt nach 600
 Vollmodellschritten noch bei 21,20547 N gegen 0,016410 N. Das ist keine
 gemessene Abweichung der Reifenkraft von rFactor 2. Ohne konvergiertes Fy und
 anschließendes My entsteht kein vollständig neu berechneter 6×6-Datensatz.
+Ein inzwischen erfasster nativer Fy-Startzustand lässt sich offline durch vier
+Schritte mit höchstens 5,30e-8 N Kraftunterschied fortschreiben. Nach 32
+Schritten beträgt der größte Unterschied 0,323 N an einem steifen inneren
+Profilrand. Die erste beobachtete relevante Abweichung liegt zwischen diesen
+Aufnahmen; dieser Gleichzustandsvergleich ist ein Diagnosebefund, keine
+vollständige TGM-zu-Kraft-Parität.
 
 Strenge bitweise Tests sind für **Software-Rekonstruktion** sinnvoll: Sie
 lokalisieren falsche Eingangsepochen, Vorzeichen, Zustandsübergänge und
@@ -57,5 +64,8 @@ Belege: [Native Kraftvergleich](../../references/rf2-reconstruction/r1-native-ad
 [Segmenterzeugung-Vergleich](../../references/rf2-reconstruction/r1-native-segment-producer-comparison.json),
 [BVH-Vergleich](../../references/rf2-reconstruction/r1-native-full-bvh-comparison.json),
 [Kontaktaufnahme-Vergleich](../../references/rf2-reconstruction/r1-native-triangle-admission-comparison.md),
+[Kontaktlisten-Zuwachs](../../references/rf2-reconstruction/r1-contact-growth-and-persistence-gate.md),
 [Fy-Checkpoints](../../references/rf2-reconstruction/r1-auto-frame128-summary.json),
+[Nativer Fy-Mehrschrittvergleich](../../references/rf2-reconstruction/r1-native-fy-trajectory-parity.md),
+[Fy-Randknoten-Diagnose](../../references/rf2-reconstruction/r1-fy-alternating-mode-diagnosis.md),
 [Dateninventur](../../references/rf2-reconstruction/r1-measurement-validation-inventory.md).
