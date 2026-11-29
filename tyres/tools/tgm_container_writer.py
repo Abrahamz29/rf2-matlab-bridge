@@ -39,7 +39,7 @@ class PatchCase:
 
 
 def patch_section(cases, *, nodes, deflection_step):
-    """Only v1.103 stored seven-sample data; no runtime13 compression guess."""
+    """Preserve either accepted v1.103 D shape without resampling values."""
     if not isinstance(nodes,int) or nodes<2:
         raise ValueError('Explicit node count required')
     if not math.isfinite(deflection_step) or deflection_step<=0:
@@ -52,7 +52,7 @@ def patch_section(cases, *, nodes, deflection_step):
     for name in PATCH_NAMES:
         if name not in by_name:continue
         case=by_name[name]
-        if len(case.r)!=128 or len(case.d)!=nodes*12*7*4:
+        if len(case.r)!=128 or len(case.d) not in (nodes*12*7*4,nodes*12*13*4):
             raise ValueError('Patch payload does not match v1.103 shape')
         lines.extend([name+':',*encoded_lines('R',case.r),*encoded_lines('D',case.d),
                       f'C=({patch_checksum(case.r)},{patch_checksum(case.d)})'])

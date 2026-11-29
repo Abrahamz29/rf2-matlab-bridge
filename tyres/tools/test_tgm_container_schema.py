@@ -1,6 +1,6 @@
 import unittest
 from pathlib import Path
-from tgm_container_schema import native_bytes,checksum,patch_checksum,compact_legacy,inspect
+from tgm_container_schema import native_bytes,checksum,patch_checksum,patch_d_samples,compact_legacy,inspect
 class ContainerTests(unittest.TestCase):
  def test_native_word_order(self):
   self.assertEqual(native_bytes(bytes.fromhex('12345678abcdef01')),bytes.fromhex('7856341201efcdab'))
@@ -10,6 +10,11 @@ class ContainerTests(unittest.TestCase):
   self.assertEqual(patch_checksum(b''),0x213)
   self.assertEqual(patch_checksum(bytes.fromhex('01000200')),0x213+0x1e95+2*(0x1e95+0x11))
   with self.assertRaises(ValueError):patch_checksum(b'x')
+ def test_v1103_accepts_legacy_and_current_patch_d_shapes(self):
+  self.assertEqual(patch_d_samples(69*12*7,69,'1.103'),7)
+  self.assertEqual(patch_d_samples(69*12*13,69,'1.103'),13)
+  self.assertIsNone(patch_d_samples(69*12*7,69,'1.104'))
+  self.assertIsNone(patch_d_samples(69*12*8,69,'1.103'))
  def test_legacy_compaction(self):
   source=bytes(192)+b'A'*32+b'B'*288
   self.assertEqual(compact_legacy(source,1,1,1.104),bytes(192)+b'A'*32)
@@ -36,6 +41,7 @@ class ContainerTests(unittest.TestCase):
   self.assertEqual([case['name'] for case in r['patch_cases']],['MID','LGP','HGP','LCT','HCT','LRS','HRS','NFX','PFX','NFZ','PFZ'])
   self.assertTrue(all(case['checksum_matches'] for case in r['patch_cases']))
   self.assertTrue(all(case['r_bytes']==128 and case['d_words']==5796 and case['d_length_matches'] for case in r['patch_cases']))
+  self.assertTrue(all(case['d_samples_per_row']==7 and case['d_runtime_words']==10764 for case in r['patch_cases']))
  def test_real_legacy_sport(self):
   root=Path(__file__).resolve().parents[1]
   p=root/'cache/tgm/BFGoodrich_g-ForceSport_195-55-R15x7__c42149d61e12.tgm'

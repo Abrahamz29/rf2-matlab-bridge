@@ -37,6 +37,22 @@ def patch_checksum(payload):
     return accumulator if accumulator<0x80000000 else accumulator-0x100000000
 
 
+def patch_d_samples(words, nodes, version):
+    """Stored D section samples per profile-node/depth row, if supported.
+
+    ModMode 0x1409a6550 expands seven-sample v1.103 input to thirteen on
+    load. Its 0x1409a97b0 writer emits the working thirteen-sample vector
+    without changing the v1.103 tag, so both shapes are valid for that tag.
+    """
+    if nodes < 1:
+        raise ValueError('Positive profile-node count required')
+    if version == '1.103' and words == nodes * 12 * 7:
+        return 7
+    if words == nodes * 12 * 13:
+        return 13
+    return None
+
+
 def compact_legacy(payload, nodes, points, version):
     stride = nodes*320+192
     if len(payload) != points*stride:
@@ -88,7 +104,8 @@ def inspect(path):
     for case in result['patch_cases']:
         r=native_bytes(decode_star85(case.pop('R')))
         d=native_bytes(decode_star85(case.pop('D')))
-        case.update({'r_bytes':len(r),'r_expected_bytes':128,'r_f64':list(struct.unpack('<16d',r)) if len(r)==128 else None,'d_words':len(d)//4,'d_expected_words':nodes*12*(7 if patch_version=='1.103' else 13),'d_length_matches':len(d)==nodes*12*(7 if patch_version=='1.103' else 13)*4,'d_runtime_words':nodes*156,'r_checksum_computed':patch_checksum(r),'d_checksum_computed':patch_checksum(d),'checksum_status':'computed from ModMode writer0x140997ae0'})
+        samples=patch_d_samples(len(d)//4,nodes,patch_version) if len(d)%4==0 else None
+        case.update({'r_bytes':len(r),'r_expected_bytes':128,'r_f64':list(struct.unpack('<16d',r)) if len(r)==128 else None,'d_words':len(d)//4,'d_samples_per_row':samples,'d_expected_words':nodes*12*samples if samples is not None else None,'d_allowed_words':[nodes*12*13]+([nodes*12*7] if patch_version=='1.103' else []),'d_length_matches':samples is not None,'d_runtime_words':nodes*156,'r_checksum_computed':patch_checksum(r),'d_checksum_computed':patch_checksum(d),'checksum_status':'computed from ModMode writer0x140997ae0'})
         stored=case['checksums_text']
         if stored is not None:
             import re

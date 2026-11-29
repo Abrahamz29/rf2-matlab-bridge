@@ -29,6 +29,16 @@ class WriterTests(unittest.TestCase):
         self.assertIn(f'C=({patch_checksum(r)},{patch_checksum(d)})',text)
         with self.assertRaises(ValueError):patch_section([PatchCase('MID',r,d[:-4])],nodes=2,deflection_step=.001)
 
+    def test_current_modmode_thirteen_sample_patch_roundtrip(self):
+        r=bytes(128)
+        d=struct.pack('<'+str(2*12*13)+'f',*(float(i) for i in range(2*12*13)))
+        text=patch_section([PatchCase('MID',r,d)],nodes=2,deflection_step=.001)
+        section=parse_sections(text)['PatchV1']
+        self.assertIn('Version=1.103',section)
+        encoded=''.join(value for line in section for key,value in [split_assignment(line)] if key=='D')
+        self.assertEqual(native_bytes(decode_star85(encoded)),d)
+        self.assertIn(f'C=({patch_checksum(r)},{patch_checksum(d)})',text)
+
     def test_real_r1_lookup_native_payload(self):
         path=Path(__file__).resolve().parents[1]/'cache/tgm/BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm'
         if not path.exists():self.skipTest('Local R1 not available')
