@@ -103,6 +103,13 @@ Das entspricht `K00,K03,K11,K12,K14,K15,K30,K33,K41,K42,K44,K45`. Der Begriff �
 
 Details: [6×6-Matrix und Zwischenstufen](rf2_qsa_compliance_matrix.md). Die sechs Löser und Headerauswahl sind rekonstruiert und analytisch getestet; ein vollständiger nativer Vergleich einer neu konvergierten belasteten Fünf-Test-Folge bleibt eine andere Validierungsaufgabe.
 
+Am vorhandenen R1-Lookup-Gitterpunkt 28 (210 kPa Überdruck, 348,15 K,
+Stillstand) sind die zwölf gespeicherten inversen Felder direkt dekodiert.
+Unter der oben belegten Blockstruktur ergänzen sie eine invertierbare 6×6-Matrix;
+der algebraische Rückinversionsrest ist höchstens 2,22e-16. Die Ergänzung der
+24 nicht gespeicherten Felder ist eine bedingte Rekonstruktion, keine weitere
+native Messung. [Werte, Einheiten und Konditionierung](../../references/rf2-reconstruction/r1-stored-matrix-analysis.md).
+
 ## 4. LookupV2 und PatchV1 sind unterschiedliche Datenkörper
 
 ### LookupV2: ein Datensatz je P/T/omega²
