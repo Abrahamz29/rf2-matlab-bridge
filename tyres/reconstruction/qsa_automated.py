@@ -85,7 +85,7 @@ class AutomatedBlock:
     completion: object
 
 def run_structural_block(state,*,assembly_inputs,gas,axisymmetric,plane_magnitudes,
-        adaptive_history,round_to_int,step_factor,time_scale,goal_load=0.,reuse_validated_buffers=True):
+        adaptive_history,round_to_int,step_factor,time_scale,goal_load=0.,reuse_validated_buffers=True,reuse_bulk_topology=True):
     """Exactly1000axisym/100full steps, then one no-recompute completion check.
 
     Call only for the currently initialized structural case. Caller controls
@@ -104,12 +104,16 @@ def run_structural_block(state,*,assembly_inputs,gas,axisymmetric,plane_magnitud
         if len(plane_magnitudes)!=len(state.masses) or not all(map(math.isfinite,plane_magnitudes)):
             raise ValueError('Invalid Auto-QSA contact state')
     validate_dynamic()
+    bulk_topology=None
+    if axisymmetric and reuse_bulk_topology and all(type(cell.nodes) is tuple for group in state.bulk_groups for cell in group):
+        from .qsa_bulk_topology import AxisymmetricBulkTopology
+        bulk_topology=AxisymmetricBulkTopology.prepare(state.bulk_groups,len(state.positions))
     observations=[]
     for iteration in range(1000 if axisymmetric else 100):
         step=axisymmetric_step if axisymmetric else nonaxisymmetric_step
         extra={'previous_plane_magnitudes':plane_magnitudes} if axisymmetric else {}
         if axisymmetric:extra['_validated']=bool(reuse_validated_buffers and reusable and iteration>0)
-        result=step(state,assembly_inputs=assembly_inputs,gas=gas,step_factor=step_factor,time_scale=time_scale,
+        result=step(state,assembly_inputs=assembly_inputs if bulk_topology is None else {**assembly_inputs,'bulk_topology':bulk_topology},gas=gas,step_factor=step_factor,time_scale=time_scale,
             auto_damping=True,goal_load=goal_load,capture_stages=False,**extra)
         state=result.state;plane_magnitudes=result.assembly.plane_magnitudes
         validate_dynamic()

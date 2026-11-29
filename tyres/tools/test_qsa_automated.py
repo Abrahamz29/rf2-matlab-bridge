@@ -10,7 +10,7 @@ class AutomatedTests(unittest.TestCase):
         kw=dict(assembly_inputs=inputs,gas=GasSettings(True,0.,0.,0.,0.),axisymmetric=True,
             plane_magnitudes=contact,adaptive_history=AdaptiveHistory(0,0.,0.,0.,0),
             round_to_int=round,step_factor=.13,time_scale=1e-6)
-        plain=run_structural_block(state,reuse_validated_buffers=False,**kw)
+        plain=run_structural_block(state,reuse_validated_buffers=False,reuse_bulk_topology=False,**kw)
         fast=run_structural_block(state,reuse_validated_buffers=True,**kw)
         self.assertEqual(plain,fast)
     def test_call_batch_does_not_stop_at_early_convergence(self):

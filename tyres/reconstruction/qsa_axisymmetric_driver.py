@@ -13,7 +13,7 @@ class AxisymmetricRun:
 
 def run_axisymmetric(state,*,assembly_inputs,gas,plane_magnitudes,max_steps,step_factor,time_scale,
         auto_damping=False,goal_load=0.,stop_on_convergence=True,on_trace=None,noncontact_only=False,
-        checkpoint_every=0,on_checkpoint=None,reuse_validated_buffers=True):
+        checkpoint_every=0,on_checkpoint=None,reuse_validated_buffers=True,reuse_bulk_topology=True):
     if type(max_steps) is not int or max_steps<0:raise ValueError('Nonnegative integer step limit required')
     if type(checkpoint_every) is not int or checkpoint_every<0:raise ValueError('Nonnegative checkpoint interval required')
     n=len(assembly_inputs['outer_geometry'])*assembly_inputs['layers'];total=0.
@@ -24,6 +24,10 @@ def run_axisymmetric(state,*,assembly_inputs,gas,plane_magnitudes,max_steps,step
         return type(values) is tuple and all(type(row) is tuple and len(row)==3 and all(type(x) is float for x in row) for row in values)
     reusable=reusable and all(immutable_vectors(values) for values in (state.positions,state.velocities,state.forces))
     for m in state.masses:total+=m
+    bulk_topology=None
+    if reuse_bulk_topology and all(type(cell.nodes) is tuple for group in state.bulk_groups for cell in group):
+        from .qsa_bulk_topology import AxisymmetricBulkTopology
+        bulk_topology=AxisymmetricBulkTopology.prepare(state.bulk_groups,len(state.positions))
     trace=[];elapsed=0.
     def observe(iteration,result=None):
         metric=completion_metric(state.forces[:n],total_mass=total,full_state_count=len(state.positions),
@@ -46,7 +50,7 @@ def run_axisymmetric(state,*,assembly_inputs,gas,plane_magnitudes,max_steps,step
         if noncontact_only:
             from .qsa_relaxation_driver import require_noncontact
             require_noncontact(state,assembly_inputs)
-        result=axisymmetric_step(state,assembly_inputs=assembly_inputs,gas=gas,
+        result=axisymmetric_step(state,assembly_inputs=assembly_inputs if bulk_topology is None else {**assembly_inputs,'bulk_topology':bulk_topology},gas=gas,
             previous_plane_magnitudes=plane_magnitudes,step_factor=step_factor,time_scale=time_scale,
             auto_damping=auto_damping,goal_load=goal_load,capture_stages=False,
             _validated=bool(reuse_validated_buffers and reusable and iteration>1))

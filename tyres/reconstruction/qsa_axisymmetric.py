@@ -34,7 +34,7 @@ def assemble_axisymmetric(positions,velocities,masses,inner_geometry,outer_geome
         existing_plane_magnitudes,target_x=0.,target_z=0.,patch_force=(0.,0.),
         width_parameter=0.,angular_speed=0.,selected_force=(0.,0.,0.),
         selected_torque=(0.,0.,0.),reference_geometry=False,refresh_rotations=True,
-        capture_stages=True,rsqrtss=None,_validated=False,bulk_force_kernel=None):
+        capture_stages=True,rsqrtss=None,_validated=False,bulk_force_kernel=None,bulk_topology=None):
     """Eight coefficient slots per profile, including the reversed native slots.
 
     Inactive force/contact slots must be supplied explicitly: native leaves them
@@ -89,20 +89,25 @@ def assemble_axisymmetric(positions,velocities,masses,inner_geometry,outer_geome
     def snap(name):
         if capture_stages: stages[name]=tuple(forces)
     snap('initial')
-    groups=[list(group) for group in bulk_groups]; cells={}
-    if len(groups)!=8:raise ValueError('Eight prepared bulk groups required')
-    for color,group in enumerate(groups):
-        for j,cell in enumerate(group):
-            if len(cell.nodes)!=8 or any(not isinstance(i,int) or not 0<=i<len(p) for i in cell.nodes):
-                raise ValueError('Eight valid bulk endpoint indices required')
-            if cell.nodes[0] in cells: raise ValueError('Duplicate bulk cell')
-            cells[cell.nodes[0]]=(color,j,cell)
+    groups=[list(group) for group in bulk_groups]
+    if bulk_topology is None:
+        cells={}
+        if len(groups)!=8:raise ValueError('Eight prepared bulk groups required')
+        for color,group in enumerate(groups):
+            for j,cell in enumerate(group):
+                if len(cell.nodes)!=8 or any(not isinstance(i,int) or not 0<=i<len(p) for i in cell.nodes):
+                    raise ValueError('Eight valid bulk endpoint indices required')
+                if cell.nodes[0] in cells: raise ValueError('Duplicate bulk cell')
+                cells[cell.nodes[0]]=(color,j)
+    else:
+        bulk_topology.validate(groups,len(p))
+        cells=bulk_topology.index()
     for sector in (0,sections-1):
         for layer in range(layers-1):
             for node in range(n-1):
                 key=idx(sector,layer,node)
                 if key not in cells:raise ValueError('Missing adjacent-sector prepared bulk cell')
-                color,j,cell=cells[key]; cp=tuple(p[i] for i in cell.nodes)
+                color,j=cells[key]; cell=groups[color][j]; cp=tuple(p[i] for i in cell.nodes)
                 records=update_hex_rotations(cp,cell.tetra_records,rsqrtss=rsqrtss) if refresh_rotations else cell.tetra_records
                 groups[color][j]=replace(cell,tetra_records=records)
                 values=(hex_force_step if bulk_force_kernel is None else bulk_force_kernel)(cp,cell.reference_positions,cell.thermal_scale,records,[forces[i] for i in cell.nodes])

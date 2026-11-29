@@ -1,0 +1,30 @@
+{
+  "checkpoint": "tyres\\output\\reconstruction\\r1-auto-frames51-58-compiled\\checkpoint-000058",
+  "state_sha256": "97ddbab137674ef6a6bdd45c283c1ee516e5c6fd085a30f6667fa46f7688ef78",
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "steps": 128,
+  "all_state_history_trace_exact": true,
+  "timings": [
+    {
+      "cached": true,
+      "seconds": 5.342960000038147
+    },
+    {
+      "cached": false,
+      "seconds": 7.5566058999393135
+    },
+    {
+      "cached": true,
+      "seconds": 5.103851800085977
+    },
+    {
+      "cached": false,
+      "seconds": 7.5598442000336945
+    }
+  ],
+  "scope": "Full allocated R1 state from actual Fx frame58, includes four rotation refreshes; only topology cache varied, no solver tolerance or arithmetic changes.",
+  "profile_artifacts": {
+    "tyres\\output\\reconstruction\\topology-before-profile.txt": "a680b5fb44cf5d31fa3db7313a3d6c01670d1624fc9002608c09b77b742b01fc",
+    "tyres\\output\\reconstruction\\topology-after-profile.txt": "4a8a9de5b28d49396c70b153982f6a7743da830e9a97ed9931a7cf228c1b66b4"
+  }
+}
