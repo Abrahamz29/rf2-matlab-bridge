@@ -1,0 +1,248 @@
+{
+  "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "runtime": "0x232fa9534f8",
+  "thread": 36496,
+  "before_active_contacts": 0,
+  "barrier_count": 14,
+  "transitions": [
+    {
+      "from_sequence": 3,
+      "to_sequence": 4,
+      "from_phase": "sector_enter",
+      "to_phase": "sector_leave",
+      "all_captured_bytes_equal": false,
+      "gas_deltas": {
+        "gas_temperature_k_12c0": 3.673221726785414e-10
+      },
+      "sector_changes": [
+        {
+          "index": 3,
+          "weighted_delta": 1.8552270830696216e-09,
+          "heat_delta": -7.548490180511812e-12
+        }
+      ]
+    },
+    {
+      "from_sequence": 4,
+      "to_sequence": 5,
+      "from_phase": "sector_leave",
+      "to_phase": "contacts_enter",
+      "all_captured_bytes_equal": true,
+      "gas_deltas": {},
+      "sector_changes": []
+    },
+    {
+      "from_sequence": 5,
+      "to_sequence": 6,
+      "from_phase": "contacts_enter",
+      "to_phase": "contacts_leave",
+      "all_captured_bytes_equal": true,
+      "gas_deltas": {},
+      "sector_changes": []
+    },
+    {
+      "from_sequence": 6,
+      "to_sequence": 7,
+      "from_phase": "contacts_leave",
+      "to_phase": "gas_enter",
+      "all_captured_bytes_equal": true,
+      "gas_deltas": {},
+      "sector_changes": []
+    },
+    {
+      "from_sequence": 7,
+      "to_sequence": 8,
+      "from_phase": "gas_enter",
+      "to_phase": "gas_leave",
+      "all_captured_bytes_equal": false,
+      "gas_deltas": {
+        "volume_m3_12b0": -2.3712629082517367e-13,
+        "gas_temperature_k_12c0": 1.1661995813483372e-09,
+        "absolute_pressure_pa_12c8": 3.7504942156374454e-06
+      },
+      "sector_changes": []
+    },
+    {
+      "from_sequence": 8,
+      "to_sequence": 9,
+      "from_phase": "gas_leave",
+      "to_phase": "coupling_enter",
+      "all_captured_bytes_equal": true,
+      "gas_deltas": {},
+      "sector_changes": []
+    },
+    {
+      "from_sequence": 9,
+      "to_sequence": 10,
+      "from_phase": "coupling_enter",
+      "to_phase": "coupling_leave",
+      "all_captured_bytes_equal": false,
+      "gas_deltas": {},
+      "sector_changes": [
+        {
+          "index": 0,
+          "weighted_delta": 0.0,
+          "heat_delta": 6.389226259274324e-13
+        },
+        {
+          "index": 1,
+          "weighted_delta": 0.0,
+          "heat_delta": 6.389226259274324e-13
+        },
+        {
+          "index": 2,
+          "weighted_delta": 0.0,
+          "heat_delta": 6.389226259274326e-13
+        },
+        {
+          "index": 3,
+          "weighted_delta": 0.0,
+          "heat_delta": 6.389226259274327e-13
+        },
+        {
+          "index": 4,
+          "weighted_delta": 0.0,
+          "heat_delta": 6.389226259274324e-13
+        },
+        {
+          "index": 5,
+          "weighted_delta": 0.0,
+          "heat_delta": 6.389226259274324e-13
+        },
+        {
+          "index": 6,
+          "weighted_delta": 0.0,
+          "heat_delta": 6.389226259274324e-13
+        },
+        {
+          "index": 7,
+          "weighted_delta": 0.0,
+          "heat_delta": 6.389226259274324e-13
+        }
+      ]
+    }
+  ],
+  "model_admission": {
+    "sector": "not independently replayable from this capture",
+    "contacts": "not independently replayable from this capture",
+    "gas": "output and main dynamic inputs present; constant/flag admission incomplete"
+  },
+  "missing_inputs": {
+    "sector": [
+      "Selected sector index/argument and thermal phase3f8",
+      "Ten selected cell states x9materials x5depths, thickness/transfer/timer/history",
+      "Prepared thermal materials or allsource construction inputs",
+      "thermal/wear flags13d0/13d1",
+      "Cp axis/value/boundary policy and1268",
+      "radius718,emissivity1250,historyb58/b60"
+    ],
+    "contacts": [
+      "Force-phase active list and fullcontactrecords",
+      "Current collision cache/terrain/primitive records",
+      "Patch/material tables and thermal flags"
+    ],
+    "gas": [
+      "thermal_enabled13d0",
+      "Prepared Cp axis/value/boundary policy",
+      "gas_factor1268",
+      "Volume lookup axes/inverse steps/boundary policies and coefficients; source table may substitute only after identity/producer admission"
+    ]
+  },
+  "limitations": [
+    "Same invocation and thread established by capture validation; bounded observable equality is not equality of unrecorded state",
+    "before.json has no full thermal grid/Cp/volume table; earlier independent snapshots cannot fill dynamic gaps",
+    "Controller dt is metadata; actual function arguments are not recorded",
+    "Before idle active count0 is not a force-phase active-list capture"
+  ],
+  "audit": {
+    "path": "tyres\\output\\reconstruction\\r1-linked-thermal-gas-audit-20261129.json",
+    "sha256": "7c8f8c3041c9eaa5ff13828fdb1e91100add8ef068e43a6cc00f0cb73003e0b2"
+  },
+  "barrier_hashes": [
+    {
+      "sequence": 0,
+      "phase": "caller",
+      "edge": "enter",
+      "sha256": "3d7a520e5ba678b695329a0056fb2a7e0bf0c10c77961c55d9ca6d38e8fcd14b"
+    },
+    {
+      "sequence": 1,
+      "phase": "collision",
+      "edge": "enter",
+      "sha256": "8d5b19a079e727d57cdb52b4435f50f5691d7afa59c57d4e0af17e6597f687b5"
+    },
+    {
+      "sequence": 2,
+      "phase": "collision",
+      "edge": "leave",
+      "sha256": "8d5b19a079e727d57cdb52b4435f50f5691d7afa59c57d4e0af17e6597f687b5"
+    },
+    {
+      "sequence": 3,
+      "phase": "sector",
+      "edge": "enter",
+      "sha256": "8d5b19a079e727d57cdb52b4435f50f5691d7afa59c57d4e0af17e6597f687b5"
+    },
+    {
+      "sequence": 4,
+      "phase": "sector",
+      "edge": "leave",
+      "sha256": "1ffd39490aacfe9b99389d7a8aabe85246381b0ef4f0ca11dbf9e2fa1365cce0"
+    },
+    {
+      "sequence": 5,
+      "phase": "contacts",
+      "edge": "enter",
+      "sha256": "1ffd39490aacfe9b99389d7a8aabe85246381b0ef4f0ca11dbf9e2fa1365cce0"
+    },
+    {
+      "sequence": 6,
+      "phase": "contacts",
+      "edge": "leave",
+      "sha256": "1ffd39490aacfe9b99389d7a8aabe85246381b0ef4f0ca11dbf9e2fa1365cce0"
+    },
+    {
+      "sequence": 7,
+      "phase": "gas",
+      "edge": "enter",
+      "sha256": "1ffd39490aacfe9b99389d7a8aabe85246381b0ef4f0ca11dbf9e2fa1365cce0"
+    },
+    {
+      "sequence": 8,
+      "phase": "gas",
+      "edge": "leave",
+      "sha256": "224f88576b2f7910ccc44d446539621109fadd629f5f88d67bd2675f27eae4f9"
+    },
+    {
+      "sequence": 9,
+      "phase": "coupling",
+      "edge": "enter",
+      "sha256": "224f88576b2f7910ccc44d446539621109fadd629f5f88d67bd2675f27eae4f9"
+    },
+    {
+      "sequence": 10,
+      "phase": "coupling",
+      "edge": "leave",
+      "sha256": "537f19fce8df3796a99d9d0c309bf4f3ec4b039eed8002262c252e7e3449430e"
+    },
+    {
+      "sequence": 11,
+      "phase": "frame",
+      "edge": "enter",
+      "sha256": "537f19fce8df3796a99d9d0c309bf4f3ec4b039eed8002262c252e7e3449430e"
+    },
+    {
+      "sequence": 12,
+      "phase": "frame",
+      "edge": "leave",
+      "sha256": "9ddf778abd789970a186d423a745ae6b8ffde835ad097efd827eabd3ad011493"
+    },
+    {
+      "sequence": 13,
+      "phase": "caller",
+      "edge": "leave",
+      "sha256": "9ddf778abd789970a186d423a745ae6b8ffde835ad097efd827eabd3ad011493"
+    }
+  ]
+}
