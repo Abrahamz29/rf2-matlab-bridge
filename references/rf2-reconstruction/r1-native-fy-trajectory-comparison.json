@@ -1,0 +1,141 @@
+{
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "executable_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "native_raw_sha256": {
+    "start": "07e720c56675402ae434802eeb7f4df966ae7cbc78377713417bb152c0ba3685",
+    "after1": "c67d881a2e43699385d66b5077588c911335a12ec8fbd4dde6c852a78c8f7364",
+    "after4": "95fd7cbdacf4a66779de9e778cf27a0cdabc8fcc28ac8519ca6db0a00ea281f7",
+    "after32": "58109ef9a211234fb36132aed76c93a9a81b2c5de0646db289efd7009c7435d5"
+  },
+  "nodes": 28980,
+  "endpoints": {
+    "after1": {
+      "positions_m": {
+        "max_norm": 8.326672684688674e-17,
+        "rms_norm": 1.6063004626655405e-18,
+        "worst_node": 3519,
+        "exact_components": 86914,
+        "components": 86940
+      },
+      "velocities_m_s": {
+        "max_norm": 8.908371262883463e-11,
+        "rms_norm": 1.6965671679547312e-12,
+        "worst_node": 4209,
+        "exact_components": 86807,
+        "components": 86940
+      },
+      "assembled_forces_n": {
+        "max_norm": 2.3592242825998255e-08,
+        "rms_norm": 5.879714195947848e-10,
+        "worst_node": 3450,
+        "exact_components": 86807,
+        "components": 86940
+      },
+      "ramp": {
+        "offline": 1.0,
+        "native": 1.0
+      },
+      "damping": {
+        "offline": 0.9994,
+        "native": 0.9994
+      }
+    },
+    "after4": {
+      "positions_m": {
+        "max_norm": 9.71445146547012e-17,
+        "rms_norm": 1.406685262291094e-18,
+        "worst_node": 11591,
+        "exact_components": 86301,
+        "components": 86940
+      },
+      "velocities_m_s": {
+        "max_norm": 9.78718388446171e-11,
+        "rms_norm": 1.5756820517495142e-12,
+        "worst_node": 3519,
+        "exact_components": 169,
+        "components": 86940
+      },
+      "assembled_forces_n": {
+        "max_norm": 5.3010449691208085e-08,
+        "rms_norm": 1.1205184925880995e-09,
+        "worst_node": 11592,
+        "exact_components": 47941,
+        "components": 86940
+      },
+      "ramp": {
+        "offline": 1.0,
+        "native": 1.0
+      },
+      "damping": {
+        "offline": 0.9991292879420941,
+        "native": 0.9991292879420941
+      }
+    },
+    "after32": {
+      "positions_m": {
+        "max_norm": 2.0554550786245328e-10,
+        "rms_norm": 6.320811803821185e-12,
+        "worst_node": 4070,
+        "exact_components": 79286,
+        "components": 86940
+      },
+      "velocities_m_s": {
+        "max_norm": 0.00033742489513113275,
+        "rms_norm": 1.0366940294371852e-05,
+        "worst_node": 4070,
+        "exact_components": 20,
+        "components": 86940
+      },
+      "assembled_forces_n": {
+        "max_norm": 0.3232623548353841,
+        "rms_norm": 0.00992598292889376,
+        "worst_node": 4070,
+        "exact_components": 36766,
+        "components": 86940
+      },
+      "ramp": {
+        "offline": 1.0,
+        "native": 1.0
+      },
+      "damping": {
+        "offline": 0.9976729703735757,
+        "native": 0.9976729703735676
+      }
+    }
+  },
+  "adaptive_history": {
+    "after4": {
+      "offline": {
+        "counter": 123004,
+        "previous_mean": 10.364497360219564,
+        "previous_previous_mean": 3.428517942877382e-05,
+        "reference_mean": 10.364497360219564,
+        "stagnant_samples": 0
+      },
+      "native": {
+        "previous_mean": 10.364497360218612,
+        "previous_previous_mean": 3.428517942877382e-05,
+        "reference_mean": 10.364497360218612,
+        "counter": 123004,
+        "stagnant_samples": 0
+      }
+    },
+    "after32": {
+      "offline": {
+        "counter": 123032,
+        "previous_mean": 4.425273286038377,
+        "previous_previous_mean": 5.348940062399497,
+        "reference_mean": 4.425273286038377,
+        "stagnant_samples": 0
+      },
+      "native": {
+        "previous_mean": 4.425234133126569,
+        "previous_previous_mean": 5.348939889979581,
+        "reference_mean": 4.425234133126569,
+        "counter": 123032,
+        "stagnant_samples": 0
+      }
+    }
+  },
+  "scope": "Native-prepared same-state Fy phase replay; no completed 6x6 matrix or lookup parity"
+}
