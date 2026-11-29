@@ -38,9 +38,9 @@ class SegmentProducerTests(unittest.TestCase):
         output = produce_segments(profiles, (0., 0., -xe), orient, ANGLES,
                                   0., 0., MAP)
         native_z = output[6][1][2]
-        standard_z = (xe - xe) + 1.033
-        self.assertEqual(native_z, 2.)
-        self.assertNotEqual(native_z, standard_z)
+        wrong_decompiler_grouping = (1.033 - xe) + xe
+        self.assertEqual(native_z, 1.033)
+        self.assertNotEqual(native_z, wrong_decompiler_grouping)
 
     def test_invalid_bounded_inputs(self):
         profiles = ((0., 0., 0., 0.),) * 7

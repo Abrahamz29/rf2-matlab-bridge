@@ -80,10 +80,12 @@ def produce_segments(profiles, position, orientation, angle_pairs, depth, extens
             start = tuple((xs * axial[k] + position[k]) + radial[k] * rs for k in range(3))
             end = tuple((xe * axial[k] + position[k]) + radial[k] * re for k in range(3))
             if profile == 6:
-                # 99007d..9900a2 uses a different Z association for the last
-                # unrolled profile. Retain it for floating-point parity.
+                # 98fc32 first forms XMM12 = center_z + xe*axis_z. At 990481
+                # the radial product is added to that *completed* base.
+                # The decompiler's unparenthesized expression can misleadingly
+                # suggest (radial*re + center_z) + xe*axis_z.
                 end = (end[0], radial[1] * re + (xe * axial[1] + position[1]),
-                       (radial[2] * re + position[2]) + xe * axial[2])
+                       radial[2] * re + (position[2] + xe * axial[2]))
             output[index] = (start, end)
     if any(row is None or not all(math.isfinite(v) for xyz in row for v in xyz)
            for row in output):

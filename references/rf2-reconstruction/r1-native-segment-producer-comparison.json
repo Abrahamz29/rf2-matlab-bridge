@@ -1,0 +1,16 @@
+{
+  "status": "exact",
+  "segment_count": 504,
+  "exact_fields": 3024,
+  "compared_fields": 3024,
+  "first_divergence": null,
+  "fifth_argument_stack_reused": true,
+  "first_reused_byte": 0,
+  "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "raw_sha256": {
+    "producer_input": "a15c19b21d75fac2ac212b25e43a0f9cdc3aba0ccfa6d2cf5a67b93f9af3b97d",
+    "producer_output": "3d0c15ff57d0f1225a91f46cc93522c47295f0d0b1bbce6687b40709adf374c8"
+  },
+  "limitation": "One prepared 98f150 invocation; upstream profiles/frame/angles/map remain captured inputs"
+}
