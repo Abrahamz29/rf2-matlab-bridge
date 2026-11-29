@@ -1,0 +1,63 @@
+{
+  "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "runtime": "0x232fa9534f8",
+  "native_thread": 36496,
+  "raw_collision_sha256": "9473b8f0789f57cced12da21481853c3f03cfbbdfe071ca8bcbfe212b85935c2",
+  "before_active_count": 17,
+  "collision_leave_active_count": 20,
+  "before_pool_indices": [
+    309,
+    295,
+    313,
+    299,
+    303,
+    306,
+    301,
+    307,
+    304,
+    296,
+    298,
+    297,
+    312,
+    305,
+    310,
+    302,
+    311
+  ],
+  "collision_leave_pool_indices": [
+    309,
+    295,
+    313,
+    299,
+    303,
+    306,
+    301,
+    307,
+    304,
+    296,
+    298,
+    297,
+    312,
+    305,
+    310,
+    302,
+    311,
+    291,
+    290,
+    289
+  ],
+  "added_pool_indices": [
+    291,
+    290,
+    289
+  ],
+  "removed_pool_indices": [],
+  "retained_order_preserved": true,
+  "all_pre_depths_positive": true,
+  "pre_depth_range_m": [
+    0.00019840233127010887,
+    0.003368090245166766
+  ],
+  "scope": "idle pre-step to native collision leave; individual candidate append and multi-step persistence unobserved"
+}
