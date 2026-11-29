@@ -14,8 +14,8 @@ while gas temperature/load and carcass temperature use the gas-entry epoch.
 
 Results without model edits or fitted corrections:
 
-- Gas volume, temperature and absolute pressure: **3/3 exact**.
-- Nonnull-body coupling: **57/57 scalars exact**, including both ring and body
+- Gas volume, temperature and absolute pressure: **3/3 bitwise exact**.
+- Nonnull-body coupling: **57/57 scalars bitwise exact**, including both ring and body
   fields, eight sector heat values and damping power.
 - No first divergence was found.
 - Gas-leave and coupling-entry rigid fields agree exactly, preserving the

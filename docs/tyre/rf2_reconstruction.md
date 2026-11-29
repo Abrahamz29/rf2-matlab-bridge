@@ -40,11 +40,13 @@ node counts disagree with their payload size must not be reshaped as valid data.
   establishes native candidate parity yet; terrain query, broadphase,
   primitive selection and the later triangle helper remain open. See
   `../../references/rf2-reconstruction/runtime-collision-candidate-producer.md`.
-- The first Auto-QSA source condition has only its zero-load baseline
-  converged. The Fx case remains above its original threshold after 54,000
-  loaded integration steps at frame 74: 0.001701580029578592 N against
-  0.0001640996890820712 N. This is the solver's own node-force residual,
-  not a measured discrepancy against tTool. No compliance matrix record exists yet.
+- The reconstructed offline first Auto-QSA source condition now has both its
+  zero-load baseline and Fx case converged. Fx crossed the unchanged native
+  criterion after 80,000 loaded integration steps at frame 100:
+  0.00015815913349500132 N against 0.0001640996890820712 N. This is the
+  solver's own node-force residual, not a measured discrepancy against tTool.
+  Mx, Fy and My remain; no full compliance matrix record exists yet. The
+  offline result is not a native tTool end-state comparison.
   A source-identical bulk-topology cache reduced the measured 128-step R1
   runtime by about 29-32% in two alternating comparisons. See
   `rf2_structural_pipeline.md` and `rf2_axisymmetric_topology_cache.md`.
@@ -58,6 +60,11 @@ node counts disagree with their payload size must not be reshaped as valid data.
   sector states are still captured inputs, so this is not source-only end-to-end
   parity. See `../../references/rf2-reconstruction/r1-native-linked-replay-inputs.json`
   and `../../references/rf2-reconstruction/r1-linked-gas-coupling-replay.md`.
+- The linked invocation began with zero active contacts; its unchanged contact
+  force accumulators do not validate a loaded contact-force chain. A bounded
+  opt-in capture for active contact order and descriptors at collision leave,
+  sector leave and contact entry is prepared for a genuinely loaded step. See
+  `../../references/rf2-reconstruction/linked-contact-boundary-gap.md`.
 
 - The complete prepared `989870` contact invocation matches native output:
   all54contacts, active-list order and indices, three force and three torque
@@ -83,7 +90,7 @@ node counts disagree with their payload size must not be reshaped as valid data.
   solver and is explicitly selected on checkpoint resume; see
   `rf2_compiled_bulk.md`.
 
-- 2026-11-23: the actual first structural baseline converged after 18,000
+- 2026-11-23: the reconstructed offline first structural baseline converged after 18,000
   integration steps, without changing its native residual threshold. The fresh
   Fx case is running; the complete five-case compliance matrix is still pending.
 - 2026-11-23: sector heat is connected to both bristles. A native overlapping

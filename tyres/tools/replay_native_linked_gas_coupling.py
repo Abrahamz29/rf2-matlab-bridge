@@ -47,8 +47,12 @@ def compare(directory):
         thermal_enabled=inputs['thermal_enabled'],cp=cp,gas_factor_1268=inputs['gas_factor'],
         carcass_temperature=g(0x12d0)[0],rotation_squared=rotation,contact_normal_load=g(0x12d8)[0],
         volume_coefficients=lambda p,t,w:interpolate_coefficients(prepared['table'],axes,(p,t,w)))
-    gas_errors=dict(volume=gas.state.volume_m3-gn(0x12b0)[0],temperature=gas.state.temperature_k-gn(0x12c0)[0],
-                    pressure=gas.state.absolute_pressure_pa-gn(0x12c8)[0])
+    gas_values=dict(volume=(gas.state.volume_m3,gn(0x12b0)[0]),
+                    temperature=(gas.state.temperature_k,gn(0x12c0)[0]),
+                    pressure=(gas.state.absolute_pressure_pa,gn(0x12c8)[0]))
+    gas_errors={key:actual-native for key,(actual,native) in gas_values.items()}
+    gas_bitwise={key:struct.pack('<d',actual)==struct.pack('<d',native)
+                 for key,(actual,native) in gas_values.items()}
     c=epoch('coupling','enter');cn=epoch('coupling','leave')
     def ring(d):return CoupledBody(d(0xe50,3),d(0xe38,3),d(0xea0,9),d(0xef0,3),d(0xe20,3),d(0xf38,3))
     ci=extra['decoded']['coupling_enter'];co=extra['decoded']['coupling_leave']
@@ -71,16 +75,17 @@ def compare(directory):
             if b is not None:raise ValueError('Null body mismatch')
         else:
             if not math.isfinite(a) or not math.isfinite(b):raise ValueError('Nonfinite comparison')
-            errors[path]=dict(predicted=a,native=b,error=a-b)
+            errors[path]=dict(predicted=a,native=b,error=a-b,
+                              bitwise_equal=struct.pack('<d',a)==struct.pack('<d',b))
     compare_values(actual,expected,'coupling')
-    divergent=[dict(field=k,**v) for k,v in errors.items() if v['error']!=0]
+    divergent=[dict(field=k,**v) for k,v in errors.items() if not v['bitwise_equal']]
     # Gas does not modify the rigid inputs consumed by coupling. Verify the link.
     gas_to_coupling_equal=asdict(ring(gn))==asdict(ring(c))
     if not gas_to_coupling_equal:raise ValueError('Unexpected rigid mutation between gas and coupling')
     return dict(directory=str(directory),source_sha256=manifest['source_sha256'],tgm_sha256=manifest['tgm_sha256'],
         records=manifest['records'],replay_input_records=extra['records'],native_dt=extra['native_dt']['value'],
-        gas=dict(errors=gas_errors,exact_fields=sum(e==0 for e in gas_errors.values()),result=asdict(gas)),
-        coupling=dict(nonnull_body=body is not None,exact_scalars=sum(v['error']==0 for v in errors.values()),
+        gas=dict(errors=gas_errors,exact_fields=sum(gas_bitwise.values()),bitwise_equal=gas_bitwise,result=asdict(gas)),
+        coupling=dict(nonnull_body=body is not None,exact_scalars=sum(v['bitwise_equal'] for v in errors.values()),
                       total_scalars=len(errors),first_divergence=divergent[0] if divergent else None,fields=errors),
         gas_to_coupling_rigid_continuity=gas_to_coupling_equal,
         limitations=['Native inputs from one invocation, not a source-only initial-condition simulation',

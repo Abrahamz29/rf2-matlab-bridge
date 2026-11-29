@@ -1,0 +1,266 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "config_sha256": "563765df5e90d4905f2d3b0e23a7991ffed4603065737545779ffa14d833dd8c",
+  "completed_tests": [
+    {
+      "test_index": 0,
+      "ring": {
+        "center": [
+          -2.1155895209160634e-17,
+          -9.517200129015148e-10,
+          -2.0445366543149864e-16
+        ],
+        "rotation": [
+          -3.4032713433493464e-13,
+          1.4850186776509497e-10,
+          2.590257079455127e-17
+        ]
+      },
+      "completion": {
+        "active_force_sum": 0.007305508204356488,
+        "scaled_force_sum": 1.5341567229148625,
+        "maximum_force_norm": 9.987146295948532e-05,
+        "mean_force_norm": 5.293846524896006e-05,
+        "combined_error": 0.0001528099282084454,
+        "threshold": 0.0001640996890820712,
+        "progress_percent": 100.0,
+        "complete": true,
+        "full_state_count": 28980,
+        "axisymmetric": true
+      },
+      "observation_state": "integration buffer before controller display expansion",
+      "header0_11": [
+        0.5596704649475591,
+        0.3266474348916279,
+        0.3266474394352117,
+        -2.1155895209160634e-17,
+        -3.4032713433493464e-13,
+        0.4390017099560488,
+        0.24423049087460438,
+        0.24423049369826658,
+        0.023725375624645034,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "done": false,
+  "reduction": null,
+  "frames": 90,
+  "initialization_provenance": {
+    "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+    "snapshot": "tyres\\output\\reconstruction\\r1-native-auto-history-20261122\\qsa-snapshot.json",
+    "snapshot_sha256": "f3fe0dbaaefd3609f1b0873237312f78c6b9a936fbd755716e7bb1b101f23eb7",
+    "history": "All five captured globals zero and stable across before/after reads; values captured, not assumed BSS defaults",
+    "display": "Selected after-read counter1461460. Counter advanced during capture, so this defines an explicit offline phase, not synchronized native timing",
+    "rounding": "Explicit nearest-even MXCSR assumption; target MXCSR not captured",
+    "condition": "First source axis condition (P index0,T index0,RotationSquared index0), no fitted condition or controls",
+    "timestep": "Captured7.304299170703125e-6 also independently reproduced by source calibration; user multiplier captured0.13",
+    "scope": "Fresh source initialization, forces/velocities/contact zero. Separate from existing bounded150kPa298.15K relaxation trajectory"
+  },
+  "limitations": [
+    "First five structural tests only; no patch suite or TGM generation",
+    "Native multiframe/multitest parity not established",
+    "Explicit global/controller initialization is caller-supplied",
+    "Baseline outer-node normal record packing not included"
+  ],
+  "bulk_kernel_build": {
+    "source": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\tools\\native\\rf2_bulk.c",
+    "source_sha256": "1ab3006ad0bf38478851ff3eeb68210a121b2d5841265639f88b21e56313be7b",
+    "compiler": "C:\\Program Files\\GNU Octave\\Octave-10.1.0\\mingw64\\bin\\gcc.exe",
+    "compiler_sha256": "25c282d3ad4880f11f381d07316e65e21a42d691887e9cc580fd9196b492b1d3",
+    "command": [
+      "C:\\Program Files\\GNU Octave\\Octave-10.1.0\\mingw64\\bin\\gcc.exe",
+      "-O2",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-fno-tree-vectorize",
+      "-msse2",
+      "-mno-avx",
+      "-shared",
+      "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\tools\\native\\rf2_bulk.c",
+      "-o",
+      "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\reconstruction\\native\\rf2_bulk.dll"
+    ],
+    "output": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\reconstruction\\native\\rf2_bulk.dll",
+    "output_sha256": "a7b553570d02a471d92d2ef1ef9a6c7462641ce009210a3cd8018143f76dbc1f",
+    "fma_in_export": false
+  },
+  "bulk_backend_note": "Explicit --bulk-helper may change only exact-tested force evaluation backend on resume; source/settings/SSE identities remain bound",
+  "frame_summary": [
+    {
+      "frame": 82,
+      "event": "relaxed_block",
+      "test_index": 1,
+      "completion": {
+        "active_force_sum": 0.03933919315332877,
+        "scaled_force_sum": 8.26123056219904,
+        "maximum_force_norm": 0.0005060878084972968,
+        "mean_force_norm": 0.000285066617053107,
+        "combined_error": 0.0007911544255504038,
+        "threshold": 0.0001640996890820712,
+        "progress_percent": 45.543169173848845,
+        "complete": false,
+        "full_state_count": 28980,
+        "axisymmetric": true
+      },
+      "display_expanded": false,
+      "display_counter": 1461543
+    },
+    {
+      "frame": 83,
+      "event": "relaxed_block",
+      "test_index": 1,
+      "completion": {
+        "active_force_sum": 0.03600256931743407,
+        "scaled_force_sum": 7.560539556661155,
+        "maximum_force_norm": 0.0004630940085321478,
+        "mean_force_norm": 0.0002608881834596672,
+        "combined_error": 0.000723982191991815,
+        "threshold": 0.0001640996890820712,
+        "progress_percent": 47.60909621806979,
+        "complete": false,
+        "full_state_count": 28980,
+        "axisymmetric": true
+      },
+      "display_expanded": true,
+      "display_counter": 1461544
+    },
+    {
+      "frame": 84,
+      "event": "relaxed_block",
+      "test_index": 1,
+      "completion": {
+        "active_force_sum": 0.032928218413173914,
+        "scaled_force_sum": 6.914925866766522,
+        "maximum_force_norm": 0.00042338281109156623,
+        "mean_force_norm": 0.00023861027835633271,
+        "combined_error": 0.000661993089447899,
+        "threshold": 0.0001640996890820712,
+        "progress_percent": 49.7882831980654,
+        "complete": false,
+        "full_state_count": 28980,
+        "axisymmetric": true
+      },
+      "display_expanded": false,
+      "display_counter": 1461545
+    },
+    {
+      "frame": 85,
+      "event": "relaxed_block",
+      "test_index": 1,
+      "completion": {
+        "active_force_sum": 0.0300556598103085,
+        "scaled_force_sum": 6.311688560164785,
+        "maximum_force_norm": 0.00038648780448404647,
+        "mean_force_norm": 0.00021779463630658332,
+        "combined_error": 0.0006042824407906297,
+        "threshold": 0.0001640996890820712,
+        "progress_percent": 52.11153809373265,
+        "complete": false,
+        "full_state_count": 28980,
+        "axisymmetric": true
+      },
+      "display_expanded": false,
+      "display_counter": 1461546
+    },
+    {
+      "frame": 86,
+      "event": "relaxed_block",
+      "test_index": 1,
+      "completion": {
+        "active_force_sum": 0.02740431271609293,
+        "scaled_force_sum": 5.754905670379515,
+        "maximum_force_norm": 0.00035242979039940936,
+        "mean_force_norm": 0.00019858197620357197,
+        "combined_error": 0.0005510117666029813,
+        "threshold": 0.0001640996890820712,
+        "progress_percent": 54.57244885824336,
+        "complete": false,
+        "full_state_count": 28980,
+        "axisymmetric": true
+      },
+      "display_expanded": false,
+      "display_counter": 1461547
+    },
+    {
+      "frame": 87,
+      "event": "relaxed_block",
+      "test_index": 1,
+      "completion": {
+        "active_force_sum": 0.02496788522582045,
+        "scaled_force_sum": 5.243255897422295,
+        "maximum_force_norm": 0.0003211414687812164,
+        "mean_force_norm": 0.0001809267045349308,
+        "combined_error": 0.0005020681733161473,
+        "threshold": 0.0001640996890820712,
+        "progress_percent": 57.17057144396273,
+        "complete": false,
+        "full_state_count": 28980,
+        "axisymmetric": true
+      },
+      "display_expanded": false,
+      "display_counter": 1461548
+    },
+    {
+      "frame": 88,
+      "event": "relaxed_block",
+      "test_index": 1,
+      "completion": {
+        "active_force_sum": 0.0227452366721673,
+        "scaled_force_sum": 4.776499701155133,
+        "maximum_force_norm": 0.00029244208782120833,
+        "mean_force_norm": 0.00016482055559541523,
+        "combined_error": 0.00045726264341662353,
+        "threshold": 0.0001640996890820712,
+        "progress_percent": 59.90609595160592,
+        "complete": false,
+        "full_state_count": 28980,
+        "axisymmetric": true
+      },
+      "display_expanded": false,
+      "display_counter": 1461549
+    },
+    {
+      "frame": 89,
+      "event": "relaxed_block",
+      "test_index": 1,
+      "completion": {
+        "active_force_sum": 0.020702267963054223,
+        "scaled_force_sum": 4.347476272241387,
+        "maximum_force_norm": 0.0002662147020952509,
+        "mean_force_norm": 0.00015001643451488568,
+        "combined_error": 0.0004162311366101366,
+        "threshold": 0.0001640996890820712,
+        "progress_percent": 62.78943810478784,
+        "complete": false,
+        "full_state_count": 28980,
+        "axisymmetric": true
+      },
+      "display_expanded": false,
+      "display_counter": 1461550
+    }
+  ],
+  "finite_checkpoint_verified": true,
+  "exit_code": 0,
+  "artifacts": {
+    "tyres\\output\\reconstruction\\r1-auto-frames83-90-compiled\\frames.jsonl": "364f5e0802c378b3f9834aa3e5ef60d3493089bb1003fcd1e0b3e75e63024e28",
+    "tyres\\output\\reconstruction\\r1-auto-frames83-90-compiled\\report.json": "349aa2028370331d4de41a04e9082ba352ef83c020271eca9f5ddc3767edc93e",
+    "tyres\\output\\reconstruction\\r1-auto-frames83-90-compiled\\checkpoint-000090\\metadata.json": "5f95aeaf69eb1882c2b97408f489c7bd657370c396e848b0686ef5106a8e51f3",
+    "tyres\\output\\reconstruction\\r1-auto-frames83-90-compiled\\checkpoint-000090\\state.json.gz": "f4e1b42b7a7e5ddf027ff03caf6b3f34fa3d09be53be1782da5ff2f0788dbce4",
+    "tyres\\output\\reconstruction\\r1-auto-frames83-90-compiled\\topology-provenance.json": "5e3bc54641abdaa8f6a423b8cb062cfe7cbf64c7aa783cdd0d5721e14be53921"
+  },
+  "topology_provenance": {
+    "resume": "tyres/output/reconstruction/r1-auto-frames75-82-compiled/checkpoint-000082",
+    "requested_final_frame": 90,
+    "reuse_bulk_topology": true,
+    "implementation_sha256": {
+      "qsa_bulk_topology.py": "66290e1ae2a28aa7848dbbc97cc88219d06e825adce3298240a6b1e3534e8656",
+      "qsa_axisymmetric.py": "1ebb68fb7fe15f474168115f2de05be51a6d178c67c3320e22c75a1603bbbd6a",
+      "qsa_automated.py": "63284aae22cf9fc1f08160c7808cc1ff67f85358de9bbf3dbe0c2701b455476c",
+      "qsa_axisymmetric_driver.py": "ec522fbf7d340018145c5422b9c77fb7713cfd187a9c9f6358d956b1352962f5"
+    },
+    "parity_report_sha256": "d3805548c225ebab027c1d4c82f1d043c3ab3df7bd1353efb67e524a0482f030"
+  }
+}

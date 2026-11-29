@@ -1,0 +1,84 @@
+{
+  "frame": 100,
+  "fx_steps": 80000,
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "config_sha256": "563765df5e90d4905f2d3b0e23a7991ffed4603065737545779ffa14d833dd8c",
+  "baseline": {
+    "test_index": 0,
+    "ring": {
+      "center": [
+        -2.1155895209160634e-17,
+        -9.517200129015148e-10,
+        -2.0445366543149864e-16
+      ],
+      "rotation": [
+        -3.4032713433493464e-13,
+        1.4850186776509497e-10,
+        2.590257079455127e-17
+      ]
+    },
+    "completion": {
+      "active_force_sum": 0.007305508204356488,
+      "scaled_force_sum": 1.5341567229148625,
+      "maximum_force_norm": 9.987146295948532e-05,
+      "mean_force_norm": 5.293846524896006e-05,
+      "combined_error": 0.0001528099282084454,
+      "threshold": 0.0001640996890820712,
+      "progress_percent": 100.0,
+      "complete": true,
+      "full_state_count": 28980,
+      "axisymmetric": true
+    },
+    "observation_state": "integration buffer before controller display expansion",
+    "header0_11": [
+      0.5596704649475591,
+      0.3266474348916279,
+      0.3266474394352117,
+      -2.1155895209160634e-17,
+      -3.4032713433493464e-13,
+      0.4390017099560488,
+      0.24423049087460438,
+      0.24423049369826658,
+      0.023725375624645034,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "fx": {
+    "test_index": 1,
+    "ring": {
+      "center": [
+        0.0012973482109752694,
+        3.828805573627747e-10,
+        3.723916453554465e-10
+      ],
+      "rotation": [
+        -1.5096549363745308e-05,
+        -2.2532297134497584e-12,
+        6.781657770667687e-07
+      ]
+    },
+    "completion": {
+      "active_force_sum": 0.007865243626200797,
+      "scaled_force_sum": 1.6517011615021673,
+      "maximum_force_norm": 0.00010116461446456077,
+      "mean_force_norm": 5.699451903044056e-05,
+      "combined_error": 0.00015815913349500132,
+      "threshold": 0.0001640996890820712,
+      "progress_percent": 100.0,
+      "complete": true,
+      "full_state_count": 28980,
+      "axisymmetric": true
+    },
+    "observation_state": "integration buffer before controller display expansion"
+  },
+  "matrix_reduction": null,
+  "matrix_status": "Two measured ring observations available; five completed tests required for full reduction. No missing columns synthesized.",
+  "checkpoint_finite": true,
+  "artifacts": {
+    "tyres\\output\\reconstruction\\r1-auto-frames99-106-compiled\\checkpoint-000100\\metadata.json": "e99c4e64521ee44ac98cc8208291ae27fc8f7ceabc76ef882cf92991ea53c313",
+    "tyres\\output\\reconstruction\\r1-auto-frames99-106-compiled\\checkpoint-000100\\state.json.gz": "d72dd946ec643a92fc293eedb097152a6e61379fa5518ab296ebaef689f27e93",
+    "tyres\\output\\reconstruction\\r1-auto-frames99-106-compiled\\topology-provenance.json": "3c2bea931074637b424da54057f4672d4867194180e1af724b7c9650983e7bd6"
+  }
+}

@@ -61,7 +61,7 @@ Die erzeugten Kraft- und Momentgrößen werden in N bzw. Nm verwendet. Baseline 
 
 Die Beobachter verwenden native Ringgewichtung und Winkelreduktion. Rotationsdifferenzen werden in Radiant geführt; der Winkelhelfer begrenzt Differenzen auf `[-pi,pi)`. Belastete Y-/Z-Antworten werden beim Matrixaufbau direkt verwendet; nur die X-Antworten subtrahieren den Grundzustand. Eine vermeintlich symmetrischere Differenzenbildung wäre eine Änderung des Verfahrens.
 
-Belege und ausführbarer Ablauf: [Strukturpipeline](rf2_structural_pipeline.md), [qsa_compliance.py](../../tyres/reconstruction/qsa_compliance.py). Die dokumentierte echte R1-Automatik hat einen konvergierten Grundzustand; dies belegt noch keine abgeschlossene Folge aller vier belasteten Tests. Referenz: [R1-Grundzustand](../../references/rf2-reconstruction/r1-auto-baseline-converged.json).
+Belege und ausführbarer Ablauf: [Strukturpipeline](rf2_structural_pipeline.md), [qsa_compliance.py](../../tyres/reconstruction/qsa_compliance.py). Die dokumentierte rekonstruierte Offline-R1-Automatik hat einen konvergierten Grundzustand; das ist kein nativer tTool-Endzustandsbeleg und belegt keine abgeschlossene Folge aller vier belasteten Tests. Referenz: [R1-Grundzustand](../../references/rf2-reconstruction/r1-auto-baseline-converged.json). Für einen echten nativen Matrixvergleich siehe die [Vergleichscheckliste](../../references/rf2-reconstruction/qsa-native-matrix-comparison-checklist.md).
 
 ## 3. So entsteht die 6×6-Matrix
 
@@ -126,7 +126,7 @@ Das Gitter wird abgelegt als `(p*AnzahlT+t)*AnzahlR+r`: Druck läuft am langsams
 
 ### PatchV1: elf bedingte Kontaktfelder
 
-Die Fallreihenfolge lautet `MID,LGP,HGP,LCT,HCT,LRS,HRS,NFX,PFX,NFZ,PFZ`. Jeder Fall besitzt einen eigenenR-Block mit 128 Bytes, entsprechend 16 doubles bzw. 32 Transportwörtern, und einenD-Block mit `N*156` float32-Werten (`N*12*13`). R undD sind keine gemeinsame6×6-Matrix.
+Die Fallreihenfolge lautet `MID,LGP,HGP,LCT,HCT,LRS,HRS,NFX,PFX,NFZ,PFZ`. Jeder Fall besitzt einen eigenenR-Block mit 128 Bytes, entsprechend 16 doubles bzw. 32 Transportwörtern. Im aktuellen Layout hat derD-Block `N*156` float32-Werte (`N*12*13`); Version1.103 speichert dagegen `N*12*7`. R undD sind keine gemeinsame6×6-Matrix.
 
 In der vorbereiteten Runtime hat jedes der sieben Laufstreifenmaterialien ein Feld mit `12 Tiefen * 13 Winkelpositionen * 11 Kanälen =1716 float32`. Kanal0 ist der Grundwert, die weiteren Kanäle sind bedingte Differenzbeiträge. Druck-/Temperatur-/Rotationsdifferenzen wählen jeweils einen der beiden entsprechenden Kanäle. Zwei weitere Kanälepaare verwenden native Kraft-Rückkopplungsgrößen.
 

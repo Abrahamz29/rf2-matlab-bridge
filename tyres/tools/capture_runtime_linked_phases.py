@@ -46,7 +46,7 @@ def validate_directory(out,runtime):
     return records,completion['thread']
 
 
-def run(pid,tgm,out,*,timeout=45,replay_inputs=False):
+def run(pid,tgm,out,*,timeout=45,replay_inputs=False,contact_topology=False):
     if not 1<=timeout<=60:raise ValueError('Timeout 1..60 seconds required')
     out=Path(out);tgm=Path(tgm)
     if out.exists():raise ValueError('New output directory required')
@@ -62,10 +62,11 @@ def run(pid,tgm,out,*,timeout=45,replay_inputs=False):
     if replay_inputs:
         source=source.replace('function barrier(phase,edge,thread){','function persistentBarrier(phase,edge,thread){',1)
         source+='\n'+Path(__file__).with_name('capture_runtime_replay_inputs.js').read_text()
+    if contact_topology:source+='\n'+Path(__file__).with_name('capture_linked_contact_topology.js').read_text()
     binding=Path('C:/Users/Victor/.local/share/rea-tools/node_modules/frida/build/src/frida.js')
     if not binding.is_file():raise FileNotFoundError('Existing Node Frida required')
     out.mkdir(parents=True);atomic_json(out/'before.json',before)
-    request=dict(pid=pid,script=source,out=str(out.resolve()),timeout=timeout,runtime=runtime,replay_inputs=replay_inputs)
+    request=dict(pid=pid,script=source,out=str(out.resolve()),timeout=timeout,runtime=runtime,replay_inputs=replay_inputs,contact_topology=contact_topology)
     subprocess.run(['node',str(Path(__file__).with_name('capture_runtime_linked_phases_bridge.mjs'))],
                    input=json.dumps(request),text=True,check=True)
     records,thread=validate_directory(out,runtime)
@@ -73,9 +74,19 @@ def run(pid,tgm,out,*,timeout=45,replay_inputs=False):
     if replay_inputs:
         from rf2_linked_replay_schema import validate_replay_inputs
         replay=validate_replay_inputs(out,runtime,thread,c['single_step_dt'])
+    topology=[]
+    if contact_topology:
+        from rf2_linked_contact_topology import decode_topology
+        for record in records:
+            if (record['phase'],record['edge']) not in (('collision','leave'),('sector','leave'),('contacts','enter')):continue
+            stem=f"topology-{record['sequence']:03d}"
+            metadata=json.loads((out/(stem+'-ranges.json')).read_text())
+            if metadata['boundary_sequence']!=record['sequence'] or metadata['phase']!=record['phase'] or metadata['edge']!=record['edge']:
+                raise ValueError('Topology boundary mismatch')
+            topology.append(decode_topology(metadata,(out/(stem+'.bin')).read_bytes(),runtime,thread))
     if hashlib.sha256(tgm.read_bytes()).hexdigest()!=before['tgm_sha256']:raise ValueError('TGM changed during capture')
     atomic_json(out/'manifest.json',dict(pid=pid,source_sha256=EXPECTED_SOURCE,tgm_sha256=before['tgm_sha256'],
-        configuration=config,thread=thread,records=records,replay_inputs=replay,script_sha256=hashlib.sha256(source.encode()).hexdigest(),
+        configuration=config,thread=thread,records=records,replay_inputs=replay,contact_topology=topology,script_sha256=hashlib.sha256(source.encode()).hexdigest(),
         limitations=['Same invocation barriers and named persistent fields, not full contact replay inputs',
                      'Actual dt observed at native spill when replay_inputs enabled; otherwise controller metadata only',
                      'Interceptor changes code/timing; state reads only; no target function calls']))
@@ -86,4 +97,5 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('pid',type=int);p.add_argument('tgm',type=Path)
     p.add_argument('--out',required=True,type=Path);p.add_argument('--timeout',type=int,default=45)
     p.add_argument('--replay-inputs',action='store_true')
-    a=p.parse_args();print(run(a.pid,a.tgm,a.out,timeout=a.timeout,replay_inputs=a.replay_inputs))
+    p.add_argument('--contact-topology',action='store_true')
+    a=p.parse_args();print(run(a.pid,a.tgm,a.out,timeout=a.timeout,replay_inputs=a.replay_inputs,contact_topology=a.contact_topology))

@@ -124,3 +124,17 @@ threshold. The 28,980-node checkpoint is finite and resumable; Fx has not
 converged and the 6x6 compliance matrix has not yet been assembled. This
 residual measures the current structural relaxation, not an observed force
 error between the reconstruction and native tTool.
+
+Three more bounded batches reached frame98 with Fx residual
+0.00019259917876181148 N after78,000 loaded steps; see
+`references/rf2-reconstruction/r1-auto-frames75-82-compiled.json`,
+`references/rf2-reconstruction/r1-auto-frames83-90-compiled.json` and
+`references/rf2-reconstruction/r1-auto-frames91-98-compiled.json`.
+At frame100, Fx **converged** after80,000 loaded steps: maximum node force
+0.00010116461446456077 N plus mean0.00005699451903044056 N equals
+0.00015815913349500132 N, below the unchanged0.0001640996890820712 N
+threshold. The finite checkpoint, ring observations and source/config hashes
+are recorded in `references/rf2-reconstruction/r1-auto-fx-converged.json`.
+This is an offline reconstructed QSA result, not native tTool end-state parity.
+The runner initialized Mx next; all five completed structural tests are still
+required before full compliance-matrix reduction.
