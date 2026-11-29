@@ -59,10 +59,12 @@ node counts disagree with their payload size must not be reshaped as valid data.
   0.00015815913349500132 N against 0.0001640996890820712 N. This is the
   solver's own node-force residual, not a measured discrepancy against tTool.
   Mx crossed after 20,000 loaded steps at frame 121: 0.00015436989401451618 N
-  against the same threshold. Fy was safely checkpointed at frame 125 after
-  300 full-state steps; its 34.92331 N residual is still above the distinct
+  against the same threshold. Fy was safely checkpointed at frame 127 after
+  500 full-state steps; its 22.16746 N residual is still above the distinct
   0.016410 N full-state threshold. The last 100 steps used an optional
   bitwise-tested link/pressure backend and preserved all input identities.
+  The residual changed only 22.29295 to 22.16746 N over the last 100 steps;
+  this is being diagnosed before another long run.
   My remains unstarted; no full compliance
   matrix record exists yet. The
   offline result is not a native tTool end-state comparison.

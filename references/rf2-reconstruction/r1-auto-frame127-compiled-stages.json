@@ -1,0 +1,220 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "config_sha256": "563765df5e90d4905f2d3b0e23a7991ffed4603065737545779ffa14d833dd8c",
+  "completed_tests": [
+    {
+      "test_index": 0,
+      "ring": {
+        "center": [
+          -2.1155895209160634e-17,
+          -9.517200129015148e-10,
+          -2.0445366543149864e-16
+        ],
+        "rotation": [
+          -3.4032713433493464e-13,
+          1.4850186776509497e-10,
+          2.590257079455127e-17
+        ]
+      },
+      "completion": {
+        "active_force_sum": 0.007305508204356488,
+        "scaled_force_sum": 1.5341567229148625,
+        "maximum_force_norm": 9.987146295948532e-05,
+        "mean_force_norm": 5.293846524896006e-05,
+        "combined_error": 0.0001528099282084454,
+        "threshold": 0.0001640996890820712,
+        "progress_percent": 100.0,
+        "complete": true,
+        "full_state_count": 28980,
+        "axisymmetric": true
+      },
+      "observation_state": "integration buffer before controller display expansion",
+      "header0_11": [
+        0.5596704649475591,
+        0.3266474348916279,
+        0.3266474394352117,
+        -2.1155895209160634e-17,
+        -3.4032713433493464e-13,
+        0.4390017099560488,
+        0.24423049087460438,
+        0.24423049369826658,
+        0.023725375624645034,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "test_index": 1,
+      "ring": {
+        "center": [
+          0.0012973482109752694,
+          3.828805573627747e-10,
+          3.723916453554465e-10
+        ],
+        "rotation": [
+          -1.5096549363745308e-05,
+          -2.2532297134497584e-12,
+          6.781657770667687e-07
+        ]
+      },
+      "completion": {
+        "active_force_sum": 0.007865243626200797,
+        "scaled_force_sum": 1.6517011615021673,
+        "maximum_force_norm": 0.00010116461446456077,
+        "mean_force_norm": 5.699451903044056e-05,
+        "combined_error": 0.00015815913349500132,
+        "threshold": 0.0001640996890820712,
+        "progress_percent": 100.0,
+        "complete": true,
+        "full_state_count": 28980,
+        "axisymmetric": true
+      },
+      "observation_state": "integration buffer before controller display expansion"
+    },
+    {
+      "test_index": 2,
+      "ring": {
+        "center": [
+          -2.554776747440646e-06,
+          -1.808296106104954e-09,
+          -4.549408594546454e-09
+        ],
+        "rotation": [
+          0.00041426223041246123,
+          5.722116294325736e-11,
+          -7.43934564183824e-08
+        ]
+      },
+      "completion": {
+        "active_force_sum": 0.0060143772743709465,
+        "scaled_force_sum": 1.2630192276178989,
+        "maximum_force_norm": 0.00011078744999733541,
+        "mean_force_norm": 4.3582444017180774e-05,
+        "combined_error": 0.00015436989401451618,
+        "threshold": 0.0001640996890820712,
+        "progress_percent": 100.0,
+        "complete": true,
+        "full_state_count": 28980,
+        "axisymmetric": true
+      },
+      "observation_state": "integration buffer before controller display expansion"
+    }
+  ],
+  "done": false,
+  "reduction": null,
+  "frames": 127,
+  "initialization_provenance": {
+    "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+    "snapshot": "tyres\\output\\reconstruction\\r1-native-auto-history-20261122\\qsa-snapshot.json",
+    "snapshot_sha256": "f3fe0dbaaefd3609f1b0873237312f78c6b9a936fbd755716e7bb1b101f23eb7",
+    "history": "All five captured globals zero and stable across before/after reads; values captured, not assumed BSS defaults",
+    "display": "Selected after-read counter1461460. Counter advanced during capture, so this defines an explicit offline phase, not synchronized native timing",
+    "rounding": "Explicit nearest-even MXCSR assumption; target MXCSR not captured",
+    "condition": "First source axis condition (P index0,T index0,RotationSquared index0), no fitted condition or controls",
+    "timestep": "Captured7.304299170703125e-6 also independently reproduced by source calibration; user multiplier captured0.13",
+    "scope": "Fresh source initialization, forces/velocities/contact zero. Separate from existing bounded150kPa298.15K relaxation trajectory"
+  },
+  "limitations": [
+    "First five structural tests only; no patch suite or TGM generation",
+    "Native multiframe/multitest parity not established",
+    "Explicit global/controller initialization is caller-supplied",
+    "Baseline outer-node normal record packing not included"
+  ],
+  "bulk_kernel_build": {
+    "source": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\tools\\native\\rf2_bulk.c",
+    "source_sha256": "1ab3006ad0bf38478851ff3eeb68210a121b2d5841265639f88b21e56313be7b",
+    "compiler": "C:\\Program Files\\GNU Octave\\Octave-10.1.0\\mingw64\\bin\\gcc.exe",
+    "compiler_sha256": "25c282d3ad4880f11f381d07316e65e21a42d691887e9cc580fd9196b492b1d3",
+    "command": [
+      "C:\\Program Files\\GNU Octave\\Octave-10.1.0\\mingw64\\bin\\gcc.exe",
+      "-O2",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-fno-tree-vectorize",
+      "-msse2",
+      "-mno-avx",
+      "-shared",
+      "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\tools\\native\\rf2_bulk.c",
+      "-o",
+      "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\reconstruction\\native\\rf2_bulk.dll"
+    ],
+    "output": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\reconstruction\\native\\rf2_bulk.dll",
+    "output_sha256": "a7b553570d02a471d92d2ef1ef9a6c7462641ce009210a3cd8018143f76dbc1f",
+    "fma_in_export": false
+  },
+  "stage_kernel_build": {
+    "source": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\tools\\native\\rf2_qsa_stages.c",
+    "source_sha256": "a7affa2afd3f8b75702b2645c1afbfaf26823ce2e1a94e69fdf3403522973d84",
+    "compiler": "C:\\Program Files\\GNU Octave\\Octave-10.1.0\\mingw64\\bin\\gcc.exe",
+    "compiler_sha256": "25c282d3ad4880f11f381d07316e65e21a42d691887e9cc580fd9196b492b1d3",
+    "command": [
+      "C:\\Program Files\\GNU Octave\\Octave-10.1.0\\mingw64\\bin\\gcc.exe",
+      "-O2",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-fno-tree-vectorize",
+      "-msse2",
+      "-mno-avx",
+      "-shared",
+      "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\tools\\native\\rf2_qsa_stages.c",
+      "-o",
+      "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\reconstruction\\native\\rf2_qsa_stages.dll"
+    ],
+    "output": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\reconstruction\\native\\rf2_qsa_stages.dll",
+    "output_sha256": "2ec1faf961a66c950d5a2ebe7df9f9014524b4ff7a2f70ae01b5d432a917de18",
+    "fma_in_disassembly": false
+  },
+  "stage_backend_note": "Optional exact-tested full-state link/pressure backend; source/config/SSE bindings unchanged on resume",
+  "bulk_backend_note": "Explicit --bulk-helper may change only exact-tested force evaluation backend on resume; source/settings/SSE identities remain bound",
+  "last_completion": {
+    "active_force_sum": 82028.20877018687,
+    "scaled_force_sum": 82028.20877018687,
+    "maximum_force_norm": 19.33695119849542,
+    "mean_force_norm": 2.830510999661383,
+    "combined_error": 22.1674621981568,
+    "threshold": 0.01640996890820712,
+    "progress_percent": 2.7207954385805153,
+    "complete": false,
+    "full_state_count": 28980,
+    "axisymmetric": false
+  },
+  "finite_checkpoint_verified": true,
+  "exit_code": 0,
+  "full_steps_in_batch": 100,
+  "fy_steps_total": 500,
+  "checkpoint_state_sha256": "f0bbfe32395c1229c40f40d395704d41acdb2dfabf94edc4bebcca0f5fb8e69d",
+  "resume_state_sha256": "dec1d9e3ae9aac4004e887b7fbf5516ff02eb4febcd6ab861a1ad09cac16c25f",
+  "settings_unchanged": true,
+  "source_config_and_backend_identities_unchanged": true,
+  "walltime": {
+    "seconds": 191.56385207176208,
+    "start_utc": "2026-11-29T21:20:49.393163+00:00",
+    "checkpoint_complete_utc": "2026-11-29T21:24:00.957015+00:00",
+    "scope": "After restore: frames.jsonl creation to checkpoint metadata completion; includes100 full steps and serialization"
+  },
+  "artifacts": {
+    "tyres\\output\\reconstruction\\r1-auto-frames126-127-compiled-stages\\frame127-run\\frames.jsonl": "87bcf300f325fa81f5a775d4cbe3a5295a5f50b7a797ab6602be1cb621c6bef4",
+    "tyres\\output\\reconstruction\\r1-auto-frames126-127-compiled-stages\\frame127-run\\report.json": "feb57b7c38c29e6e4bf72a7c17004f0390050ed38e7367ac4c499b1146e64639",
+    "tyres\\output\\reconstruction\\r1-auto-frames126-127-compiled-stages\\provenance.json": "66c7df21f1e631c45e4464a1dfb2363010045e0ce058ae02566bad4fe65a0166",
+    "tyres\\output\\reconstruction\\r1-auto-frames126-127-compiled-stages\\frame127-run\\checkpoint-000127\\metadata.json": "88ca414a69c2ea6097afae6568e95da952f6b0ce03486650e72f2f1eafbf789a",
+    "tyres\\output\\reconstruction\\r1-auto-frames126-127-compiled-stages\\frame127-run\\checkpoint-000127\\state.json.gz": "f0bbfe32395c1229c40f40d395704d41acdb2dfabf94edc4bebcca0f5fb8e69d"
+  },
+  "provenance": {
+    "requested_final_frame": 127,
+    "max_full_steps": 200,
+    "stop_on_error_or_convergence": true,
+    "resume_state_sha256": "465d8b032a9a05263c374d9479fcad553ca430e0bb2f918a955f0dc90fe1945e",
+    "implementation_sha256": {
+      "tyres\\reconstruction\\qsa_step.py": "9cb4880796064b30b8a6a4970bfdadf2c159593d29a8fe22a17dda3b72e220b9",
+      "tyres\\reconstruction\\qsa_automated.py": "63284aae22cf9fc1f08160c7808cc1ff67f85358de9bbf3dbe0c2701b455476c",
+      "tyres\\reconstruction\\qsa_structural_pipeline.py": "fd6a814ccadd42d7efc91259b50f24d7cdaea56e81ff231db09bff39674f2683",
+      "tyres\\reconstruction\\qsa_force_assembly.py": "33711ab2627504a133ea432557759223d24e1a5b555f9332ef2d20a53289118c",
+      "tyres\\reconstruction\\native_bulk.py": "214ea82c3b803d903542173c71c27ee8e8dff619cbc87bd2cc869df5ea8da1e5",
+      "tyres\\reconstruction\\native_qsa_stages.py": "7b11f84030fcbb7690ad37f19c23018cdba216ae3df72fa8b5a2e4db0f841d61",
+      "tyres\\tools\\run_qsa_structural.py": "14e9a9b7f9875f9703cfd20d1b60bdc5e590be134ae670b78d0d5b6bf99a2467"
+    },
+    "parity_report_sha256": "5dd7a81d24061c5f0046b5239a04e4d688d12089aa1e28a6e36faddc85384cbf"
+  },
+  "parity_scope": "Prior validated small/random and independent normal/refresh steps; no separately recomputed reference trajectory for this100-step batch."
+}

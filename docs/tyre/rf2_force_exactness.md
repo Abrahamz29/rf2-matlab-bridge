@@ -28,8 +28,8 @@ ausgegeben werden.
 
 Bei der QSA ist „Restfehler“ eine andere Zahl: MAX+MEAN der inneren
 Knotenkräfte unseres Offline-Solvers gegen das rekonstruierte native
-Abschlusskriterium. Baseline, Fx und Mx erfüllen es; Fy liegt nach 300
-Vollmodellschritten noch bei 34,92331 N gegen 0,016410 N. Das ist keine
+Abschlusskriterium. Baseline, Fx und Mx erfüllen es; Fy liegt nach 500
+Vollmodellschritten noch bei 22,16746 N gegen 0,016410 N. Das ist keine
 gemessene Abweichung der Reifenkraft von rFactor 2. Ohne konvergiertes Fy und
 anschließendes My entsteht kein vollständig neu berechneter 6×6-Datensatz.
 
@@ -43,5 +43,5 @@ tTool-Beobachtungen vor, aber keine unabhängigen Reifenprüfstandsdaten.
 Belege: [Native Kraftvergleich](../../references/rf2-reconstruction/r1-native-admitted-force-comparison.json),
 [Terrain-Bucket-Diagnose](../../references/rf2-reconstruction/collision-bucket-capture-plan.md),
 [Dreieck-Kandidaten-Captureplan](../../references/rf2-reconstruction/late-triangle-candidate-capture-plan.md),
-[Fy-Checkpoint](../../references/rf2-reconstruction/r1-auto-frame125-compiled-stages.json),
+[Fy-Checkpoints](../../references/rf2-reconstruction/r1-auto-frames126-127-compiled-stages.json),
 [Dateninventur](../../references/rf2-reconstruction/r1-measurement-validation-inventory.md).

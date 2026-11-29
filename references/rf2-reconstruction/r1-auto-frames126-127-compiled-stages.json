@@ -1,0 +1,50 @@
+{
+  "requested_frames": [
+    126,
+    127
+  ],
+  "completed_frames": [
+    126,
+    127
+  ],
+  "additional_steps": 200,
+  "stopped_at": 127,
+  "all_finite": true,
+  "completed_structural_cases": 3,
+  "input_and_backend_identities": "unchanged and verified per-frame",
+  "blocks": [
+    {
+      "frame": 126,
+      "steps": 100,
+      "duration_seconds": 188.8139455318451,
+      "residual": 22.292954089543898,
+      "threshold": 0.01640996890820712,
+      "complete": false,
+      "finite": true,
+      "exit_code": 0,
+      "report": "references\\rf2-reconstruction\\r1-auto-frame126-compiled-stages.json",
+      "report_sha256": "d924d9041ac41439af5523002d99436287b270b6e07c4939c5752d3deee5e292",
+      "checkpoint_hashes": {
+        "tyres\\output\\reconstruction\\r1-auto-frames126-127-compiled-stages\\frame126-run\\checkpoint-000126\\metadata.json": "9d8481c1d78005b3b125cf0b5eed894d1d5f8c16526533f286187dc7305736c8",
+        "tyres\\output\\reconstruction\\r1-auto-frames126-127-compiled-stages\\frame126-run\\checkpoint-000126\\state.json.gz": "dec1d9e3ae9aac4004e887b7fbf5516ff02eb4febcd6ab861a1ad09cac16c25f"
+      }
+    },
+    {
+      "frame": 127,
+      "steps": 100,
+      "duration_seconds": 191.56385207176208,
+      "residual": 22.1674621981568,
+      "threshold": 0.01640996890820712,
+      "complete": false,
+      "finite": true,
+      "exit_code": 0,
+      "report": "references\\rf2-reconstruction\\r1-auto-frame127-compiled-stages.json",
+      "report_sha256": "cfff5c1f58de2f25e8869d951f9d3bb045aed0d36a023c54a3b09f7ee03b19da",
+      "checkpoint_hashes": {
+        "tyres\\output\\reconstruction\\r1-auto-frames126-127-compiled-stages\\frame127-run\\checkpoint-000127\\metadata.json": "88ca414a69c2ea6097afae6568e95da952f6b0ce03486650e72f2f1eafbf789a",
+        "tyres\\output\\reconstruction\\r1-auto-frames126-127-compiled-stages\\frame127-run\\checkpoint-000127\\state.json.gz": "f0bbfe32395c1229c40f40d395704d41acdb2dfabf94edc4bebcca0f5fb8e69d"
+      }
+    }
+  ],
+  "scope": "Two actual100-step Fy blocks; no convergence, no independent full reference replay, no new block started."
+}
