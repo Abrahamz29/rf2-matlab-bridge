@@ -52,6 +52,29 @@
     290,
     289
   ],
+  "added_contacts": [
+    {
+      "pool_index": 291,
+      "active_index": 17,
+      "candidate_depth_m": 4.228078841395089e-05,
+      "packed_states": 0,
+      "descriptor_sha256": "fd45e901fd80d727230a4752b174152b8de33e3f6c55b5dbe24f08e6362296a8"
+    },
+    {
+      "pool_index": 290,
+      "active_index": 18,
+      "candidate_depth_m": 0.00017586318721340977,
+      "packed_states": 0,
+      "descriptor_sha256": "804b506b67bb452d9149fde2b182f6f196a9bfa5b3cd823fb94979b56db7d128"
+    },
+    {
+      "pool_index": 289,
+      "active_index": 19,
+      "candidate_depth_m": 4.228078841395089e-05,
+      "packed_states": 0,
+      "descriptor_sha256": "87e5507258ab8a5ed45b4dfe59f81172bbdcc857d229e86f5a620800eb1b4d79"
+    }
+  ],
   "removed_pool_indices": [],
   "retained_order_preserved": true,
   "all_pre_depths_positive": true,

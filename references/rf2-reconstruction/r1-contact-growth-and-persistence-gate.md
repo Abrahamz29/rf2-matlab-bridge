@@ -17,6 +17,9 @@ in order, followed by pool IDs **291, 290, 289**. The fresh raw collision
 snapshot has SHA-256
 `9473b8f0789f57cced12da21481853c3f03cfbbdfe071ca8bcbfe212b85935c2`.
 The source/profile identity is embedded in the JSON report.
+The new IDs occupy active slots 17, 18 and 19, have positive candidate
+depths, and retain packed bristle state zero at collision leave. This shows
+that contact-list membership and bristle force activation are separate events.
 
 This is direct **whole-collision list growth across one bounded step**. In the
 static `98f150` prefix, positive prior depths survive pruning and receive the
