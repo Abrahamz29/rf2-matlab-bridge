@@ -21,3 +21,27 @@ must not be reused from these notes.
 Use the authorized regular user execution context for future simulator runs.
 An available UI alone does not establish the identity or validity of the loaded
 tyre; verify its source hash and loading result separately before recording tests.
+
+## Recheck on 2026-11-29
+
+The existing Mod Mode executable started again in the regular user context
+with `+tTool +multiple +trace=2`; Windows exposed a window titled `rF2 TTool`.
+No Steam registry repair was needed. A read-only QSA/runtime snapshot of that
+process rejected `Unexpected QSA dimensions`, so this newly started instance
+did not yet contain the R1 tyre expected by the capture workflow. Its Direct3D
+window did not yield a usable tTool panel in the available computer-use capture.
+No linked native phase capture was attempted and no new tyre result is claimed.
+
+Later the same day, maximizing that window exposed the tTool panel. The R1
+source was copied byte-for-byte in `pTool` to `r1.tgm` for reliable keyboard
+entry; both files have SHA-256
+`df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1`.
+The I/O Load File action changed the displayed cross-section to 69 nodes.
+Run Physics was enabled for a visual check, then disabled because the bounded
+capture gate requires an idle controller. A single realtime step was triggered
+after the source/profile gate and Frida hook were armed. The recorder wrote 14
+same-thread phase barriers with source/TGM hashes in
+`tyres/output/reconstruction/r1-native-linked-phases-20261129`; its bounded
+manifest records collision, sector, contact, gas, coupling and frame order.
+The extra `r1.tgm` is a local working copy in the installed `pTool`, not a new
+model or generated lookup.

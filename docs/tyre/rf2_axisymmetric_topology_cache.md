@@ -8,6 +8,8 @@ dimensions and the identity of **every** immutable endpoint tuple, including
 inactive sectors. Changed endpoints fail explicitly; mutable endpoint arrays
 use the original path. Dynamic finite checks remain enabled.
 
+`reuse_bulk_topology=True` is the default for the structural block and bounded
+driver. The controller calls that default; no additional CLI switch is needed.
 `reuse_bulk_topology=False` selects the original index-building path in both
 the structural block and axisymmetric bounded driver. The callback dimensions
 regression still passes: current assembly settings are read each step.
