@@ -77,6 +77,39 @@ def fit_patch_volume(samples):
             'independent_variable':'summed contact normal force [N]','dependent_variable':'gas volume [m^3]'}
 
 
+def patch_r_from_test_records(first16,last16,first_center_x,last_center_x,load_volume_samples):
+    """Assemble one PatchR 16-double case from native test0/test9 summaries.
+
+    Center sequences are the state-record +0xc0 values from each test's
+    0x1a0-stride vector. The native midpoint averages indices (n-1)//2 and
+    n//2. All other PatchR values are copied from test0 before correction.
+    """
+    first16=tuple(first16);last16=tuple(last16)
+    first_center_x=tuple(first_center_x);last_center_x=tuple(last_center_x)
+    if len(first16)!=16 or len(last16)!=16 or not all(map(math.isfinite,(*first16,*last16))):
+        raise ValueError('Two finite 16-double PatchR source records required')
+    n=len(first_center_x)
+    if not n or len(last_center_x)!=n or not all(map(math.isfinite,(*first_center_x,*last_center_x))):
+        raise ValueError('Equal nonempty finite Patch state center vectors required')
+    lo=(n-1)//2;hi=n//2
+    middle0=(first_center_x[lo]+first_center_x[hi])*0.5
+    middle9=(last_center_x[lo]+last_center_x[hi])*0.5
+    delta=middle9-middle0
+    result=list(first16)
+    if delta>0.:
+        inverse=1./delta
+        slope0=(last16[0]-first16[0])*inverse
+        slope6=(last16[6]-first16[6])*inverse
+        result[14]=slope0;result[15]=slope6
+        result[0]=result[0]-middle0*slope0
+        result[6]=result[6]-middle0*slope6
+    volume=fit_patch_volume(load_volume_samples)
+    result[10:14]=volume['patch_r10_13']
+    return {'patch_r16':tuple(result),'center_pair_indices':(lo,hi),
+            'middle_x0':middle0,'middle_x9':middle9,'middle_delta':delta,
+            'linear_correction_applied':delta>0.,'volume_fit':volume}
+
+
 @dataclass(frozen=True)
 class VolumeCase:
     pressure: float

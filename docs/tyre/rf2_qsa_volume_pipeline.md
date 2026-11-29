@@ -14,6 +14,17 @@ tie above the incumbent. Generic gaussian_solver is consequently not reused.
 Arithmetic is subtraction of products, not the generic solver's negative-add.
 The modified matrix and selected pivots remain observable.
 
+`patch_r_from_test_records` now assembles the surrounding 16-double R block
+from the same ten tests. Native code first copies doubles0..15 from test0.
+It averages the two central state-record `+0xc0` X values in test0 and test9;
+for an odd record count both indices are the same. When the test9 midpoint is
+larger, the differences of source doubles0 and6 divided by that midpoint
+distance become doubles14 and15. Doubles0 and6 are shifted back by
+`test0_midpoint * slope`. If the midpoint did not grow, those four copied
+fields stay untouched. Only then does the separate volume fit replace
+doubles10..13. This is a native conditional linear correction of two R
+channels, not a general fit of all16 fields.
+
 Before solving, native code clears all coefficients. If test0 load is below
 test9 load, it installs a quadratic fallback:
 `a=(V9-V0)/(F9*F9-F0*F0)` and `(V0-a*F0*F0,0,a,0)`.
@@ -36,9 +47,10 @@ by this ratio to populate header9..11. Thus the four entries describe
 m³, m³/N, m³/N², m³/N³. Rotation case coordinates are passed unchanged;
 this API does not silently square or convert them.
 
-Four tests cover known cubic reconstruction with deliberately corrupted
+Six tests cover known cubic reconstruction with deliberately corrupted
 unselected samples, quadratic fallback, specialized pivot ties, additive
-P/T/R case differences, normalization and force-sum operation order. Native
+P/T/R case differences, normalization, force-sum operation order and the
+conditional PatchR midpoint correction. Native
 full-state comparison remains outstanding. Singular normalization and invalid
 input shapes are rejected as offline API checks, not native fallback claims.
 

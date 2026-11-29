@@ -2,7 +2,7 @@ from pathlib import Path
 import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'reconstruction'))
-from qsa_volume import fit_patch_volume,solve_cubic_rows,VolumeCase,lookup_volume_coefficients,sum_contact_normal_force
+from qsa_volume import fit_patch_volume,solve_cubic_rows,VolumeCase,lookup_volume_coefficients,sum_contact_normal_force,patch_r_from_test_records
 
 
 class VolumeTests(unittest.TestCase):
@@ -33,6 +33,30 @@ class VolumeTests(unittest.TestCase):
         self.assertEqual(result['header8_11'],(32,14,16,18))
         self.assertEqual([step['case_index'] for step in result['steps']],[2,4,6])
         self.assertEqual(sum_contact_normal_force([1e16,1,-1e16]),0)
+
+    def test_patch_r_midpoint_correction_and_volume_fit(self):
+        first=list(float(i) for i in range(16));last=list(first)
+        first[0]=10.;first[6]=20.;last[0]=16.;last[6]=26.
+        samples=[(float(i),1+2*i+3*i*i+4*i*i*i) for i in range(10)]
+        result=patch_r_from_test_records(first,last,[1.,3.,5.,7.],[4.,6.,8.,10.],samples)
+        self.assertEqual(result['center_pair_indices'],(1,2))
+        self.assertEqual((result['middle_x0'],result['middle_x9'],result['middle_delta']),(4.,7.,3.))
+        self.assertTrue(result['linear_correction_applied'])
+        self.assertEqual(result['patch_r16'][:1],(2.,))
+        self.assertEqual(result['patch_r16'][6],12.)
+        for actual,expected in zip(result['patch_r16'][10:14],(1.,2.,3.,4.)):self.assertAlmostEqual(actual,expected)
+        self.assertEqual(result['patch_r16'][14:],(2.,2.))
+        self.assertEqual(result['patch_r16'][1:6],tuple(first[1:6]))
+
+    def test_patch_r_nonpositive_midpoint_delta_keeps_copied_fields(self):
+        first=tuple(float(i) for i in range(16));last=tuple(float(i+100) for i in range(16))
+        samples=[(0.,2.)]*9+[(3.,20.)]
+        result=patch_r_from_test_records(first,last,[5.,8.,10.],[4.,7.,9.],samples)
+        self.assertEqual(result['center_pair_indices'],(1,1))
+        self.assertFalse(result['linear_correction_applied'])
+        self.assertEqual(result['patch_r16'][:10],first[:10])
+        self.assertEqual(result['patch_r16'][14:],first[14:])
+        self.assertEqual(result['patch_r16'][10:14],(2.,0.,2.,0.))
 
 
 if __name__=='__main__':unittest.main()
