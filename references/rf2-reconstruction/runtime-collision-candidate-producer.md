@@ -64,3 +64,26 @@ and supply timeout/unload/detach before execution. No runner or live attach is
 performed by this preparation. `runtime_phase_order.py` checks nesting, ordering,
 completion and runtime/thread identity; four synthetic tests pass. The JS
 passes syntax validation. This establishes no new native parity.
+
+The executable host wrapper is now prepared as
+`tyres/tools/capture_runtime_linked_phases.py` with a separate Node bridge.
+It reuses the existing exact-EXE/TGM/profile gate and obtains runtime/base from
+that gated process snapshot, requires idle normal single-step mode, and checks
+the TGM hash before and after recording. Six exact named ranges total1173bytes
+per barrier; at most64 barriers. The bridge checks event order, thread/runtime,
+nesting and byte budgets while recording; Python independently checks exact
+range addresses/offsets/sizes and phase completion before writing the manifest.
+Raw and metadata files are written via exclusive temporary files and atomic
+rename; no success manifest is created for incomplete capture. The bridge has
+a 1..60second timeout and unload/detach in finally. No live run was performed.
+
+Invocation after a separately reviewed tTool launch:
+
+```
+python tyres/tools/capture_runtime_linked_phases.py PID TYRE.tgm --out FRESH_DIRECTORY --timeout 60
+```
+
+Eight synthetic tests (host payload/persistence and phase ordering) pass, as do
+both JavaScript syntax checks. This recorder provides connected phase evidence;
+it deliberately does not yet capture all contact-grid state for full replay,
+and reports controller dt as metadata rather than claiming observed native dt.
