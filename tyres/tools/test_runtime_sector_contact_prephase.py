@@ -51,6 +51,21 @@ class PrephaseTests(unittest.TestCase):
         self.assertLess(gas,310.)
         self.assertEqual(result['gas_temperature_precontact'],gas)
 
+    def test_source_couplings_replace_only_constants_without_mutation(self):
+        from copy import deepcopy
+        from tyres.reconstruction.runtime_source_thermal import depth_coefficients
+        fields={hex(i*8):1. for i in range(31)}
+        produced=depth_coefficients(fields,(1.,1.,1.))
+        source=dict(source_sha256='fixture-source',materials=[dict(prepared_inputs=fields,**produced) for _ in range(9)])
+        fixture=self.fixture();original=deepcopy(fixture)
+        result=prepare_sector_contact_states(fixture,1/2400,source_thermal=source)
+        self.assertEqual(fixture,original)
+        self.assertEqual(result['source_coverage']['replaced_values'],27)
+        self.assertEqual(result['contacts'][1]['thermal_state']['temperatures'][0],300.+(100.*FIXED_INTERVAL)*5.)
+        self.assertEqual(result['contacts'][2]['thermal_state']['temperatures'][0],400.-(100.*FIXED_INTERVAL)*5.)
+        self.assertEqual(result['contacts'][2]['thermal_state']['remaining_time_28'],.001)
+        self.assertEqual(result['contacts'][2]['thermal_state']['thickness_30'],.01)
+
     def test_no_selected_sector_preserves_contact_inputs(self):
         fixture=self.fixture();fixture['thermal_inputs']['sector_phase']=0
         r=prepare_sector_contact_states(fixture,1/2400)

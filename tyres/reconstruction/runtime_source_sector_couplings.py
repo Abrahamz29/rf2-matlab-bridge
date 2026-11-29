@@ -46,3 +46,22 @@ def source_sector_couplings(source_thermal):
         if not all(math.isfinite(v) for v in fields.values()):raise ValueError('Nonfinite sector coupling result')
         output.append(dict(index=index,fields=fields,circumferential_terms=terms,neighbors=neighbors))
     return output
+
+
+def overlay_source_sector_couplings(materials,source_thermal):
+    """Copy prepared materials and replace only proven160/168/170 constants.
+
+    Input material dictionaries use unprefixed native hex offsets. Dynamic
+    state is not accepted or touched by this helper.
+    """
+    if len(materials)!=9:raise ValueError('Nine captured material groups required')
+    derived=source_sector_couplings(source_thermal);result=[]
+    for material,row in zip(materials,derived):
+        copy=dict(material)
+        for offset,value in row['fields'].items():
+            key=offset.removeprefix('0x')
+            if key not in copy:raise ValueError('Missing prepared sector coefficient '+key)
+            copy[key]=value
+        result.append(copy)
+    return result,dict(source_sha256=source_thermal['source_sha256'],replaced_offsets=('0x160','0x168','0x170'),
+        material_groups=9,replaced_values=27,dynamic_inputs='Captured temperatures, wear state, timers, gas state, schedule and step controls unchanged')

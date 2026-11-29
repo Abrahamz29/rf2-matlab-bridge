@@ -7,12 +7,13 @@ import math
 import sys
 from bisect import bisect_right
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'reconstruction'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from runtime_heat_wear import DepthState
 from runtime_sector_thermal import update_sector_thermal
 from runtime_thermal_schedule import thermal_sector_schedule
 
 
-def compare(before_path,after_path):
+def compare(before_path,after_path,*,source=None):
     paths=list(map(Path,(before_path,after_path)))
     before,after=[json.loads(p.read_text()) for p in paths]
     for key in ('pid','source_sha256','tgm_sha256','controller'):
@@ -41,6 +42,14 @@ def compare(before_path,after_path):
     selected=[[grid[(c,m)] for m in range(9)] for c in cells]
     states=tuple(tuple(DepthState(tuple(s['temperatures']),s['thickness_30'],s['reciprocal_38'],tuple(s['coefficients_40_58'])) for s in row) for row in selected)
     materials=[{k.removeprefix('0x'):v for k,v in mat.items()} for mat in sb['materials']]
+    source_coverage=None
+    if source is not None:
+        from tyres.reconstruction.tgm_input import load_tgm
+        from tyres.reconstruction.runtime_source_thermal import source_thermal_materials
+        from tyres.reconstruction.runtime_source_sector_couplings import overlay_source_sector_couplings
+        model=load_tgm(source)
+        if model.sha256!=before['tgm_sha256']:raise ValueError('Source TGM identity mismatch')
+        materials,source_coverage=overlay_source_sector_couplings(materials,source_thermal_materials(model))
     timers=[[row[m]['remaining_time_28'] for m in range(1,8)] for row in selected]
     histories=[[row[m]['degradation_coordinate_f0'] for m in range(1,8)] for row in selected]
     r=sb['runtime_fields'];omega=rb['spring_inputs']['angular_velocity']
@@ -83,7 +92,7 @@ def compare(before_path,after_path):
                 row['history_error']=result.histories_f0[i][m-1]-native['degradation_coordinate_f0']
             rows.append(row)
     if not rows:raise ValueError('No states independent of contact mutation')
-    return dict(before=str(paths[0]),after=str(paths[1]),snapshot_sha256=[hashlib.sha256(p.read_bytes()).hexdigest() for p in paths],
+    return dict(source_coverage=source_coverage,before=str(paths[0]),after=str(paths[1]),snapshot_sha256=[hashlib.sha256(p.read_bytes()).hexdigest() for p in paths],
                 schedule=schedule,compared_states=len(rows),exact_temperatures=sum(r['exact_temperatures'] for r in rows),
                 compared_temperatures=len(rows)*5,max_temperature_error=max(r['max_temperature_error'] for r in rows),
                 weighted_temperature_error=result.weighted_temperature_50-sa['sectors'][sector]['fields'][7],rows=rows,
@@ -97,6 +106,7 @@ def compare(before_path,after_path):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('before');parser.add_argument('after');parser.add_argument('--output',required=True)
-    args=parser.parse_args();report=compare(args.before,args.after)
+    parser.add_argument('--source',type=Path)
+    args=parser.parse_args();report=compare(args.before,args.after,source=args.source)
     Path(args.output).write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps({k:v for k,v in report.items() if k not in ('rows','limitations')},indent=2))

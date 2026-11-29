@@ -7,7 +7,7 @@ from .runtime_thermal_schedule import thermal_sector_schedule
 from .runtime_gas_pressure import PreparedGasCp
 
 
-def prepare_sector_contact_states(runtime_contacts,dt):
+def prepare_sector_contact_states(runtime_contacts,dt,*,source_thermal=None):
     """Return updated contact thermal/history inputs plus every sector stage.
 
     Uses OLD incoming omega, as retained in9ac770 XMM9 across inertia update.
@@ -21,6 +21,10 @@ def prepare_sector_contact_states(runtime_contacts,dt):
     cp=PreparedGasCp(tuple(map(tuple,captured['gas_cp_axis'])),tuple(captured['gas_cp_values']),tuple(captured['gas_cp_boundary_policy']))
     runtime={k.removeprefix('0x'):v for k,v in captured['runtime_fields'].items()}
     materials=[{k.removeprefix('0x'):v for k,v in row.items()} for row in captured['materials']]
+    source_coverage=None
+    if source_thermal is not None:
+        from .runtime_source_sector_couplings import overlay_source_sector_couplings
+        materials,source_coverage=overlay_source_sector_couplings(materials,source_thermal)
     omega=runtime_contacts['spring_inputs']['angular_velocity']
     angular_speed=math.sqrt((omega[0]*omega[0]+omega[1]*omega[1])+omega[2]*omega[2])
     gas=runtime['12c0'];gas_reference=gas;stages=[]
@@ -50,5 +54,5 @@ def prepare_sector_contact_states(runtime_contacts,dt):
         contacts[contact['pool_index']]=dict(thermal_state={k:updated[k] for k in ('temperatures','thickness_30','reciprocal_38','coefficients_40_58','remaining_time_28')},
             temperature_20=updated['temperatures'][4],degradation_coordinate_f0=updated['degradation_coordinate_f0'],
             sector_affected=contact['geometry_cell'] in schedule['affected_cells'])
-    return dict(schedule=schedule,contacts=contacts,stages=stages,gas_temperature_precontact=gas,
+    return dict(source_coverage=source_coverage,schedule=schedule,contacts=contacts,stages=stages,gas_temperature_precontact=gas,
                 angular_speed=angular_speed,grid=grid)

@@ -1,0 +1,65 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "source_coverage": {
+    "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+    "replaced_offsets": [
+      "0x160",
+      "0x168",
+      "0x170"
+    ],
+    "material_groups": 9,
+    "replaced_values": 27,
+    "dynamic_inputs": "Captured temperatures, wear state, timers, gas state, schedule and step controls unchanged"
+  },
+  "sector_result": {
+    "compared_states": 57,
+    "exact_temperatures": 285,
+    "compared_temperatures": 285,
+    "max_temperature_error": 0.0,
+    "weighted_temperature_error": 0.0
+  },
+  "sector_report": {
+    "path": "tyres\\output\\reconstruction\\r1-native-sector-source-overlay-20261129.json",
+    "sha256": "72aee149009bfbd39344e0b44689d04c561ddf588c03e03cceeb2398b868f99b"
+  },
+  "force_phase": {
+    "path": "tyres\\output\\reconstruction\\r1-native-force-phase-sector-overlay-regression-20261129.json",
+    "sha256": "f6b3adf8f0526b4df5dc7f5570c8094cd52c711de1c1ebaabd6a371ce9fbf7ea",
+    "summary": {
+      "contacts": 54,
+      "active_list_equal": true,
+      "force_errors": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "torque_errors": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "packed_states_equal": true,
+      "active_indices_equal": true,
+      "max_anchor_errors": 0.0,
+      "max_history_velocity_errors": 0.0,
+      "max_micro_history_errors": 0.0,
+      "max_temperature_errors": 0.0,
+      "max_coupling_errors": 0.0,
+      "max_thickness_error": 0.0,
+      "max_reciprocal_error": 0.0,
+      "max_remaining_time_error": 0.0,
+      "max_wear_grip_error": 0.0
+    }
+  },
+  "prephase_equivalence": {
+    "all_648_grid_states_equal": true,
+    "all_contact_inputs_equal": true,
+    "gas_temperature_equal": true
+  },
+  "limitations": [
+    "Only one selected sector; active-contact union excluded from later989870 mutations",
+    "Gas output not compared: later9894d0 pressure-volume update mutates it",
+    "Removed mass/inertia and later sector58 accumulation not compared",
+    "Nearest-even float arithmetic and gradual underflow admitted"
+  ]
+}
