@@ -88,3 +88,15 @@ The sector phase was not called in this particular single step. This is direct
 evidence that candidate depth alone does not establish bristle admission in
 this state; the first rejecting branch inside the contact phase remains to be
 identified. [Entry/exit capture](r1-native-linked-contact-topology-leave.json).
+
+A measured ring center of Y=0.295 m at Deflection=0.0300 m and the same-epoch
+projected depths suggested lowering the ring by about 7.2 mm. The operator
+set and read back Deflection=0.0372 m, performed one bounded Single Timestep,
+and the idle preflight then passed with 42 active contacts, 42 positive
+collision candidate depths and six established bristles. A separately armed
+single step captured 42 active contacts and six established bristles at the
+contact boundaries; six descriptors and persistent force fields changed in
+Contacts. The downstream gas and body-coupling replay remained bitwise exact
+(3/3 and 57/57). See [admitted linked capture](r1-native-admitted-linked.json).
+This confirms an admitted, force-producing state, not a validated complete
+source-to-force simulation.

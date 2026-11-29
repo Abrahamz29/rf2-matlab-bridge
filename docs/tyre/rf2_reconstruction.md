@@ -46,8 +46,10 @@ node counts disagree with their payload size must not be reshaped as valid data.
   0.00015815913349500132 N against 0.0001640996890820712 N. This is the
   solver's own node-force residual, not a measured discrepancy against tTool.
   Mx crossed after 20,000 loaded steps at frame 121: 0.00015436989401451618 N
-  against the same threshold. Fy and My remain; no full compliance matrix
-  record exists yet. The
+  against the same threshold. Fy was safely checkpointed at frame 124 after
+  200 full-state steps; its 53.8554 N residual is still above the distinct
+  0.016410 N full-state threshold. My remains unstarted; no full compliance
+  matrix record exists yet. The
   offline result is not a native tTool end-state comparison.
   A source-identical bulk-topology cache reduced the measured 128-step R1
   runtime by about 29-32% in two alternating comparisons. See
@@ -69,7 +71,15 @@ node counts disagree with their payload size must not be reshaped as valid data.
   candidates. All have negative projected depths at the three bristle sites
   using same-epoch Runtime52 and material inputs, so they take the early
   native no-op branch. This explains zero bristle force for this specific
-  captured state; a genuinely admitted loaded contact remains to be captured.
+  captured state. Raising measured Realtime Deflection from 0.0300 to 0.0372 m
+  produced a subsequent same-invocation capture with 42 active contacts, six
+  established bristles, six changed descriptors and nonzero contact force.
+  Gas 3/3 and body coupling 57/57 remain bitwise exact downstream. In the next
+  loaded step, the connected `--force-phase` capture replayed all 40 entry
+  contacts with exact accumulated force and torque (three components each),
+  active list, packed states and checked contact history/thermal fields. This
+  validates force integration from the captured contact inputs; producing
+  every input from TGM and prior state remains open.
   See `../../references/rf2-reconstruction/linked-contact-boundary-gap.md`.
 
 - The complete prepared `989870` contact invocation matches native output:

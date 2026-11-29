@@ -1,0 +1,55 @@
+{
+  "date": "2026-11-29",
+  "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "manifest_path": "tyres\\output\\reconstruction\\r1-native-admitted-linked-20261129\\manifest.json",
+  "manifest_sha256": "8b01179ca1f27b5fa7e5b2f30e350dcb8b72f7ef51e44b6f1e6065e390a7baff",
+  "thread": 2928,
+  "barrier_count": 14,
+  "contact_boundaries": [
+    {
+      "phase": "collision",
+      "edge": "leave",
+      "active_count": 42,
+      "established_descriptors": 6,
+      "raw_sha256": "135740d3961a1f888bf172962db3bfa54b61f184ff36d33467f7a1ad12673933"
+    },
+    {
+      "phase": "sector",
+      "edge": "leave",
+      "active_count": 42,
+      "established_descriptors": 6,
+      "raw_sha256": "c0490b5fb4980208e19dc50018b37775b09892c8f3305cbfc7656a694a4f4bfd"
+    },
+    {
+      "phase": "contacts",
+      "edge": "enter",
+      "active_count": 42,
+      "established_descriptors": 6,
+      "raw_sha256": "07af64ecc6a8fafe1ec87f734da355ca57e3760e406bc2f0144efa71bfa9ec9c"
+    },
+    {
+      "phase": "contacts",
+      "edge": "leave",
+      "active_count": 42,
+      "established_descriptors": 6,
+      "raw_sha256": "8538cb9cff3c6496bffb899343239f5fc79136fd728c846e6c0b57e054e37e6a"
+    }
+  ],
+  "contact_entry_exit_changed_descriptors": 6,
+  "contact_entry_exit_order_equal": true,
+  "native_dt": 0.0004166666666666667,
+  "gas_bitwise_exact": 3,
+  "coupling_bitwise_exact": 57,
+  "scope": "One admitted 0.0372m deflection R1 single step; connected contact force production observed but full contact force replay inputs not captured",
+  "contact_phase_ring_force_delta_native_axes_n": [
+    -0.00016372503621266783,
+    116.06898437120469,
+    53.60953237471556
+  ],
+  "contact_phase_ring_torque_delta_native_axes_nm": [
+    -15.420294647839171,
+    -4.516654202026873e-07,
+    -0.0001766760377827374
+  ]
+}

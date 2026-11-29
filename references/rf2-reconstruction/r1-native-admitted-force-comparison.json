@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-29",
+  "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "capture_manifest": "tyres/output/reconstruction/r1-native-admitted-linked-force-20261129/manifest.json",
+  "capture_manifest_sha256": "3c05d7e7bb3c0e75139e4fdd75d8d302e0ed97f77c48f34daeedcd93fe3fe35f",
+  "force_phase_manifest_sha256": "a6d2511cfbebe63b5b0ca0f3fa1270ec29a14e9d207dd9caa8f5b1d5caeed95e",
+  "force_phase_enter_sha256": "8422d539efa9e80e8e34c6356432ac424c625445e3f9c95c254c2396c97edb6f",
+  "force_phase_leave_sha256": "97cfcf4d9a7a45651a9cb3d6ae6b6506a4b0d03d56dae7fd7011c73a12361da7",
+  "comparison_report": "tyres/output/reconstruction/r1-native-admitted-force-comparison-20261129.json",
+  "comparison_report_sha256": "fbb50682591d727cd111ad3ae7d8a8247423c58ee59f8389aa2dc8a186f40739",
+  "entry_contacts": 40,
+  "active_list_equal": true,
+  "force_errors_n": [0.0, 0.0, 0.0],
+  "torque_errors_nm": [0.0, 0.0, 0.0],
+  "packed_states_equal": true,
+  "active_indices_equal": true,
+  "other_reported_max_errors": 0.0,
+  "scope": "One prepared loaded R1 contact-force invocation with native collision and material inputs"
+}

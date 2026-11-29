@@ -4,10 +4,16 @@ import sys
 import tempfile
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from capture_runtime_linked_phases import RANGES,validate_payload,validate_directory,atomic_json
+from capture_runtime_linked_phases import RANGES,validate_payload,validate_directory,atomic_json,force_phase_extension
 
 
 class LinkedCaptureTests(unittest.TestCase):
+    def test_force_extension_reuses_bounded_reader_without_another_hook(self):
+        source=force_phase_extension()
+        self.assertIn('504*0x108',source)
+        self.assertIn("kind:'force_snapshot'",source)
+        self.assertIn('thread:owner,boundary_sequence:serial-1',source)
+        self.assertNotIn('Interceptor.attach',source)
     def payload(self,sequence=0,phase='caller',edge='enter'):
         offset=0;rows=[]
         for address,size in RANGES:

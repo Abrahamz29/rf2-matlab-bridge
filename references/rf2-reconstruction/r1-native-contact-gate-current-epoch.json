@@ -19,4 +19,4 @@
     "Geometry sine/cosine uses host library; no native bit-parity claim",
     "No direct capture of native stack depth intermediates; this is reconstructed gate evaluation"
   ]
-}\n
+}

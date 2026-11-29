@@ -1,10 +1,12 @@
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 const input=await new Promise(resolve=>{let s='';process.stdin.setEncoding('utf8');process.stdin.on('data',c=>s+=c);process.stdin.on('end',()=>resolve(JSON.parse(s)));});
 const frida=await import(pathToFileURL('C:/Users/Victor/.local/share/rea-tools/node_modules/frida/build/src/frida.js').href);
 let session,script,timer,owner=null,stack=[],stage=0,collision=false,done=false,count=0,extraCount=0,dt=false;
 const extras=['gas_enter','gas_leave','coupling_enter','coupling_leave','frame_enter'];
 let lastBoundary=null,topologyCount=0,contactEntryTopology=false,contactLeaveTopology=false;
+let forceCount=0;
 function atomic(name,data){const final=`${input.out}/${name}`,temp=final+'.tmp';if(fs.existsSync(final))throw Error('Existing output');fs.writeFileSync(temp,data,{flag:'wx'});fs.renameSync(temp,final);}
 function accept(p){
  if(done||p.runtime!==input.runtime||!Number.isInteger(p.thread)||p.sequence!==count||count>=64)throw Error('Barrier identity/budget');
@@ -37,6 +39,12 @@ try{
    if(p.phase==='contacts'&&p.edge==='enter')contactEntryTopology=true;
    if(p.phase==='contacts'&&p.edge==='leave')contactLeaveTopology=true;
    const stem='topology-'+String(p.boundary_sequence).padStart(3,'0');atomic(stem+'.bin',raw);atomic(stem+'-ranges.json',JSON.stringify(p,null,2));
+  }else if(p.kind==='force_snapshot'){
+   const expected=['989870_enter','989870_leave'];
+   if(!input.force_phase||!lastBoundary||p.phase!==expected[forceCount]||p.runtime!==input.runtime||p.thread!==owner||p.boundary_sequence!==lastBoundary.sequence||p.invocation!==1||lastBoundary.phase!=='contacts'||p.phase!=='989870_'+lastBoundary.edge)throw Error('Force-phase identity/order');
+   const raw=Buffer.from(data);if(raw.length!==p.total_bytes||raw.length>1000000)throw Error('Force-phase byte budget');
+   p.sha256=createHash('sha256').update(raw).digest('hex');
+   atomic('force-phase/'+p.phase+'.bin',raw);atomic('force-phase/'+p.phase+'-ranges.json',JSON.stringify(p,null,2));forceCount++;
   }else if(p.kind==='replay_inputs'){
    if(!input.replay_inputs||p.runtime!==input.runtime||p.thread!==owner||`${p.phase}_${p.edge}`!==extras[extraCount])throw Error('Replay input identity/order');
    const raw=Buffer.from(data);if(raw.length!==p.total_bytes||raw.length>1000000||!Array.isArray(p.ranges)||p.ranges.length>20)throw Error('Replay input budget');
@@ -45,7 +53,7 @@ try{
    if(!input.replay_inputs||dt||p.runtime!==input.runtime||p.thread!==owner||!Number.isFinite(p.value)||p.value<=0)throw Error('Native dt identity');
    dt=true;atomic('native-dt.json',JSON.stringify(p,null,2));
   }else if(p.kind==='failure')throw Error(p.error);
-  else if(p.kind==='complete'){if(!done||(input.replay_inputs&&(extraCount!==5||!dt))||(input.contact_topology&&(!contactEntryTopology||!contactLeaveTopology)))throw Error('Premature completion');finish();}
+  else if(p.kind==='complete'){if(!done||(input.replay_inputs&&(extraCount!==5||!dt))||(input.contact_topology&&(!contactEntryTopology||!contactLeaveTopology))||(input.force_phase&&forceCount!==2))throw Error('Premature completion');finish();}
   else throw Error('Unexpected payload');
  }catch(e){fail(e);}});
  timer=setTimeout(()=>fail(Error('Matching caller timeout')),input.timeout*1000);
