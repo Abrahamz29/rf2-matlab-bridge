@@ -138,3 +138,15 @@ are recorded in `references/rf2-reconstruction/r1-auto-fx-converged.json`.
 This is an offline reconstructed QSA result, not native tTool end-state parity.
 The runner initialized Mx next; all five completed structural tests are still
 required before full compliance-matrix reduction.
+
+The compiled continuation through frame122 is in
+`references/rf2-reconstruction/r1-auto-frames107-114-compiled.json` and
+`references/rf2-reconstruction/r1-auto-frames115-122-compiled.json`. Mx
+converged at frame121 after20,000 loaded steps: maximum force
+0.00011078744999733541 N plus mean0.000043582444017180774 N gives
+0.00015436989401451618 N, below the same threshold. Its finite checkpoint,
+ring observation and hashes are in
+`references/rf2-reconstruction/r1-auto-mx-converged.json`. Frame122 freshly
+initializes full-circumference Fy; no Fy integration has yet occurred there.
+Baseline, Fx and Mx are the three completed offline observations, while the
+full6x6 reduction still requires Fy and My.

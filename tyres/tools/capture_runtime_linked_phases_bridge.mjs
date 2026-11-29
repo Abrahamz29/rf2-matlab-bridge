@@ -4,7 +4,7 @@ const input=await new Promise(resolve=>{let s='';process.stdin.setEncoding('utf8
 const frida=await import(pathToFileURL('C:/Users/Victor/.local/share/rea-tools/node_modules/frida/build/src/frida.js').href);
 let session,script,timer,owner=null,stack=[],stage=0,collision=false,done=false,count=0,extraCount=0,dt=false;
 const extras=['gas_enter','gas_leave','coupling_enter','coupling_leave','frame_enter'];
-let lastBoundary=null,topologyCount=0,contactEntryTopology=false;
+let lastBoundary=null,topologyCount=0,contactEntryTopology=false,contactLeaveTopology=false;
 function atomic(name,data){const final=`${input.out}/${name}`,temp=final+'.tmp';if(fs.existsSync(final))throw Error('Existing output');fs.writeFileSync(temp,data,{flag:'wx'});fs.renameSync(temp,final);}
 function accept(p){
  if(done||p.runtime!==input.runtime||!Number.isInteger(p.thread)||p.sequence!==count||count>=64)throw Error('Barrier identity/budget');
@@ -32,9 +32,10 @@ try{
    const stem=String(count).padStart(3,'0');atomic(stem+'.bin',raw);atomic(stem+'-ranges.json',JSON.stringify(p,null,2));lastBoundary=p;count++;
   }else if(p.kind==='contact_topology'){
    if(!input.contact_topology||!lastBoundary||p.runtime!==input.runtime||p.thread!==owner||p.boundary_sequence!==lastBoundary.sequence||p.phase!==lastBoundary.phase||p.edge!==lastBoundary.edge||topologyCount++>=32)throw Error('Topology identity/order');
-   const allowed=(p.phase==='collision'&&p.edge==='leave')||(p.phase==='sector'&&p.edge==='leave')||(p.phase==='contacts'&&p.edge==='enter');
+   const allowed=(p.phase==='collision'&&p.edge==='leave')||(p.phase==='sector'&&p.edge==='leave')||(p.phase==='contacts'&&(p.edge==='enter'||p.edge==='leave'));
    const raw=Buffer.from(data);if(!allowed||raw.length!==p.total_bytes||raw.length>150000)throw Error('Topology budget/phase');
-   if(p.phase==='contacts')contactEntryTopology=true;
+   if(p.phase==='contacts'&&p.edge==='enter')contactEntryTopology=true;
+   if(p.phase==='contacts'&&p.edge==='leave')contactLeaveTopology=true;
    const stem='topology-'+String(p.boundary_sequence).padStart(3,'0');atomic(stem+'.bin',raw);atomic(stem+'-ranges.json',JSON.stringify(p,null,2));
   }else if(p.kind==='replay_inputs'){
    if(!input.replay_inputs||p.runtime!==input.runtime||p.thread!==owner||`${p.phase}_${p.edge}`!==extras[extraCount])throw Error('Replay input identity/order');
@@ -44,7 +45,7 @@ try{
    if(!input.replay_inputs||dt||p.runtime!==input.runtime||p.thread!==owner||!Number.isFinite(p.value)||p.value<=0)throw Error('Native dt identity');
    dt=true;atomic('native-dt.json',JSON.stringify(p,null,2));
   }else if(p.kind==='failure')throw Error(p.error);
-  else if(p.kind==='complete'){if(!done||(input.replay_inputs&&(extraCount!==5||!dt))||(input.contact_topology&&!contactEntryTopology))throw Error('Premature completion');finish();}
+  else if(p.kind==='complete'){if(!done||(input.replay_inputs&&(extraCount!==5||!dt))||(input.contact_topology&&(!contactEntryTopology||!contactLeaveTopology)))throw Error('Premature completion');finish();}
   else throw Error('Unexpected payload');
  }catch(e){fail(e);}});
  timer=setTimeout(()=>fail(Error('Matching caller timeout')),input.timeout*1000);

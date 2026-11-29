@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-29",
+  "source_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "manifest_path": "tyres\\output\\reconstruction\\r1-native-linked-contact-gate-epoch-restart-20261129\\manifest.json",
+  "manifest_sha256": "dea41763a879e9a6e357cbd5fac583647078fe130bb6db8e06652909d602ba4b",
+  "thread": 2928,
+  "contact_count": 20,
+  "whole_gate_count": 20,
+  "projected_depth_min_m": -0.010433225288063286,
+  "projected_depth_max_m": -0.006168818035147294,
+  "candidate_depth_min_m": 1.4676836687488315e-05,
+  "candidate_depth_max_m": 0.0032888579319401146,
+  "contacts_enter_geometry_inputs_captured": true,
+  "contact_entry_exit_same_descriptors": true,
+  "limits": [
+    "Ring orientation/center and contact descriptors are exact contacts-enter epoch",
+    "Profile52/material68 are current contacts-enter epoch",
+    "Geometry sine/cosine uses host library; no native bit-parity claim",
+    "No direct capture of native stack depth intermediates; this is reconstructed gate evaluation"
+  ]
+}\n

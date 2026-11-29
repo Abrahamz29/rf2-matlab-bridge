@@ -78,12 +78,15 @@ def run(pid,tgm,out,*,timeout=45,replay_inputs=False,contact_topology=False):
     if contact_topology:
         from rf2_linked_contact_topology import decode_topology
         for record in records:
-            if (record['phase'],record['edge']) not in (('collision','leave'),('sector','leave'),('contacts','enter')):continue
+            if (record['phase'],record['edge']) not in (('collision','leave'),('sector','leave'),('contacts','enter'),('contacts','leave')):continue
             stem=f"topology-{record['sequence']:03d}"
             metadata=json.loads((out/(stem+'-ranges.json')).read_text())
             if metadata['boundary_sequence']!=record['sequence'] or metadata['phase']!=record['phase'] or metadata['edge']!=record['edge']:
                 raise ValueError('Topology boundary mismatch')
-            topology.append(decode_topology(metadata,(out/(stem+'.bin')).read_bytes(),runtime,thread))
+            decoded=decode_topology(metadata,(out/(stem+'.bin')).read_bytes(),runtime,thread)
+            if (record['phase'],record['edge'])==('contacts','enter') and decoded['geometry_inputs'] is None:
+                raise ValueError('Current contact geometry inputs required')
+            topology.append(decoded)
     if hashlib.sha256(tgm.read_bytes()).hexdigest()!=before['tgm_sha256']:raise ValueError('TGM changed during capture')
     atomic_json(out/'manifest.json',dict(pid=pid,source_sha256=EXPECTED_SOURCE,tgm_sha256=before['tgm_sha256'],
         configuration=config,thread=thread,records=records,replay_inputs=replay,contact_topology=topology,script_sha256=hashlib.sha256(source.encode()).hexdigest(),

@@ -40,12 +40,14 @@ node counts disagree with their payload size must not be reshaped as valid data.
   establishes native candidate parity yet; terrain query, broadphase,
   primitive selection and the later triangle helper remain open. See
   `../../references/rf2-reconstruction/runtime-collision-candidate-producer.md`.
-- The reconstructed offline first Auto-QSA source condition now has both its
-  zero-load baseline and Fx case converged. Fx crossed the unchanged native
+- The reconstructed offline first Auto-QSA source condition now has its
+  zero-load baseline, Fx and Mx cases converged. Fx crossed the unchanged native
   criterion after 80,000 loaded integration steps at frame 100:
   0.00015815913349500132 N against 0.0001640996890820712 N. This is the
   solver's own node-force residual, not a measured discrepancy against tTool.
-  Mx, Fy and My remain; no full compliance matrix record exists yet. The
+  Mx crossed after 20,000 loaded steps at frame 121: 0.00015436989401451618 N
+  against the same threshold. Fy and My remain; no full compliance matrix
+  record exists yet. The
   offline result is not a native tTool end-state comparison.
   A source-identical bulk-topology cache reduced the measured 128-step R1
   runtime by about 29-32% in two alternating comparisons. See
@@ -63,8 +65,12 @@ node counts disagree with their payload size must not be reshaped as valid data.
 - The linked invocation began with zero active contacts; its unchanged contact
   force accumulators do not validate a loaded contact-force chain. A bounded
   opt-in capture for active contact order and descriptors at collision leave,
-  sector leave and contact entry is prepared for a genuinely loaded step. See
-  `../../references/rf2-reconstruction/linked-contact-boundary-gap.md`.
+  sector leave and contact entry/exit then observed 20 positive collision
+  candidates. All have negative projected depths at the three bristle sites
+  using same-epoch Runtime52 and material inputs, so they take the early
+  native no-op branch. This explains zero bristle force for this specific
+  captured state; a genuinely admitted loaded contact remains to be captured.
+  See `../../references/rf2-reconstruction/linked-contact-boundary-gap.md`.
 
 - The complete prepared `989870` contact invocation matches native output:
   all54contacts, active-list order and indices, three force and three torque

@@ -45,3 +45,19 @@ same-thread phase barriers with source/TGM hashes in
 manifest records collision, sector, contact, gas, coupling and frame order.
 The extra `r1.tgm` is a local working copy in the installed `pTool`, not a new
 model or generated lookup.
+
+## Later contact-capture restart
+
+The first R1 tTool process exited after the bounded contact-topology captures;
+a later read-only snapshot failed with WinError 299, and process enumeration
+confirmed no running Mod Mode instance. No cause of that exit is established.
+The same documented regular-user `Start-Process` command launched a fresh
+`+tTool +multiple +trace=2` instance. The operator reloaded the byte-identical
+`r1.tgm`, read back Realtime Deflection=0.03000 m, and performed bounded
+single steps with Run Physics off. A source/TGM-gated same-invocation capture
+then recorded Runtime52 and material thickness at contacts enter, active
+contact topology at entry/exit, and the normal phase barriers under
+`tyres/output/reconstruction/r1-native-linked-contact-gate-epoch-restart-20261129`.
+Its compact result is in
+`references/rf2-reconstruction/r1-native-contact-gate-current-epoch.json`.
+The process ID is ephemeral; never reuse it as an identity gate.
