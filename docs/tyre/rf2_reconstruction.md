@@ -19,7 +19,28 @@ every field's physical meaning or equivalence of Dedicated and Mod Mode.
 Keep raw offsets authoritative, including unknown fields. Files whose declared
 node counts disagree with their payload size must not be reshaped as valid data.
 
-## Verified progress, updated 2026-11-23
+## Verified progress, updated 2026-11-29
+
+- The captured runtime caller's ring frame correction, impulse, drift and
+  position update now match all 41 measured state, force and torque values in
+  one invocation. External acceleration was zero in this capture; its nonzero
+  path and a connected multi-step run remain open. See
+  `../../references/rf2-reconstruction/runtime-ring-frame.md`.
+- Source TGM abrasion and wear-grip preparation matches 66/66 native doubles.
+  Nine material groups' circumferential/cross-width thermal coefficients add
+  27/27 exact values, bringing source thermal preparation to 462/462. The
+  complete 54-contact replay still matches its captured force, torque and
+  persistent state. See
+  `../../references/rf2-reconstruction/runtime-source-wear-sector.md`.
+- The ordered collision admission and first terrain-grid geometric candidate
+  branch have source-based implementations and focused analytic tests. Neither
+  establishes native candidate parity yet; terrain query, broadphase,
+  primitive selection and the later triangle helper remain open. See
+  `../../references/rf2-reconstruction/runtime-collision-candidate-producer.md`.
+- The first Auto-QSA source condition has only its zero-load baseline
+  converged. The Fx case remains above its original threshold after 30,000
+  integration steps at frame 50; no compliance matrix record exists yet. See
+  `rf2_structural_pipeline.md`.
 
 - The complete prepared `989870` contact invocation matches native output:
   all54contacts, active-list order and indices, three force and three torque
@@ -36,8 +57,9 @@ node counts disagree with their payload size must not be reshaped as valid data.
 - Isolated native impulse and rotation phases each reproduce35/35 captured
   state scalars exactly, including orientation, angular momentum, inverse world
   inertia and rotation counter. The measured timestep comes from the native
-  drift stack save. Caller mass-center/external-acceleration/frame corrections,
-  general-angle CRT behavior and long trajectories remain separate gates.
+  drift stack save. A connected caller-frame capture is summarized above;
+  nonzero external acceleration, general-angle CRT behavior and long
+  trajectories remain separate gates.
   See `../../references/rf2-reconstruction/runtime-rigid-integration.md`.
 - The optional compiled bulk-force kernel matches300deformed hex cases and
   two complete R1 Python steps exactly. It accelerates the unchanged structural

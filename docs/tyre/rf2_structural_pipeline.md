@@ -100,3 +100,12 @@ It preserves the force operation order and matched the complete Python state
 in two full R1 steps, including a rotation-refresh step; see
 `docs/tyre/rf2_compiled_bulk.md`. This changes execution cost, not the stopping
 criterion, initialization, scheduler or meaning of the eventual matrix.
+
+The compiled continuation through frame50 is stored in
+`references/rf2-reconstruction/r1-auto-frames35-42-compiled.json` and
+`references/rf2-reconstruction/r1-auto-frames43-50-compiled.json`. The latter
+records verified finite checkpoint files and the Fx residual after30,000 loaded
+steps:0.008956480490487135N against the unchanged0.0001640996890820712N
+threshold. Fx is still incomplete. The next eight-frame batch resumes from
+checkpoint50; its intermediate observations are not accepted as a completed
+test or as a compliance-matrix entry.
