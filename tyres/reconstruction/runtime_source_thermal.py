@@ -86,6 +86,11 @@ def source_thermal_materials(model):
         prepared['fields']['0x150']=(arcs[4]*widths[4])*prepared['fields']['0x100']
         prepared['fields']['0x158']=ground[1]/(arcs[4]*widths[4])
         output.append(dict(index=region.index+1,node_index=n,fraction=fraction,descriptor=D,prepared_inputs=fields,**prepared))
-    return dict(source_sha256=model.sha256,materials=output,source_heat_energy=heat,
+    report=dict(source_sha256=model.sha256,materials=output,source_heat_energy=heat,
         runtime_fields={'0x7e0':ground[0],'0x7e8':wet[0],'0x7f0':wet[1]},
-        limitations=['Explicit source thermal keys only; no constructor fallback','Python source descriptor integration requires native parity validation','Abrasion/wear-grip table producers and circumferential/cross-width sector coupling remain outside this module'])
+        limitations=['Explicit source thermal keys only; no constructor fallback','Python source descriptor integration requires native parity validation','Sector mass/radiation and constructor/legacy defaults remain outside this module'])
+    from .runtime_source_sector_couplings import source_sector_couplings
+    couplings=source_sector_couplings(report)
+    for row,extra in zip(output,couplings):
+        row['fields'].update(extra['fields']);row['sector_coupling_trace']=extra
+    return report

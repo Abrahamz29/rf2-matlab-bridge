@@ -10,7 +10,7 @@ from tyres.reconstruction.runtime_two_bristles import replay_two_bristles
 def replay_prepared_contact(contact, *, pre, lookup, areas, spring, temperature, r2,
                             friction_source, pressure, runtime_patch, weights, omega,
                             normal_inputs, normal_source, cache, runtime_friction,
-                            rsqrtss, dt, removal_prior_state1=None, source_thermal=None):
+                            rsqrtss, dt, removal_prior_state1=None, source_thermal=None, source_wear=None):
     m=contact['material_index'];pool=contact['pool_index'];thermal=pre['thermal_inputs']
     association={r['pool_index']:r for r in cache['contact_associations']}
     assoc=association[pool]
@@ -40,11 +40,12 @@ def replay_prepared_contact(contact, *, pre, lookup, areas, spring, temperature,
         tm.update({k.removeprefix('0x'):v for k,v in source_thermal['materials'][m+1]['fields'].items()})
     tr={k.removeprefix('0x'):v for k,v in thermal['runtime_fields'].items()}
     if source_thermal is not None:tr.update({k.removeprefix('0x'):v for k,v in source_thermal['runtime_fields'].items()})
+    if source_wear is not None:tr.update({k.removeprefix('0x'):v for k,v in source_wear['runtime_fields'].items()})
     bristle_inputs={k:v for k,v in replay_inputs.items() if k not in ('state','packed_states','dt','geometry_inputs','contact_temperature','wear_grip')}
     replay=replay_two_bristles(states=(state,state1),packed_states=contact['packed_states'],active_index=contact['active_index'],dt=dt,geometry_inputs=geometry,
         thermal_state=DepthState(tuple(ti['temperatures']),ti['thickness_30'],ti['reciprocal_38'],tuple(ti['coefficients_40_58'])),
         remaining_time_28=ti['remaining_time_28'],wear_grip=contact['wear_grip_f8'],thermal_enabled=thermal['thermal_enabled'],
         wear_enabled=thermal['wear_enabled'],thermal_material=tm,thermal_runtime=tr,sector_prephase_applied=True,
-        post_thermal_inputs=dict(abrasion_origin_a48=tr['a48'],abrasion_scale_a50=tr['a50'],abrasion_table=thermal['abrasion_table'],wear_grip_table=thermal['wear_grip_table']),
+        post_thermal_inputs=dict(abrasion_origin_a48=tr['a48'],abrasion_scale_a50=tr['a50'],abrasion_table=(source_wear or thermal)['abrasion_table'],wear_grip_table=(source_wear or thermal)['wear_grip_table']),
         bristle_inputs=bristle_inputs,removal_prior_state1=removal_prior_state1)
     return replay

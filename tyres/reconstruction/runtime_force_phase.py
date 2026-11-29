@@ -11,11 +11,12 @@ from .runtime_source_area import source_material_areas
 from .runtime_source_friction import source_friction_inputs
 from .runtime_source_pressure import pressure_from_tgm
 from .runtime_source_thermal import source_thermal_materials
+from .runtime_source_wear import source_wear_tables
 from .runtime_contact_load import patch_weights,source_normal_damping_from_tgm
 
 
 def replay_force_phase(model, before_runtime_contacts, enter_runtime_contacts, *, dt,
-                       initial_force, initial_torque, rsqrtss, initial_removal_state1=None):
+                       initial_force, initial_torque, rsqrtss, initial_removal_state1=None, initializer_wear_scale=1.0):
     """Overlay dynamic onEnter data on bounded stable before constants.
 
     Required onEnter keys prevent accidentally using idle-before dynamics. The
@@ -41,7 +42,9 @@ def replay_force_phase(model, before_runtime_contacts, enter_runtime_contacts, *
     weights=patch_weights(absolute_pressure=spring['absolute_pressure'],carcass_temperature=temperature,angular_velocity=omega,runtime=runtime_patch)
     cache=pre['friction_cache']
     source_thermal=source_thermal_materials(model)
-    context=dict(source_thermal=source_thermal,pre=pre,lookup={'reconstructed':pre['runtime52']},areas=source_material_areas(model),
+    # tTool7dc350 passes1.0 as9ae430 argument8; other callers must override.
+    source_wear=source_wear_tables(model,initializer_wear_scale=initializer_wear_scale)
+    context=dict(source_wear=source_wear,source_thermal=source_thermal,pre=pre,lookup={'reconstructed':pre['runtime52']},areas=source_material_areas(model),
         spring=spring,temperature=temperature,r2=r2,friction_source=source_friction_inputs(model),pressure=pressure_from_tgm(model),
         runtime_patch=runtime_patch,weights=weights,omega=omega,normal_inputs=normal,normal_source=source_normal_damping_from_tgm(model),
         cache=cache,runtime_friction={k.removeprefix('0x'):v for k,v in cache['runtime_fields'].items()},rsqrtss=rsqrtss,dt=dt)
@@ -60,7 +63,9 @@ def replay_force_phase(model, before_runtime_contacts, enter_runtime_contacts, *
     result['source_thermal_coverage']=dict(source_sha256=model.sha256,material_indices=tuple(range(1,8)),
         replaced_offsets=tuple(source_thermal['materials'][1]['fields']),
         runtime_offsets=tuple(source_thermal['runtime_fields']),
-        remaining_inputs='Abrasion/wear-grip tables and their a48/a50 coordinates, flags and dynamic thermal state remain captured' )
+        source_wear=dict(source_sha256=model.sha256,initializer_wear_scale=initializer_wear_scale,
+            offsets=('0xa48','0xa50'),abrasion_entries=32,wear_grip_entries=32),
+        remaining_inputs='Thermal flags and dynamic state remain captured; contact thermal constants/tables are source-produced' )
     return result
 
 

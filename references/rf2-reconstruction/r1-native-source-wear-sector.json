@@ -1,0 +1,52 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "raw_sha256": "a357fc52b89f4a773db6d206deba62433da6d9604020daa6810ec95ec9269d33",
+  "initializer_provenance": "tTool7dc350.c905-908; ASM7dce46/7de6c3/7de6e2: argument8=1.0",
+  "wear": {
+    "path": "tyres\\output\\reconstruction\\r1-native-source-wear-gated-20261129.json",
+    "sha256": "97b19dff0ecc43014e69a07f0b96d949ad54c2bf582305b84d3024078e651795",
+    "result": {
+      "compared": 66,
+      "exact": 66,
+      "maximum_error": 0.0
+    }
+  },
+  "thermal_sector": {
+    "path": "tyres\\output\\reconstruction\\r1-native-source-thermal-sector-gated-20261129.json",
+    "sha256": "323eabbd4d73783aa35376451e0bdd9a28105bb638e1a92edcffff03b04c8313",
+    "result": {
+      "compared": 462,
+      "exact": 462,
+      "maximum_error": 0.0
+    }
+  },
+  "full_force_phase": {
+    "path": "tyres\\output\\reconstruction\\r1-native-force-phase-source-wear-sector-20261129.json",
+    "sha256": "f6b3adf8f0526b4df5dc7f5570c8094cd52c711de1c1ebaabd6a371ce9fbf7ea",
+    "result": {
+      "contacts": 54,
+      "active_list_equal": true,
+      "force_errors": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "torque_errors": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "packed_states_equal": true,
+      "active_indices_equal": true,
+      "max_anchor_errors": 0.0,
+      "max_history_velocity_errors": 0.0,
+      "max_micro_history_errors": 0.0,
+      "max_temperature_errors": 0.0,
+      "max_coupling_errors": 0.0,
+      "max_thickness_error": 0.0,
+      "max_reciprocal_error": 0.0,
+      "max_remaining_time_error": 0.0,
+      "max_wear_grip_error": 0.0
+    }
+  }
+}
