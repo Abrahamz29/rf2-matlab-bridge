@@ -1,0 +1,68 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "config_sha256": "563765df5e90d4905f2d3b0e23a7991ffed4603065737545779ffa14d833dd8c",
+  "helper_sha256": "a6abe0b8f8095dcf112af7bfb0cab1ff940478746e327d58042fdda416933402",
+  "bulk_kernel_sha256": "a7b553570d02a471d92d2ef1ef9a6c7462641ce009210a3cd8018143f76dbc1f",
+  "stage_kernel_sha256": "2ec1faf961a66c950d5a2ebe7df9f9014524b4ff7a2f70ae01b5d432a917de18",
+  "previous_frame": 127,
+  "frame": 128,
+  "previous": {
+    "nodes": 28980,
+    "max_force_n": 19.33695119849542,
+    "mean_force_n": 2.8305109996613633,
+    "max_force_node": 22288,
+    "max_force_vector_n": [
+      16.980958987336823,
+      6.237247486926893,
+      6.830919214146977
+    ],
+    "max_speed_m_s": 0.8974441365615284,
+    "kinetic_energy_j": 1.0557576066774446,
+    "ramp": 0.5887999999999902,
+    "step_counter": 499
+  },
+  "current": {
+    "nodes": 28980,
+    "max_force_n": 18.019179315476087,
+    "mean_force_n": 3.186291210515056,
+    "max_force_node": 22012,
+    "max_force_vector_n": [
+      -16.308055193492674,
+      2.2568905715341074,
+      -7.324247671767957
+    ],
+    "max_speed_m_s": 0.6374420195557973,
+    "kinetic_energy_j": 0.6651137855603751,
+    "ramp": 0.608799999999988,
+    "step_counter": 599
+  },
+  "native_completion": {
+    "active_force_sum": 92338.71928072596,
+    "scaled_force_sum": 92338.71928072596,
+    "maximum_force_norm": 18.019179315476087,
+    "mean_force_norm": 3.1862912105150434,
+    "combined_error": 21.20547052599113,
+    "threshold": 0.01640996890820712,
+    "progress_percent": 2.7818257470099117,
+    "complete": false,
+    "full_state_count": 28980,
+    "axisymmetric": false
+  },
+  "maximum_changes": {
+    "positions": 4.6195811698571076e-05,
+    "velocities": 1.2149349165654213,
+    "forces": 36.23503089834065
+  },
+  "input_sha256": {
+    "tyres\\output\\reconstruction\\r1-auto-frames126-127-compiled-stages\\frame127-run\\checkpoint-000127": {
+      "metadata.json": "88ca414a69c2ea6097afae6568e95da952f6b0ce03486650e72f2f1eafbf789a",
+      "state.json.gz": "f0bbfe32395c1229c40f40d395704d41acdb2dfabf94edc4bebcca0f5fb8e69d"
+    },
+    "tyres\\output\\reconstruction\\r1-auto-frame128-compiled-stages\\checkpoint-000128": {
+      "metadata.json": "ef34416da753649ede17f1f2d7eaf5ff59e75d265bf888866fae69dc0a388c16",
+      "state.json.gz": "6e91337ea2550fad1ed6e6cc99b3c146ee8a13b452eef616c19f6ae05cc1a395"
+    },
+    "tyres\\output\\reconstruction\\r1-auto-frame128-compiled-stages\\frames.jsonl": "1f0a7e4a70167ff597e0ce5548b449d77ea1909aff4e2705045d168746886c38"
+  },
+  "scope": "Adjacent offline Fy checkpoints; not a native tTool trajectory or equilibrium proof"
+}

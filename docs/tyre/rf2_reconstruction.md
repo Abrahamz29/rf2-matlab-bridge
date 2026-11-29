@@ -62,15 +62,17 @@ node counts disagree with their payload size must not be reshaped as valid data.
   0.00015815913349500132 N against 0.0001640996890820712 N. This is the
   solver's own node-force residual, not a measured discrepancy against tTool.
   Mx crossed after 20,000 loaded steps at frame 121: 0.00015436989401451618 N
-  against the same threshold. Fy was safely checkpointed at frame 127 after
-  500 full-state steps; its 22.16746 N residual is still above the distinct
+  against the same threshold. Fy was safely checkpointed at frame 128 after
+  600 full-state steps; its 21.20547 N residual is still above the distinct
   0.016410 N full-state threshold. The last 100 steps used an optional
   bitwise-tested link/pressure backend and preserved all input identities.
-  The residual changed only 22.29295 to 22.16746 N over the last 100 steps.
+  The residual changed 22.16746 to 21.20547 N over the latest 100 steps.
   A read-only diagnosis shows that this does not establish a plateau: maximum
   and mean residual moved in opposite directions, and the nodes continued to
-  oscillate over only 0.283 ms of modeled time. See
-  `../../references/rf2-reconstruction/r1-fy-residual-diagnosis124-127.md`.
+  oscillate over only 0.283 ms of modeled time at frame 127. A further bounded
+  frame 128 still shows an oscillation, so native multistep Fy parity is the
+  next gate before a longer offline run. See
+  `../../references/rf2-reconstruction/r1-fy-frame128-decision.md`.
   My remains unstarted; no full compliance
   matrix record exists yet. The
   offline result is not a native tTool end-state comparison.
