@@ -39,3 +39,6 @@ the local value's origin. The first
 independent multistep thermal comparison still needs an initializer-to-first-
 runtime thermal capture as described in
 `r1-virgin-thermal-transition-gate-20261130.md`.
+
+Follow-up: `r1-source-gas-factor-linked-comparison-20261130.md` identifies
+that constructor default and reproduces the captured gas factor exactly.

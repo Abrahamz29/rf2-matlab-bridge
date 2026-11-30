@@ -18,7 +18,7 @@ from lookup_runtime import Axis,interpolate_coefficients
 from runtime_ring_coupling import CoupledBody,ring_body_coupling
 
 
-def compare(directory, *, source_cp=None):
+def compare(directory, *, source_cp=None, source_gas_factor=None):
     directory=Path(directory);base_report=analyze(directory)
     manifest=json.loads((directory/'manifest.json').read_text());before=json.loads((directory/'before.json').read_text())
     runtime=manifest['configuration']['runtime'];r=int(runtime,16)
@@ -45,8 +45,9 @@ def compare(directory, *, source_cp=None):
     cp_values = inputs['cp_values'] if source_cp is None else source_cp['values']
     cp=PreparedGasCp(cp_axis,cp_values,inputs['cp_policy'])
     omega=initial(0xef0,3);rotation=(omega[0]*omega[0]+omega[1]*omega[1])+omega[2]*omega[2]
+    gas_factor = inputs['gas_factor'] if source_gas_factor is None else source_gas_factor
     gas=update_gas_pressure(GasState(g(0x12b0)[0],g(0x12b8)[0],g(0x12c0)[0],g(0x12c8)[0]),
-        thermal_enabled=inputs['thermal_enabled'],cp=cp,gas_factor_1268=inputs['gas_factor'],
+        thermal_enabled=inputs['thermal_enabled'],cp=cp,gas_factor_1268=gas_factor,
         carcass_temperature=g(0x12d0)[0],rotation_squared=rotation,contact_normal_load=g(0x12d8)[0],
         volume_coefficients=lambda p,t,w:interpolate_coefficients(prepared['table'],axes,(p,t,w)))
     gas_values=dict(volume=(gas.state.volume_m3,gn(0x12b0)[0]),

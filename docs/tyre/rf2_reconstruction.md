@@ -279,9 +279,12 @@ node counts disagree with their payload size must not be reshaped as valid data.
 - The six R1 TGM internal-gas heat-capacity samples and their prepared
   intervals reproduce 18/18 same-invocation native binary64 values. Replaying
   the gas call with those source values retains exact volume, temperature and
-  pressure. Its gas factor, volume lookup and incoming state remain captured
-  inputs; this is not a source-only thermal trajectory. See
-  `../../references/rf2-reconstruction/r1-source-gas-cp-linked-comparison-20261130.md`.
+  pressure. The descriptor's source default molar mass of 0.02897 and its
+  reciprocal runtime gas factor also match the same packet bitwise. The volume
+  lookup and incoming state remain captured inputs; this is not a source-only
+  thermal trajectory. See
+  `../../references/rf2-reconstruction/r1-source-gas-cp-linked-comparison-20261130.md`
+  and `../../references/rf2-reconstruction/r1-source-gas-factor-linked-comparison-20261130.md`.
 - The ordered collision admission and first terrain-grid geometric candidate
   branch have source-based implementations and focused analytic tests. Neither
   establishes native candidate parity yet; terrain query, broadphase,
