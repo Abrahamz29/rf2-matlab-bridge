@@ -50,7 +50,7 @@ class NarrowRotationPacketTest(unittest.TestCase):
 
     def test_rotation_comparator_detects_one_word(self):
         rotation = SimpleNamespace(rotation=(0.,) * 9)
-        nodes = tuple((i,) for i in range(CELL_COUNT))
+        nodes = tuple((i,) * 8 for i in range(CELL_COUNT))
         cells = tuple(SimpleNamespace(nodes=row, tetra_records=(rotation,) * 10)
                       for row in nodes)
         state = SimpleNamespace(bulk_groups=(cells,))

@@ -12,16 +12,18 @@ counters **64, 65, 95, 96, 97 and 128**, each immediately after the integration
 step and after its adaptive scheduler update. Every phase retains the complete
 11,956 node records, QSA header, process scheduler globals and all persisted
 rotations: 5,856 cells × 10 tetrahedra × 9 binary64 values = **527,040
-rotation words** (4,216,320 bytes) per phase. Rotation records come from each
-cell's `+0x108 + tetra*0x118` field, split into twelve 512-cell or shorter
-chunks. The capture is about 76 MB before JSON metadata.
+rotation words** (4,216,320 bytes) per phase. Each cell packet also carries
+its eight node pointers (374,784 bytes per phase), so the comparator can
+verify native cell order against source topology. Rotation records come from
+each cell's `+0x108 + tetra*0x118` field, split into twelve 512-cell or shorter
+chunks. The capture is about 80 MB before JSON metadata.
 
 The hook checks the installed executable signatures at the structural caller,
 step, force, bulk and bulk-call site; exact TGM/compact lookup; virgin stopped
 Sport225 idle state; one-point axes; case ID 5; full three-dimensional mode;
 step call site and thread; sequential counters; node, profile and cell
 allocation bounds. The bridge requires the ordered 12 state phases and 144
-rotation chunks, each atomically written and SHA-256-labelled. The Python
+rotation/topology chunks, each atomically written and SHA-256-labelled. The Python
 validator checks their shape, identities, hashes and common allocation.
 Nothing in these tools clicks tTool or writes to its process.
 
