@@ -1,6 +1,6 @@
 # rFactor 2: vom Reifenquerschnitt über die Strukturmatrix zur Kontaktkraft
 
-Stand: 29.11.2026. Diese Übersicht beschreibt den im Projekt rekonstruierten Ablauf. Ein **Betriebspunkt** ist zunächst eine Kombination aus Druck, Karkassentemperatur und Drehzahlquadrat. Für jeden Betriebspunkt entstehen strukturelle Messwerte. Erst die Sammlung dieser Datensätze bildet die große Lookup-Tabelle.
+Stand: 30.11.2026. Diese Übersicht beschreibt den im Projekt rekonstruierten Ablauf. Ein **Betriebspunkt** ist zunächst eine Kombination aus Druck, Karkassentemperatur und Drehzahlquadrat. Für jeden Betriebspunkt entstehen strukturelle Messwerte. Erst die Sammlung dieser Datensätze bildet die große Lookup-Tabelle.
 
 Eine wichtige Präzisierung: Es gibt hier nicht sechs unabhängige 6×6-Matrizen. Die Automatik baut **eine 6×6-Nachgiebigkeitsmatrix** auf und löst anschließend **sechs Gleichungssysteme**, um ihre sechs inversen Spalten zu berechnen. Ein12-Feld-Ausschnitt dieser Inversen wird gespeichert. Zusätzlich existieren Zwischenmatrizen nach den einzelnen Strukturtests.
 
@@ -110,7 +110,7 @@ Aus `K=C^-1` kommen diese row-major-Indizes in Header12..23:
 
 Das entspricht `K00,K03,K11,K12,K14,K15,K30,K33,K41,K42,K44,K45`. Der Begriff „Steifigkeit“ benötigt weiterhin die oben erklärte Speicherorientierung und die gemischten Kraft-/Moment-/Weg-/Winkeleinheiten. Weitere Zuordnungen einzelner gemischter Felder werden nicht aus einem Zahlenwert geraten.
 
-Details: [6×6-Matrix und Zwischenstufen](rf2_qsa_compliance_matrix.md). Die sechs Löser und Headerauswahl sind rekonstruiert und analytisch getestet; ein vollständiger nativer Vergleich einer neu konvergierten belasteten Fünf-Test-Folge bleibt eine andere Validierungsaufgabe.
+Details: [6×6-Matrix und Zwischenstufen](rf2_qsa_compliance_matrix.md). Die sechs Löser und Headerauswahl sind rekonstruiert und analytisch getestet. Ein begrenzter nativer Sport225-Einpunktlauf hat inzwischen alle fünf Tests abgeschlossen: Die gesamte 6×6-Matrix wurde beim erfolgreichen Fall 4 erfasst, und ihre unabhängige Inversion reproduziert die zwölf gleichzeitig gespeicherten Headerfelder exakt (Identitätsrest 3,87e-18). Der vorher im Originalreifen gespeicherte Eintrag am gleichen P/T/omega²-Punkt weicht jedoch ab; die Ursache ist noch offen. Dies belegt die Matrix-zu-Header-Grenze für diesen Lauf, noch keine Reproduktion des ursprünglichen Eintrags oder des vollständigen Gitters. [Rohdaten, Vergleich und Prüfbefehl](../../references/rf2-reconstruction/sport225-onepoint-native-matrix-route-20261130.md).
 
 Am vorhandenen R1-Lookup-Gitterpunkt 28 (210 kPa Überdruck, 348,15 K,
 Stillstand) sind die zwölf gespeicherten inversen Felder direkt dekodiert.
