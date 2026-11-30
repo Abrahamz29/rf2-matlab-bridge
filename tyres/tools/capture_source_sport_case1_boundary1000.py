@@ -33,7 +33,7 @@ def capture(out: Path, *, getter_refresh: bool = False) -> dict:
         raise FileExistsError("Fresh boundary output required")
     before, prepared, settings, history, display_counter, source, _ = _source_start(0)
     state, contact = _recompute(prepared, 0)
-    if history.counter != 20000 or display_counter != 19:
+    if history.counter != 20000 or display_counter != 22:
         raise ValueError("Unexpected Case-1 source entry")
     assembly = {**prepared.assembly_inputs,
                 "bulk_topology": AxisymmetricBulkTopology.prepare(state.bulk_groups, COUNT)}
@@ -93,7 +93,7 @@ def capture(out: Path, *, getter_refresh: bool = False) -> dict:
                             result.previous_forces, history, metric, source, prepared)
             row["display_counter"] = display_counter
             rows.append(row)
-    if display_transition is None or display_transition["counter_after"] != 20:
+    if display_transition is None or display_transition["counter_after"] != 23:
         raise ValueError("First display update was not observed")
     report = {"schema": 1, "kind": "source_case1_boundary1000",
               "source_provenance": source,
@@ -132,8 +132,10 @@ def validate(out: Path) -> dict:
     for name, sha in expected.items():
         if Path(name).name != name or digest((out / name).read_bytes()) != sha:
             raise ValueError(f"Boundary artifact digest: {name}")
-    if (report["display_transition"]["counter_before"] != 19 or
-            report["display_transition"]["counter_after"] != 20 or
+    display_start = report["source_provenance"]["display_start"]
+    if (display_start not in (19, 20, 22) or
+            report["display_transition"]["counter_before"] != display_start or
+            report["display_transition"]["counter_after"] != display_start + 1 or
             report["display_transition"]["expanded"]):
         raise ValueError("Boundary display counter")
     return report

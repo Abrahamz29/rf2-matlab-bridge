@@ -1,5 +1,13 @@
 # Sport225 Case-1 source phases around step 1,000 (2026-11-30)
 
+Historical counter-19 source capture: this run carried display counter 19
+from the Case-0 checkpoint without the measured entry alignment. A matched
+20,000-step native capture now establishes Case-1 entry counter 22; see
+`sport225-case0-success-display-counter-source-fix-20261130.md`. The first
+display update is non-expanding in both source runs. This report's projected
+first expansion at Case-1 step 5,000 applies only to its old counter-19
+source branch; the matching native branch first expands at step 2,000.
+
 ## Input and capture
 
 `tyres/tools/capture_source_sport_case1_boundary1000.py` starts from the

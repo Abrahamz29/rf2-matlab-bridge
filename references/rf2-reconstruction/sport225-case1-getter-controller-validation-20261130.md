@@ -1,5 +1,11 @@
 # Sport225 Case-1 first display getter controller validation (2026-11-30)
 
+This source capture starts at historical counter 19. A matched 20,000-step
+native run subsequently measured Case-1 entry counter 22. Both first
+display updates are non-expanding, so the force parity reported here remains
+valid. See `sport225-case0-success-display-counter-source-fix-20261130.md`
+for the measured entry and expansion timing.
+
 ## Scope and evidence
 
 The installed rFactor 2 1.1.3.4 native same-run packet is
@@ -50,8 +56,8 @@ immediate consequence, not evidence for the entire convergence trajectory.
 The retained native step-5000 scheduled force error is
 `0.9507955670732188 N`. Its earlier source comparator used a controller
 without these periodic getter calls, so that comparison cannot establish the
-corrected source trajectory. A fresh source run from the Case-1 entry is
-needed. Display expansion at later eighth display updates, later force
+new source trajectory. A fresh source run from the Case-1 entry is needed.
+Display expansion at later eighth display updates, later force
 refreshes, completion and lookup reduction remain separate checks.
 
 The first UI-getter replay and static call path are described in

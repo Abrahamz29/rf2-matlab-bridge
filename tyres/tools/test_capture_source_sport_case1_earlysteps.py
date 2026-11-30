@@ -17,6 +17,12 @@ def main() -> None:
         report = capture(out, points=(1, 2))
         if validate(out) != report:
             raise AssertionError("Early source capture report readback")
+        transition = report["source_provenance"]["display_transition"]
+        if (report["source_provenance"]["display_start"] != 22 or
+                transition["source_case0_checkpoint"] != 19 or
+                transition["native_case0_success"] != 20 or
+                transition["native_case1_entry"] != 22):
+            raise AssertionError("Matched 20,000-step display transition was not carried")
         if [(r["completed_steps"], r["phase"]) for r in report["rows"]] != [
                 (1, "exit"), (1, "scheduled_model"),
                 (2, "exit"), (2, "scheduled_model")]:

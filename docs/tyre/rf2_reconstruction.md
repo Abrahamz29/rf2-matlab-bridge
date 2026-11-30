@@ -25,7 +25,7 @@ every field's physical meaning or equivalence of Dedicated and Mod Mode.
 Keep raw offsets authoritative, including unknown fields. Files whose declared
 node counts disagree with their payload size must not be reshaped as valid data.
 
-## Verified progress, updated 2026-11-30
+## Verified progress, updated 2026-12-01
 
 - A separate fresh Sport225 Case-0 run captured 26 full-state phases through
   counter 65. At counter 3 it already differs from the previously source-
@@ -75,8 +75,8 @@ node counts disagree with their payload size must not be reshaped as valid data.
   Case-1 entries and first 100 steps agree as described above, but their
   step-5,000 errors were 0.9513385 N and 0.1306929 N respectively in the
   earlier source controller without periodic UI getter refresh. The first
-  UI/display update has since been resolved below; a fresh corrected source
-  trajectory must be compared at step 5,000. See
+  UI force refresh has since been resolved below; a fresh source trajectory
+  must be compared at step 5,000 with matching Case-0 and controller identity. See
   `../../references/rf2-reconstruction/sport225-case1-native-midpoint-force-refresh-20261130.md`.
 - At the first Case-1 display boundary, the native UI makes two force-only
   getter calls after integration 1,000. The source controller now reassembles
@@ -88,6 +88,19 @@ node counts disagree with their payload size must not be reshaped as valid data.
   the getter. This closes the tested first periodic getter boundary, not the
   later Case-1 trajectory or the complete QSA/runtime model. See
   `../../references/rf2-reconstruction/sport225-case1-getter-controller-validation-20261130.md`.
+- The completed Case-0 source checkpoint holds display counter 19 before
+  the controller's success-path display ticks. A matched 20,000-step native
+  run directly measured counter 20 at Case-0 success, 22 at Case-1 entry,
+  and display expansion at Case-1 step 2,000 (23→24). The source Case-1
+  controller now starts at measured 22; its provenance binds the native
+  manifest and both transition metadata packets. The source checkpoint's
+  19→22 alignment does not identify all intervening native tick phases.
+  The earlier native run with Case 0 completing at 18,000 had entry counter
+  20 and expansion at Case-1 step 4,000, so those two run branches must not
+  be mixed. At step 2,000 exit, the matched native force-error scalar equals
+  the old source's pre-display value exactly; the later state/expansion
+  comparison remains open. See
+  `../../references/rf2-reconstruction/sport225-case0-success-display-counter-source-fix-20261130.md`.
 - A fresh R1 single step now joins source TGM lookup preparation and rigid
   precontact state with the same native terrain-producer invocation. The
   source replay matches all 52 runtime lookup floats and all 35 compared

@@ -29,17 +29,20 @@ def replay(native_dir: Path, source_dir: Path) -> dict:
     before, prepared, settings, history, display_counter, provenance, _ = _source_start(0)
     captured_provenance = source["source_provenance"]
     fixed_fields = ("native_snapshot", "tgm", "executable", "case0_report",
-                    "case0_checkpoint_manifest", "entry_recomputes", "display_start",
+                    "case0_checkpoint_manifest", "entry_recomputes",
                     "python_runtime")
     current_files = provenance["source_files"]
     captured_files = captured_provenance["source_files"]
     controller_path = "tyres/tools/solve_sport_case1_bounded.py"
     if (any(captured_provenance[key] != provenance[key] for key in fixed_fields) or
+            captured_provenance["display_start"] != 19 or
+            provenance["display_start"] != 22 or
             captured_files.keys() != current_files.keys() or
             any(captured_files[key] != current_files[key]
                 for key in current_files if key != controller_path) or
             native["case0_completed_steps"] != history.counter or
-            source["display_transition"]["counter_before"] != display_counter):
+            source["display_transition"]["counter_before"] != 19 or
+            display_counter != 22):
         raise ValueError("Source/native getter replay identity")
     settings_digest = digest(json.dumps(captured_provenance, sort_keys=True,
                                         separators=(",", ":"), allow_nan=False).encode())

@@ -84,7 +84,7 @@ def capture(out: Path, *, points: tuple[int, ...] = POINTS) -> dict:
         raise ValueError("Fresh output and ordered bounded points required")
     before, prepared, settings, history, display_counter, source, _ = _source_start(0)
     state, contact = _recompute(prepared, 0)
-    if history.counter != 20000 or display_counter != 19:
+    if history.counter != 20000 or display_counter != 22:
         raise ValueError("Unexpected Case-1 source entry scheduler/display state")
     assembly = {**prepared.assembly_inputs,
                 "bulk_topology": AxisymmetricBulkTopology.prepare(state.bulk_groups, COUNT)}

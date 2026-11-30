@@ -1,5 +1,11 @@
 # Sport225 Case-1 source replay of first UI force refresh (2026-11-30)
 
+This replay uses historical source display counter 19. A matching
+20,000-step native capture subsequently measured Case-1 entry counter 22.
+Both first display updates are non-expanding, so the force-only replay result
+is unaffected; see
+`sport225-case0-success-display-counter-source-fix-20261130.md`.
+
 ## Inputs and source path
 
 The immutable native same-run first-display packet is

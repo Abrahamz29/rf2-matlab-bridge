@@ -35,6 +35,9 @@ from tyres.reconstruction.tgm_input import load_tgm
 CASE0_REPORT = ROOT / "tyres/output/reconstruction/sport225-case0-source-current-20261130.json"
 CASE0_CHECKPOINT = CASE0_REPORT.with_suffix(".checkpoint")
 LINKED_COMPARISON = ROOT / "tyres/output/reconstruction/sport225-case1-linked-current-source-comparison-20261130-2050.json"
+MATCHED_DISPLAY = ROOT / "tyres/output/reconstruction/sport225-case1-intermediate-display-20261201-run2"
+MATCHED_DISPLAY_MANIFEST_SHA = "82e2f7120c0480788a36a6dfe628ebd47e3b86eda1f044a1c86664bfda3bfd8a"
+MATCHED_DISPLAY_OBSERVATION_SHA = "6d5e6a984fd4854022d157400f95eb38ad79dfbeeaaa43679f70e87f789d7d3d"
 
 
 def refresh_display_getters(state, contact, *, assembly_inputs, gas):
@@ -131,12 +134,58 @@ def _source_start(entry_recomputes: int):
             struct.unpack_from("<d", native_header, 0x48)[0] != settings["gas"]["pressure_pa"] or
             struct.unpack_from("<d", native_header, 0x60)[0] != settings["carcass_temperature_k"]):
         raise ValueError("Native Case-1 return condition differs")
-    display_start = case0_display
+    # The independent Case-0 checkpoint retains 19, while the matched native
+    # 20,000-step run observes 20 at Case-0 success and 22 at Case-1 entry.
+    # Align to the measured entry value; 19 -> 22 is not a claim that one
+    # native tick adds three. Neither 20 nor 22 triggers sector expansion.
+    if case0_display != 19:
+        raise ValueError("Unexpected completed Case-0 display counter")
+    native_display_success_raw = (MATCHED_DISPLAY / "case0-success.json").read_bytes()
+    native_display_entry_raw = (MATCHED_DISPLAY / "case1-entry-ranges.json").read_bytes()
+    native_display_manifest_raw = (MATCHED_DISPLAY / "manifest.json").read_bytes()
+    native_display_observation_raw = (MATCHED_DISPLAY / "observation.json").read_bytes()
+    native_display_before = json.loads((MATCHED_DISPLAY / "before.json").read_bytes())
+    native_display_success = json.loads(native_display_success_raw)
+    native_display_entry = json.loads(native_display_entry_raw)
+    native_display_observation = json.loads(native_display_observation_raw)
+    if (native_display_before["source_sha256"] != EXE_SHA or
+            native_display_before["tgm_sha256"] != PROBE_SHA or
+            hashlib.sha256(native_display_manifest_raw).hexdigest() !=
+            MATCHED_DISPLAY_MANIFEST_SHA or
+            hashlib.sha256(native_display_observation_raw).hexdigest() !=
+            MATCHED_DISPLAY_OBSERVATION_SHA or
+            native_display_observation["case0_completed_steps"] != 20000 or
+            native_display_observation["case0_success_display_counter"] != 20 or
+            native_display_observation["case1_entry_display_counter"] != 22 or
+            native_display_success["step"] != 19999 or
+            native_display_success["scheduler"]["counter"] != 20000 or
+            native_display_success["display_counter"] != 20 or
+            native_display_entry["test_id"] != 1 or
+            native_display_entry["display_counter"] != 22 or
+            native_display_success["qsa"] != native_display_entry["qsa"] or
+            native_display_success["controller"] != native_display_entry["controller"] or
+            native_display_success["thread"] != native_display_entry["thread"] or
+            hashlib.sha256((MATCHED_DISPLAY / "case0-success.bin").read_bytes()).hexdigest()
+            != native_display_success["sha256"] or
+            hashlib.sha256((MATCHED_DISPLAY / "case1-entry.bin").read_bytes()).hexdigest()
+            != native_display_entry["sha256"]):
+        raise ValueError("Matched 20,000-step native display transition differs")
+    display_start = native_display_entry["display_counter"]
     source = case1_provenance(
         ROOT, BEFORE_SHA, PROBE_SHA, EXE_SHA,
         hashlib.sha256(case0_report_raw).hexdigest(),
         hashlib.sha256((CASE0_CHECKPOINT / "manifest.json").read_bytes()).hexdigest(),
         entry_recomputes, display_start)
+    source["display_transition"] = {
+        "source_case0_checkpoint": case0_display,
+        "native_case0_success": native_display_success["display_counter"],
+        "native_case1_entry": display_start,
+        "native_capture_manifest_sha256": MATCHED_DISPLAY_MANIFEST_SHA,
+        "native_capture_observation_sha256": MATCHED_DISPLAY_OBSERVATION_SHA,
+        "native_success_metadata_sha256": hashlib.sha256(native_display_success_raw).hexdigest(),
+        "native_entry_metadata_sha256": hashlib.sha256(native_display_entry_raw).hexdigest(),
+        "native_capture": MATCHED_DISPLAY.relative_to(ROOT).as_posix(),
+    }
     return before, prepared, settings, history, display_start, source, native
 
 
