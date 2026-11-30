@@ -48,11 +48,22 @@ class ContainerTests(unittest.TestCase):
   if not p.exists():self.skipTest('Local legacy Sport reference cache unavailable')
   r=inspect(p);lookup=r['lookup']
   self.assertTrue(lookup['length_matches'])
+  self.assertEqual(lookup['checksum_computed'],1100694750)
+  self.assertTrue(lookup['checksum_matches'])
+  self.assertEqual(lookup['checksum_scope'],'compact record stream')
   self.assertEqual(lookup['actual_bytes'],952320)
   self.assertEqual(len(lookup['records']),60)
   self.assertEqual(len(lookup['records'][0]['node_f64x4']),49)
   self.assertEqual(lookup['records'][1]['source_byte_offset'],192+49*320)
   self.assertEqual(lookup['records'][1]['compact_byte_offset'],192+49*32)
+ def test_second_legacy_checksum_uses_compact_stream(self):
+  root=Path(__file__).resolve().parents[1]
+  p=root/'cache/tgm/BFGoodrich_g-ForceSport_225-50-R16x7__aad9761f6030.tgm'
+  if not p.exists():self.skipTest('Second local legacy Sport reference cache unavailable')
+  lookup=inspect(p)['lookup']
+  self.assertEqual(lookup['checksum_stored'],219091227)
+  self.assertEqual(lookup['checksum_computed'],219091227)
+  self.assertTrue(lookup['checksum_matches'])
  def test_legacy_hex_uint32_storage(self):
   # Reader sscanf("%8x", uint32*) stores the integer natively, not raw hex bytes.
   from tgm_lookup_extract import decode_lookup_data

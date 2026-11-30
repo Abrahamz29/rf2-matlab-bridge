@@ -90,6 +90,10 @@ radix decoder `0x1404f93a0`; checksum `0x1400943f0`.
 - Legacy source records use `192 + NumNodes*320` bytes. Reader copies the first
   192 bytes and the first 32 bytes of each 320-byte node slot into compact data.
   For versions before 1.102, compact header offsets 72..95 are set to zero.
+- For two distinct version-1.103 legacy Sport files, the stored LookupData
+  checksum matches this compact stream, not the full `Bin` stream. The reader
+  reports a match only when dimensions permit compaction. See
+  `../../references/rf2-reconstruction/legacy-lookup-compact-checksum-20261130.md`.
 - Patch has 11 named cases, each R exactly 128 bytes. D runtime storage holds
   `NumNodes*12*13` float words. Version 1.103 accepts seven rather than thirteen
   values per row and expands them; decoder reports source/runtime sizes separately.

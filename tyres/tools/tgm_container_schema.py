@@ -82,9 +82,10 @@ def inspect(path):
     payload=native_bytes(info['payload'])
     expected=points*(nodes*32+192 if kind=='LookupV2' else nodes*320+192)
     valid=len(payload)==expected
-    result={'source':str(path.resolve()),'evidence':EVIDENCE,'lookup':{'format':kind,'nodes':nodes,'grid_points':points,'actual_bytes':len(payload),'expected_bytes':expected,'length_matches':valid,'axis_order':'GaugePressure -> CarcassTemperature -> RotationSquared','checksum_stored':info['checksum'],'checksum_computed':checksum(payload) if kind=='LookupV2' else None,'records':[]},'patch_cases':[]}
+    compact=(payload if kind=='LookupV2' else compact_legacy(payload,nodes,points,float(info['version'] or 1.104))) if valid else None
+    computed=checksum(payload) if kind=='LookupV2' else checksum(compact) if compact is not None else None
+    result={'source':str(path.resolve()),'evidence':EVIDENCE,'lookup':{'format':kind,'nodes':nodes,'grid_points':points,'actual_bytes':len(payload),'expected_bytes':expected,'length_matches':valid,'axis_order':'GaugePressure -> CarcassTemperature -> RotationSquared','checksum_stored':info['checksum'],'checksum_computed':computed,'checksum_matches':info['checksum']==computed if info['checksum'] is not None and computed is not None else None,'checksum_scope':'compact record stream' if kind=='LookupData' else 'stored record stream','records':[]},'patch_cases':[]}
     if valid:
-        compact=payload if kind=='LookupV2' else compact_legacy(payload,nodes,points,float(info['version'] or 1.104))
         stride=192+nodes*32
         for i in range(points):
             record=compact[i*stride:(i+1)*stride]

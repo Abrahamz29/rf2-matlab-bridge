@@ -449,8 +449,11 @@ node counts disagree with their payload size must not be reshaped as valid data.
   algebra for one native condition, not independent structural equilibrium.
   See `../../references/rf2-reconstruction/matlab-native-compliance-matrix-20261130.md`.
 - Modern and legacy containers decoded; modern lookup and patch checksums
-  reproduced on real files. The ModMode writer establishes the second checksum
-  algorithm. All 44 R1/GY patch streams match; GY remains structurally invalid.
+  reproduced on real files. The ModMode writer establishes the patch checksum
+  algorithm. Both available version-1.103 legacy Sport lookup checksums match
+  the compact record stream, rather than the full `Bin` stream. All 44 R1/GY
+  patch streams match; GY remains structurally invalid. See
+  `../../references/rf2-reconstruction/legacy-lookup-compact-checksum-20261130.md`.
 - Modern LookupV2/PatchV1 serialization implemented from the captured ModMode
   writer. R1 lookup bytes and all patch R/D/C lines roundtrip exactly. This
   serializes supplied payloads; it does not generate new equilibrium results.
