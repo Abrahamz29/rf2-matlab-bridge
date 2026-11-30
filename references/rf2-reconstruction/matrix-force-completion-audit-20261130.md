@@ -13,7 +13,7 @@ Scope: exact installed ModMode build and retained R1/Sport225 fixtures. This is 
 
 | Dependency | Current evidence boundary | Required proof |
 |---|---|---|
-| Nonlinear Patch solve | At step 538, the same-call full native cell and pre-bulk packet yields 35,868/35,868 exact post-bulk force components. All source-generated nonrotation cell fields match, while the 527,040 historical rotations differ from initialization; substituting only native rotations also gives 35,868/35,868. | Reproduce the rotation refresh history (probably from counter 512) and all prior dynamic state, then complete convergence for ten case-0 tests (`sport225-step538-bulk-native-parity-20261130.md`). |
+| Nonlinear Patch solve | At step 512, source rotation refresh from the native position seed matches all 527,040 stored rotation doubles. A native-seeded source replay from 512 through 538 is bitwise exact at the compared force/state boundaries. A separate TGM-built case-5 start-to-512 replay finishes but differs from the native counter-512 state by up to 3.62 µm, 0.0272 m/s and 0.00386 N. | Localize the first start-to-512 divergence using the prepared native counter-0/3/32 recorder, then replay through successful convergence for all ten case-0 tests (`sport225-step512-to538-source-replay-20261130.md`, `sport225-case5-start-to512-compiled-result-20261130.md`). |
 | QSA record generation | Native structural matrices and record arithmetic are observed at selected points; an independent source solver has not produced every completed point and all Patch/volume bodies. R1 offline Fy remains unconverged in the documented run. | Match all five settled structural cases, their observations, adaptive scheduler state and 6×6 C/K at several P/T/rotation points and tyres; then eleven Patch cases and the load-volume polynomial, including full record serialization. Never promote an unconverged frame to a record (`docs/tyre/rf2_matrix_pipeline.md`, `tyres/reconstruction/qsa_structural_pipeline.py`). |
 | Historical Sport225 lookup | A fresh full-grid native target differs from the historical source record despite equal declared target inputs. | Establish provenance of the historical record, or explicitly treat it as a separate version/state target. Do not tune a current solver to that record without a matched generating environment (`sport225-full-grid-record28-route-20261130.md`). |
 | Independent runtime force trajectory | Exact prepared-input force replay and source Runtime52 substitution exist. Initial R1 segments/BVH now match, but the prepared frame/terrain candidate/contact list and continuing state are not independently generated. Ghidra/live bytes show the normal `98f150` lookahead has `dt=0`; a separate positive-duration frame-helper replay is exact. | Start from declared terrain, motion and TGM, generate the `9ac770` prepared rigid-body state and native terrain/contact oracles, then compare multistep forces/moments without captured intermediate contacts (`rf2-tyre-reconstruction-status-20261130.md`, `r1-segment-frame-zero-lookahead-20261130.md`). |
@@ -21,12 +21,12 @@ Scope: exact installed ModMode build and retained R1/Sport225 fixtures. This is 
 
 ## Highest-value next measurement
 
-The late Sport225 same-call packet has now isolated the first substantial
-force discrepancy to the missing **rotation history**, rather than the bulk
-force arithmetic (`sport225-step538-bulk-native-parity-20261130.md`). The
-R1 first-Fy microscopic residual was closed by matching the native polar
-normal accumulation order (`r1-fy-first-step-bulk-norm-order-20261130.md`).
-Prioritize a complete, source-driven Sport225 case-0 trajectory and convergence,
-with a targeted step-512 rotation oracle if needed, before multiplying grid
-points. Broad grid and physical validation remain necessary for the full model
-claim.
+The Sport225 rotation refresh and native-seeded late trajectory are now
+verified. The first unresolved numerical boundary is earlier in case-5
+stepping, between its exact TGM-built first force and the divergent
+counter-512 endpoint. The R1 first-Fy microscopic residual was closed by
+matching the native polar-normal accumulation order
+(`r1-fy-first-step-bulk-norm-order-20261130.md`). Prioritize the prepared
+same-invocation counter-0/3/32 and successful case-5 capture, then the
+source-driven structural cases and remaining Patch cases. Broad grid and
+physical validation remain necessary for the full model claim.
