@@ -47,11 +47,14 @@ node counts disagree with their payload size must not be reshaped as valid data.
   before the first integration. Case 1 resets position, velocity and force
   fields while carrying the scheduler counter, ramp and damping. Replaying
   that initializer from the captured Case 0 state and its measured control
-  scalars matches every compared Case 1 entry field bitwise. This does not
-  establish an independent Case 0 trajectory; its hash-bound source replay
-  is still in progress. See
+  scalars matches every compared Case 1 entry field bitwise. The current-source
+  Case 0 also converged at 20,000 steps without later native state seeding.
+  Its trajectory is numerically close but not bitwise exact; its carried
+  damping and scheduler means differ slightly. The source-built Case 1 entry
+  has exact position, velocity, mass, force and contact magnitudes with zero
+  extra force recomputes. Case 1 integration remains open. See
   `../../references/rf2-reconstruction/sport225-case1-linked-entry-result-20261130.md`
-  and `../../references/rf2-reconstruction/sport225-case1-native-transition-analysis-20261130.md`.
+  and `../../references/rf2-reconstruction/sport225-case0-case1-independent-linked-comparison-20261130.md`.
 - A fresh R1 single step now joins source TGM lookup preparation and rigid
   precontact state with the same native terrain-producer invocation. The
   source replay matches all 52 runtime lookup floats and all 35 compared

@@ -67,9 +67,14 @@ achsensymmetrischen Kraft-Assemblers. Positionen, Geschwindigkeiten und
 Kräfte werden neu gesetzt; Zähler, Rampe und Dämpfung laufen weiter. Eine
 Quellrekonstruktion dieser Initialisierung stimmt mit allen aufgezeichneten
 Case-1-Feldern bitgenau, **wenn** der native Case-0-Endzustand samt Reglern
-vorgegeben wird. Der aktuelle, versionsgebundene Case-0-Quellreplay läuft
-für den unabhängigen Übergangsvergleich noch. [Native Messung](../../references/rf2-reconstruction/sport225-case1-linked-entry-result-20261130.md),
-[bedingte Quellrekonstruktion](../../references/rf2-reconstruction/sport225-case1-native-transition-analysis-20261130.md).
+vorgegeben wird. Der inzwischen vollständig aus der TGM gerechnete Case 0
+erreicht die native 20.000-Schritte-Grenze ebenfalls. Von diesem unabhängig
+berechneten Zustand aus sind Case-1-Position, Geschwindigkeit, Masse, Kraft
+und Kontaktbetrag am Eintritt bitgenau; die native Messung zeigt dort
+null neue Achsenkraft-Aufrufe. Die Case-0-Trajektorie selbst ist sehr nah,
+aber nicht bitgenau, und getragene Dämpfung/Reglerhistorie weichen gering ab.
+[Native Messung](../../references/rf2-reconstruction/sport225-case1-linked-entry-result-20261130.md),
+[unabhängiger Übergangsvergleich](../../references/rf2-reconstruction/sport225-case0-case1-independent-linked-comparison-20261130.md).
 
 Die neue Sport225-Aufnahme zeigt erfolgreiche Rückgaben der Strukturtests 0, 1 und 2 bei den lokalen Schrittzählern 19.999, 47.999 und 29.999. Ihre aus den aufgezeichneten Kräften berechneten Fehler sind 0,00014598, 0,00013242 und 0,00016560 N, jeweils unter der nativen Schwelle von 0,00019311 N. Die Rückgaben sind damit nach diesem **numerischen** Kriterium konvergent. [Native-Zwischenstufen](../../references/rf2-reconstruction/sport225-early-structural-native-result-20261130.md).
 
