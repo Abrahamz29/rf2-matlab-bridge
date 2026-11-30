@@ -1,6 +1,7 @@
 """First 98f150 grid-cell candidate geometry, ASM 990c06..990f09.
 
-Terrain query/triangulation and primitive-distance selection remain external.
+Terrain query/triangulation remain external. The prepared primitive metric is
+available separately in runtime_terrain_distance.py.
 Finite prepared geometry only; degenerate coplanar division is rejected.
 """
 from dataclasses import dataclass
@@ -20,7 +21,7 @@ class GridCandidate:
 def select_primitive(first,second,third,point,distance):
     """990f12..990ff3 lazy primitive selector; 0 denotes native null.
 
-distance(identity,point) supplies the not-yet-reconstructed aac390 metric.
+distance(identity,point) may use runtime_terrain_distance.distance_provider.
 Retains the first encountered primitive on equal distances. Call ordering is
 intentional, including reevaluation when a prior result equals DBL_MAX.
 """

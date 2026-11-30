@@ -36,7 +36,7 @@ comparison exists for this producer yet. Coplanar zero-denominator and
 nonfinite inputs are explicitly outside its finite prepared domain.
 
 Remaining upstream work: terrain sampling aac590, broadphase aaac90, exact
-grid vertex/normal-Y preparation, primitive-distance aac390 and independent
+grid vertex/normal-Y preparation and independent
 late triangle producer aab010. The latter receives vertex positions at
 terrain98 allocation + vertexIndex*40hex +18hex and emits64byte records:
 uint32 pool index0, depth double8, point doubles10/18/20, normal28/30/38.
@@ -52,8 +52,9 @@ measure first when nonnull, measure second, and replace on strict smaller.
 For a nonnull third different from both first and second, lazily measure the
 selected primitive when best still equals DBL_MAX, then measure third and
 replace on strict smaller. Equality retains the earlier selection. Duplicate
-identities avoid calls. The metric itself is unknown: no retained exports of
-aaac90/aac590/aac390/aab010 were found. Seven geometry/selector tests pass.
+identities avoid calls. The finite prepared-input aac390 metric is now
+implemented separately in `tyres/reconstruction/runtime_terrain_distance.py`;
+see `r1-aac390-xz-triangle-metric-20261130.md`. Seven geometry/selector tests pass.
 
 Prepared-only `tyres/tools/capture_runtime_linked_phases.js` observes one matching
 9ac770 invocation and same-thread entry/leave barriers for collision, any
