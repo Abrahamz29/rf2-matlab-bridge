@@ -1,0 +1,57 @@
+# R1 one-step precontact and terrain recorder
+
+Prepared 2026-11-30 without UI or native attachment. Source identity is the
+retained ModMode PE SHA-256
+`f691415989272ff52276cfda631dd4cb81d723d6a6d6c3abac9768f8c95f55fa`;
+the source TGM is the stock R1 SHA-256
+`df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1`.
+This combines the proven hook sites from
+`r1-9ac770-samecall-oracle-20261130.md` and
+`r1-terrain-producer-boundary-20261130.md` in one Frida session and one
+selected single-step call. The separate recorder files remain unchanged.
+
+## Selected call order and packets
+
+`capture_r1_precontact_terrain.py` first checks the executable/TGM hashes,
+69-node R1 and 504-contact-pool shape, idle single-step controls, and loaded
+instruction signatures. Its single injected script then requires:
+
+1. `9ac770` entry from caller return `base+7dcff0`: 0x1408-byte runtime
+   `entry` packet.
+2. The same runtime/thread's `98f150` entry from `base+9acbdb`:
+   0x1408-byte `collision` packet. The script retains the caller's R9
+   terrain argument and resolves the documented null/global fallback.
+3. Within that `98f150`, the `aac590` call site `base+9906b8`: bounded
+   `terrain_input` packet with the query, both 49-slot stack grids and all
+   populated terrain BVH nodes, primitives and vertices. The terrain owner,
+   pointer/count header, stack geometry, resolution 7 and XMM3 low 64 bits
+   are bound to this call.
+4. Immediately after `aac590` at `base+9906bd`: `terrain_output` retains
+   up to 512 ordered triangle pointers, index triplets and three vertex
+   positions per triangle. `terrain_grid_output` additionally retains the
+   post-call 49 pointer and 49 position slots (1,568 bytes). Each emitted
+   triangle must subsequently reach `aab010` at `base+99117c` in order.
+5. `98f150` return closes the capture only after all above phases and all
+   triangle-consumption checks. The bridge writes raw packets atomically
+   to fresh paths and verifies phase order, raw byte ceilings and identity.
+   The Python validator reopens every packet and checks hashes, source
+   addresses, lengths, owner, frame and caller linkage.
+
+The terrain input cap is 427,800 bytes: 1,816 fixed bytes plus at most
+2,048×32 node, 4,096×24 primitive and 4,096×64 vertex bytes. The output
+cap is 47,120 bytes for 512 triangles. A count, pointer, owner, frame,
+thread or vertex-index mismatch fails rather than widening a read.
+The full `aac590` algorithm and output-to-contact force path remain to be
+independently replayed; these native arrays are an oracle, not a result from
+the TGM alone.
+
+After the parent coordinates an idle R1 process and one single step, run:
+
+```powershell
+python tyres/tools/capture_r1_precontact_terrain.py PID tyres/cache/tgm/BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm --out FRESH_DIRECTORY --timeout 60
+```
+
+The process is not attached merely by importing or testing this module.
+Eleven targeted synthetic tests across combined and terrain packet validators
+pass, as do Python compilation and both Node syntax checks. No native result
+or source-only force parity is claimed before the coordinated capture.
