@@ -73,10 +73,21 @@ node counts disagree with their payload size must not be reshaped as valid data.
   sectors change between these phases (294 state records); the other sampled
   pairs retain identical state records. The native and independent source
   Case-1 entries and first 100 steps agree as described above, but their
-  step-5,000 errors are 0.9513385 N and 0.1306929 N respectively. The writer
-  of the periodic force refresh and the first later divergence remain open;
-  bracket the first UI/display update near step 1,000 next. See
+  step-5,000 errors were 0.9513385 N and 0.1306929 N respectively in the
+  earlier source controller without periodic UI getter refresh. The first
+  UI/display update has since been resolved below; a fresh corrected source
+  trajectory must be compared at step 5,000. See
   `../../references/rf2-reconstruction/sport225-case1-native-midpoint-force-refresh-20261130.md`.
+- At the first Case-1 display boundary, the native UI makes two force-only
+  getter calls after integration 1,000. The source controller now reassembles
+  forces twice at fixed positions and velocities after its display update.
+  The resulting 11,956 stored-force triples and force-error scalar match the
+  native scheduled packet bitwise/exactly; the next integration exit and
+  scheduler at step 1,001 retain full force parity. All positions match;
+  three velocity triples differ by at most 2.8e-17 m/s, already present before
+  the getter. This closes the tested first periodic getter boundary, not the
+  later Case-1 trajectory or the complete QSA/runtime model. See
+  `../../references/rf2-reconstruction/sport225-case1-getter-controller-validation-20261130.md`.
 - A fresh R1 single step now joins source TGM lookup preparation and rigid
   precontact state with the same native terrain-producer invocation. The
   source replay matches all 52 runtime lookup floats and all 35 compared

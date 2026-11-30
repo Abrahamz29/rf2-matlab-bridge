@@ -26,7 +26,7 @@ from solve_sport_case0_bounded import BEFORE, BEFORE_SHA, EXE_SHA, PROBE_SHA, TG
 from sport_case0_checkpoint import load as load_case0, provenance as case0_provenance
 from sport_case1_checkpoint import load as load_case1, provenance as case1_provenance, save as save_case1
 from tyres.reconstruction.qsa_automated import adaptive_update, prepare_structural_test, structural_settings
-from tyres.reconstruction.qsa_axisymmetric import axisymmetric_step
+from tyres.reconstruction.qsa_axisymmetric import assemble_axisymmetric, axisymmetric_step
 from tyres.reconstruction.qsa_bulk_topology import AxisymmetricBulkTopology
 from tyres.reconstruction.qsa_convergence import completion_metric
 from tyres.reconstruction.qsa_display import update_axisymmetric_display
@@ -35,6 +35,32 @@ from tyres.reconstruction.tgm_input import load_tgm
 CASE0_REPORT = ROOT / "tyres/output/reconstruction/sport225-case0-source-current-20261130.json"
 CASE0_CHECKPOINT = CASE0_REPORT.with_suffix(".checkpoint")
 LINKED_COMPARISON = ROOT / "tyres/output/reconstruction/sport225-case1-linked-current-source-comparison-20261130-2050.json"
+
+
+def refresh_display_getters(state, contact, *, assembly_inputs, gas):
+    """Replay the two force-only UI getters after a 1000-step display update.
+
+    Native Case-1 step 1000 changes 294 force rows between integration exit
+    and the next integration call. Two consecutive assemblies at the fixed
+    state reproduce all scheduled native force rows bitwise. No integration,
+    rotation refresh, or scheduler update occurs in this boundary operation.
+    """
+    if not gas.fixed_pressure:
+        raise ValueError("Sport225 display getter requires fixed gas pressure")
+    for _ in range(2):
+        result = assemble_axisymmetric(
+            state.positions, state.velocities, state.masses,
+            bulk_groups=state.bulk_groups, plane_offset=state.plane_offset,
+            patch_force=state.patch_force, width_parameter=state.width_parameter,
+            inner_pressure=gas.pressure_pa, refresh_rotations=False,
+            capture_stages=False, existing_forces=state.forces,
+            existing_plane_magnitudes=contact, _validated=True,
+            **assembly_inputs)
+        state = replace(state, forces=result.forces, bulk_groups=result.bulk_groups,
+                        patch_force=result.feedback.patch_force,
+                        width_parameter=result.feedback.width_parameter)
+        contact = result.plane_magnitudes
+    return state, contact
 
 
 def _source_start(entry_recomputes: int):
@@ -166,6 +192,8 @@ def run(out: Path, checkpoint_out: Path, *, resume: Path | None,
                 state, symmetric=True, counter=display_counter,
                 profile_count=49, layer_count=2, section_count=SECTIONS)
             state, display_counter = display.state, display.counter
+            state, contact = refresh_display_getters(
+                state, contact, assembly_inputs=assembly, gas=prepared.gas)
     if steps == 0:
         raise ValueError("Case-1 time budget expired before a source step")
     save_case1(checkpoint_out, state, prepared.state, contact, history, steps,
