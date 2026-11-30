@@ -199,8 +199,12 @@ bitgenau rekonstruiert, wenn die nativen Fallkontrollen vorgegeben sind.
 Ein neuer, quellseitig fortgesetzter Vergleich stimmt bei den ausgewählten
 Zählern 32, 33, 64, 65, 95, 96 und 97 einschließlich Kräften, Scheduler und
 allen 527.040 gespeicherten Rotationswerten bitgenau. Die erste ausgewählte
-Abweichung liegt bei 128; der genaue erste Schritt liegt noch unbekannt im
-Intervall 98–128. Der Konvergenzvergleich bleibt offen.
+Abweichung liegt bei 112; da die vorherige Kraft dort schon verschieden ist,
+liegt der erste abweichende Integrationsschritt im Intervall 98–111. Diese
+Eingrenzung ist wegen zweier getrennt ausgewiesener laufabhängiger Headerwerte
+bedingt. Die gespeicherten Zellrotationen bleiben bei 112 und 127 noch gleich
+und weichen erst bei 128 ab. Der Konvergenzvergleich bleibt offen.
+[Aktueller Counter-127-Beleg](../../references/rf2-reconstruction/sport225-case5-counter127-conditional-parity-20261130.md),
 [Enger Native-Vergleich](../../references/rf2-reconstruction/sport225-case5-narrow-native-comparison-20261130.md),
 [Midpoint-Beleg](../../references/rf2-reconstruction/sport225-case5-midpoint-native-comparison-20261130.md),
 [26-Schritt-Beleg](../../references/rf2-reconstruction/sport225-step512-to538-source-replay-20261130.md),
