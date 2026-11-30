@@ -280,11 +280,15 @@ node counts disagree with their payload size must not be reshaped as valid data.
   intervals reproduce 18/18 same-invocation native binary64 values. Replaying
   the gas call with those source values retains exact volume, temperature and
   pressure. The descriptor's source default molar mass of 0.02897 and its
-  reciprocal runtime gas factor also match the same packet bitwise. The volume
-  lookup and incoming state remain captured inputs; this is not a source-only
-  thermal trajectory. See
+  reciprocal runtime gas factor also match the same packet bitwise. The
+  stored LookupV2 to Runtime52 conversion supplies all 3,120 volume-table
+  values exactly; substituting that table retains exact gas volume,
+  temperature and pressure across nine coefficient queries. Extrapolation
+  policies and incoming state remain captured inputs, so this is not a
+  source-only thermal trajectory. See
   `../../references/rf2-reconstruction/r1-source-gas-cp-linked-comparison-20261130.md`
-  and `../../references/rf2-reconstruction/r1-source-gas-factor-linked-comparison-20261130.md`.
+  `../../references/rf2-reconstruction/r1-source-gas-factor-linked-comparison-20261130.md`
+  and `../../references/rf2-reconstruction/r1-source-gas-volume-linked-comparison-20261130.md`.
 - The ordered collision admission and first terrain-grid geometric candidate
   branch have source-based implementations and focused analytic tests. Neither
   establishes native candidate parity yet; terrain query, broadphase,

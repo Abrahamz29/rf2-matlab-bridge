@@ -39,3 +39,6 @@ Cp extrapolation policy, volume lookup, incoming gas state, and their prior
 state updates still come from the captured invocation. This proves one
 source-produced factor and one linked gas call, not a source-only multistep
 heat/pressure/wear trajectory.
+
+Follow-up: `r1-source-gas-volume-linked-comparison-20261130.md` substitutes
+the source-produced Runtime52 volume table in the same captured call.
