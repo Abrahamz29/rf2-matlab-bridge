@@ -57,6 +57,7 @@ def config(before: dict) -> dict:
     return {"base": before["loaded_image_base"], "qsa": before["qsa"],
             "controller": before["controller"], "nodes": 69, "layers": 2,
             "sections": 210, "structural_test_limit": 5,
+            "expected_axes": [210000.0, 348.15, 0.0],
             "outer_profile": [item["outer"] for item in before["profile"]]}
 
 

@@ -6,9 +6,21 @@ const globals=[['previous_mean',0x4d1bfb0,8],['previous_previous_mean',0x4d1bfb8
 function fail(e){if(done)return;done=true;send({kind:'failure',error:String(e)});hook.detach();}
 function checked(p,n){if(n<=0||n>5300000||p.compare(ptr('0x10000'))<0||p.add(n).compare(ptr('0x800000000000'))>=0)throw Error('Bounded pointer');return p.readByteArray(n);}
 function profileGate(p){for(let i=0;i<cfg.nodes;i++)for(let j=0;j<3;j++)if(p.add(i*0x2d0+j*8).readDouble()!==cfg.outer_profile[i][j])throw Error('Source profile changed');}
+function axisGate(){
+ if(!cfg.expected_axes)return;
+ const offsets=[0xac8,0xaf0,0xb18];
+ if(!Array.isArray(cfg.expected_axes)||cfg.expected_axes.length!==3)throw Error('Expected QSA axes config');
+ for(let i=0;i<3;i++){
+  const b=qsa.add(offsets[i]).readPointer(),e=qsa.add(offsets[i]+8).readPointer();
+  if(b.isNull()||e.sub(b).compare(ptr(16))!==0)throw Error('Diagnostic QSA axis count');
+  checked(b,16);
+  if(b.readDouble()!==cfg.expected_axes[i])throw Error('Diagnostic QSA axis value');
+ }
+}
 const signature=Array.from(new Uint8Array(checked(base.add(0x99f260),15)),x=>x.toString(16).padStart(2,'0')).join('');
 if(signature!=='488bc44c8940188950104889480855')throw Error('Automated caller prologue differs');
 if(!qsa.equals(controller.add(0x16a8))||!controller.readPointer().equals(base.add(0xf9ba58)))throw Error('Stale tTool controller/QSA');
+axisGate();
 const hook=Interceptor.attach(base.add(0x99f260),{onEnter(args){
  this.selected=false;
  if(done||!args[0].equals(qsa))return;
@@ -21,6 +33,7 @@ const hook=Interceptor.attach(base.add(0x99f260),{onEnter(args){
   if(chosenThread!==null)throw Error('Duplicate matrix completion');chosenThread=this.thread;chosenTest=this.testId;
   if(qsa.add(0x258).readU32()!==chosenTest||qsa.add(0x118).readU32()!==cfg.layers||qsa.add(0x11c).readU32()!==cfg.sections||qsa.add(0xb40).readU32()!==cfg.nodes)throw Error('QSA case/dimensions');
   if(qsa.add(0x40).readU8()!==1||qsa.readU8()!==0||controller.add(0x23a4).readU8()!==1)throw Error('Automated full-state/fixed-pressure gate');
+  axisGate();
   const sb=qsa.add(0x150).readPointer(),se=qsa.add(0x158).readPointer(),pb=qsa.add(0x100).readPointer(),pe=qsa.add(0x108).readPointer();
   const stateBytes=cfg.nodes*cfg.layers*cfg.sections*0xb0,profileBytes=cfg.nodes*0x2d0;
   if(se.sub(sb).compare(ptr(stateBytes))!==0||pe.sub(pb).compare(ptr(profileBytes))!==0)throw Error('State/profile vector bound');

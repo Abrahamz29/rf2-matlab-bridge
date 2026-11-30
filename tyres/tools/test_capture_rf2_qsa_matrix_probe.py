@@ -25,6 +25,7 @@ class ProbeCaptureTests(unittest.TestCase):
         self.assertEqual(result["structural_test_limit"], 5)
         self.assertEqual((result["nodes"], result["layers"], result["sections"]),
                          (69, 2, 210))
+        self.assertEqual(result["expected_axes"], [210000.0, 348.15, 0.0])
         self.assertEqual(len(result["outer_profile"]), 69)
 
     def test_rejects_nonvirgin_snapshot(self):
