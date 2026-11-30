@@ -16,8 +16,14 @@ def source_material_areas(model):
     model.require_valid()
     camber = []
     for section in model.sections:
+        # The native reader treats [MirrorNodesAbove] as a section directive;
+        # its ComplementPlyAngles assignment does not contain "Mirror".
+        section_name = section.name.casefold()
+        if 'mirror' in section_name or 'inlay' in section_name:
+            raise ValueError('Mirror/inlay source geometry expansion is not implemented')
         for assignment in section.assignments:
-            if 'Mirror' in assignment.key or 'Inlay' in assignment.key:
+            key = assignment.key.casefold()
+            if 'mirror' in key or 'inlay' in key:
                 raise ValueError('Mirror/inlay source geometry expansion is not implemented')
             if assignment.key == 'RealtimeCamberLimit':
                 camber.append(strict_numbers(assignment.raw_value)[0])

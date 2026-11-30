@@ -36,10 +36,15 @@ class SourceInitTests(unittest.TestCase):
         with self.assertRaises(NotImplementedError):initialize_source(model,layer_count=1)
         for invalid in (0,-1,float('nan')):
             with self.assertRaises(ValueError):initialize_source(model,temperature=invalid)
-        from tgm_input import Assignment
+        from tgm_input import Assignment, Section
         section=model.sections[0]
         altered=replace(model,sections=(replace(section,assignments=section.assignments+(Assignment(1,'MirrorNodesAbove','1'),)),)+model.sections[1:])
         with self.assertRaises(NotImplementedError):initialize_source(altered)
+        mirror_section=Section(len(model.sections),'MirrorNodesAbove',1,
+                               ('[MirrorNodesAbove]',),
+                               (Assignment(2,'ComplementPlyAngles','1'),))
+        with self.assertRaises(NotImplementedError):
+            initialize_source(replace(model,sections=model.sections+(mirror_section,)))
 
     def test_opposite_link_endpoint_order(self):
         from qsa_initialization import finalize_link

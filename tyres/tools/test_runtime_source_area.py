@@ -2,7 +2,7 @@ from dataclasses import replace
 from pathlib import Path
 import math
 import unittest
-from tyres.reconstruction.tgm_input import load_tgm, Assignment
+from tyres.reconstruction.tgm_input import load_tgm, Assignment, Section
 from tyres.reconstruction.runtime_source_area import source_material_areas
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,6 +46,13 @@ class SourceAreaTests(unittest.TestCase):
         sections = tuple(replace(s, assignments=tuple(a for a in s.assignments if a.key != 'RealtimeCamberLimit')) for s in model.sections)
         with self.assertRaisesRegex(ValueError, 'RealtimeCamberLimit'):
             source_material_areas(replace(model, sections=sections))
+
+    def test_mirror_section_is_rejected_before_area_calculation(self):
+        model = load_tgm(SPORT)
+        mirror = Section(len(model.sections), 'MirrorNodesAbove', 0, (),
+                         (Assignment(0, 'ComplementPlyAngles', '1'),))
+        with self.assertRaisesRegex(ValueError, 'Mirror/inlay'):
+            source_material_areas(replace(model, sections=model.sections + (mirror,)))
 
 
 if __name__ == '__main__':

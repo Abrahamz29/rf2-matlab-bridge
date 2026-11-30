@@ -11,6 +11,32 @@ from .tgm_input import strict_numbers
 FLT_MIN=1.1754943508222875e-38
 
 
+def reader_damping_heat_energy(initial, *, legacy_include=None, explicit_heat=None):
+    """Bounded ``9a6550`` reader order for the damping-heat triple.
+
+    ``initial`` is the three already-constructed runtime values; their
+    constructor defaults are not inferred. ``None`` for either keyword means
+    the corresponding TGM key was absent. A supplied explicit triple models
+    a complete successful ``DampingHeatEnergy`` parse, not partial parsing.
+    """
+    initial=tuple(float(value) for value in initial)
+    if len(initial)!=3 or not all(math.isfinite(value) for value in initial):
+        raise ValueError('Explicit finite initial damping-heat triple required')
+    if legacy_include is not None:
+        legacy_include=float(legacy_include)
+        if not math.isfinite(legacy_include):
+            raise ValueError('Finite legacy include value required')
+    result=initial
+    if legacy_include is not None and legacy_include!=0.0 and all(value==0.0 for value in result):
+        result=(1.0,1.0,0.0)
+    if explicit_heat is not None:
+        explicit_heat=tuple(float(value) for value in explicit_heat)
+        if len(explicit_heat)!=3 or not all(math.isfinite(value) for value in explicit_heat):
+            raise ValueError('Complete finite DampingHeatEnergy triple required')
+        result=explicit_heat
+    return result
+
+
 def depth_coefficients(fields,heat_energy):
     """Prepared geometry/material fields0..f0 -> inverse capacities/depth links."""
     p=lambda i:fields[hex(i*8)]
@@ -39,14 +65,18 @@ def depth_coefficients(fields,heat_energy):
 
 
 def source_thermal_materials(model):
-    model.require_valid();geometry=geometry_from_tgm(model)
+    model.require_valid()
+    for section in model.sections:
+        if ('mirror' in section.name.lower() or 'inlay' in section.name.lower() or
+                any('mirror' in a.key.lower() or 'inlay' in a.key.lower()
+                    for a in section.assignments)):
+            raise ValueError('Mirror/inlay expansion not admitted')
+    geometry=geometry_from_tgm(model)
     def explicit(key,width):
         found=[a for s in model.sections for a in s.assignments if a.key==key]
         if len(found)!=1:raise ValueError('Exactly one explicit '+key+' required')
         raw=found[0].raw_value
         return strict_numbers('('+raw+')' if width==1 and not raw.strip().startswith('(') else raw,width)
-    for section in model.sections:
-        if any('Mirror' in a.key or 'Inlay' in a.key for a in section.assignments):raise ValueError('Mirror/inlay expansion not admitted')
     surface=explicit('ThermalDepthAtSurface',1)[0];below=explicit('ThermalDepthBelowSurface',1)[0]
     heat=explicit('DampingHeatEnergy',3);size=explicit('SizeMultiplier',2)
     internal=explicit('InternalGasHeatTransfer',3);external=explicit('ExternalGasHeatTransfer',3)

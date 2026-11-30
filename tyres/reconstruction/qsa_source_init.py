@@ -66,7 +66,9 @@ def initialize_source(model,*,temperature=298.15,section_count=None,layer_count=
     if sections<3:raise ValueError('At least three sections required')
     if not math.isfinite(temperature) or temperature<=0:raise ValueError('Positive finite Kelvin temperature required')
     if layers<2:raise NotImplementedError('Bulk/ply mass initialization currently requires two or more layers')
-    if any('Mirror' in a.key for s in model.sections for a in s.assignments):
+    if any(('mirror' in s.name.casefold() or 'inlay' in s.name.casefold() or
+            any('mirror' in a.key.casefold() or 'inlay' in a.key.casefold()
+                for a in s.assignments)) for s in model.sections):
         raise NotImplementedError('Mirror directives require native expansion before this source initializer')
     displace=strict_numbers(qsa.get('DisplaceBulkMassWithPly','0'))[0]
     geometry=geometry_from_tgm(model);inner=[g.inner for g in geometry];outer=[g.outer for g in geometry];n=len(inner)
