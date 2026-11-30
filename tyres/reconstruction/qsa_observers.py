@@ -87,12 +87,18 @@ class RotationReduction:
     wrapped_angle_differences: tuple
 
 
-def ring_rotation(positions,masses,profile_factors,inner_geometry,outer_geometry,*,section_count,layer_count):
+def ring_rotation(positions,masses,profile_factors,inner_geometry,outer_geometry,*,section_count,layer_count,
+                  atan2_fn=None,sin_cos_fn=None):
     """1400b6840, atan2 argument order confirmed in retained assembly.
 
     Three separately weighted projected angle differences; this is not a
     rigid-body rotation fit, quaternion or general Euler-angle extraction.
+    Optional callbacks select the exact CRT atan2 and paired sin/cos path;
+    omitted callbacks retain the historical Python math behavior.
     """
+    if atan2_fn is None:atan2_fn=math.atan2
+    if sin_cos_fn is None:sin_cos_fn=lambda angle:(math.sin(angle),math.cos(angle))
+    if not callable(atan2_fn) or not callable(sin_cos_fn):raise ValueError('Callable ring trig backend required')
     positions,masses=_states(positions,masses)
     factors=tuple(profile_factors)
     center=ring_center(positions,masses,factors,section_count=section_count,layer_count=layer_count)
@@ -104,7 +110,7 @@ def ring_rotation(positions,masses,profile_factors,inner_geometry,outer_geometry
     inv_sections=1./section_count
     for section in range(section_count):
         angle=(section*6.283185307179586)*inv_sections
-        sine=math.sin(angle);cosine=math.cos(angle)
+        sine,cosine=sin_cos_fn(angle)
         for layer in range(layer_count):
             fraction=0. if layer_count==1 else layer/(layer_count-1)
             for profile,(a,b) in enumerate(zip(inner,outer)):
@@ -115,7 +121,7 @@ def ring_rotation(positions,masses,profile_factors,inner_geometry,outer_geometry
                 # x-axis: atan2(z,y); y-axis: atan2(x,z); z-axis: atan2(y,x).
                 delta=[]
                 for axis,(first,second) in enumerate(((2,1),(0,2),(1,0))):
-                    difference=math.atan2(current[first],current[second])-math.atan2(reference[first],reference[second])
+                    difference=atan2_fn(current[first],current[second])-atan2_fn(reference[first],reference[second])
                     if difference>=math.pi:difference=difference-2.*math.pi
                     elif difference < -math.pi:difference=difference+2.*math.pi
                     # Native square/add order follows z²+y², z²+x², y²+x².
@@ -131,7 +137,8 @@ def ring_rotation(positions,masses,profile_factors,inner_geometry,outer_geometry
     return RotationReduction(tuple(n/d for n,d in zip(numerator,denominator)),tuple(numerator),tuple(denominator),tuple(references),tuple(differences))
 
 
-def observe_ring(positions,masses,profile_factors,inner_geometry,outer_geometry,*,section_count,layer_count):
+def observe_ring(positions,masses,profile_factors,inner_geometry,outer_geometry,*,section_count,layer_count,
+                 atan2_fn=None,sin_cos_fn=None):
     """Build the exact RingObservation interface consumed by qsa_compliance."""
     try:
         from .qsa_compliance import RingObservation
@@ -140,5 +147,6 @@ def observe_ring(positions,masses,profile_factors,inner_geometry,outer_geometry,
     positions=tuple(positions);masses=tuple(masses);profile_factors=tuple(profile_factors)
     options=dict(section_count=section_count,layer_count=layer_count)
     center=ring_center(positions,masses,profile_factors,**options)
-    rotation=ring_rotation(positions,masses,profile_factors,inner_geometry,outer_geometry,**options)
+    rotation=ring_rotation(positions,masses,profile_factors,inner_geometry,outer_geometry,
+                           atan2_fn=atan2_fn,sin_cos_fn=sin_cos_fn,**options)
     return RingObservation(center.center,rotation.rotation)

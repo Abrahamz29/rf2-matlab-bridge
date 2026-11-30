@@ -9,6 +9,7 @@ import math
 import struct
 
 from .qsa_feedback import native_acos_unit_interval
+from .qsa_initialization import build_mesh
 
 
 def _native_acos_signed(value: float) -> float:
@@ -110,3 +111,31 @@ def profile_direction(center: tuple[float, float, float],
 
 def equal_binary64(a: float, b: float) -> bool:
     return struct.pack("<d", a) == struct.pack("<d", b)
+
+
+def lookup_profile_from_solved_state(positions, inner_geometry, outer_geometry,
+                                     *, section_count: int, layer_count: int,
+                                     ) -> tuple[float, ...]:
+    """Pack the Case-0 outer section's four LookupV2 doubles per node.
+
+    The supplied positions must be the solved structural state before the
+    controller's optional display expansion. This function does not solve QSA.
+    The current native QSA record uses two layers.
+    """
+    if layer_count != 2:
+        raise ValueError("Two structural layers required for this LookupV2 path")
+    mesh = build_mesh(inner_geometry, outer_geometry,
+                      section_count=section_count, layer_count=layer_count)
+    positions = tuple(tuple(row) for row in positions)
+    if len(positions) != len(mesh):
+        raise ValueError("Solved state and mesh node counts differ")
+    count = len(mesh) // (section_count * layer_count)
+    packed = []
+    for profile in range(count):
+        index = count + profile  # section 0, outer layer
+        center = positions[index]
+        direction = profile_direction(center, tuple(
+            positions[neighbor] if neighbor is not None else None
+            for neighbor in mesh[index].neighbors))
+        packed.extend((center[0], center[1], direction[0], direction[1]))
+    return tuple(packed)

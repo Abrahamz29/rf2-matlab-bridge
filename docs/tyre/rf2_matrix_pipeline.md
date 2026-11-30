@@ -261,6 +261,14 @@ noch nicht die unabhängige Erzeugung der Patch-Fälle aus der TGM.
 
 Das Gitter wird abgelegt als `(p*AnzahlT+t)*AnzahlR+r`: Druck läuft am langsamsten, Rotation am schnellsten. Die Gesamtgröße beträgt `AnzahlP*AnzahlT*AnzahlR*(N+6)*32` Bytes. Format- und Prüfsummenbelege: [Container-Schema](../../tyres/tools/tgm_container_schema.py), [Writer](../../tyres/tools/tgm_container_writer.py). Ein erfolgreiches Lesen/Schreiben beweist die Formatverträglichkeit, nicht die physikalische Richtigkeit eines neu generierten Datensatzes.
 
+Ein typisierter Writer packt Header und Profil in dieser Reihenfolge. Er
+schreibt aus den gespeicherten R1-Werten alle 60 Datensätze als identische
+144.000-Byte-Nutzlast. Für Sport225 ergibt die begrenzte Kombination aus
+nativ gelöstem Case0-Zustand, nativer Case4-Compliance-Matrix und den drei
+explizit übernommenen Patch-Volumenwerten einen bytegleichen 1.760-Byte-
+Datensatz: 217 Werte werden nachgerechnet, Header 9..11 bleiben native
+Eingaben. [Writer-Beleg](../../references/rf2-reconstruction/lookupv2-typed-record-writer-20261130.md).
+
 ### PatchV1: elf bedingte Kontaktfelder
 
 Die Fallreihenfolge lautet `MID,LGP,HGP,LCT,HCT,LRS,HRS,NFX,PFX,NFZ,PFZ`. Jeder Fall besitzt einen eigenenR-Block mit 128 Bytes, entsprechend 16 doubles bzw. 32 Transportwörtern. Der aktuelle Arbeits-D-Block hat `N*156` float32-Werte (`N*12*13`). Auch mit Version1.103 kann diese volle Länge gespeichert werden. Ältere R1-Daten enthalten `N*12*7`; der native Lader erweitert jede 7er-Reihe auf 13 Werte, während der Schreiber die tatsächliche Vektorlänge ausgibt. [Formatbeleg](../../references/rf2-reconstruction/patch-v1103-load-expansion-and-write-shape.md). R undD sind keine gemeinsame6×6-Matrix.

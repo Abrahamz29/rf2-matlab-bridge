@@ -45,6 +45,13 @@ class ObserverTests(unittest.TestCase):
         self.assertEqual(observation.rotation,result.rotation)
         for value,expected in zip(observation.center,(2,3,4)):self.assertAlmostEqual(value,expected)
         self.assertEqual(len(result.wrapped_angle_differences),16)
+        callbacks=dict(atan2_fn=math.atan2,
+                       sin_cos_fn=lambda theta:(math.sin(theta),math.cos(theta)))
+        explicit=ring_rotation(positions,[1]*16,[1,1],profile,profile,
+                               section_count=8,layer_count=1,**callbacks)
+        self.assertEqual(explicit,result)
+        self.assertEqual(observe_ring(positions,[1]*16,[1,1],profile,profile,
+                                      section_count=8,layer_count=1,**callbacks),observation)
 
 
 if __name__=='__main__':unittest.main()

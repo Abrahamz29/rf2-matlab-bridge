@@ -1,4 +1,4 @@
-import tempfile,unittest
+import math,tempfile,unittest
 from pathlib import Path
 from dataclasses import replace
 from types import SimpleNamespace
@@ -48,9 +48,29 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(original.state,resumed.state);self.assertEqual(original.contact,resumed.contact)
             self.assertEqual(original.advance(),resumed.advance());self.assertEqual(original.completed,resumed.completed)
             with self.assertRaises(ValueError):restore_pipeline(path,resumed,config_hash='bad',helper_hash=None)
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)/'crt-checkpoint'
+            save_pipeline(path,original,config_hash='cfg',helper_hash=None,
+                          observer_source_sha256='source-hash')
+            resumed,_=self.fixture()
+            restore_pipeline(path,resumed,config_hash='cfg',helper_hash=None,
+                             observer_source_sha256='source-hash')
+            with self.assertRaisesRegex(ValueError,'observer_source_sha256'):
+                restore_pipeline(path,resumed,config_hash='cfg',helper_hash=None)
+            with self.assertRaisesRegex(ValueError,'observer_source_sha256'):
+                restore_pipeline(path,resumed,config_hash='cfg',helper_hash=None,
+                                 observer_source_sha256='other-source')
 
     def test_actual_observer_wiring_and_baseline_header_shape(self):
         p,_=self.fixture();p.advance()
+        calls={'atan2':0,'sincos':0}
+        def atan2(y,x):
+            calls['atan2']+=1
+            return math.atan2(y,x)
+        def sin_cos(angle):
+            calls['sincos']+=1
+            return math.sin(angle),math.cos(angle)
+        p.atan2_fn=atan2;p.sin_cos_fn=sin_cos
         p.model.nodes=[SimpleNamespace(fields=(SimpleNamespace(key='RingAndRim',values=(1.,10.)),)) for _ in range(2)]
         p.prepared.gas=SimpleNamespace(rim_volume=0.)
         p.last_completion=completion_metric(p.state.forces[:4],total_mass=16.,full_state_count=16,section_count=4,axisymmetric=True)
@@ -58,4 +78,9 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(len(result['header0_11']),12)
         self.assertEqual(result['header0_11'][9:],(0.,0.,0.))
         self.assertEqual(result['header0_11'][3],result['ring']['center'][0])
+        self.assertEqual(result['header0_11'][4],result['ring']['rotation'][0])
+        self.assertGreater(calls['atan2'],0)
+        self.assertGreater(calls['sincos'],0)
+        self.assertEqual(len(result['lookup_profile_f64']),8)
+        self.assertEqual(result['lookup_profile_f64'][:2],p.state.positions[2][:2])
 if __name__=='__main__':unittest.main()

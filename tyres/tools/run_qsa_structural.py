@@ -13,12 +13,13 @@ def json_default(value):
     if is_dataclass(value):return asdict(value)
     raise TypeError(type(value).__name__)
 
-def save_pipeline(directory,pipeline,*,config_hash,helper_hash):
+def save_pipeline(directory,pipeline,*,config_hash,helper_hash,observer_source_sha256=None):
     directory=Path(directory);directory.mkdir(parents=True,exist_ok=False)
     path=directory/'state.json.gz'
     write_checkpoint(path,pipeline.state,iteration=pipeline.frames,source_sha256=pipeline.model.sha256,
         settings_sha256=config_hash,observation_mode='automated_structural')
     metadata=dict(schema_version=1,source_sha256=pipeline.model.sha256,config_sha256=config_hash,helper_sha256=helper_hash,
+        observer_source_sha256=observer_source_sha256,
         state_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),frames=pipeline.frames,case_index=pipeline.case_index,
         initialized=pipeline.initialized,symmetric=pipeline.symmetric,display_counter=pipeline.display_counter,
         adaptive_history=asdict(pipeline.history),current_settings=pipeline.current_settings,
@@ -29,10 +30,11 @@ def save_pipeline(directory,pipeline,*,config_hash,helper_hash):
     temporary.write_text(json.dumps(metadata,default=json_default,allow_nan=False),encoding='utf-8')
     temporary.replace(directory/'metadata.json')
 
-def restore_pipeline(directory,pipeline,*,config_hash,helper_hash):
+def restore_pipeline(directory,pipeline,*,config_hash,helper_hash,observer_source_sha256=None):
     import math
     directory=Path(directory);d=json.loads((directory/'metadata.json').read_text());path=directory/'state.json.gz'
     for key,value in dict(schema_version=1,source_sha256=pipeline.model.sha256,config_sha256=config_hash,helper_sha256=helper_hash,
+        observer_source_sha256=observer_source_sha256,
         state_sha256=hashlib.sha256(path.read_bytes()).hexdigest()).items():
         if d.get(key)!=value:raise ValueError('Pipeline checkpoint mismatch: '+key)
     case=d['case_index'];completed=d['completed']
@@ -62,7 +64,9 @@ def restore_pipeline(directory,pipeline,*,config_hash,helper_hash):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('tgm',type=Path);p.add_argument('--config',type=Path,required=True)
     p.add_argument('--frames',type=int,required=True);p.add_argument('--out-dir',type=Path,required=True)
-    p.add_argument('--resume',type=Path);p.add_argument('--sse-helper',type=Path);p.add_argument('--bulk-helper',type=Path);p.add_argument('--stage-helper',type=Path);args=p.parse_args()
+    p.add_argument('--resume',type=Path);p.add_argument('--sse-helper',type=Path);p.add_argument('--bulk-helper',type=Path);p.add_argument('--stage-helper',type=Path)
+    p.add_argument('--crt-atan-source',type=Path,help='Exact-hash ModMode PE for bounded CRT ring observer')
+    args=p.parse_args()
     if args.frames<1:p.error('Positive bounded frame count required')
     if args.out_dir.exists() and any(args.out_dir.iterdir()):p.error('Fresh output directory required')
     raw=args.config.read_bytes();config=json.loads(raw);digest=hashlib.sha256(raw).hexdigest()
@@ -83,22 +87,36 @@ def main():
     if args.stage_helper:
         from tyres.reconstruction.native_qsa_stages import NativeQsaStages
         stage=NativeQsaStages(args.stage_helper)
+    atan2_fn=sin_cos_fn=None;observer_source_sha256=None
+    if args.crt_atan_source:
+        from tyres.reconstruction.qsa_native_crt_atan import atan2_table_branch,load_atan_table
+        from tyres.reconstruction.qsa_native_crt_trig import sin_cos
+        table=load_atan_table(args.crt_atan_source)
+        observer_source_sha256=table.pe_sha256
+        atan2_fn=lambda y,x:atan2_table_branch(y,x,table)
+        sin_cos_fn=sin_cos
     pipeline=StructuralPipeline(model,config['settings'],total_mass=mass,condition=config['condition'],
         adaptive_history=AdaptiveHistory(**config['adaptive_history']),display_counter=config['display_counter'],
-        rounding_policy=config['rounding_policy'],rsqrtss=helper,bulk_force_kernel=bulk,stage_kernel=stage)
-    if args.resume:restore_pipeline(args.resume,pipeline,config_hash=digest,helper_hash=helper_hash)
+        rounding_policy=config['rounding_policy'],rsqrtss=helper,bulk_force_kernel=bulk,stage_kernel=stage,
+        atan2_fn=atan2_fn,sin_cos_fn=sin_cos_fn)
+    if args.resume:restore_pipeline(args.resume,pipeline,config_hash=digest,helper_hash=helper_hash,
+                                    observer_source_sha256=observer_source_sha256)
     args.out_dir.mkdir(parents=True,exist_ok=True)
     with (args.out_dir/'frames.jsonl').open('w',encoding='utf-8') as stream:
         for _ in range(args.frames):
             if pipeline.done:break
             event=pipeline.advance();stream.write(json.dumps(event,default=json_default,allow_nan=False)+'\n');stream.flush()
-            save_pipeline(args.out_dir/f'checkpoint-{pipeline.frames:06d}',pipeline,config_hash=digest,helper_hash=helper_hash)
+            save_pipeline(args.out_dir/f'checkpoint-{pipeline.frames:06d}',pipeline,config_hash=digest,
+                          helper_hash=helper_hash,observer_source_sha256=observer_source_sha256)
             print(json.dumps({'frame':pipeline.frames,'event':event['event'],'test':event['test_index'],'completion':event.get('completion')}),flush=True)
     report=dict(source_sha256=model.sha256,config_sha256=digest,completed_tests=pipeline.completed,done=pipeline.done,
         reduction=pipeline.reduction,frames=pipeline.frames,initialization_provenance=config['initialization_provenance'],
         limitations=['First five structural tests only; no patch suite or TGM generation','Native multiframe/multitest parity not established',
-        'Explicit global/controller initialization is caller-supplied','Baseline outer-node normal record packing not included'])
+        'Explicit global/controller initialization is caller-supplied',
+        'Full LookupV2 record still needs Patch-volume values and independent native endpoint parity'])
     report['bulk_kernel_build']=None if bulk is None else bulk.build_report
+    report['observer_source_sha256']=observer_source_sha256
+    report['observer_backend_note']='Optional source-hashed CRT table branch matches retained Sport225 observer states; small-ratio and exceptional atan2 paths fall back to Python'
     report['stage_kernel_build']=None if stage is None else stage.build_report
     report['stage_backend_note']='Optional exact-tested full-state link/pressure backend; source/config/SSE bindings unchanged on resume'
     report['bulk_backend_note']='Explicit --bulk-helper may change only exact-tested force evaluation backend on resume; source/settings/SSE identities remain bound'

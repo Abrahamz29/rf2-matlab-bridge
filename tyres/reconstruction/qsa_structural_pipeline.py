@@ -11,15 +11,18 @@ from .qsa_observers import observe_ring,total_inertia,ring_inertia
 from .qsa_air_volume import air_volume
 from .qsa_compliance import structural_reduction_history,RingObservation
 from .qsa_preparation import _field
+from .qsa_lookup_profile_direction import lookup_profile_from_solved_state
 
 class StructuralPipeline:
     def __init__(self,model,base_settings,*,total_mass,condition,adaptive_history,display_counter,rounding_policy,
-                 rsqrtss=None,bulk_force_kernel=None,stage_kernel=None,prepare=prepare_structural_test,block=run_structural_block):
+                 rsqrtss=None,bulk_force_kernel=None,stage_kernel=None,prepare=prepare_structural_test,block=run_structural_block,
+                 atan2_fn=None,sin_cos_fn=None):
         if rounding_policy!='nearest_even':raise ValueError('Only explicit default-MXCSR nearest_even currently implemented')
         if type(display_counter) is not int or not 0<=display_counter<=0xffffffff:raise ValueError('uint32 displaycounter required')
         self.model=model;self.base=dict(base_settings);self.total_mass=total_mass;self.condition=dict(condition)
         self.history=adaptive_history;self.display_counter=display_counter;self.rounding_policy=rounding_policy
         self.rsqrtss=rsqrtss;self.prepare=prepare;self.block=block
+        self.atan2_fn=atan2_fn;self.sin_cos_fn=sin_cos_fn
         self.bulk_force_kernel=bulk_force_kernel;self.stage_kernel=stage_kernel
         self.case_index=0;self.initialized=False;self.prepared=None;self.state=None;self.contact=()
         self.frames=0;self.completed=[];self.last_completion=None;self.last_adaptive=();self.reduction=None
@@ -67,7 +70,9 @@ class StructuralPipeline:
         inputs=self.prepared.assembly_inputs;state=self.state
         factors=tuple(_field(node,'RingAndRim')[0] for node in self.model.nodes)
         options=dict(section_count=inputs['sections'],layer_count=inputs['layers'])
-        ring=observe_ring(state.positions,state.masses,factors,inputs['inner_geometry'],inputs['outer_geometry'],**options)
+        ring=observe_ring(state.positions,state.masses,factors,inputs['inner_geometry'],inputs['outer_geometry'],
+                          atan2_fn=getattr(self,'atan2_fn',None),
+                          sin_cos_fn=getattr(self,'sin_cos_fn',None),**options)
         result={'test_index':case,'ring':asdict(ring),'completion':asdict(self.last_completion),
             'observation_state':'integration buffer before controller display expansion'}
         if case==0:
@@ -75,4 +80,7 @@ class StructuralPipeline:
             ri=ring_inertia(state.positions,state.masses,factors,**options)
             volume=air_volume(state.positions,[x[0] for x in inputs['inner_geometry']],rim_volume=self.prepared.gas.rim_volume,axisymmetric=True,**options)
             result['header0_11']=(*inertia,ring.center[0],ring.rotation[0],*ri,volume.volume,0.,0.,0.)
+            result['lookup_profile_f64']=lookup_profile_from_solved_state(
+                state.positions, inputs['inner_geometry'], inputs['outer_geometry'],
+                section_count=inputs['sections'], layer_count=inputs['layers'])
         return result

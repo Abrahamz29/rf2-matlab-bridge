@@ -29,13 +29,29 @@ mass/vector/rotation validation uses the shared checkpoint reader. Contact state
 case index, completion history, global adaptive history and display counter are
 carried. Checkpoint iteration here means controller frame, not integration step.
 
+For the retained ModMode build, `--crt-atan-source "path/to/rFactor2 Mod Mode.exe"`
+loads the verified source-hashed CRT atan table and pairs it with the native
+section sin/cos routine for ring rotation. The observer callbacks are local to
+the pipeline; they do not replace process-wide math functions. Checkpoints
+record the executable SHA-256 and reject resume with a different observer
+backend or source. This reproduces Sport225 Case-0 header word 4 bitwise from
+the retained native solved state. The atan helper still falls back to Python
+`atan2` for small ratios, zero arguments and exceptional inputs; this measured
+Sport225 observer parity is not universal CRT exactness and does not establish
+the reconstructed solver trajectory as native-exact.
+
 At completion, native ring observers read the entire current allocation BEFORE
 that frame's optional UI expansion. No extra all-sector expansion is injected for
 convenience. The verified every-eighth-frame display helper then updates geometry.
 Baseline yields header0..11, all five cases yield ring center/rotation, and existing
 compliance assembly exposes the20assignedentries, four intermediate matrices,
 six Gaussian solves and header12..23. Outer-node coordinate/normal record packing
-and the later patch/volume-polynomial suite remain separate work.
+is now emitted as `lookup_profile_f64`: four doubles per outer-layer profile
+node in native LookupV2 order. Its 196 Sport225 values match the retained
+native solved Case-0 state bitwise; the independently solved source endpoint
+still has small drift, so this is not full record parity
+([profile audit](../../references/rf2-reconstruction/sport225-case0-profile-direction-parity-20261130.md)). The later patch and
+volume-polynomial suite remain separate work.
 
 Tests cover fresh-source scheduling, completion gating, five correct modes,
 analytic observation-to-inverse wiring, and split checkpoint/resume identity.
