@@ -5,6 +5,10 @@ It does not derive material/ply stiffnesses or bulk-element masses.
 """
 from dataclasses import dataclass
 import math
+try:
+    from .qsa_native_crt_trig import sin_cos as section_sin_cos
+except ImportError:
+    from qsa_native_crt_trig import sin_cos as section_sin_cos
 
 
 @dataclass(frozen=True)
@@ -35,7 +39,7 @@ def build_mesh(inner_geometry,outer_geometry,*,section_count,layer_count):
     nodes=[]
     for section in range(section_count):
         angle=(section*6.283185307179586)/section_count
-        sine=math.sin(angle);cosine=math.cos(angle)
+        sine,cosine=section_sin_cos(angle)
         for layer in range(layer_count):
             t=0.0 if layer_count==1 else layer/(layer_count-1)
             for profile,(a,b) in enumerate(zip(inner,outer)):

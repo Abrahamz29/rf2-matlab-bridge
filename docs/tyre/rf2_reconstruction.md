@@ -62,6 +62,16 @@ node counts disagree with their payload size must not be reshaped as valid data.
   `../../references/rf2-reconstruction/r1-fy-first-step-integration-precision-20261130.md`
   `../../references/rf2-reconstruction/r1-fy-native-anchor-angle-parity-20261130.md`
   and `../../references/rf2-reconstruction/r1-fy-native-crt-trajectory-20261130.md`.
+- A bounded direct call sweep in an idle disposable ModMode instance matched
+  the reconstructed CRT sine/cosine outputs at 1,472/1,472 values across 736
+  finite angles. Applying that same CRT path to the TGM source initializer
+  yields 86,940/86,940 native R1 start positions and 28,980/28,980 node
+  masses bitwise; the ring total mass also matches. Profile link rest lengths
+  and current-volume sums retain small rounding residuals. This removes the
+  native position/mass snapshot dependency for that R1 start condition, not
+  the remaining profile, controller or equilibrium dependencies. See
+  `../../references/rf2-reconstruction/native-crt-trig-sweep-plan-20261130.md`
+  and `../../references/rf2-reconstruction/r1-fy-source-start-crt-parity-20261130.md`.
 
 - The captured runtime caller's ring frame correction, impulse, drift and
   position update now match all 41 measured state, force and torque values in

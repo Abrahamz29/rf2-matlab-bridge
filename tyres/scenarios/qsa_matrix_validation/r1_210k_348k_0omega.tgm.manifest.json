@@ -1,0 +1,18 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "derived_sha256": "8b642f6b8db4c43ab1095771b571314d1a0be33559ec11e15da544ef67456347",
+  "selected_axes": {
+    "GaugePressure": 210000.0,
+    "CarcassTemperature": 348.15,
+    "RotationSquared": 0.0
+  },
+  "structural_test_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "changes": "Removed all nonselected QSA axis rows and original LookupV2/PatchV1 payloads; retained earlier source records byte-for-byte",
+  "native_acceptance": "untested"
+}

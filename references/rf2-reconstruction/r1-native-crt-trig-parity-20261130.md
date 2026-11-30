@@ -30,6 +30,7 @@ not independently established from assembly.
 | --- | ---: |
 | First Fy QSA, 210 angles × sine/cosine | 420 / 420 |
 | Earlier runtime segment table, 72 angles × sine/cosine | 144 / 144 |
+| Bounded idle native-function sweep, 736 angles × sine/cosine | 1,472 / 1,472 |
 
 The earlier 72-angle table is stored in
 `tyres/output/reconstruction/r1-native-segment-producer-20261129/producer_input.bin`
@@ -39,7 +40,10 @@ Its angle is formed by `(section * two_pi) * inverse_72`, as verified by
 `(section * two_pi) / 210`. The exact tests preserve these distinct input
 orders. Run `python -m pytest tyres/tools/test_qsa_native_crt_trig.py -q`.
 
-This is **function-output parity over 282 observed inputs**, not proof of
+The separate sweep and its identity/hash gates are documented in
+`native-crt-trig-sweep-plan-20261130.md`. This is **function-output parity
+over 1,018 tested angle instances** (some inputs repeat across reference sets),
+not proof of
 all possible angles or the CRT machine operation order. The routine is now
 used by `qsa_pressure.anchor_force`. With native post-bulk state, its
 first-Fy-step final force matches all 86,940 native components exactly; see

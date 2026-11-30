@@ -7,12 +7,14 @@ import math
 from dataclasses import replace
 try:
     from .qsa_geometry import geometry_from_tgm
+    from .qsa_native_crt_trig import sin_cos as section_sin_cos
     from .qsa_initialization import build_mesh,finalize_link
     from .qsa_material import native_material_table
     from .qsa_ply import ProfileAccumulator,LinkSlot,accumulate_ply,geometric_ply_weight
     from .qsa_bulk import hex_mass_contributions
 except ImportError:
     from qsa_geometry import geometry_from_tgm
+    from qsa_native_crt_trig import sin_cos as section_sin_cos
     from qsa_initialization import build_mesh,finalize_link
     from qsa_material import native_material_table
     from qsa_ply import ProfileAccumulator,LinkSlot,accumulate_ply,geometric_ply_weight
@@ -55,7 +57,7 @@ def initialize_source(model,*,temperature=298.15,section_count=None,layer_count=
         raise NotImplementedError('Mirror directives require native expansion before this source initializer')
     displace=strict_numbers(qsa.get('DisplaceBulkMassWithPly','0'))[0]
     geometry=geometry_from_tgm(model);inner=[g.inner for g in geometry];outer=[g.outer for g in geometry];n=len(inner)
-    angle=6.283185307179586/sections;sine=math.sin(angle);cosine=math.cos(angle)
+    angle=6.283185307179586/sections;sine,cosine=section_sin_cos(angle)
     profiles=[];vectors=[];weights=[]
     for i,(x,r) in enumerate(inner):
         def neighbor(di,ds):
