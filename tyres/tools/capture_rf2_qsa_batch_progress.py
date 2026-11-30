@@ -120,10 +120,16 @@ def decode_packet(meta: dict, raw: bytes, identity: dict, previous: dict | None 
     percent = 100.0 if forces['max_plus_mean_n'] <= threshold else math.sqrt(threshold / forces['max_plus_mean_n']) * 100.0
     if meta['criterion_complete'] != (forces['max_plus_mean_n'] <= threshold):
         raise ValueError('Convergence criterion differs from captured force vector')
+    user_dt_multiplier, ramp = struct.unpack_from('<2d', header, 0x10)
+    damping = struct.unpack_from('<d', header, 0x28)[0]
+    if not all(math.isfinite(x) for x in (user_dt_multiplier, ramp, damping)):
+        raise ValueError('Nonfinite Fy integration control')
     return {'ordinal': ordinal, 'test_id': 3, 'step_counter': step,
             'criterion_complete': meta['criterion_complete'],
-            'thread': meta['thread'], 'ramp': struct.unpack_from('<d', header, 0x10)[0],
-            'damping': struct.unpack_from('<d', header, 0x18)[0], 'total_mass_kg': total_mass,
+            'thread': meta['thread'],
+            'user_dt_multiplier': user_dt_multiplier, 'ramp': ramp,
+            'damping': damping,
+            'total_mass_kg': total_mass,
             **forces, 'threshold_n': threshold, 'computed_percent_done': percent,
             'adaptive_history': globals_, 'raw_sha256': digest(raw)}
 

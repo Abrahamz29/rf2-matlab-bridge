@@ -19,6 +19,8 @@ def packet(ordinal=0, step=570000, completed=False):
     struct.pack_into('<I', header, 4, step)
     struct.pack_into('<II', header, 0x118, 2, 210)
     struct.pack_into('<I', header, 0x258, 3)
+    struct.pack_into('<3d', header, 0x10, .13, .8544, 0.0)
+    struct.pack_into('<d', header, 0x28, .9993)
     struct.pack_into('<QQ', header, 0x150, STATES, STATES + STATE_BYTES)
     struct.pack_into('<QQ', header, 0x100, PROFILE, PROFILE + 69 * 0x2d0)
     struct.pack_into('<d', header, 0xd0, 336.0)
@@ -55,6 +57,9 @@ class BatchPacketTests(unittest.TestCase):
         self.assertEqual(first['step_counter'], 570000)
         self.assertGreater(first['max_plus_mean_n'], first['threshold_n'])
         self.assertEqual(first['max_force_n'], 1.0)
+        self.assertEqual(first['user_dt_multiplier'], .13)
+        self.assertEqual(first['ramp'], .8544)
+        self.assertEqual(first['damping'], .9993)
         second_meta, second_raw = packet(1, 570100)
         second = decode_packet(second_meta, second_raw, IDENTITY, first)
         self.assertEqual(second['ordinal'], 1)
@@ -73,6 +78,14 @@ class BatchPacketTests(unittest.TestCase):
         meta, raw = packet(completed=True)
         with self.assertRaises(ValueError):
             decode_packet(meta, raw, IDENTITY)
+
+    def test_nonfinite_integration_control_rejected(self):
+        meta, raw = packet()
+        raw = bytearray(raw)
+        struct.pack_into('<d', raw, 0x28, float('nan'))
+        meta['sha256'] = digest(raw)
+        with self.assertRaisesRegex(ValueError, 'Nonfinite Fy integration control'):
+            decode_packet(meta, bytes(raw), IDENTITY)
 
 
 if __name__ == '__main__':

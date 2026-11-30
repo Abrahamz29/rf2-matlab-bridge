@@ -21,9 +21,11 @@ they do **not** form one continuous trajectory.
    or any single force producer first seeded the error.
 2. **Controller and structural relaxation can sustain large excursions.** In
    the late native run, the exact MAX+MEAN residual rises from 0.170 to
-   0.334 N, jumps to 46257 N, then falls to 9.054 N as damping changes from
-   0.8544 to 0.5176. The spike spans at least 700 nodes above 100 N, so it
-   is not explained by one corrupt maximum. Every saved barrier misses the
+   0.334 N, jumps to 46257 N, then falls to 9.054 N while the QSA time-step
+   ramp changes from 0.8544 to 0.5176 (previously mislabeled damping;
+   see the corrected `r1-qsa-fy-batch-progress-v3-findings.md`). The spike spans
+   at least 700 nodes above 100 N, so it is not explained by one corrupt
+   maximum. Every saved barrier misses the
    unchanged 0.01640997 N criterion. This supports a transient oscillation or
    instability, but eight samples cannot prove permanent nonconvergence or
    locate the triggering step within a 100-step batch.
