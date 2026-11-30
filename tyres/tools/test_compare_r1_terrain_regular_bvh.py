@@ -8,7 +8,9 @@ import unittest
 
 from tyres.tools.capture_r1_precontact_frame import R1_SHA
 from tyres.tools.capture_rf2_qsa_snapshot import EXPECTED_SOURCE
-from tyres.tools.capture_r1_precontact_terrain import validate_combined_directory
+from tyres.tools.capture_r1_precontact_terrain import (
+    _sha, signatures, validate_combined_directory, verify_combined_static,
+)
 from tyres.tools.compare_r1_terrain_regular_bvh import compare
 from tyres.tools.test_r1_precontact_terrain import _combined
 
@@ -23,11 +25,16 @@ def _manifest(directory: Path) -> None:
     observation = validate_combined_directory(directory, runtime="0x100000",
                                                base="0x140000000")
     before = json.loads((directory / "before.json").read_text())
-    before.update(source_sha256=EXPECTED_SOURCE, tgm_sha256=R1_SHA)
+    before.update(source_sha256=EXPECTED_SOURCE, tgm_sha256=R1_SHA, pid=1)
     (directory / "before.json").write_text(json.dumps(before))
+    config = dict(base="0x140000000", runtime="0x100000",
+                  signatures=[dict(rva=rva, hex=code) for rva, code in signatures()])
+    script = Path(__file__).with_name("capture_r1_precontact_terrain.js").read_text(encoding="utf-8")
+    injected = script.replace("const cfg=CONFIG", "const cfg=" + json.dumps(config), 1)
     (directory / "manifest.json").write_text(json.dumps(dict(
-        source_sha256=EXPECTED_SOURCE, tgm_sha256=R1_SHA,
-        configuration={"runtime": "0x100000", "base": "0x140000000"},
+        source_sha256=EXPECTED_SOURCE, tgm_sha256=R1_SHA, pid=1,
+        configuration=config, static_gate=verify_combined_static(),
+        script_sha256=_sha(injected.encode()),
         observation=observation)))
 
 
@@ -51,6 +58,15 @@ def _source_fixture(directory: Path) -> None:
     for j, point in enumerate(((1., 2., 3.), (4., 5., 6.), (7., 8., 9.))):
         struct.pack_into("<3d", inp, vertex + j*64 + 24, *point)
     _write_phase(directory, "terrain_input", bytes(inp), in_meta)
+    pre_grid = bytes(inp[232:624] + inp[624:1800])
+    for phase in ("terrain_grid_output", "terrain_grid_corrected"):
+        meta = json.loads((directory / (phase + "-ranges.json")).read_text())
+        _write_phase(directory, phase, pre_grid, meta)
+    height = bytearray((directory / "terrain_height_inputs.bin").read_bytes())
+    height[24:88] = bytes(64)
+    height_meta = json.loads((directory / "terrain_height_inputs-ranges.json").read_text())
+    height_meta["nonnull_count"] = 0
+    _write_phase(directory, "terrain_height_inputs", bytes(height), height_meta)
     out = bytearray((directory / "terrain_output.bin").read_bytes())
     out_meta = json.loads((directory / "terrain_output-ranges.json").read_text())
     struct.pack_into("<Q", out, 16, 0x810000)
@@ -69,7 +85,22 @@ class RegularTerrainComparisonTests(unittest.TestCase):
             self.assertEqual(result["status"], "exact")
             self.assertEqual(result["regular"]["source_primitive_indices"], (0,))
             self.assertEqual(result["regular"]["native_primitive_indices"], (0,))
-            self.assertEqual(result["grid"]["status"], "visits_only_not_replayed")
+            self.assertEqual(result["grid"]["status"], "exact")
+            self.assertIsNone(result["grid"]["first_differing_byte"])
+
+    def test_no_special_grid_detects_native_coordinate_change(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            _source_fixture(folder)
+            for phase in ("terrain_grid_output", "terrain_grid_corrected"):
+                raw = bytearray((folder / (phase + ".bin")).read_bytes())
+                meta = json.loads((folder / (phase + "-ranges.json")).read_text())
+                raw[392] ^= 1
+                _write_phase(folder, phase, bytes(raw), meta)
+            _manifest(folder)
+            result = compare(folder)
+            self.assertEqual(result["status"], "divergent")
+            self.assertEqual(result["grid"]["first_differing_byte"], 392)
 
     def test_valid_packet_can_expose_real_selection_divergence(self):
         with tempfile.TemporaryDirectory() as temp:

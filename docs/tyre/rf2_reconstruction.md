@@ -27,6 +27,27 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-11-30
 
+- A linked Sport225 native invocation reached Case 0 convergence at step
+  20,000 and entered Case 1 without a new axisymmetric force-assembler call
+  before the first integration. Case 1 resets position, velocity and force
+  fields while carrying the scheduler counter, ramp and damping. Replaying
+  that initializer from the captured Case 0 state and its measured control
+  scalars matches every compared Case 1 entry field bitwise. This does not
+  establish an independent Case 0 trajectory; its hash-bound source replay
+  is still in progress. See
+  `../../references/rf2-reconstruction/sport225-case1-linked-entry-result-20261130.md`
+  and `../../references/rf2-reconstruction/sport225-case1-native-transition-analysis-20261130.md`.
+- A fresh R1 single step now joins source TGM lookup preparation and rigid
+  precontact state with the same native terrain-producer invocation. The
+  source replay matches all 52 runtime lookup floats and all 35 compared
+  rigid-state fields exactly. From the captured flat terrain BVH and query,
+  the regular traversal independently selects the same two ordered triangles;
+  the no-special-grid path reproduces all 1,568 grid bytes. This is a
+  same-call terrain-input replay, not terrain generation from the TGM. All
+  49 material-height grid slots were null, so this run does not exercise the
+  height helper or establish a contact-force trajectory. See
+  `../../references/rf2-reconstruction/r1-precontact-terrain-linked-native-result-20261130.md`
+  and `../../references/rf2-reconstruction/r1-aac590-linked-default-replay-20261130.md`.
 - Two fresh, virgin-process Sport225 one-point runs produce the same 36
   compliance values, twelve inverse values, 24 lookup header values and 196
   per-node values bitwise. Their complete 1,760-byte output records are
@@ -106,13 +127,15 @@ node counts disagree with their payload size must not be reshaped as valid data.
   504 native segments exactly. The predicted frame, angle pairs, BVH mapping
   and terrain/contact admission remain captured inputs. See
   `../../references/rf2-reconstruction/r1-source-profile-to-segments-20261130.md`.
-- For an independent TGM-and-scenario runtime force trajectory, the first
-  unclosed internal stage is the initial BVH build and its two segment maps.
-  The retained full-tree capture belongs to a later geometry epoch. A
-  same-load entry/return capture is needed to validate the initial builder;
-  prepared-BVH replay still requires independent ring and terrain/contact
-  inputs. See
-  `../../references/rf2-reconstruction/runtime-first-unclosed-boundary-20261130.md`.
+- The initial R1 runtime segments are now reconstructed from the source TGM:
+  all 3,024 endpoint doubles match the same-load native entry. The BVH
+  builder then matches all 3,960 node words, 504 reordered segments and both
+  504-entry maps bytewise. This closes the observed initial-profile-to-BVH
+  path for that load. A full TGM-and-scenario force trajectory still needs
+  independently generated updated frame/segments, terrain contact and
+  persistent dynamics. See
+  `../../references/rf2-reconstruction/r1-initial-segments-source-parity-20261130.md`
+  and `../../references/rf2-reconstruction/initial-bvh-builder-native-parity-20261130.md`.
 - In a captured native 40-contact R1 force step, the complete 52-value runtime
   lookup vector was rebuilt from the original TGM at the *pre-inertia* query
   epoch. All 52 float32 values match exactly. Replacing the captured lookup

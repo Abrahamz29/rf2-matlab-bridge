@@ -1,6 +1,6 @@
-"""Replay regular aac590 BVH selection from one combined R1 capture.
+"""Replay regular aac590 selection and its empty-special-grid path.
 
-The 7x7 height-grid primitive branch is inventoried, not replayed.
+The 7x7 special-grid primitive branch is inventoried, not replayed.
 """
 from __future__ import annotations
 
@@ -97,8 +97,22 @@ def compare(capture: Path) -> dict:
                   for i in range(max(len(source_indices), len(native_indices)))
                   if i >= min(len(source_indices), len(native_indices)) or
                   source_indices[i] != native_indices[i]), None)
+    grid_before = (_span(input_meta, input_raw, "sample pointer grid") +
+                   _span(input_meta, input_raw, "sample position grid"))
+    grid_after = (capture / "terrain_grid_output.bin").read_bytes()
+    if not selection.grid_primitive_visits and grid_before[:392] == bytes(392):
+        # With no special primitive visited, aac590 does not write any of
+        # these 49 pointer/XYZ slots. Compare the entire native packet,
+        # including binary64 coordinate bits, rather than only decoded Y.
+        grid_difference = next((i for i, (a, b) in enumerate(zip(grid_before, grid_after))
+                                if a != b), None)
+        grid_status = "exact" if grid_difference is None and len(grid_after) == 1568 else "divergent"
+    else:
+        grid_difference = None
+        grid_status = "special_visits_not_replayed" if selection.grid_primitive_visits else "nonnull_pre_grid_not_replayed"
     return {
-        "status": "exact" if first is None else "divergent",
+        "status": "divergent" if first is not None or grid_status == "divergent" else
+                  "exact" if grid_status == "exact" else "partial",
         "identity": {"source_sha256": EXPECTED_SOURCE, "tgm_sha256": R1_SHA,
                      "input_sha256": observed["terrain"]["raw_sha256"]["terrain_input"],
                      "output_sha256": observed["terrain"]["raw_sha256"]["terrain_output"],
@@ -109,11 +123,14 @@ def compare(capture: Path) -> dict:
                     "native_primitive_indices": native_indices,
                     "source_count": len(source_indices), "native_count": len(native_indices),
                     "first_difference": first},
-        "grid": {"status": "visits_only_not_replayed",
+        "grid": {"status": grid_status,
                  "visited_primitive_indices": selection.grid_primitive_visits,
+                 "first_differing_byte": grid_difference,
+                 "source_no_special_grid_sha256": hashlib.sha256(grid_before).hexdigest()
+                     if grid_status in ("exact", "divergent") else None,
                  "native_grid_output_sha256": observed["grid_output_sha256"]},
         "visited_bvh_nodes": selection.visited_nodes,
-        "scope": "Regular aac590 triangle-pointer vector only, from same-call captured terrain input",
+        "scope": "Regular aac590 triangle-pointer vector and 49 grid slots only when no special primitive is visited and the pre-grid is null, from same-call captured terrain input",
     }
 
 

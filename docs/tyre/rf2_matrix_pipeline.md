@@ -59,12 +59,17 @@ Code: [tgm_input.py](../../tyres/reconstruction/tgm_input.py), [qsa_geometry.py]
 
 Die erzeugten Kraft- und Momentgrößen werden in N bzw. Nm verwendet. Baseline und X-Tests laufen im belegten Automatikablauf achsensymmetrisch, die Y-Tests mit vollständiger Umfangsassemblierung. Jeder Test beginnt mit frischer Strukturinitialisierung; bestimmte Reglerhistorien werden nativ weitergetragen. Der native Strukturpfad prüft nach 1.000-Schritt-Blöcken den Kraftfehler und geht erst bei 100 % numerischem Fortschritt zur nächsten Stufe. Diese numerische Schwelle ist von der physikalischen Modellgültigkeit zu unterscheiden.
 
-Für den Case-1-Eintritt erzeugen vier plausible Quellvarianten mit null bis
-drei vorbereitenden Kraftberechnungen denselben ersten skalaren Restfehler.
-Ihre vollständigen Kraftvektoren unterscheiden sich. Ein nativer
-Vor-Integrationsvektor ist daher die nötige Messung zur Auswahl des
-Eintrittsablaufs; ein Endrestfehler reicht nicht.
-[Case-1-Eintrittsprotokoll](../../references/rf2-reconstruction/sport225-case1-entry-source-comparison-protocol-20261130.md).
+Der native Case-1-Eintritt ist nun als vollständiger Vor-Integrationszustand
+aus demselben Aufruf wie das erfolgreiche Case-0-Ende aufgezeichnet. Case 0
+erreichte die Abschaltschwelle nach 20.000 Schritten. Zwischen Case-1-Setup
+und erster Integration gab es keinen Aufruf des abgegrenzten
+achsensymmetrischen Kraft-Assemblers. Positionen, Geschwindigkeiten und
+Kräfte werden neu gesetzt; Zähler, Rampe und Dämpfung laufen weiter. Eine
+Quellrekonstruktion dieser Initialisierung stimmt mit allen aufgezeichneten
+Case-1-Feldern bitgenau, **wenn** der native Case-0-Endzustand samt Reglern
+vorgegeben wird. Der aktuelle, versionsgebundene Case-0-Quellreplay läuft
+für den unabhängigen Übergangsvergleich noch. [Native Messung](../../references/rf2-reconstruction/sport225-case1-linked-entry-result-20261130.md),
+[bedingte Quellrekonstruktion](../../references/rf2-reconstruction/sport225-case1-native-transition-analysis-20261130.md).
 
 Die neue Sport225-Aufnahme zeigt erfolgreiche Rückgaben der Strukturtests 0, 1 und 2 bei den lokalen Schrittzählern 19.999, 47.999 und 29.999. Ihre aus den aufgezeichneten Kräften berechneten Fehler sind 0,00014598, 0,00013242 und 0,00016560 N, jeweils unter der nativen Schwelle von 0,00019311 N. Die Rückgaben sind damit nach diesem **numerischen** Kriterium konvergent. [Native-Zwischenstufen](../../references/rf2-reconstruction/sport225-early-structural-native-result-20261130.md).
 
