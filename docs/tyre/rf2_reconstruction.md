@@ -27,6 +27,13 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-11-30
 
+- For a separate native R1 collision-segment invocation, seven profile rows
+  (28 float32 values) derived from the source TGM and pre-inertia state match
+  exactly, as do source BristleLength and incoming angular speed. Replacing
+  those three captured inputs still reproduces all 3,024 endpoint doubles of
+  504 native segments exactly. The predicted frame, angle pairs, BVH mapping
+  and terrain/contact admission remain captured inputs. See
+  `../../references/rf2-reconstruction/r1-source-profile-to-segments-20261130.md`.
 - In a captured native 40-contact R1 force step, the complete 52-value runtime
   lookup vector was rebuilt from the original TGM at the *pre-inertia* query
   epoch. All 52 float32 values match exactly. Replacing the captured lookup
