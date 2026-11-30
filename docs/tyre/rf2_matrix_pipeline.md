@@ -63,6 +63,15 @@ Die Beobachter verwenden native Ringgewichtung und Winkelreduktion. Rotationsdif
 
 Belege und ausführbarer Ablauf: [Strukturpipeline](rf2_structural_pipeline.md), [qsa_compliance.py](../../tyres/reconstruction/qsa_compliance.py). Die rekonstruierte Offline-R1-Automatik hat Grundzustand, Fx und Mx konvergiert; Fy steht nach 600 Vollmodellschritten noch bei 21,20547 N Restfehler gegen 0,016410 N Schwelle, My wurde noch nicht gestartet. Die [Fy-Diagnose](../../references/rf2-reconstruction/r1-fy-residual-diagnosis124-127.md) zeigt, dass der zuvor beinahe konstante Summenrest kein belegtes Plateau war: Maximum und Mittelwert änderten sich gegenläufig. Im nächsten unveränderten 100-Schritt-Block sank der Summenrest wieder, während sich der Hotspot verschob und die kinetische Energie weiter fiel. Das ist kein nativer tTool-Endzustandsbeleg und keine abgeschlossene Fünf-Test-Folge. Referenzen: [R1-Grundzustand](../../references/rf2-reconstruction/r1-auto-baseline-converged.json), [Fy-Checkpoints 124–127](../../references/rf2-reconstruction/r1-auto-frames126-127-compiled-stages.json), [Frame 128](../../references/rf2-reconstruction/r1-auto-frame128-summary.json). Für einen echten nativen Matrixvergleich siehe die [Vergleichscheckliste](../../references/rf2-reconstruction/qsa-native-matrix-comparison-checklist.md).
 
+Ein separater nativer R1-Lauf blieb an acht gemessenen Fy-Barrieren zwischen
+Schritt 722799 und 723499 oberhalb derselben Abschlussschwelle und zeigte
+eine starke Kraftspitze. Das ist eine [begrenzte Konvergenzbeobachtung](../../references/rf2-reconstruction/r1-qsa-fy-batch-progress-v3-findings.md),
+kein Beweis dauerhafter Nichtkonvergenz. Die früheste gemessene Abweichung
+zwischen nativer und Offline-Fy-Trajektorie liegt vor der ersten Integration
+in der Kraftvorbereitung oder Assemblierung. Bei identischem nativen
+Eingangszustand weicht die zusammengesetzte Kraft in Schritt 24 höchstens
+2,36e-8 N ab; siehe [Kraftgrenzen](rf2_force_exactness.md).
+
 ## 3. So entsteht die 6×6-Matrix
 
 Die **native Speicherordnung** verwendet Belastungen als Zeilen und Antworten als Spalten:

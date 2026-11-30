@@ -41,15 +41,19 @@ The native step-24 force assembly likewise does not refresh rotations;
 the next periodic refresh is step 33. This avoids initializing tetra rotations
 from step-24 positions. The analyzer compares its `bulk_color_7` snapshot
 with native post-bulk and its final vector with native final. Its JSON result
-is `comparison-stage24.json` in the ignored capture directory.
+is `comparison-stage24-reproduced.json` in the ignored capture directory.
 The original one-off `analyze_stage24.py` in that directory is retained as
 measurement-analysis provenance. The reusable analyzer accepts the stage
 directory, the virgin eight-point trajectory, the exact TGM, and a fresh
-output path:
+output path. Its replay validates that all consumed profile coefficient fields
+match across the two native runs, while ignoring unrelated process-specific
+bytes. The actual CLI run reproduced the one-off maximum/RMS results exactly:
 
 ```powershell
-python tyres/tools/compare_native_fy_force_stages.py tyres/output/reconstruction/r1-native-fy-stage24-20261130 tyres/output/reconstruction/r1-native-fy-divergence-virgin-20261130 tyres/cache/tgm/BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm --out tyres/output/reconstruction/r1-native-fy-stage24-20261130/comparison-stage24-reproduced.json
+python tyres/tools/compare_native_fy_force_stages.py tyres/output/reconstruction/r1-native-fy-stage24-20261130 tyres/output/reconstruction/r1-native-fy-divergence-virgin-20261130 tyres/cache/tgm/BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm --out tyres/output/reconstruction/r1-native-fy-stage24-20261130/comparison-stage24-repeat.json
 ```
+
+The CLI requires a fresh output path for each repetition.
 
 | Boundary | Maximum vector difference (N) | RMS vector difference (N) | Worst node |
 | --- | ---: | ---: | ---: |

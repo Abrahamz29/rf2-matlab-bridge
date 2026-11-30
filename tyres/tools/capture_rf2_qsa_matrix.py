@@ -16,6 +16,7 @@ import subprocess
 
 SOURCE_SHA = "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460"
 TGM_SHA = "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1"
+R1_STRUCTURAL_TEST_LIMIT = 5 * 5 * 3 * 4  # cases * pressure * temperature * rotation
 LABELS = ("qsa_matrix_header", "total_mass", "states", "profile", "lookup_record",
           "previous_mean", "previous_previous_mean", "reference_mean", "counter", "stagnant_samples")
 MAX_PACKET = 5_300_000
@@ -110,7 +111,7 @@ def prepare(identity_path: Path, tgm: Path, pid: int, out: Path, timeout: int) -
     if digest(source.read_bytes()) != SOURCE_SHA or identity["nodes"] != 69 or identity["layers"] != 2 or identity["sections"] != 210 or len(identity["profile"]) != 69:
         raise ValueError("Binary/profile/dimension identity changed")
     cfg = dict(base=identity["loaded_image_base"], qsa=identity["qsa"], controller=identity["controller"],
-               nodes=69, layers=2, sections=210, max_test_id=410,
+               nodes=69, layers=2, sections=210, structural_test_limit=R1_STRUCTURAL_TEST_LIMIT,
                outer_profile=[item["outer"] for item in identity["profile"]])
     source_js = Path(__file__).with_suffix(".js").read_text(encoding="utf-8").replace("const cfg=CONFIG", "const cfg=" + json.dumps(cfg), 1)
     binding = Path("C:/Users/Victor/.local/share/rea-tools/node_modules/frida/build/src/frida.js")

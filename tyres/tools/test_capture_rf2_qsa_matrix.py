@@ -1,8 +1,10 @@
 """Synthetic packet tests for the completed-case capture boundary."""
 import struct
 import unittest
+from pathlib import Path
 
-from tyres.tools.capture_rf2_qsa_matrix import decode_packet, digest
+from tyres.tools.capture_rf2_qsa_matrix import R1_STRUCTURAL_TEST_LIMIT, decode_packet, digest
+from tyres.tools.tgm_lookup_extract import parse_qsa_axes, parse_sections
 
 
 def fixture():
@@ -47,6 +49,14 @@ def fixture():
 
 
 class MatrixPacketTests(unittest.TestCase):
+    def test_r1_structural_limit_excludes_patch_cases(self):
+        tgm = (Path(__file__).resolve().parents[1] / "cache" / "tgm" /
+               "BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm")
+        axes = parse_qsa_axes(parse_sections(tgm.read_text(encoding="utf-8"))["QuasiStaticAnalysis"])
+        counts = [len(axes[key]) for key in ("GaugePressure", "CarcassTemperature", "RotationSquared")]
+        self.assertEqual(counts, [5, 3, 4])
+        self.assertEqual(R1_STRUCTURAL_TEST_LIMIT, 5 * counts[0] * counts[1] * counts[2])
+
     def test_completed_same_epoch_record(self):
         meta, raw, identity = fixture()
         result = decode_packet(meta, raw, identity)

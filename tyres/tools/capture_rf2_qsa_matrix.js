@@ -13,7 +13,7 @@ const hook=Interceptor.attach(base.add(0x99f260),{onEnter(args){
  this.selected=false;
  if(done||!args[0].equals(qsa))return;
  const id=args[1].toUInt32();
- if(id%5!==4||id>=cfg.max_test_id)return;
+ if(id%5!==4||id>=cfg.structural_test_limit)return;
  this.selected=true;this.testId=id;this.thread=this.threadId;
 },onLeave(ret){
  if(done||!this.selected||ret.toUInt32()!==1)return;
@@ -28,7 +28,7 @@ const hook=Interceptor.attach(base.add(0x99f260),{onEnter(args){
   const axisOffsets=[0xac8,0xaf0,0xb18];
   const axisCounts=axisOffsets.map(off=>{const b=qsa.add(off).readPointer(),e=qsa.add(off+8).readPointer(),span=e.sub(b).toInt32();
    if(b.isNull()||span<=0||span%16!==0||span/16>64)throw Error('QSA axis vector bound');return span/16;});
-  if(axisCounts[0]*axisCounts[1]*axisCounts[2]*5!==cfg.max_test_id||chosenTest>=cfg.max_test_id)throw Error('QSA grid/test count');
+  if(axisCounts[0]*axisCounts[1]*axisCounts[2]*5!==cfg.structural_test_limit||chosenTest>=cfg.structural_test_limit)throw Error('QSA grid/test count');
   const stride=(cfg.nodes*4+24)*8,grid=Math.floor(chosenTest/5),lookupBase=qsa.add(0xb48).readPointer();
   if(lookupBase.isNull())throw Error('Missing lookup buffer');
   const record=lookupBase.add(grid*stride);

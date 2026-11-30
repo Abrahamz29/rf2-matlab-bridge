@@ -24,7 +24,9 @@ caller advances to the next test or refreshes display forces.
 The entry gate uses the same PID and idle identity snapshot produced when the
 R1 Fy trajectory recorder was armed. At capture time it rechecks the native
 function prologue, controller vtable/QSA embedding, R1 profile triples, full
-state dimensions, positive axis-vector bounds and the 410-test grid, fixed
+state dimensions, positive axis-vector bounds and the 300 structural-test
+indices for this R1 grid (five pressures × three temperatures × four
+rotations × five cases), fixed
 pressure, Run Automated on, test ID and completed return. Its packet ceiling
 is 5.3 MB. The bridge writes one raw packet and range metadata using a fresh
 output directory, then unloads and detaches. The host rechecks range

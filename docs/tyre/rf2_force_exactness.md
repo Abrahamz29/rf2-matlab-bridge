@@ -1,6 +1,6 @@
 # Was bei der rFactor-2-Reifenkraft bereits exakt ist
 
-Stand 29.11.2026. „Exakt“ braucht einen definierten Eingang und eine
+Stand 30.11.2026. „Exakt“ braucht einen definierten Eingang und eine
 Ausgangsgrenze. Die rekonstruierte Kontaktkraftphase `989870` stimmt für einen
 früheren R1-Zustand mit 54 Kontakten und für einen zusammenhängend erfassten,
 krafttragenden R1-Schritt mit 40 Kontakten überein. Im zweiten Fall sind alle
@@ -46,9 +46,17 @@ anschließendes My entsteht kein vollständig neu berechneter 6×6-Datensatz.
 Ein inzwischen erfasster nativer Fy-Startzustand lässt sich offline durch vier
 Schritte mit höchstens 5,30e-8 N Kraftunterschied fortschreiben. Nach 32
 Schritten beträgt der größte Unterschied 0,323 N an einem steifen inneren
-Profilrand. Die erste beobachtete relevante Abweichung liegt zwischen diesen
-Aufnahmen; dieser Gleichzustandsvergleich ist ein Diagnosebefund, keine
-vollständige TGM-zu-Kraft-Parität.
+Profilrand. Im ersten Fy-Schritt ist die native Integration mit dem nativen
+Kraftvektor für alle 86.940 Geschwindigkeits- und Positionskomponenten
+bitgenau. Der erste beobachtete Unterschied liegt daher in der Vorbereitung
+oder Assemblierung der Kraft. Mit demselben nativen Eingangszustand beträgt
+die maximale Kraftabweichung nach Schritt 24 nur 2,36e-8 N; die
+Millinewton-Differenz wurde zuvor entlang der Trajektorie aufgebaut. Diese
+Grenzvergleiche sind Diagnosebefunde, keine vollständige TGM-zu-Kraft-Parität.
+Ein separater nativer Fy-Lauf erfüllte auch nach mehr als 723.000 Schritten
+die 0,016410-N-Abschlussschwelle nicht; die letzten acht beobachteten
+100-Schritt-Barrieren lagen darüber und enthielten eine starke Kraftspitze.
+Das belegt für diesen Lauf keine dauerhafte Nichtkonvergenz.
 
 Strenge bitweise Tests sind für **Software-Rekonstruktion** sinnvoll: Sie
 lokalisieren falsche Eingangsepochen, Vorzeichen, Zustandsübergänge und
@@ -68,4 +76,7 @@ Belege: [Native Kraftvergleich](../../references/rf2-reconstruction/r1-native-ad
 [Fy-Checkpoints](../../references/rf2-reconstruction/r1-auto-frame128-summary.json),
 [Nativer Fy-Mehrschrittvergleich](../../references/rf2-reconstruction/r1-native-fy-trajectory-parity.md),
 [Fy-Randknoten-Diagnose](../../references/rf2-reconstruction/r1-fy-alternating-mode-diagnosis.md),
+[Erste Fy-Integration](../../references/rf2-reconstruction/r1-fy-first-step-integration-precision-20261130.md),
+[Fy-Kraftphasen Schritt 24](../../references/rf2-reconstruction/r1-fy-stage24-same-entry-20261130.md),
+[Native Fy-Barrieren](../../references/rf2-reconstruction/r1-qsa-fy-batch-progress-v3-findings.md),
 [Dateninventur](../../references/rf2-reconstruction/r1-measurement-validation-inventory.md).
