@@ -73,10 +73,13 @@ node counts disagree with their payload size must not be reshaped as valid data.
   bitwise at step 24 and at the virgin first step. See
   `../../references/rf2-reconstruction/r1-onepoint-fy-anchor-step24-route-20261130.md`.
 - The Ghidra-observed PatchV1 preparation now has an explicit local-profile
-  area and initial 13-sample plane-load-density implementation, including
-  endpoint half-areas and zero-area behavior. Four analytic tests pass; no
-  same-epoch native D comparison or converged ten-contact-test batch exists.
-  See `../../references/rf2-reconstruction/qsa-patch-test-area-20261130.md`.
+  area, thirteen-sample plane-load density, reverse test fallback and
+  cross-profile fill. A fresh one-point Sport225 run completed ten contact
+  tests and captured their processed records with the D vector in the same
+  native return. Replaying the current D producer matches all 7,644 float32
+  values bitwise after correcting the first-depth-only clamp. The generation
+  of those ten contact records from TGM inputs remains open. See
+  `../../references/rf2-reconstruction/sport225-patch-case0-capture-route-20261130.md`.
 - A live R1 one-point Fy force call was captured at exact instruction
   boundaries before and after the native anchor loop. The 28,980 complete
   node-state records are byte-identical: first-step anchor contribution is

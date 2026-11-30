@@ -1,7 +1,8 @@
-"""Static reconstruction of the current ModMode PatchV1 D producer.
+"""Reconstruction of the current ModMode PatchV1 D producer.
 
-Inputs are the ten native contact-test node records for one case.  This does
-not generate those records from TGM geometry or claim native output parity.
+Inputs are the ten native contact-test node records for one case. A captured
+Sport225 case-0 replay matches all 7,644 working D float32 values bitwise.
+This does not generate the source records from TGM geometry.
 """
 
 from __future__ import annotations
@@ -99,7 +100,10 @@ def patch_d_node(
                 lower = min(int(scaled), 10)
                 smooth = (depths[lower + 1] - depths[lower]) * (scaled - float(lower)) + depths[lower]
                 residual = residual + (smooth - _linear(x, y, position))
-            depths[i] = min(depths[i] - residual * 0.25 * (1.0 / 7.0), 0.0)
+            depths[i] = depths[i] - residual * 0.25 * (1.0 / 7.0)
+            # Ghidra's clamp at 99f260.c:1475-1482 addresses local_978,
+            # the first depth, even after a later depth was just updated.
+            depths[0] = min(depths[0], 0.0)
     return PatchDNodeTrace(tuple(x), tuple(y), initial, tuple(depths))
 
 

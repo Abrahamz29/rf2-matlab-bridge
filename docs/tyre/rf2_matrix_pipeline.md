@@ -171,6 +171,14 @@ Das Gitter wird abgelegt als `(p*AnzahlT+t)*AnzahlR+r`: Druck läuft am langsams
 
 Die Fallreihenfolge lautet `MID,LGP,HGP,LCT,HCT,LRS,HRS,NFX,PFX,NFZ,PFZ`. Jeder Fall besitzt einen eigenenR-Block mit 128 Bytes, entsprechend 16 doubles bzw. 32 Transportwörtern. Der aktuelle Arbeits-D-Block hat `N*156` float32-Werte (`N*12*13`). Auch mit Version1.103 kann diese volle Länge gespeichert werden. Ältere R1-Daten enthalten `N*12*7`; der native Lader erweitert jede 7er-Reihe auf 13 Werte, während der Schreiber die tatsächliche Vektorlänge ausgibt. [Formatbeleg](../../references/rf2-reconstruction/patch-v1103-load-expansion-and-write-shape.md). R undD sind keine gemeinsame6×6-Matrix.
 
+Ein frischer Sport225-Einpunktlauf schloss die zehn Kontakttests des ersten
+Patch-Falls ab. Aus den im selben nativen Abschluss erfassten aufbereiteten
+Testdatensätzen erzeugt der rekonstruierte D-Pfad alle 7.644 float32-Werte
+bitgenau. Entscheidend ist, dass nur der erste Tiefenwert nach jedem
+Glättungsschritt auf null begrenzt wird. Die vorgelagerte Erzeugung der zehn
+Kontakttests aus TGM und Strukturzustand ist damit noch nicht reproduziert.
+[Native Patch-Messung](../../references/rf2-reconstruction/sport225-patch-case0-capture-route-20261130.md).
+
 In der vorbereiteten Runtime hat jedes der sieben Laufstreifenmaterialien ein Feld mit `12 Tiefen * 13 Winkelpositionen * 11 Kanälen =1716 float32`. Kanal0 ist der Grundwert, die weiteren Kanäle sind bedingte Differenzbeiträge. Druck-/Temperatur-/Rotationsdifferenzen wählen jeweils einen der beiden entsprechenden Kanäle. Zwei weitere Kanälepaare verwenden native Kraft-Rückkopplungsgrößen.
 
 **Es gibt hier keine belegte vierte LookupV2-Achse „Schlupf“.** Die13 Patch-Winkelpositionen dürfen ebenfalls nicht ohne Weiteres in eine übliche Schlupfwinkelachse umbenannt werden. Ihre Runtime-Koordinate folgt einer Projektion der lokalen Geometrie auf die Kontaktbasis. Tangentialgeschwindigkeit und Haft-/Gleitzustand werden später explizit verarbeitet. Beleg: [Patch-Abfrage und lokale Geschwindigkeit](../../references/rf2-reconstruction/runtime-contact-load.md).
