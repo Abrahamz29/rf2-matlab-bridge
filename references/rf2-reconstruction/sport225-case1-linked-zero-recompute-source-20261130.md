@@ -83,10 +83,73 @@ It stops at independent completion or local step 48,000. The separate
 `--preflight` check passed against the step-4,508 pair. The wrapper does not
 read an active checkpoint directory.
 
+Ten lower-priority series batches passed those hash/identity gates:
+
+| Batch | Local step | Global counter | Error (N) | Report SHA-256 | Manifest SHA-256 |
+| --- | ---: | ---: | ---: | --- | --- |
+| 1 | 4,939 | 24,939 | 0.14860564708798554 | `10a91e8aef1c59c43bb822f8dd30b0c474c96aaba66af57fb3679406b018fdf3` | `45fd3c30e0942d95ecf00193c428d7a86e6ff89f2d7707e822a84fa72ca3cd7f` |
+| 2 | 5,485 | 25,485 | 0.147696343261357 | `248dcd4ee21df9a285817d06f526090be3677301ab277c6dccc3e623fac79c6b` | `34305f28d65109f94005df5b0ed63a3b5ee6f493282a16efa75dbc97d06aa60c` |
+| 3 | 5,954 | 25,954 | 0.1546081562945282 | `8e9abc96126e3b86d9156c38cf0cd59459258b95eee3374baf645b8ff1f2515e` | `5509b0aae5c35f7631709808f0e0c449ba62d787fef4708b2a154ed519c6c32e` |
+| 4 | 6,498 | 26,498 | 0.13409904993328514 | `af860af8352c08ba735c36f888e28fcec1ee3d4447030347c01769eac5e848c6` | `77eb6438f6f2c51070275d6c3d62858114d19b0306828275fc316bf6767df717` |
+| 5 | 6,963 | 26,963 | 0.1075206257310122 | `c5bfd6deb53323949463b6a6cd0c6ccf4819f3e9389fd939af5a50be323b3ad6` | `ba349822a2b7b5d3465f94f44ef8522652ad7df50e63c1bfcbef6917dcf1ee3b` |
+| 6 | 7,481 | 27,481 | 0.09380989335731643 | `9a01cc014a4f4ac02324cd11018b0a6666dccdda2d750d72200ecd58c46271a1` | `a3836edb814680c8176948e7011d4169906232f7cf96c720c255bd233fc64b04` |
+| 7 | 7,905 | 27,905 | 0.09404096249669575 | `363fb92de7e0142a3928f6ce9ecf190596acbcf4d82d78b44fa61d5091023e2d` | `8cb21ea6794d34b7db04f4d916e58ed1ee04efb4869b84f142cef6fbd4dcba74` |
+| 8 | 8,330 | 28,330 | 0.09314961406257535 | `ad324e63cfe920006b93758c5913531ac76db893892c95308236cbf06a8fbb1e` | `53ee73f960567ec64ae09f5e876968121ea22e10aa77c494d66a00fce6613d07` |
+| 9 | 8,816 | 28,816 | 0.0906809496673435 | `60cb27b6a326b3e3f047cf68deb7be9aa0d71dce4bb09a93851de120048756cd` | `df79ff5f150e40b14aa72bb498a1270e13378a05f1f404ab4b6f70f2928a0db2` |
+| 10 | 8,826 | 28,826 | 0.09062780961068945 | `afc8d5bcaf7c142bf5e13529f5d4b620efe5bbf8198656001271042dc50088a6` | `895199d05c2e05a2f78d269d32a1fbfa3882a87fa5d6cb3e0571cbdd0d3bef51` |
+
+The error was **0.12119481840665677 N at step 5,100**, then rose; the
+adaptive ramp fell from 1.0 to 0.7612 by step 5,300 as the stagnation cap
+activated. This is not monotone convergence. A later same-run native capture
+now provides Case-1 packets at 5,000, 5,100, 5,300 and 5,500 completed steps;
+its stored-force errors differ substantially from this source trajectory.
+
+At the completed step-5,485 checkpoint the maximum source velocity is
+0.11497353403995773 m/s at **inactive node 281**, whereas the maximum among
+the 98 active axisymmetric nodes is only 0.06564356074033673 m/s. The
+auto-damping scan uses all 11,956 velocities, so the inactive maximum explains
+the held source damping value 0.9983502646596005 between display refreshes.
+It does not prove that native Case 1 uses the same refresh cadence; a native
+same-invocation midpoint packet must include velocities, damping and ramp.
+The source display counter starts at 19 and is advanced once per 1,000 local
+steps. Its sector expansion fires only when that counter is divisible by
+eight: counter 24 at step 5,000 refreshed all inactive velocities; counter 32
+will not occur until step 13,000. At step 6,498, completed-checkpoint node 281
+still has the same maximum speed, while active maximum speed has fallen to
+0.045164209662084225 m/s and damping remains 0.9983502646596005. This
+explains the source plateau through that point. Error resumed declining by
+step 6,963 despite the held damping. The native controller's
+actual display cadence across Case 1 has not been measured at these counters.
+From steps 7,481 to 8,330 the error is almost flat near 0.093 N, still about
+480 times the completion threshold. The series stopped at step 8,826 after
+the native midpoint packet showed substantial earlier trajectory divergence.
+
+A fresh same-invocation native Case-1 midpoint run later established a much
+larger native/source difference already at local step 5,000, despite bitwise
+equal Case-1 entry vectors. The source branch from immutable step-4,939
+checkpoint captured separate step-4,999 and step-5,000 pre/post-display
+states in `tyres/output/reconstruction/sport225-case1-source-display5000b-20261130-*`.
+The diagnostic report SHA-256 is
+`133dc00d130408e96ef57960f0aa7bebd8e9910ab789fafa5b243799f9904f52`,
+and it binds the resume manifest SHA-256
+`45fd3c30e0942d95ecf00193c428d7a86e6ff89f2d7707e822a84fa72ca3cd7f`.
+Its display expansion changed 11,760 position and velocity rows and no force
+rows; the native exit-to-scheduled pair changed 294 stored force rows and no
+position/velocity rows. These observations refer to different controller
+operations, and the divergence precedes that native force refresh. See
+`sport225-case1-native-midpoint-force-refresh-20261130.md` for the native
+packet and comparison.
+
+After the verified step-8,826 checkpoint, the lower-priority source series
+was stopped at the next batch boundary to pursue the earliest divergent
+integration step. Its process session exited; no batch-11 report/checkpoint
+path was created. The step-8,826 checkpoint remains valid. No independent
+Case-1 convergence or native midpoint parity is claimed.
+
 To continue from this exact checkpoint, use fresh report/checkpoint paths:
 
 ```powershell
-python -B tyres/tools/solve_sport_case1_bounded.py --resume tyres/output/reconstruction/sport225-case1-linked-zero-recompute-batch300c-20261130.checkpoint --out tyres/output/reconstruction/<new-case1-report>.json --checkpoint-out tyres/output/reconstruction/<new-case1-report>.checkpoint --entry-recomputes 0 --seconds 300 --max-steps 60000
+python -B tyres/tools/solve_sport_case1_bounded.py --resume tyres/output/reconstruction/sport225-case1-series-20261130/case1-source-010.checkpoint --out tyres/output/reconstruction/<new-case1-report>.json --checkpoint-out tyres/output/reconstruction/<new-case1-report>.checkpoint --entry-recomputes 0 --seconds 300 --max-steps 60000
 ```
 
 The raw capture, comparator and runner are local project sources; no external

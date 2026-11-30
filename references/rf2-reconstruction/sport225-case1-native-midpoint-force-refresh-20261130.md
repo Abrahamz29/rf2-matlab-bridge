@@ -73,7 +73,11 @@ before its modeled display expansion it reports error
 `0.13069285613623946 N` and damping `0.9983493856738267`, while native
 integration exit reports `0.9513385174874471 N` and damping
 `0.9928980742570405`. No position or velocity triple is bitwise equal at
-step 5,000. The force triples agree in 11,662 of 11,956 rows, all outside the
+step 5,000. The maximum absolute component differences from source pre-display
+are `0.002621770925986977 m` and `0.6601247346852062 m/s`;
+source post-display reduces those maxima to `0.0012951110862334247 m`
+and `0.582502168582819 m/s` but has no exactly equal row either.
+The force triples agree in 11,662 of 11,956 rows, all outside the
 294 active/adjacent force records; this large count mostly reflects inactive
 state and does not establish active-force parity. The modeled display
 expansion changes 11,760 position and 11,760 velocity rows but no forces;
