@@ -125,6 +125,55 @@ def decode_midpoint(meta: dict, raw: bytes, before: dict,
                           "stagnant_samples": struct.unpack_from("<I", globals_, 0x20)[0]}}
 
 
+def scheduler_transition(exit_raw: bytes, scheduled_raw: bytes, counter: int,
+                         exit_getters: int, scheduled_getters: int) -> dict:
+    """Describe the state change between integration exit and next entry.
+
+    The native 5,000-step controller boundary refreshed stored forces in the
+    active sector and its two immediate neighbours. Other sampled boundaries
+    did not change state records. The exact force values remain observations,
+    not an assumed source formula.
+    """
+    if len(exit_raw) != PACKET_BYTES or len(scheduled_raw) != PACKET_BYTES:
+        raise ValueError("Scheduler transition packet size")
+    if counter not in COUNTERS or type(exit_getters) is not int or type(scheduled_getters) is not int:
+        raise ValueError("Scheduler transition identity")
+    getter_delta = scheduled_getters - exit_getters
+    if getter_delta != (2 if counter == 4999 else 0):
+        raise ValueError("Unexpected display getter count across scheduler")
+    changed = []
+    active = NODES * 2
+    allowed = set(range(active * 2)) | set(range(STATE_COUNT - active, STATE_COUNT))
+    for i in range(STATE_COUNT):
+        start = STATE_OFFSET + i * 0xB0
+        before = exit_raw[start:start + 0xB0]
+        after = scheduled_raw[start:start + 0xB0]
+        if before == after:
+            continue
+        if counter != 4999 or i not in allowed or before[0x18:] != after[0x18:]:
+            raise ValueError(f"Unexpected Case-1 scheduler state change at {counter}, node {i}")
+        changed.append(i)
+    if counter == 4999 and not (any(i < active for i in changed) and
+                                any(active <= i < active * 2 for i in changed) and
+                                any(i >= STATE_COUNT - active for i in changed)):
+        raise ValueError("Incomplete 5,000-step force refresh")
+    return {"changed_state_count": len(changed),
+            "changed_state_ranges": [
+                [lo, hi] for lo, hi in _index_ranges(changed)],
+            "changed_field": "stored_force_3xf64" if changed else None,
+            "display_getter_delta": getter_delta}
+
+
+def _index_ranges(indices: list[int]):
+    ranges = []
+    for i in indices:
+        if not ranges or i != ranges[-1][1] + 1:
+            ranges.append([i, i])
+        else:
+            ranges[-1][1] = i
+    return ranges
+
+
 def validate_capture(folder: Path, before: dict) -> dict:
     success_meta = json.loads((folder / "case0-success.json").read_text(encoding="utf-8"))
     entry_meta = json.loads((folder / "case1-entry-ranges.json").read_text(encoding="utf-8"))
@@ -141,6 +190,7 @@ def validate_capture(folder: Path, before: dict) -> dict:
     pairs = []
     for counter in COUNTERS:
         rows = []
+        raw_rows = []
         for phase in ("exit", "scheduled"):
             stem = f"counter{counter}_{phase}"
             meta = json.loads((folder / f"{stem}-ranges.json").read_text(encoding="utf-8"))
@@ -153,11 +203,12 @@ def validate_capture(folder: Path, before: dict) -> dict:
                     type(row["ui_getter_count"]) is not int):
                 raise ValueError(f"{stem} run/scheduler chronology")
             rows.append(row)
-        if (rows[0]["states_sha256"] != rows[1]["states_sha256"] or
-                rows[0]["vectors_sha256"] != rows[1]["vectors_sha256"]):
-            raise ValueError(f"Case-1 counter {counter} changed state during scheduler")
+            raw_rows.append(raw)
+        transition = scheduler_transition(raw_rows[0], raw_rows[1], counter,
+                                          rows[0]["ui_getter_count"],
+                                          rows[1]["ui_getter_count"])
         pairs.append({"counter": counter, "local_completed_steps": counter + 1,
-                      "phases": rows})
+                      "phases": rows, "scheduler_transition": transition})
     if (completion.get("kind") != "complete" or completion.get("test_id") != 1 or
             completion.get("qsa") != before["qsa"] or
             completion.get("thread") != entry["thread"] or
@@ -167,7 +218,7 @@ def validate_capture(folder: Path, before: dict) -> dict:
         raise ValueError("Case-1 completion chronology")
     return {"case0_success": case0, "case1_entry": entry,
             "pairs": pairs, "case0_completed_steps": base,
-            "scope": "Same-invocation Case-1 post-step and next scheduled state; no force recompute or GUI control"}
+            "scope": "Same-invocation Case-1 post-step and next scheduled state; recorder adds no force recompute or GUI control"}
 
 
 def capture_probe(pid: int, tgm: Path, out: Path, *, timeout: int = 7200) -> Path:

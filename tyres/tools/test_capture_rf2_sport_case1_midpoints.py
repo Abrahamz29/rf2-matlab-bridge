@@ -10,7 +10,9 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from capture_rf2_qsa_matrix import digest
-from capture_rf2_sport_case1_midpoints import decode_midpoint
+from capture_rf2_sport_case1_midpoints import (
+    STATE_COUNT, decode_midpoint, scheduler_transition,
+)
 
 FIXTURE = (Path(__file__).resolve().parents[1] / "output" / "reconstruction" /
            "sport225-case1-entry-linked-20261130-1916")
@@ -57,6 +59,24 @@ class MidpointPacketTest(unittest.TestCase):
         meta["sha256"] = digest(changed)
         with self.assertRaisesRegex(ValueError, "structural condition"):
             decode_midpoint(meta, changed, before, 4999, "exit")
+
+    def test_scheduler_transition_limits_periodic_refresh_to_stored_force(self):
+        _, _, raw = self.packet()
+        changed = bytearray(raw)
+        for i in (0, 98, STATE_COUNT - 1):
+            changed[0x2d0 + i * 0xb0] ^= 1
+        row = scheduler_transition(raw, changed, 4999, 50, 52)
+        self.assertEqual(row["changed_state_count"], 3)
+        self.assertEqual(row["changed_field"], "stored_force_3xf64")
+        self.assertEqual(scheduler_transition(raw, raw, 5099, 52, 52)
+                         ["changed_state_count"], 0)
+        changed[0x2d0 + 0x18] ^= 1
+        with self.assertRaisesRegex(ValueError, "scheduler state change"):
+            scheduler_transition(raw, changed, 4999, 50, 52)
+        outside = bytearray(raw)
+        outside[0x2d0 + 196 * 0xb0] ^= 1
+        with self.assertRaisesRegex(ValueError, "scheduler state change"):
+            scheduler_transition(raw, outside, 4999, 50, 52)
 
 
 if __name__ == "__main__":

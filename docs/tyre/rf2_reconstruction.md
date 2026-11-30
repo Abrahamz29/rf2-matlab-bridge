@@ -62,6 +62,16 @@ node counts disagree with their payload size must not be reshaped as valid data.
   handoff and bounded integration, not Case-1 convergence or native trajectory
   parity. See
   `../../references/rf2-reconstruction/sport225-case1-linked-zero-recompute-source-20261130.md`.
+- A fresh same-run Sport225 capture now brackets native Case-1 integration
+  exits and the following scheduler entries at 5,000, 5,100, 5,300 and 5,500
+  completed steps. At 5,000, only stored forces in the active and two adjacent
+  sectors change between these phases (294 state records); the other sampled
+  pairs retain identical state records. The native and independent source
+  Case-1 entries match, but their step-5,000 errors are 0.9513385 N and
+  0.1306929 N respectively, so the trajectory diverges earlier. The writer
+  of the periodic force refresh and the first divergent integration step
+  remain open. See
+  `../../references/rf2-reconstruction/sport225-case1-native-midpoint-force-refresh-20261130.md`.
 - A fresh R1 single step now joins source TGM lookup preparation and rigid
   precontact state with the same native terrain-producer invocation. The
   source replay matches all 52 runtime lookup floats and all 35 compared
@@ -305,8 +315,12 @@ node counts disagree with their payload size must not be reshaped as valid data.
   bitwise matching coordinates. A separate bounded full-tree capture replayed
   the BVH traversal and all 16 ordered candidates of a later triangle call,
   with 128/128 bitwise matching fields. The preparation of the segment inputs
-  and the BVH tree remains open. A separate native admission capture replayed the
-  ordered 17 candidates against the selected-pool branch: all 40 active slots,
+  and the BVH tree remains open. A same-call six-row R1 broadphase capture
+  matches all six query boxes bytewise, but native returns zero segment IDs
+  while the source traversal predicts 229 and 301 in the middle rows. This
+  rejects broadphase parity until the missing admission rule or capture
+  interpretation is identified. A separate native admission capture replayed
+  the ordered 17 candidates against the selected-pool branch: all 40 active slots,
   17 candidate indices and 102 stored qwords matched bitwise. All candidates
   were already active, so new-contact insertion and subsequent persistence
   remain open. See
@@ -315,6 +329,7 @@ node counts disagree with their payload size must not be reshaped as valid data.
   `../../references/rf2-reconstruction/r1-native-accepted-leaves-comparison.json`
   `../../references/rf2-reconstruction/r1-native-segment-producer-comparison.json`,
   `../../references/rf2-reconstruction/r1-native-full-bvh-comparison.json`,
+  `../../references/rf2-reconstruction/r1-samecall-broadphase-recorder-20261130.md`,
   `../../references/rf2-reconstruction/r1-native-triangle-admission-comparison.md`
   and `../../references/rf2-reconstruction/runtime-df8-segment-upstream.md`.
 - The reconstructed offline first Auto-QSA source condition now has its

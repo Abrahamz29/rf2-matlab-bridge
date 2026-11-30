@@ -53,3 +53,15 @@ The recorder does not launch or control tTool. No native midpoint result was
 obtained while writing this protocol. Static validation: Python compilation,
 JavaScript syntax checks, and three packet-integrity tests against the retained
 linked Case-1 entry fixture.
+
+## Native result (2026-11-30)
+
+A fresh hash-gated `sp1.tgm` process produced all ten packets. The initial
+validator rejected an assumption that all four exit-to-scheduled state pairs
+are identical: at 5,000 completed local steps, 294 stored-force triples change
+in the active sector and its two adjacent sectors. No position or velocity
+changes occur in that pair, and the other three sampled state pairs are
+byte-identical. The validator now reports this bounded transition and rejects
+changes outside those force fields. The retained raw data, offline-finalized
+manifest, independent source comparison, and remaining callsite uncertainty
+are documented in `sport225-case1-native-midpoint-force-refresh-20261130.md`.
