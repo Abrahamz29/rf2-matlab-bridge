@@ -55,6 +55,13 @@ node counts disagree with their payload size must not be reshaped as valid data.
   extra force recomputes. Case 1 integration remains open. See
   `../../references/rf2-reconstruction/sport225-case1-linked-entry-result-20261130.md`
   and `../../references/rf2-reconstruction/sport225-case0-case1-independent-linked-comparison-20261130.md`.
+- The source-built Case 1 now advances independently from that exact entry
+  through eight integration steps, with a checked checkpoint resume to step 9.
+  Its step-8 combined force error is 132.7797199272031 N against a
+  0.00019311250722447982 N completion threshold. This verifies the linked
+  handoff and bounded integration, not Case-1 convergence or native trajectory
+  parity. See
+  `../../references/rf2-reconstruction/sport225-case1-linked-zero-recompute-source-20261130.md`.
 - A fresh R1 single step now joins source TGM lookup preparation and rigid
   precontact state with the same native terrain-producer invocation. The
   source replay matches all 52 runtime lookup floats and all 35 compared
@@ -66,6 +73,10 @@ node counts disagree with their payload size must not be reshaped as valid data.
   height helper or establish a contact-force trajectory. See
   `../../references/rf2-reconstruction/r1-precontact-terrain-linked-native-result-20261130.md`
   and `../../references/rf2-reconstruction/r1-aac590-linked-default-replay-20261130.md`.
+- The flat R1 grid supplies six source-predicted broadphase row bounds. The
+  retained packet does not contain the updated segment BVH or the matching
+  native row results, so no same-invocation broadphase parity follows. See
+  `../../references/rf2-reconstruction/r1-default-grid-broadphase-oracle-limit-20261130.md`.
 - Two fresh, virgin-process Sport225 one-point runs produce the same 36
   compliance values, twelve inverse values, 24 lookup header values and 196
   per-node values bitwise. Their complete 1,760-byte output records are
@@ -253,6 +264,12 @@ node counts disagree with their payload size must not be reshaped as valid data.
   complete 54-contact replay still matches its captured force, torque and
   persistent state. See
   `../../references/rf2-reconstruction/runtime-source-wear-sector.md`.
+- The six R1 TGM internal-gas heat-capacity samples and their prepared
+  intervals reproduce 18/18 same-invocation native binary64 values. Replaying
+  the gas call with those source values retains exact volume, temperature and
+  pressure. Its gas factor, volume lookup and incoming state remain captured
+  inputs; this is not a source-only thermal trajectory. See
+  `../../references/rf2-reconstruction/r1-source-gas-cp-linked-comparison-20261130.md`.
 - The ordered collision admission and first terrain-grid geometric candidate
   branch have source-based implementations and focused analytic tests. Neither
   establishes native candidate parity yet; terrain query, broadphase,

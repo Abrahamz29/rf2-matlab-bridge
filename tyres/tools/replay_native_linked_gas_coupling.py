@@ -18,7 +18,7 @@ from lookup_runtime import Axis,interpolate_coefficients
 from runtime_ring_coupling import CoupledBody,ring_body_coupling
 
 
-def compare(directory):
+def compare(directory, *, source_cp=None):
     directory=Path(directory);base_report=analyze(directory)
     manifest=json.loads((directory/'manifest.json').read_text());before=json.loads((directory/'before.json').read_text())
     runtime=manifest['configuration']['runtime'];r=int(runtime,16)
@@ -41,7 +41,9 @@ def compare(directory):
         if any(a[1]!=1./(b[0]-a[0]) for a,b in zip(records,records[1:])):
             raise ValueError('Captured axis inverse incompatible with existing interpolator')
         axes.append(Axis(tuple(x[0] for x in records),*axis['boundary_policy']))
-    cp=PreparedGasCp(inputs['cp_axis'],inputs['cp_values'],inputs['cp_policy'])
+    cp_axis = inputs['cp_axis'] if source_cp is None else source_cp['axis']
+    cp_values = inputs['cp_values'] if source_cp is None else source_cp['values']
+    cp=PreparedGasCp(cp_axis,cp_values,inputs['cp_policy'])
     omega=initial(0xef0,3);rotation=(omega[0]*omega[0]+omega[1]*omega[1])+omega[2]*omega[2]
     gas=update_gas_pressure(GasState(g(0x12b0)[0],g(0x12b8)[0],g(0x12c0)[0],g(0x12c8)[0]),
         thermal_enabled=inputs['thermal_enabled'],cp=cp,gas_factor_1268=inputs['gas_factor'],

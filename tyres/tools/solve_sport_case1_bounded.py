@@ -1,8 +1,8 @@
 """Bounded independent Sport225 structural Case-1 source relaxation.
 
 Case 1 starts from fresh TGM structure and carries Case-0's global scheduler,
-display counter and ramp/damping. The number of force recomputes remains an
-explicit diagnostic choice until a native Case-1 entry oracle exists.
+display counter and ramp/damping. The linked native Case-1 entry has zero
+pre-step axis-force recomputes; other counts remain diagnostic choices.
 This script never emits a lookup record from an unfinished trajectory.
 """
 from __future__ import annotations
@@ -20,9 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tyres/tools")]
 
 from capture_rf2_sport_combined_firststeps import decode_early
-from pilot_sport_case1_from_case0 import (
-    CASE0_CHECKPOINT, CASE0_REPORT, NATIVE, _recompute,
-)
+from pilot_sport_case1_from_case0 import NATIVE, _recompute
 from predict_sport_case0_first4 import ACTIVE, COUNT, SECTIONS, _settings
 from solve_sport_case0_bounded import BEFORE, BEFORE_SHA, EXE_SHA, PROBE_SHA, TGM
 from sport_case0_checkpoint import load as load_case0, provenance as case0_provenance
@@ -33,6 +31,10 @@ from tyres.reconstruction.qsa_bulk_topology import AxisymmetricBulkTopology
 from tyres.reconstruction.qsa_convergence import completion_metric
 from tyres.reconstruction.qsa_display import update_axisymmetric_display
 from tyres.reconstruction.tgm_input import load_tgm
+
+CASE0_REPORT = ROOT / "tyres/output/reconstruction/sport225-case0-source-current-20261130.json"
+CASE0_CHECKPOINT = CASE0_REPORT.with_suffix(".checkpoint")
+LINKED_COMPARISON = ROOT / "tyres/output/reconstruction/sport225-case1-linked-current-source-comparison-20261130-2050.json"
 
 
 def _source_start(entry_recomputes: int):
@@ -45,11 +47,22 @@ def _source_start(entry_recomputes: int):
         raise ValueError("Sport225 source/TGM/virgin snapshot identity differs")
     case0_report_raw = CASE0_REPORT.read_bytes()
     case0_report = json.loads(case0_report_raw)
+    linked = json.loads(LINKED_COMPARISON.read_bytes())
+    linked_identity = linked["identity"]
     if (case0_report["steps"] != 20000 or not case0_report["complete"] or
             case0_report["identity"] != {
                 "snapshot_sha256": BEFORE_SHA, "tgm_sha256": PROBE_SHA,
-                "executable_sha256": EXE_SHA}):
-        raise ValueError("Independent Case-0 completion report required")
+                "executable_sha256": EXE_SHA} or
+            linked["status"] != "observed_candidate_exact_force_contact" or
+            linked["native_pre_step_force_calls"]["count"] != 0 or
+            linked["selected_candidate"]["entry_recomputes"] != 0 or
+            not linked["selected_candidate"]["exact_force_contact"] or
+            linked_identity["source_case0_report_sha256"] != hashlib.sha256(case0_report_raw).hexdigest() or
+            linked_identity["source_case0_checkpoint_manifest_sha256"] != hashlib.sha256(
+                (CASE0_CHECKPOINT / "manifest.json").read_bytes()).hexdigest() or
+            linked_identity["source_tgm_sha256"] != PROBE_SHA or
+            linked_identity["source_exe_sha256"] != EXE_SHA):
+        raise ValueError("Linked independent Case-0/Case-1 identity or observed entry differs")
     case0_settings = _settings(before, before["total_mass"], model.axes)
     case0_template = prepare_structural_test(model, case0_settings, axisymmetric=True)
     case0_source = case0_provenance(ROOT, BEFORE_SHA, PROBE_SHA, EXE_SHA)
@@ -172,7 +185,9 @@ def run(out: Path, checkpoint_out: Path, *, resume: Path | None,
                            "case0_manifest_sha256": source["case0_checkpoint_manifest"],
                            "native_case1_packet_sha256": native["packet_sha256"]},
               "entry_recomputes": entry_recomputes,
-              "entry_recomputes_status": "explicit diagnostic, not yet native-observed",
+              "entry_recomputes_status": (
+                  "observed in linked native Case-1 entry" if entry_recomputes == 0
+                  else "diagnostic alternative, differs from linked native Case-1 entry"),
               "display_start": display_start,
               "steps": steps, "global_scheduler_counter": history.counter,
               "complete": completed, "latest": asdict(metric), "trend": rows,
@@ -190,7 +205,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--checkpoint-out", type=Path, required=True)
     parser.add_argument("--resume", type=Path)
-    parser.add_argument("--entry-recomputes", type=int, required=True)
+    parser.add_argument("--entry-recomputes", type=int, default=0)
     parser.add_argument("--seconds", type=float, default=240.)
     parser.add_argument("--max-steps", type=int, default=60000)
     args = parser.parse_args()
