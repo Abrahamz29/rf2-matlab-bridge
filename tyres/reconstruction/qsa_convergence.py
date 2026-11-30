@@ -21,6 +21,18 @@ class CompletionMetric:
     axisymmetric: bool
 
 
+def native_total_mass(masses):
+    """9a59b0: left-associative binary64 sum in node-record order.
+
+    Modern Python's built-in sum compensates floating-point error and can
+    produce a different cached QSA TotalMass from the same node masses.
+    """
+    total = 0.0
+    for mass in masses:
+        total = total + mass
+    return total
+
+
 def completion_metric(forces,*,total_mass,full_state_count,section_count=1,axisymmetric=False):
     """forces are active nodes: one sector for axisym, all states otherwise.
 

@@ -1,0 +1,39 @@
+# Sport225 source replay checkpoint
+
+Implemented 2026-11-30 for `tyres/tools/compare_sport_case5_start_to512.py`.
+The replay can save a state after a selected counter and resume from that
+counter plus one. A checkpoint stores all 11,956 position, velocity and force
+triples, 5,856 cells × 10 tetrahedra × 9 rotation doubles, the QSA ramp,
+damping, plane, patch feedback, width and counter, plus the five-field
+adaptive history. Static masses and cell coefficients are rebuilt from the
+exact TGM at load time. Payload size is 5,077,252 bytes, little-endian typed
+integers and binary64 values; no serialized Python objects are executed.
+
+The manifest checks payload SHA-256, start/target native manifest SHA-256,
+TGM and executable SHA-256, controls, all reconstruction source modules,
+Python/runtime identity, and optional bulk DLL and parity-report hashes.
+Changed solver code or inputs cause a resume rejection. The checkpoint is
+written to a fresh directory, with the manifest written last. It preserves
+source state, **not** a native step state; it cannot cure the current
+start-to-512 divergence.
+
+Targeted verification used the existing Sport225 case-5 start and counter-512
+captures, exact TGM, hash-bound bulk DLL and its full-step parity report.
+An uninterrupted four-step replay and a 0–1 then 2–3 resumed replay produced
+identical terminal payload bytes and SHA-256. First-force comparisons agreed.
+A deliberately altered payload was rejected by its SHA gate. The focused
+test `python -m unittest tyres.tools.test_qsa_replay_checkpoint` passed in
+56.585 seconds. This establishes checkpoint fidelity for the first four
+steps and the tested environment; it does not validate a later native epoch.
+
+Usage, with a fresh checkpoint directory:
+
+```powershell
+python tyres/tools/compare_sport_case5_start_to512.py tyres/output/reconstruction/sport225-patch-step-20261130-41896 tyres/output/reconstruction/sport225-step512-rotation-20261130-30684 tyres/scenarios/qsa_matrix_validation/sport225_onepoint_legacy.tgm --out tyres/output/reconstruction/start-to32.json --max-steps 33 --deadline-seconds 300 --bulk-helper tyres/output/reconstruction/native/rf2_bulk.dll --parity-report tyres/output/reconstruction/sport225-native-bulk-parity-20261130.json --checkpoint-at 32 --checkpoint-out tyres/output/reconstruction/start-to32-checkpoint
+python tyres/tools/compare_sport_case5_start_to512.py tyres/output/reconstruction/sport225-patch-step-20261130-41896 tyres/output/reconstruction/sport225-step512-rotation-20261130-30684 tyres/scenarios/qsa_matrix_validation/sport225_onepoint_legacy.tgm --out tyres/output/reconstruction/start-to512-resumed.json --max-steps 513 --deadline-seconds 3600 --bulk-helper tyres/output/reconstruction/native/rf2_bulk.dll --parity-report tyres/output/reconstruction/sport225-native-bulk-parity-20261130.json --resume-from tyres/output/reconstruction/start-to32-checkpoint
+```
+
+Local source inputs: the two capture directories above,
+`tyres/reconstruction/qsa_step.py`, `qsa_automated.py`,
+`qsa_force_assembly.py`, `qsa_bulk.py` and the replay script. No external
+source was used.

@@ -21,6 +21,10 @@ Maximum absolute differences are 3.6171793462158597e-6 m,
 0.02720325694020942 m/s and 0.003857313295630327 N respectively.
 The ramp is 1.0 in both; source damping is 0.996453418925401 and native
 damping is 0.9964543062390971.
+The native plane offset is bitwise identical between the case-5 start and
+counter-512 target (`-0.3163563045299788` m). Their target-load field is
+`-1.0`, so the positive-target plane controller is inactive over this
+interval; a moving plane does not explain the observed state difference.
 
 Report: `tyres/output/reconstruction/sport225-case5-start-to512-compiled-20261130.json`,
 SHA-256 `56e0eb3e6b335b768e3aec7b72bd359ca3ef2505c6307ab2ffcc800abbce0bf1`.

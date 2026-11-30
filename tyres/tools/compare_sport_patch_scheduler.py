@@ -17,7 +17,7 @@ from compare_sport_patch_source_start import _equal
 from compare_sport_patch_first_force import _vectors
 from compare_sport_step512_to538 import _controls
 from tyres.reconstruction.qsa_automated import AdaptiveHistory, adaptive_update
-from tyres.reconstruction.qsa_convergence import completion_metric
+from tyres.reconstruction.qsa_convergence import completion_metric, native_total_mass
 from tyres.reconstruction.qsa_source_state import prepare_source_state
 from tyres.reconstruction.qsa_step import nonaxisymmetric_step
 from tyres.reconstruction.tgm_input import load_tgm
@@ -95,7 +95,7 @@ def compare(folder: Path, tgm: Path) -> dict:
     state = replace(prepared.state, forces=zeros)
     start_check = _state(start, state)
     history = _history(start)
-    total_mass = sum(state.masses)
+    total_mass = native_total_mass(state.masses)
     checks = {"start": {"state": start_check, "scheduler": _scheduler(history, start)}}
     for counter in range(33):
         result = nonaxisymmetric_step(state, assembly_inputs=prepared.assembly_inputs,
