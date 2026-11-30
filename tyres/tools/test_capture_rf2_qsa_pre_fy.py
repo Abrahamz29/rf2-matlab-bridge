@@ -12,12 +12,13 @@ def packet():
     before = {"qsa": hex(qsa), "controller": hex(0x600000000), "nodes": 1,
               "layers": 2, "sections": 1, "profile": [{"outer": [0.3, 0.1, 0.01]}]}
     header = bytearray(0x3d8)
+    header[0] = 1  # Test 2 is still axisymmetric at its successful return.
     header[0x40] = 1
     struct.pack_into("<II", header, 0x118, 2, 1)
     struct.pack_into("<QQ", header, 0x150, state_addr, state_addr + 2 * 0xb0)
     struct.pack_into("<QQ", header, 0x100, profile_addr, profile_addr + 0x2d0)
     struct.pack_into("<I", header, 0x258, 2)
-    struct.pack_into("<ddd", header, 0x48, 210000.0, 0.0, 0.0)
+    struct.pack_into("<ddd", header, 0x48, 311325.0, 0.0, 0.0)
     struct.pack_into("<d", header, 0x60, 348.15)
     matrix = [[float(i == j) for j in range(6)] for i in range(6)]
     matrix[0][0], matrix[0][3] = 2.0, 0.25
@@ -54,12 +55,16 @@ class PreFyTests(unittest.TestCase):
         script = pre_fy_script(before)
         self.assertIn("if(id!==2||id>=cfg.structural_test_limit)return;", script)
         self.assertIn("ret.toUInt32()!==1", script)
+        self.assertIn("qsa.readU8()!==1", script)
+        self.assertNotIn("qsa.readU8()!==0", script)
         self.assertNotIn("const cfg=CONFIG", script)
 
     def test_accepts_intermediate_mx_matrix(self):
         meta, raw, before = packet()
         result = decode_pre_fy(meta, raw, before)
         self.assertEqual(result["test_id"], 2)
+        self.assertEqual(result["absolute_pressure_pa"], 311325.0)
+        self.assertEqual(result["gauge_pressure_pa"], 210000.0)
         self.assertEqual(result["max_inverse12_abs_difference"], 0.0)
 
     def test_rejects_unexpected_fy_value(self):

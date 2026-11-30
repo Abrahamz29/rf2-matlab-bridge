@@ -27,8 +27,12 @@ def pre_fy_script(before: dict) -> str:
     selector = "if(id%5!==4||id>=cfg.structural_test_limit)return;"
     if source.count("const cfg=CONFIG") != 1 or source.count(selector) != 1:
         raise ValueError("Matrix hook template changed")
-    return source.replace("const cfg=CONFIG", "const cfg=" + json.dumps(config(before)), 1).replace(
-        selector, "if(id!==2||id>=cfg.structural_test_limit)return;", 1)
+    full_state_gate = "qsa.readU8()!==0"
+    if source.count(full_state_gate) != 1:
+        raise ValueError("Matrix hook mode gate changed")
+    return (source.replace("const cfg=CONFIG", "const cfg=" + json.dumps(config(before)), 1)
+            .replace(selector, "if(id!==2||id>=cfg.structural_test_limit)return;", 1)
+            .replace(full_state_gate, "qsa.readU8()!==1", 1))
 
 
 def decode_pre_fy(meta: dict, raw: bytes, before: dict) -> dict:
@@ -61,7 +65,7 @@ def decode_pre_fy(meta: dict, raw: bytes, before: dict) -> dict:
     if (header_addr != qsa or len(header) != 0x3d8 or
             struct.unpack_from("<I", header, 0x258)[0] != 2 or
             struct.unpack_from("<II", header, 0x118) != (layers, sections) or
-            header[0] != 0 or header[0x40] != 1):
+            header[0] != 1 or header[0x40] != 1):
         raise ValueError("Case-2 QSA header/dimensions")
     state_begin, state_end = struct.unpack_from("<QQ", header, 0x150)
     profile_begin, profile_end = struct.unpack_from("<QQ", header, 0x100)
@@ -85,7 +89,7 @@ def decode_pre_fy(meta: dict, raw: bytes, before: dict) -> dict:
     condition = (struct.unpack_from("<d", header, 0x48)[0],
                  struct.unpack_from("<d", header, 0x60)[0],
                  struct.unpack_from("<d", header, 0x68)[0])
-    if condition != (210000.0, 348.15, 0.0):
+    if condition != (311325.0, 348.15, 0.0):
         raise ValueError("One-point native condition")
     matrix = struct.unpack_from("<36d", header, 0x2b8)
     stored = struct.unpack_from("<12d", record, 12 * 8)
@@ -104,7 +108,8 @@ def decode_pre_fy(meta: dict, raw: bytes, before: dict) -> dict:
     return {
         "test_id": 2, "grid_index": 0, "axis_counts": [1, 1, 1],
         "thread": meta["thread"], "mass_kg": mass,
-        "pressure_pa": condition[0],
+        "absolute_pressure_pa": condition[0],
+        "gauge_pressure_pa": condition[0] - 101325.0,
         "temperature_k": condition[1],
         "angular_speed_rad_s": condition[2],
         "matrix_row_major": matrix, "stored_inverse12": stored,
@@ -130,13 +135,21 @@ def capture_pre_fy(pid: int, tgm: Path, out: Path, *, timeout: int = 900) -> Pat
     save_json(out / "before.json", before)
     request = {"pid": pid, "script": script, "out": str(out.resolve()),
                "qsa": before["qsa"], "controller": before["controller"],
-               "timeout": timeout}
+               "expected_test_id": 2, "timeout": timeout}
     bridge = Path(__file__).with_name("capture_rf2_qsa_matrix_bridge.mjs")
     subprocess.run(["node", str(bridge)], input=json.dumps(request), text=True, check=True)
+    return decode_existing(out, tgm)
+
+
+def decode_existing(out: Path, tgm: Path) -> Path:
+    """Finalize a retained same-return packet after a decoder-only failure."""
+    before = json.loads((out / "before.json").read_text(encoding="utf-8"))
     meta = json.loads((out / "matrix-ranges.json").read_text(encoding="utf-8"))
     result = decode_pre_fy(meta, (out / "matrix.bin").read_bytes(), before)
+    source = Path(before["source"])
     if digest(source.read_bytes()) != SOURCE_SHA or digest(tgm.read_bytes()) != PROBE_SHA:
         raise ValueError("Source changed during capture")
+    script = pre_fy_script(before)
     save_json(out / "observation.json", result)
     save_json(out / "manifest.json", {"source_sha256": SOURCE_SHA,
               "tgm_sha256": PROBE_SHA, "script_sha256": digest(script.encode()),
@@ -153,8 +166,10 @@ def main() -> None:
     parser.add_argument("tgm", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--timeout", type=int, default=900)
+    parser.add_argument("--decode-existing", action="store_true")
     args = parser.parse_args()
-    print(capture_pre_fy(args.pid, args.tgm, args.out, timeout=args.timeout))
+    print(decode_existing(args.out, args.tgm) if args.decode_existing else
+          capture_pre_fy(args.pid, args.tgm, args.out, timeout=args.timeout))
 
 
 if __name__ == "__main__":

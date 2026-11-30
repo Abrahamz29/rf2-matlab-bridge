@@ -27,6 +27,24 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-11-30
 
+- A native one-point R1 variant with a matching single-record LookupV2 loads
+  in tTool, retains the original 69-node/210-section structure, and exposes
+  the byte-identical selected 2400-byte lookup record. Its bounded automated
+  run completed baseline, Fx and Mx, but remained at Fy until the 900-second
+  recorder timeout; no new final 6x6 matrix was captured. A read-only stopped
+  state had a 95.707 N force residual against the unchanged 0.016410 N
+  threshold, with the largest contributions near the profile endpoints.
+  A calculated endpoint-force partition shows that the stiff tether largely
+  cancels stronger opposing terms in this stopped state; weakening it is not
+  a justified remedy. The producer and time evolution of the opposing force
+  remain unverified. A separate opt-in recorder captured the native
+  intermediate matrix after successful Mx. Its four computed C entries and
+  twelve stored inverse fields agree exactly with an independent inversion;
+  Fy/My retain reset identity values. See
+  `../../references/rf2-reconstruction/qsa-matrix-one-point-probe-20261130.md`,
+  `../../references/rf2-reconstruction/r1-onepoint-fy-stopped-20261130.md`,
+  `../../references/rf2-reconstruction/r1-onepoint-fy-endpoint-force-partition-20261130.md`
+  and `../../references/rf2-reconstruction/qsa-pre-fy-native-capture-route-20261130.md`.
 - A fresh R1 tTool Fy run yielded eight bounded native states from the first
   lateral-load case through integration step 32. The offline replay agrees to
   5.30e-8 N after step 4, then its largest force difference grows to
