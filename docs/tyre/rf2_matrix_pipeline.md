@@ -197,9 +197,11 @@ Rotationswerte; die TGM liefert die übrigen geprüften Cell-Felder.
 Der Anfangszustand des Patch-Falls und seine erste Kraft sind ebenfalls
 bitgenau rekonstruiert, wenn die nativen Fallkontrollen vorgegeben sind.
 Ein neuer, quellseitig fortgesetzter Vergleich stimmt bei den ausgewählten
-Zählern 32, 33 und 64 einschließlich Kräfte und Scheduler bitgenau. Die erste
-ausgewählte Abweichung liegt bei 128; der genaue erste Schritt liegt noch
-unbekannt im Intervall 65–128. Der Konvergenzvergleich bleibt offen.
+Zählern 32, 33, 64, 65, 95, 96 und 97 einschließlich Kräften, Scheduler und
+allen 527.040 gespeicherten Rotationswerten bitgenau. Die erste ausgewählte
+Abweichung liegt bei 128; der genaue erste Schritt liegt noch unbekannt im
+Intervall 98–128. Der Konvergenzvergleich bleibt offen.
+[Enger Native-Vergleich](../../references/rf2-reconstruction/sport225-case5-narrow-native-comparison-20261130.md),
 [Midpoint-Beleg](../../references/rf2-reconstruction/sport225-case5-midpoint-native-comparison-20261130.md),
 [26-Schritt-Beleg](../../references/rf2-reconstruction/sport225-step512-to538-source-replay-20261130.md),
 [Startbeleg](../../references/rf2-reconstruction/sport225-patch-source-start-first-step-20261130.md).
