@@ -3,7 +3,8 @@ import struct
 import unittest
 
 from tyres.tools.runtime_terrain_grid_static import (
-    decode_grid_primitive, should_replace_height, triangle_grid_rectangle,
+    decode_grid_primitive, should_replace_height, special_triangle_height,
+    triangle_grid_rectangle,
 )
 
 
@@ -45,6 +46,40 @@ class GridStaticTests(unittest.TestCase):
         self.assertFalse(should_replace_height(1.0, 0.0, 0.0))
         self.assertFalse(should_replace_height(1.0, 1.0, None))
         self.assertFalse(should_replace_height(1.0, 1.1, None))
+
+    def test_special_triangle_planar_height_and_material_float32(self):
+        vertices = ((0.0, 0.0, 0.0), (1.0, 0.1, 0.0),
+                    (0.0, 0.2, 1.0))
+        seen = []
+        def reciprocal(value):
+            seen.append(value)
+            return 1.0 / value
+
+        value = special_triangle_height(vertices, 0.25, 0.25, 1.0,
+                                        (0, 0, 0), 0.02, reciprocal)
+        f32_material = struct.unpack("<f", struct.pack("<f", 0.02))[0]
+        self.assertAlmostEqual(value, 0.075 - f32_material, places=14)
+        f32 = lambda x: struct.unpack("<f", struct.pack("<f", x))[0]
+        self.assertEqual(seen, [f32(0.500001), f32(0.750001), f32(0.750001)])
+
+    def test_special_triangle_coefficient_pair_weights_and_rejection(self):
+        vertices = ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0),
+                    (0.0, 0.0, 1.0))
+        calls = []
+        def fixed_reciprocal(value):
+            calls.append(value)
+            return 1.0
+
+        height = special_triangle_height(vertices, 0.25, 0.25, 1.0,
+                                         (16, 32, -8), 0.0, fixed_reciprocal)
+        expected = (0.5 * 2 * 0.25 * (16 / 8192) +
+                    0.25 * 2 * 0.25 * (32 / 8192) +
+                    0.25 * 2 * 0.5 * (-8 / 8192))
+        self.assertEqual(height, expected)
+        self.assertEqual(len(calls), 3)
+        self.assertIsNone(special_triangle_height(vertices, 0.8, 0.8, 1.0,
+                                                  (0, 0, 0), 0.0, fixed_reciprocal))
+        self.assertEqual(len(calls), 3)
 
 
 if __name__ == "__main__":

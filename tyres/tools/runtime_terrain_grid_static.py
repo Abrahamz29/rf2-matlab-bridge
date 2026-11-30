@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 import struct
+from typing import Callable
 
 
 GRID_FLAG = 0x08
@@ -82,6 +83,101 @@ def decode_grid_primitive(record: bytes) -> tuple[tuple[int, int, int], tuple[in
         raise ValueError("24-byte special-grid primitive required")
     return (struct.unpack_from("<3I", record),
             struct.unpack_from("<3b", record, 13), record[19])
+
+
+def special_triangle_height(
+    vertices: tuple[tuple[float, float, float], ...],
+    sample_x: float, sample_z: float, query_y: float,
+    coefficients: tuple[int, int, int], material_height: float,
+    reciprocal_ss: Callable[[float], float],
+) -> float | None:
+    """Instruction-ordered ``aacac9..aace8d`` height for ordinary inputs.
+
+    ``vertices`` are (X, Y, Z) in the primitive's uint32 index order.
+    ``reciprocal_ss`` must evaluate the machine's float32 ``rcpss`` operation
+    on a float32 input and return its float32 result. No Python expression for
+    ``1 / value`` is assumed equivalent to that approximate instruction.
+    The function returns None when the native X/Z triangle tests reject the
+    sample. The caller applies the separate below-query/closest-height rule.
+    """
+    if len(vertices) != 3 or any(len(vertex) != 3 for vertex in vertices):
+        raise ValueError("Three XYZ vertices required")
+    if len(coefficients) != 3 or any(not -128 <= n <= 127 for n in coefficients):
+        raise ValueError("Three signed int8 sample coefficients required")
+    if not all(math.isfinite(value) for vertex in vertices for value in vertex) or not all(
+        math.isfinite(value) for value in (sample_x, sample_z, query_y, material_height)
+    ):
+        raise ValueError("Finite ordinary coordinates and material required")
+    (ax, ay, az), (bx, by, bz), (cx, cy, cz) = vertices
+
+    dz_c = cz - az
+    dy_c = cy - ay
+    dy_b = by - ay
+    dx_b = bx - ax
+    dz_b = bz - az
+    dx_c = cx - ax
+    plane_x = dy_c * dz_b - dz_c * dy_b
+    determinant = dz_c * dx_b - dx_c * dz_b
+    plane_z = dx_c * dy_b - dy_c * dx_b
+    if determinant <= 0.0:
+        return None
+
+    dx_s = sample_x - ax
+    dz_s = sample_z - az
+    edge = dz_s * (ax - bx)
+    edge += dx_s * dz_b
+    if edge > 0.0:
+        return None
+    edge = dz_s * dx_c
+    edge += dx_s * (az - cz)
+    if edge > 0.0:
+        return None
+    edge = sample_z * (bx - cx)
+    edge += sample_x * (cz - bz)
+    upper = bz * (bx - cx)
+    upper += bx * (cz - bz)
+    if edge > upper:
+        return None
+
+    inv_det = 1.0 / determinant
+    weight_c = (bx - sample_x) * dz_s
+    weight_c -= (bz - sample_z) * dx_s
+    weight_c *= inv_det
+    weight_b = (cz - sample_z) * dx_s
+    weight_b -= (cx - sample_x) * dz_s
+    weight_b *= inv_det
+    weight_a = 1.0 - weight_c
+    weight_a -= weight_b
+
+    plane_num = plane_x * dx_s
+    plane_num += determinant * (query_y - ay)
+    plane_num += plane_z * dz_s
+    plane_distance = plane_num / determinant
+    height = query_y - plane_distance
+
+    epsilon = 1.000001
+    r_a = _f32(reciprocal_ss(_f32(epsilon - weight_a)))
+    r_b = _f32(reciprocal_ss(_f32(epsilon - weight_b)))
+    r_c = _f32(reciprocal_ss(_f32(epsilon - weight_c)))
+    if not all(math.isfinite(v) for v in (r_a, r_b, r_c)):
+        raise ValueError("Finite rcpss results required")
+    term_a = weight_a * 2.0
+    term_a *= weight_b
+    term_a *= r_c
+    term_a *= float(coefficients[0]) * (1.0 / 8192.0)
+    term_b = weight_b * 2.0
+    term_b *= weight_c
+    term_b *= r_a
+    term_b *= float(coefficients[1]) * (1.0 / 8192.0)
+    term_c = weight_c * 2.0
+    term_c *= weight_a
+    term_c *= r_b
+    term_c *= float(coefficients[2]) * (1.0 / 8192.0)
+    height += term_a
+    height += term_b
+    height += term_c
+    height -= _f32(material_height)
+    return height
 
 
 def should_replace_height(query_y: float, candidate_y: float,
