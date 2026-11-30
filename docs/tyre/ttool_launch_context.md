@@ -75,3 +75,48 @@ contact topology at entry/exit, and the normal phase barriers under
 Its compact result is in
 `references/rf2-reconstruction/r1-native-contact-gate-current-epoch.json`.
 The process ID is ephemeral; never reuse it as an identity gate.
+
+## Fresh-start access violation, 2026-11-30
+
+A regular-user launch with the game root as working directory and
+`+tTool +multiple +trace=2` opened a transient window but exited during
+startup. A second launch kept its process handle open: PID 35932 exited after
+about 17.5 seconds with code `0xC0000005` (access violation). Its trace
+`ModDev/UserData/log/trace_2026_11_30_22_31_01-65.txt` stops immediately
+after the Java framework starts and before `Game::Setup`; it contains no
+fatal or exit line. The same trace cutoff occurred in earlier short launches.
+The line `No device, not reading keyboard` also occurs in successful traces
+and does not establish a keyboard fault.
+
+The game-owned `ModDev/UserData/rFMini.dmp`, modified at 22:31:14, records a
+read from address `0x8` on CEF/COM worker thread 54152. The fault instruction
+is in `Bin64/libcef.dll` at RVA `0x28FF2C5`; its bytes decode to
+`mov rcx, [rdi+8]` with `rdi=0`. The dump SHA-256 at inspection was
+`2f4d9de86b3ba44b3720e2698a66b6b397064da2a38fb0333c1f38405978e3fd`.
+The game may overwrite this dump on another crash. The observation identifies
+the failing module and null read, not the underlying cause. In particular,
+concurrent instances or shared CEF state remain unproven hypotheses.
+
+At inspection, 11 existing Mod Mode processes used 22.467 GiB total private
+commit and 2.012 GiB resident working set. The host had 33.765 GiB free RAM,
+9.032 GiB free virtual/commit capacity, and 7,537 MiB free RTX 3060 VRAM.
+No matching Windows crash or resource-exhaustion event was found in the
+22:30-22:32 interval. These figures do not support simple RAM or VRAM
+exhaustion as the immediate explanation.
+
+For bounded single-step measurements, an already running idle tTool instance
+can be used after verifying its exact TGM source hash and runtime state. A
+fresh QSA Case1 capture still requires a virgin process so that Case0 and
+Case1 occur in one uninterrupted native run. Do not treat the current startup
+crash as repaired.
+
+A bounded follow-up changed the live-instance count before launch: after the
+UI closed already measured PID 8848, ten Mod Mode processes remained. With
+the same game-root working directory and arguments, a held-handle launch at
+22:39:14 created PID 54712 and window handle 19335224. The new process was
+still live after more than 35 seconds, with 2280.9 MiB private memory. This
+contrasts with the earlier access violation when eleven processes were already
+open before launch. The A/B observation suggests a count-sensitive startup
+condition but does not identify a causal resource, CEF profile conflict, or
+safe maximum instance count. Confirm the new process state and loaded tyre
+separately before using it as a native measurement source.
