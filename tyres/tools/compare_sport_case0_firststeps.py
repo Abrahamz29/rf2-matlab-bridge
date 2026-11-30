@@ -140,8 +140,10 @@ def compare(folder: Path, tgm: Path, *, deadline_seconds: float = 120.,
                              for row in observed["phases"]},
             "success_sha256": observed["success"]["packet_sha256"],
         }
-        if saved != observed or any(manifest.get(key) != value
-                                    for key, value in expected_hashes.items()):
+        # The recorder serializes native matrix tuples as JSON arrays.
+        normalized = json.loads(json.dumps(observed, allow_nan=False))
+        if saved != normalized or any(manifest.get(key) != value
+                                      for key, value in expected_hashes.items()):
             raise ValueError("Case-0 packet/manifest observation differs")
     raw_phases = {phase: (folder / f"{phase}.bin").read_bytes()
                   for phase in CASE0_PHASES}
