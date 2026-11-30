@@ -18,7 +18,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tyres/tools")]
 from capture_rf2_sport_combined_firststeps import decode_early
 from compare_sport_case0_firststeps import _compare_vectors, _masses
 from predict_sport_case0_first4 import COUNT, _settings
-from sport_case0_checkpoint import load as load_checkpoint
+from sport_case0_checkpoint import load as load_checkpoint, provenance as current_provenance
 from tyres.reconstruction.qsa_air_volume import air_volume
 from tyres.reconstruction.qsa_automated import prepare_structural_test
 from tyres.reconstruction.qsa_convergence import completion_metric
@@ -45,6 +45,8 @@ def compare(checkpoint: Path, source_report: Path, native_dir: Path, tgm: Path) 
             report["latest"]["combined_error"] > report["latest"]["threshold"] or
             provenance["native_snapshot"] != hashlib.sha256(before_raw).hexdigest() or
             provenance["tgm"] != model.sha256 or
+            provenance != current_provenance(ROOT, provenance["native_snapshot"],
+                                             model.sha256, provenance["executable"]) or
             report["identity"] != {"snapshot_sha256": provenance["native_snapshot"],
                                    "tgm_sha256": model.sha256,
                                    "executable_sha256": provenance["executable"]}):
@@ -55,6 +57,12 @@ def compare(checkpoint: Path, source_report: Path, native_dir: Path, tgm: Path) 
         checkpoint, prepared.state, expected_source=provenance, count=COUNT)
     if steps != 20000 or state.step_counter != 19999 or trend[-1]["step"] != 20000:
         raise ValueError("Source checkpoint step mismatch")
+    source_error = completion_metric(state.forces[:98],
+                                     total_mass=before["total_mass"],
+                                     full_state_count=COUNT,
+                                     section_count=122, axisymmetric=True).combined_error
+    if source_error != report["latest"]["combined_error"]:
+        raise ValueError("Source report does not describe checkpoint forces")
 
     native_before = json.loads((native_dir / "before.json").read_bytes())
     native_manifest = json.loads((native_dir / "manifest.json").read_bytes())
@@ -113,7 +121,7 @@ def compare(checkpoint: Path, source_report: Path, native_dir: Path, tgm: Path) 
             "native_packet_sha256": native["packet_sha256"],
             "native_manifest_sha256": hashlib.sha256((native_dir / "manifest.json").read_bytes()).hexdigest(),
             "steps": steps, "native_step": native["step"],
-            "source_error": report["latest"]["combined_error"],
+            "source_error": source_error,
             "native_error_recomputed": native_error,
             "positions": positions, "velocities": velocities,
             "forces": forces, "masses": masses,
