@@ -11,7 +11,8 @@ import json
 from pathlib import Path
 import subprocess
 
-from build_qsa_matrix_probe import SOURCE_SHA as ORIGINAL_TGM_SHA, derive
+from build_qsa_matrix_probe import SOURCE_SHA as ORIGINAL_TGM_SHA, derive as derive_prefix
+from build_qsa_onepoint_lookup import derive as derive_matching_lookup
 from capture_rf2_qsa_matrix import (
     SOURCE_SHA, decode_packet, digest, save_json,
 )
@@ -20,7 +21,7 @@ from capture_rf2_qsa_snapshot import capture
 
 ROOT = Path(__file__).resolve().parents[2]
 ORIGINAL = ROOT / "tyres/cache/tgm/BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm"
-PROBE_SHA = "8b642f6b8db4c43ab1095771b571314d1a0be33559ec11e15da544ef67456347"
+PROBE_SHA = "5f5edf9455e58bb2514d9a3bd6080110b41744817c17684b0964d9a6cfddba0f"
 STATE_COUNT = 69 * 2 * 210
 
 
@@ -28,9 +29,11 @@ def validate_probe(tgm: Path) -> None:
     source = ORIGINAL.read_bytes()
     if digest(source) != ORIGINAL_TGM_SHA:
         raise ValueError("Original R1 source differs")
-    expected, report = derive(source)
-    if report["derived_sha256"] != PROBE_SHA or tgm.read_bytes() != expected:
-        raise ValueError("Exact one-point diagnostic TGM required")
+    prefix, prefix_report = derive_prefix(source)
+    expected, report = derive_matching_lookup(source, prefix)
+    if (prefix_report["derived_sha256"] != report["onepoint_prefix_sha256"] or
+            report["derived_sha256"] != PROBE_SHA or tgm.read_bytes() != expected):
+        raise ValueError("Exact one-point diagnostic TGM with matching lookup required")
 
 
 def validate_idle(before: dict, pid: int) -> None:

@@ -1,0 +1,28 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "onepoint_prefix_sha256": "8b642f6b8db4c43ab1095771b571314d1a0be33559ec11e15da544ef67456347",
+  "derived_sha256": "5f5edf9455e58bb2514d9a3bd6080110b41744817c17684b0964d9a6cfddba0f",
+  "selected_axes": {
+    "GaugePressure": 210000.0,
+    "CarcassTemperature": 348.15,
+    "RotationSquared": 0.0
+  },
+  "original_axis_counts": [
+    5,
+    3,
+    4
+  ],
+  "original_axis_indexes": [
+    2,
+    1,
+    0
+  ],
+  "original_record_index": 28,
+  "lookup_record_bytes": 2400,
+  "lookup_record_sha256": "91b6d6d965d89158f4a54689e947c097327ac5c855c96764bb63139bca3150f5",
+  "lookup_checksum": -2008892459,
+  "original_patch_sha256": "c801b232b2c6874b5c334af95e69d9a9a5168d1d9a43cfa1e6ca43db08aee9f3",
+  "generated_payloads": "One original LookupV2 record re-encoded with checksum; original PatchV1 suffix retained byte-for-byte",
+  "native_acceptance": "untested",
+  "solver_convergence": "untested"
+}

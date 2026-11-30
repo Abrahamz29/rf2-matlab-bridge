@@ -1,0 +1,19 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "onepoint_prefix_sha256": "8b642f6b8db4c43ab1095771b571314d1a0be33559ec11e15da544ef67456347",
+  "derived_sha256": "65e740452927f2fa2549959881dedc73599518f9d7cd2c265a9e48decd92a7e3",
+  "qsa_axes": {
+    "GaugePressure": [
+      210000
+    ],
+    "CarcassTemperature": [
+      348.15
+    ],
+    "RotationSquared": [
+      0
+    ]
+  },
+  "generated_payloads": "Original LookupV2/PatchV1 suffix retained byte-for-byte; grid dimensions intentionally inconsistent for load-only diagnostic",
+  "native_acceptance": "untested",
+  "solver_use": "prohibited: load-only diagnostic"
+}

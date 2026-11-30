@@ -1,0 +1,8 @@
+{
+  "source_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "derived_sha256": "c8f97f9e66b0098ccea1a6a4047b371cae67952ae4071f48622cb30d73ce0039",
+  "variant": "r1_axes_2x2x2_nolookup",
+  "qsa_axes": "2x2x2 original source values",
+  "generated_payloads": "LookupV2 and PatchV1 removed",
+  "native_acceptance": "untested"
+}
