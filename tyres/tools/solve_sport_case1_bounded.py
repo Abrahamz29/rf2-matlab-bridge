@@ -1,0 +1,208 @@
+"""Bounded independent Sport225 structural Case-1 source relaxation.
+
+Case 1 starts from fresh TGM structure and carries Case-0's global scheduler,
+display counter and ramp/damping. The number of force recomputes remains an
+explicit diagnostic choice until a native Case-1 entry oracle exists.
+This script never emits a lookup record from an unfinished trajectory.
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import asdict, replace
+import hashlib
+import json
+from pathlib import Path
+import struct
+import sys
+from time import monotonic
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / "tyres/tools")]
+
+from capture_rf2_sport_combined_firststeps import decode_early
+from pilot_sport_case1_from_case0 import (
+    CASE0_CHECKPOINT, CASE0_REPORT, NATIVE, _recompute,
+)
+from predict_sport_case0_first4 import ACTIVE, COUNT, SECTIONS, _settings
+from solve_sport_case0_bounded import BEFORE, BEFORE_SHA, EXE_SHA, PROBE_SHA, TGM
+from sport_case0_checkpoint import load as load_case0, provenance as case0_provenance
+from sport_case1_checkpoint import load as load_case1, provenance as case1_provenance, save as save_case1
+from tyres.reconstruction.qsa_automated import adaptive_update, prepare_structural_test, structural_settings
+from tyres.reconstruction.qsa_axisymmetric import axisymmetric_step
+from tyres.reconstruction.qsa_bulk_topology import AxisymmetricBulkTopology
+from tyres.reconstruction.qsa_convergence import completion_metric
+from tyres.reconstruction.qsa_display import update_axisymmetric_display
+from tyres.reconstruction.tgm_input import load_tgm
+
+
+def _source_start(entry_recomputes: int):
+    before_raw = BEFORE.read_bytes()
+    before = json.loads(before_raw)
+    model = load_tgm(TGM).require_valid()
+    if (hashlib.sha256(before_raw).hexdigest() != BEFORE_SHA or
+            model.sha256 != PROBE_SHA or before["source_sha256"] != EXE_SHA or
+            before["tgm_sha256"] != PROBE_SHA):
+        raise ValueError("Sport225 source/TGM/virgin snapshot identity differs")
+    case0_report_raw = CASE0_REPORT.read_bytes()
+    case0_report = json.loads(case0_report_raw)
+    if (case0_report["steps"] != 20000 or not case0_report["complete"] or
+            case0_report["identity"] != {
+                "snapshot_sha256": BEFORE_SHA, "tgm_sha256": PROBE_SHA,
+                "executable_sha256": EXE_SHA}):
+        raise ValueError("Independent Case-0 completion report required")
+    case0_settings = _settings(before, before["total_mass"], model.axes)
+    case0_template = prepare_structural_test(model, case0_settings, axisymmetric=True)
+    case0_source = case0_provenance(ROOT, BEFORE_SHA, PROBE_SHA, EXE_SHA)
+    case0_state, _, history, case0_steps, case0_display, _ = load_case0(
+        CASE0_CHECKPOINT, case0_template.state, expected_source=case0_source,
+        count=COUNT)
+    case0_metric = completion_metric(
+        case0_state.forces[:ACTIVE], total_mass=before["total_mass"],
+        full_state_count=COUNT, section_count=SECTIONS, axisymmetric=True)
+    if (case0_steps != 20000 or history.counter != 20000 or
+            not case0_metric.complete or
+            case0_metric.combined_error != case0_report["latest"]["combined_error"]):
+        raise ValueError("Case-0 checkpoint/report completion differs")
+    condition = dict(gauge_pressure=model.axes["GaugePressure"][0],
+                     temperature=model.axes["CarcassTemperature"][0],
+                     rotation_squared=model.axes["RotationSquared"][0])
+    settings, axisymmetric = structural_settings(
+        case0_settings, test_index=1, total_mass=before["total_mass"], **condition)
+    if not axisymmetric:
+        raise AssertionError("Case 1 must use axisymmetric structure")
+    settings.update(ramp=case0_state.ramp, damping=case0_state.damping)
+    prepared = prepare_structural_test(model, settings, axisymmetric=True)
+    if (prepared.state.positions != case0_template.state.positions or
+            prepared.state.masses != case0_state.masses or
+            prepared.state.step_counter != 0xffffffff or
+            prepared.assembly_inputs["selected_force"] !=
+            (before["total_mass"] * 40., 0., 0.)):
+        raise ValueError("Fresh Case-1 TGM/force condition differs")
+    native_before = json.loads((NATIVE / "before.json").read_bytes())
+    native_meta = json.loads((NATIVE / "early-1-ranges.json").read_bytes())
+    native_raw = (NATIVE / "early-1.bin").read_bytes()
+    native = decode_early(native_meta, native_raw, native_before, 1)
+    header_row = next(r for r in native_meta["ranges"] if r["label"] == "qsa_matrix_header")
+    native_header = native_raw[header_row["offset"]:header_row["offset"]+header_row["size"]]
+    if (native["step"] != 47999 or native["scheduler"]["counter"] != 68000 or
+            native["total_mass_kg"] != before["total_mass"] or
+            struct.unpack_from("<3d", native_header, 0xc8) !=
+            prepared.assembly_inputs["selected_force"] or
+            struct.unpack_from("<3d", native_header, 0xe0) != (0., 0., 0.) or
+            struct.unpack_from("<d", native_header, 0x48)[0] != settings["gas"]["pressure_pa"] or
+            struct.unpack_from("<d", native_header, 0x60)[0] != settings["carcass_temperature_k"]):
+        raise ValueError("Native Case-1 return condition differs")
+    display_start = case0_display
+    source = case1_provenance(
+        ROOT, BEFORE_SHA, PROBE_SHA, EXE_SHA,
+        hashlib.sha256(case0_report_raw).hexdigest(),
+        hashlib.sha256((CASE0_CHECKPOINT / "manifest.json").read_bytes()).hexdigest(),
+        entry_recomputes, display_start)
+    return before, prepared, settings, history, display_start, source, native
+
+
+def run(out: Path, checkpoint_out: Path, *, resume: Path | None,
+        entry_recomputes: int,
+        seconds: float, max_steps: int) -> dict:
+    if (out.exists() or checkpoint_out.exists() or
+            not 1. <= seconds <= 300. or
+            type(max_steps) is not int or not 1 <= max_steps <= 60000 or
+            type(entry_recomputes) is not int or not 0 <= entry_recomputes <= 3):
+        raise ValueError("Fresh outputs and bounded Case-1 controls required")
+    started = monotonic()
+    before, prepared, settings, history, display_start, source, native = _source_start(
+        entry_recomputes)
+    if resume is None:
+        state, contact = _recompute(prepared, entry_recomputes)
+        steps, display_counter, rows = 0, display_start, []
+    else:
+        state, contact, history, steps, display_counter, rows = load_case1(
+            resume, prepared.state, expected_source=source, count=COUNT)
+    assembly = {**prepared.assembly_inputs,
+                "bulk_topology": AxisymmetricBulkTopology.prepare(state.bulk_groups, COUNT)}
+    last_metric = None
+    while steps < max_steps and monotonic() - started < seconds:
+        result = axisymmetric_step(
+            state, assembly_inputs=assembly, gas=prepared.gas,
+            step_factor=settings["step_factor"], time_scale=settings["time_scale_s"],
+            previous_plane_magnitudes=contact, auto_damping=True,
+            goal_load=settings["goal_load_n"], capture_stages=False,
+            _validated=steps > 0)
+        state, contact = result.state, result.assembly.plane_magnitudes
+        steps += 1
+        last_metric = completion_metric(
+            state.forces[:ACTIVE], total_mass=before["total_mass"],
+            full_state_count=COUNT, section_count=SECTIONS, axisymmetric=True)
+        observation = adaptive_update(
+            history, mean_force=last_metric.mean_force_norm, ramp=state.ramp,
+            user_dt_multiplier=settings["step_factor"], round_to_int=round)
+        history = observation.history
+        state = replace(state, ramp=observation.ramp)
+        if steps == 1 or steps % 100 == 0:
+            rows.append({"step": steps, "combined_error": last_metric.combined_error,
+                         "threshold": last_metric.threshold,
+                         "progress_percent": last_metric.progress_percent,
+                         "ramp": state.ramp, "damping": state.damping,
+                         "mean_force_norm": last_metric.mean_force_norm,
+                         "maximum_force_norm": last_metric.maximum_force_norm,
+                         "adaptive_history": asdict(history)})
+        if steps % 1000 == 0:
+            if last_metric.complete:
+                break
+            display = update_axisymmetric_display(
+                state, symmetric=True, counter=display_counter,
+                profile_count=49, layer_count=2, section_count=SECTIONS)
+            state, display_counter = display.state, display.counter
+    if steps == 0:
+        raise ValueError("Case-1 time budget expired before a source step")
+    save_case1(checkpoint_out, state, prepared.state, contact, history, steps,
+               display_counter, rows, source=source, count=COUNT)
+    restored = load_case1(checkpoint_out, prepared.state,
+                          expected_source=source, count=COUNT)
+    if restored[3] != steps or restored[4] != display_counter:
+        raise ValueError("Case-1 checkpoint readback differs")
+    metric = completion_metric(
+        state.forces[:ACTIVE], total_mass=before["total_mass"],
+        full_state_count=COUNT, section_count=SECTIONS, axisymmetric=True)
+    completed = bool(steps % 1000 == 0 and metric.complete)
+    report = {"identity": {"snapshot_sha256": BEFORE_SHA,
+                           "tgm_sha256": PROBE_SHA,
+                           "executable_sha256": EXE_SHA,
+                           "case0_report_sha256": source["case0_report"],
+                           "case0_manifest_sha256": source["case0_checkpoint_manifest"],
+                           "native_case1_packet_sha256": native["packet_sha256"]},
+              "entry_recomputes": entry_recomputes,
+              "entry_recomputes_status": "explicit diagnostic, not yet native-observed",
+              "display_start": display_start,
+              "steps": steps, "global_scheduler_counter": history.counter,
+              "complete": completed, "latest": asdict(metric), "trend": rows,
+              "elapsed_seconds": monotonic() - started,
+              "checkpoint_manifest_sha256": hashlib.sha256(
+                  (checkpoint_out / "manifest.json").read_bytes()).hexdigest(),
+              "scope": "Independent source Case 1 from completed source Case 0; no same-step native Case-1 parity"}
+    out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n",
+                   encoding="utf-8")
+    return report
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--checkpoint-out", type=Path, required=True)
+    parser.add_argument("--resume", type=Path)
+    parser.add_argument("--entry-recomputes", type=int, required=True)
+    parser.add_argument("--seconds", type=float, default=240.)
+    parser.add_argument("--max-steps", type=int, default=60000)
+    args = parser.parse_args()
+    result = run(args.out, args.checkpoint_out, resume=args.resume,
+                 entry_recomputes=args.entry_recomputes,
+                 seconds=args.seconds, max_steps=args.max_steps)
+    print(json.dumps({"steps": result["steps"],
+                      "global_scheduler_counter": result["global_scheduler_counter"],
+                      "complete": result["complete"],
+                      "error": result["latest"]["combined_error"],
+                      "elapsed_seconds": result["elapsed_seconds"]}))
+
+
+if __name__ == "__main__":
+    main()
