@@ -1,7 +1,8 @@
 """Scoped read-only QSA snapshot through the statically proven tTool UI path.
 
-Never scans memory or invokes target functions. Requires the exact 69-node TGM
-profile before reading the state vector. Run only with the verified idle tTool.
+Never scans memory or invokes target functions. Requires the exact 69-node R1
+or 49-node Sport TGM profile before reading the state vector. Run only with
+the verified idle tTool.
 """
 import argparse
 import ctypes
@@ -16,6 +17,7 @@ import struct
 from capture_rf2_loaded_text import MODULEENTRY32W
 
 EXPECTED_SOURCE = '0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460'
+SUPPORTED_NODE_COUNTS = (49, 69)
 
 
 def tgm_profile(path):
@@ -27,15 +29,24 @@ def tgm_profile(path):
         if len(row) != 3 or not all(map(math.isfinite, row)):
             raise ValueError('Invalid TGM geometry')
         rows.append(row)
-    if len(rows) != 69:
-        raise ValueError('This scoped capture requires exactly 69 TGM nodes')
+    if len(rows) not in SUPPORTED_NODE_COUNTS:
+        raise ValueError('This scoped capture requires 49 or 69 TGM nodes')
     return raw, rows
+
+
+def selected_bulk_indices(nodes, sections):
+    """Choose the same first/middle/last cell locations for either profile."""
+    middle = (nodes - 1) // 2
+    return (0, middle, (sections - 1) * (nodes - 1) + middle)
 
 
 def capture(pid, tgm, *, runtime_contacts=False, runtime_patch_tables=False, runtime_friction_cache=False, runtime_thermal=False, runtime_sector_thermal=False):
     if (runtime_patch_tables or runtime_friction_cache or runtime_thermal or runtime_sector_thermal) and not runtime_contacts:
         raise ValueError('Optional runtime inputs require runtime contacts')
     raw_tgm, expected = tgm_profile(tgm)
+    expected_nodes = len(expected)
+    if expected_nodes == 49 and runtime_contacts:
+        raise ValueError('Sport runtime contact layout is not yet validated')
     k = ctypes.WinDLL('kernel32', use_last_error=True)
     k.CreateToolhelp32Snapshot.argtypes = [w.DWORD, w.DWORD]
     k.CreateToolhelp32Snapshot.restype = w.HANDLE
@@ -165,11 +176,11 @@ def capture(pid, tgm, *, runtime_contacts=False, runtime_patch_tables=False, run
         ui_flags['0x16a0'] = struct.unpack('<I',read(controller+0x16a0,4,'QSA iterations per frame'))[0]
         if any(ui_flags.values()):
             raise ValueError('Run Physics or Run Automated is enabled')
-        profiles, nodes = vector(qsa+0x100, 0x2d0, 69, 'QSA profile bounds')
+        profiles, nodes = vector(qsa+0x100, 0x2d0, expected_nodes, 'QSA profile bounds')
         from rf2_automatic_history_snapshot import read_automatic_history
         automatic_before=read_automatic_history(read,module_base=base,image_size=image_size,controller=controller)
         layers, sections = struct.unpack('<II', read(qsa+0x118, 8, 'QSA dimensions'))
-        if nodes != 69 or layers != 2 or not 3 <= sections <= 256:
+        if nodes != expected_nodes or layers != 2 or not 3 <= sections <= 256 or (nodes == 49 and sections != 122):
             raise ValueError('Unexpected QSA dimensions')
         profile = []
         for i in range(nodes):
@@ -206,7 +217,7 @@ def capture(pid, tgm, *, runtime_contacts=False, runtime_patch_tables=False, run
                 last = struct.unpack('<3d',read(link+0x20,24,'link damping density accumulators'))
                 slots.append(dict(rest=first[0],kt=first[1],kc=first[2],equal_flag=flag,damping=last[0],raw28=last[1],raw30=last[2]))
             profile[i]['link_slots'] = slots
-        states, nstates = vector(qsa+0x150, 0xb0, 69*2*256, 'QSA state vector bounds')
+        states, nstates = vector(qsa+0x150, 0xb0, nodes*2*256, 'QSA state vector bounds')
         if nstates != nodes*layers*sections:
             raise ValueError('State vector does not match dimensions')
         settings_offsets = (8,0x10,0x18,0x28,0x38,0x48,0x50,0x58,0x60,0x68,
@@ -215,11 +226,11 @@ def capture(pid, tgm, *, runtime_contacts=False, runtime_patch_tables=False, run
         settings = {hex(o):struct.unpack('<d',read(qsa+o,8,'QSA scalar '+hex(o)))[0] for o in settings_offsets}
         settings_bytes = {hex(o):read(qsa+o,1,'QSA flag '+hex(o))[0] for o in (0,0x20,0x40,0xf8)}
         step_counter = struct.unpack('<I',read(qsa+4,4,'QSA step counter'))[0]
-        bulk, nbulk = vector(qsa+0x168,0xbf8,256*68,'bulk cell vector bounds')
+        bulk, nbulk = vector(qsa+0x168,0xbf8,256*(nodes-1),'bulk cell vector bounds')
         if nbulk != sections*(layers-1)*(nodes-1):
             raise ValueError('Bulk cell vector dimension mismatch')
         selected_bulk = []
-        for index in (0,34,(sections-1)*68+34):
+        for index in selected_bulk_indices(nodes, sections):
             data = read(bulk+index*0xbf8,0xbf8,'selected bulk cell '+str(index))
             pointers = struct.unpack_from('<8Q',data)
             if any(p < states or p >= states+nstates*0xb0 or (p-states)%0xb0 for p in pointers):
@@ -235,7 +246,7 @@ def capture(pid, tgm, *, runtime_contacts=False, runtime_patch_tables=False, run
             result_states.append(dict(force=data[:3], velocity=data[3:6], position=data[6:9], mass=data[9], raw90=raw90.hex(), contact90=struct.unpack('<d',raw90)[0], previous_force=history))
         total_mass = struct.unpack('<d', read(qsa+0xa88, 8, 'TotalMass'))[0]
         ring_mass = struct.unpack('<d', read(qsa+0xaa8, 8, 'RingMass'))[0]
-        if u64(leaf+0xa0, 'controller revalidation') != controller or vector(qsa+0x150,0xb0,69*2*256,'state bounds revalidation') != (states,nstates):
+        if u64(leaf+0xa0, 'controller revalidation') != controller or vector(qsa+0x150,0xb0,nodes*2*256,'state bounds revalidation') != (states,nstates):
             raise RuntimeError('Object changed during capture')
         if any(read(controller+o,1,'idle flag revalidation')[0] for o in (8,0x23a4)):
             raise RuntimeError('Physics or automated analysis started during capture')
