@@ -108,5 +108,9 @@ rekonstruiert aus den aufgezeichneten nativen Endknoten die Case-1- und
 Case-2-Matrizen mit je 36/36 sowie die acht My-/Mz-Felder aus Case 4 mit
 8/8 bitgenauen Werten. Das prüft Reduktion und Algebra; der eigenständige
 Strukturlöser erreicht diese Endknoten noch nicht durchgängig bitgenau.
-Die erste Case-5-Abweichung liegt in den Schritten 98–128; Details stehen in
-[der engen Native-Aufnahme](../../references/rf2-reconstruction/sport225-case5-narrow-native-comparison-20261130.md).
+Die erste beobachtete Case-5-Abweichung liegt nun in den Integrationsschritten
+98–111: Schritt 97 stimmt im Quell-Replay bitgenau, bei Schritt 112 sind
+bereits die vorherigen Kräfte verschieden. Dieser Schluss ist bedingt durch
+zwei separat dokumentierte laufabhängige Headerwerte. Die Zellrotationen
+bleiben bei Schritt 112 und 127 gleich und weichen erst bei 128 ab. Details
+stehen in [der neuen Native-Aufnahme](../../references/rf2-reconstruction/sport225-case5-counter127-conditional-parity-20261130.md).

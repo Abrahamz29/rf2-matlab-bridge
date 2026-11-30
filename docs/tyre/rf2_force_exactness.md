@@ -29,8 +29,14 @@ Kontaktfelder und aller 40 Listenplätze bitgenau. Die 504 Segmente eines
 separaten nativen Aufrufs werden aus erfassten Profil-/Frame-Eingaben mit
 3.024/3.024 bitgleichen Koordinaten erzeugt. Ein vollständiger BVH-Aufruf
 liefert aus erfassten Baum- und Segmentdaten dieselben 16 Kandidaten mit
-128/128 bitgleichen Feldern. Offen bleiben die Erzeugung der vorbereiteten
-Eingaben und des Baums sowie die einzelnen Schreibvorgänge bei der Neuaufnahme
+128/128 bitgleichen Feldern. Für den **initialen** R1-Ladevorgang erzeugt die
+TGM-Rekonstruktion inzwischen alle 504 Segmente mit 3.024/3.024 bitgleichen
+Koordinaten; der daraus gebaute BVH stimmt in allen 495 Knoten, 504
+umgeordneten Segmenten und beiden inversen 504er-Abbildungen bytegenau.
+Dies belegen der [Initialsegmentvergleich](../../references/rf2-reconstruction/r1-initial-segments-source-parity-20261130.md)
+und der [Initial-BVH-Vergleich](../../references/rf2-reconstruction/initial-bvh-builder-native-parity-20261130.md).
+Offen bleiben die vorbereiteten Frame-/Terrain-Eingaben und der **pro Schritt
+aktualisierte** Baum sowie die einzelnen Schreibvorgänge bei der Neuaufnahme
 inaktiver Kandidaten und die Kontaktpersistenz. In einem separat erfassten
 Kollisionsschritt wächst die aktive Liste nativ von 17 auf 20 Kontakte; die
 neuen IDs 291, 290 und 289 haben positive Kandidatentiefen, aber noch keinen

@@ -68,7 +68,7 @@ def _scalar(source: float | int, native: float | int) -> dict:
 
 
 def _phase(folder: Path, counter: int, phase: str, state, history,
-           *, previous_forces=None) -> dict:
+           *, previous_forces=None, global_counter_delta: int = 0) -> dict:
     name = f"counter{counter}_{phase}"
     raw = (folder / f"{name}.bin").read_bytes()
     header = raw[:0x2a0]
@@ -97,8 +97,15 @@ def _phase(folder: Path, counter: int, phase: str, state, history,
         "stagnant_samples": _scalar(history.stagnant_samples,
                                    struct.unpack_from("<I", globals_, 0x20)[0]),
     }
+    native_global_counter = scalars["global_counter"]["native"]
+    scalars["relative_global_counter"] = _scalar(
+        history.counter + global_counter_delta, native_global_counter)
+    # The contact plane offset is a run-specific QSA control. Preserve its
+    # mismatch in `scalars`, but classify numeric state and the relative
+    # scheduler epoch apart from run-specific absolute controls.
     exact = (all(v["exact"] == v["components"] for v in vectors.values()) and
-             all(v["exact"] for v in scalars.values()))
+             all(v["exact"] for k, v in scalars.items()
+                 if k not in ("plane_offset", "global_counter")))
     return {"phase": name, "counter": counter, "exact": exact,
             "vectors": vectors, "scalars": scalars}
 
@@ -149,6 +156,8 @@ def _first_field(row: dict) -> str | None:
         if value["exact"] != value["components"]:
             return name
     for name, value in row["scalars"].items():
+        if name in ("plane_offset", "global_counter"):
+            continue
         if not value["exact"]:
             return name
     return None
@@ -228,13 +237,20 @@ def compare(midpoint: Path, source32: Path, start: Path, anchor512: Path,
     controls = _controls(phases["step_entry"]["qsa_header"], start_before)
     midpoint_controls = _controls((midpoint / "counter97_scheduled.bin").read_bytes()[:0x2a0],
                                   before)
-    stable = ("carcass_temperature_k", "plane_normal", "plane_offset",
+    stable = ("carcass_temperature_k", "plane_normal",
               "outer_pressure_pa", "gas", "tension_fraction",
               "compression_fraction", "transition_blend", "angular_speed_rad_s",
               "selected_force", "selected_torque", "patch_force",
               "width_parameter", "step_factor", "time_scale_s", "goal_load_n")
     if any(controls[key] != midpoint_controls[key] for key in stable):
         raise ValueError("Native midpoint controls differ from source start")
+    cross_run_plane_offset = {
+        "source_start": controls["plane_offset"],
+        "native_counter97": midpoint_controls["plane_offset"],
+        "binary64_exact": _same_binary64(controls["plane_offset"],
+                                         midpoint_controls["plane_offset"]),
+        "delta_m": midpoint_controls["plane_offset"] - controls["plane_offset"],
+    }
     controls["step_counter"] = 0xffffffff
     prepared = prepare_source_state(load_tgm(tgm).require_valid(), controls)
     template = replace(prepared.state, forces=((0., 0., 0.),) * STATE_COUNT)
@@ -259,6 +275,7 @@ def compare(midpoint: Path, source32: Path, start: Path, anchor512: Path,
                                      layer_count=2))
     last_exact_counter = None
     first_mismatch = None
+    global_counter_delta = None
     stop_reason = "target_reached"
     total_mass = native_total_mass(state.masses)
     inputs = {**prepared.assembly_inputs, "bulk_force_kernel": kernel}
@@ -274,8 +291,16 @@ def compare(midpoint: Path, source32: Path, start: Path, anchor512: Path,
             capture_stages=False)
         state = result.state
         if counter in COUNTERS:
+            if global_counter_delta is None:
+                native_counter = struct.unpack_from(
+                    "<I", (midpoint / f"counter{counter}_exit.bin").read_bytes(),
+                    0x2d0 - 0x30 + 0x18)[0]
+                global_counter_delta = native_counter - history.counter
+                if global_counter_delta % 4:
+                    raise ValueError("Cross-run scheduler epoch changes sampling phase")
             row = _phase(midpoint, counter, "exit", state, history,
-                         previous_forces=prior.forces)
+                         previous_forces=prior.forces,
+                         global_counter_delta=global_counter_delta)
             row["rotations"] = _rotation_comparison(
                 midpoint, counter, "exit", state, ordered_nodes)
             row["exact"] = row["exact"] and row["rotations"]["exact"] == row["rotations"]["components"]
@@ -296,7 +321,8 @@ def compare(midpoint: Path, source32: Path, start: Path, anchor512: Path,
         state = replace(state, ramp=adaptive.ramp)
         if counter in COUNTERS:
             row = _phase(midpoint, counter, "scheduled", state, history,
-                         previous_forces=prior.forces)
+                         previous_forces=prior.forces,
+                         global_counter_delta=global_counter_delta)
             row["rotations"] = _rotation_comparison(
                 midpoint, counter, "scheduled", state, ordered_nodes)
             row["exact"] = row["exact"] and row["rotations"]["exact"] == row["rotations"]["components"]
@@ -310,12 +336,14 @@ def compare(midpoint: Path, source32: Path, start: Path, anchor512: Path,
                 return {"status": "counter97_anchor_mismatch",
                         "identity": {"midpoint_manifest_sha256": midpoint_manifest_sha,
                                      "source32_payload_sha256": checkpoint_manifest["payload_sha256"]},
+                        "cross_run_plane_offset": cross_run_plane_offset,
+                        "cross_run_global_counter_delta": global_counter_delta,
                         "comparisons": comparisons, "first_mismatch": first_mismatch,
                         "last_replayed_counter": 97, "stop_reason": "counter97_mismatch",
                         "limit": "Counter-97 node/rotation anchor differs; later source/native comparison withheld"}
             if all(x["exact"] for x in comparisons[-2:]):
                 last_exact_counter = counter
-    return {"status": "exact_selected" if first_mismatch is None and
+    return {"status": "conditional_dynamic_exact_selected" if first_mismatch is None and
             stop_reason == "target_reached" else
             ("divergent" if first_mismatch else "incomplete"),
             "identity": {"midpoint_manifest_sha256": midpoint_manifest_sha,
@@ -326,10 +354,12 @@ def compare(midpoint: Path, source32: Path, start: Path, anchor512: Path,
                          "source_digest": provenance["replay_source_sha256"],
                          "dll_sha256": provenance["bulk_dll_sha256"]},
             "comparisons": comparisons, "first_mismatch": first_mismatch,
+            "cross_run_plane_offset": cross_run_plane_offset,
+            "cross_run_global_counter_delta": global_counter_delta,
             "last_exact_selected_counter": last_exact_counter,
             "last_replayed_counter": state.step_counter,
             "stop_reason": stop_reason, "elapsed_seconds": monotonic()-started,
-            "limit": "Only four selected native counters; rotation source parity evaluated at every selected exit/scheduled phase, not intervening steps"}
+            "limit": "Only four selected native counters; rotation source parity evaluated at every selected exit/scheduled phase, not intervening steps. Dynamic exactness excludes separately reported cross-run plane_offset and absolute global-counter epoch; later parity is conditional on those control variances."}
 
 
 def main() -> None:

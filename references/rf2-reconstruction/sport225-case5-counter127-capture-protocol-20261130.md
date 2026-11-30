@@ -3,7 +3,9 @@
 Prepared 2026-11-30 from the successful same-invocation Case-5 capture and
 source comparison in `sport225-case5-narrow-native-comparison-20261130.md`.
 That run is bitwise exact through counter 97 and differs at selected counter
-128. The new recorder makes **no native measurement yet**. It targets one
+128. This protocol was written before the new run; the completed measurement
+and conditional replay are documented in
+`sport225-case5-counter127-conditional-parity-20261130.md`. The recorder targets one
 fresh invocation at counters **97, 112, 127 and 128**, each immediately after
 integration and at the following entry after adaptive scheduler update.
 
@@ -36,8 +38,9 @@ python -B tyres/tools/capture_rf2_sport_case5_127.py <fresh-pid> 'C:\Program Fil
 ```
 
 The independent source comparison resumes the hash-bound, current-format
-counter-32 checkpoint and requires a bitwise counter-97 anchor before
-interpreting later phases:
+counter-32 checkpoint and requires a bitwise counter-97 numeric anchor before
+interpreting later phases. Its result reports cross-run plane-offset and
+absolute scheduler-counter differences separately:
 
 ```powershell
 python -B tyres/tools/compare_rf2_sport_case5_127.py tyres/output/reconstruction/sport225-case5-127-<run-id> tyres/output/reconstruction/sport225-case5-source-counter32-current-20261130 tyres/output/reconstruction/sport225-patch-step-20261130-41896 tyres/output/reconstruction/sport225-step512-rotation-20261130-30684 tyres/scenarios/qsa_matrix_validation/sport225_onepoint_legacy.tgm tyres/output/reconstruction/native/rf2_bulk.dll tyres/output/reconstruction/sport225-native-bulk-parity-20261130.json --out tyres/output/reconstruction/sport225-case5-127-comparison-<run-id>.json --deadline-seconds 1800
