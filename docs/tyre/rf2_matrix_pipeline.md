@@ -243,6 +243,13 @@ bitgenau. Der unabhängig aus der TGM gelöste Endzustand unterscheidet sich
 noch minimal und erzeugt deshalb keine bitgleiche Profilfolge.
 [Profilbeleg](../../references/rf2-reconstruction/sport225-case0-profile-direction-parity-20261130.md).
 
+Aus den nativ gelösten Sport225-Case0-Knoten lassen sich auch die
+Lookup-Headerfelder 0..3 und 5..8 bitgenau bilden (8/8 Werte). Die
+Ringrotation in Feld 4 wurde separat geprüft. Dieser Vergleich setzt den
+nativen Endzustand ein und belegt die Beobachterrechnung, noch nicht die
+eigenständige QSA-Konvergenz.
+[Baseline-Header-Beleg](../../references/rf2-reconstruction/sport225-case0-baseline-header-from-native-state-20261130.md).
+
 Der Volumenblock entsteht zusätzlich aus vier ausgewählten Kontaktlasttests je Patch-Fall und einem eigenen4×5-Gleichungssystem. Seine Variable ist die **summierte Kontakt-Normalkraft inN**, nicht Einfederung oder Schlupf. Header8 bleibt das Grundvolumen; die übrigen Koeffizienten werden daran normiert. Siehe [Volumenpipeline](rf2_qsa_volume_pipeline.md).
 
 Aus den sieben **bereits gespeicherten** R1-Patch-Volumenfällen rekonstruiert
@@ -265,6 +272,12 @@ bitgenau. Entscheidend ist, dass nur der erste Tiefenwert nach jedem
 Glättungsschritt auf null begrenzt wird. Die vorgelagerte Erzeugung der zehn
 Kontakttests aus TGM und Strukturzustand ist damit noch nicht reproduziert.
 [Native Patch-Messung](../../references/rf2-reconstruction/sport225-patch-case0-capture-route-20261130.md).
+
+Im vorhandenen Abschluss-Paket liegt bereits das erste finale `PatchR`-Double.
+Aus denselben zehn nativen Testdatensätzen ergibt die Quellrechnung für diesen
+Wert ein bitgenaues Ergebnis (**1/16**); die übrigen 15 finalen Werte wurden
+noch nicht erfasst. Für 49 Profilknoten wählen beide nativen Mittelpunkt-Indizes
+Knoten 24. [Retained-R-Beleg](../../references/rf2-reconstruction/sport225-retained-final-patch-r0-20261130.md).
 
 In der vorbereiteten Runtime hat jedes der sieben Laufstreifenmaterialien ein Feld mit `12 Tiefen * 13 Winkelpositionen * 11 Kanälen =1716 float32`. Kanal0 ist der Grundwert, die weiteren Kanäle sind bedingte Differenzbeiträge. Druck-/Temperatur-/Rotationsdifferenzen wählen jeweils einen der beiden entsprechenden Kanäle. Zwei weitere Kanälepaare verwenden native Kraft-Rückkopplungsgrößen.
 

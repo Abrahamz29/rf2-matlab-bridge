@@ -16,6 +16,15 @@ FIXTURE = Path(__file__).resolve().parents[1] / 'output/reconstruction/sport225-
 
 @unittest.skipUnless(FIXTURE.is_dir(), 'Retained Sport225 native test fixture unavailable')
 class FinalPacketTest(unittest.TestCase):
+    def test_hook_gates_match_successful_same_phase_recorder(self):
+        tools = Path(__file__).resolve().parent
+        old_hook = (tools/'capture_rf2_sport_patch_case0.js').read_text(encoding='utf-8')
+        new_hook = (tools/'capture_rf2_sport_patch_r_final.js').read_text(encoding='utf-8')
+        self.assertIn("qsa.readU8()!==0||controller.add(0x23a4).readU8()!==1", old_hook)
+        self.assertIn("ctl.add(0x23a4).readU8()!==(running?1:0)||qsa.readU8()!==0", new_hook)
+        self.assertIn("onLeave(ret)", old_hook)
+        self.assertIn("onLeave(ret)", new_hook)
+
     def make_packet(self):
         old_meta = json.loads((FIXTURE/'patch-ranges.json').read_text(encoding='utf-8'))
         old_raw = (FIXTURE/'patch.bin').read_bytes()
@@ -24,7 +33,7 @@ class FinalPacketTest(unittest.TestCase):
         headers = [spans[f'record_header_{i}'] for i in range(TESTS)]
         centers = [struct.unpack_from('<d', spans[f'record_samples_{i}'],
                                       node*0x1a0+0xc0)[0]
-                   for i in (0, 9) for node in (24, 25)]
+                   for i in (0, 9) for node in (24, 24)]
         samples = [struct.unpack_from('<2d', h, 0x88) for h in headers]
         predicted = patch_r_from_test_records(
             struct.unpack_from('<16d', headers[0]),

@@ -9,7 +9,7 @@ function read(p,n){if(n<1||n>PACKET||p.compare(ptr('0x10000'))<0||
 function hex(p,n){return Array.from(read(p,n),v=>v.toString(16).padStart(2,'0')).join('');}
 function identity(running){
  if(!qsa.equals(ctl.add(0x16a8))||!ctl.readPointer().equals(base.add(0xf9ba58))||
-    ctl.add(0x23a4).readU8()!==(running?1:0)||qsa.readU8()!==(running?1:0)||
+    ctl.add(0x23a4).readU8()!==(running?1:0)||qsa.readU8()!==0||
     qsa.add(0x118).readU32()!==2||qsa.add(0x11c).readU32()!==122||
     qsa.add(0xb40).readU32()!==N)throw Error('Controller/QSA identity');
  for(let i=0;i<3;i++){
@@ -45,7 +45,8 @@ hook=Interceptor.attach(base.add(0x99f260),{
     out.set(read(h,HEADER),0x80+i*HEADER);
     if(i===0||i===9){
      const slot=i===0?0:2;
-     for(let j=0;j<2;j++)out.set(read(s.add((24+j)*0x1a0+0xc0),8),
+     for(const [j,node] of [Math.floor((N-1)/2),Math.floor(N/2)].entries())
+      out.set(read(s.add(node*0x1a0+0xc0),8),
        0x80+TESTS*HEADER+(slot+j)*8);
     }
    }

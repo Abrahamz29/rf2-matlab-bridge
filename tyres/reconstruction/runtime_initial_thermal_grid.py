@@ -1,6 +1,7 @@
-"""Bounded 9ae430 initial thermal grid from source prepared material fields.
+"""Bounded 9ae430 initial thermal-grid writes from source material fields.
 
-This constructs the state at initialization, before sector/contact updates.
+This constructs the state before the initializer's own eight 98d510 calls.
+Those later calls and the first runtime step are separate boundaries.
 The caller supplies the native initializer's temperature argument in Kelvin.
 """
 
@@ -12,8 +13,9 @@ from .runtime_source_thermal import FLT_MIN
 def initial_thermal_grid(source_thermal, initial_temperature_k):
     """Return 72 x 9 initial cells in native angular, material order.
 
-    Source: retained ModMode 0x1409ae430.c:1727-1765.  Only state offsets
-    0x00..0x58 are reconstructed; history and contact state are separate.
+    Source: retained ModMode 0x1409ae430.c:1727-1765. Only the initial writes
+    to state offsets 0x00..0x58 are reconstructed; post-return state and
+    contact history are separate.
     """
     temperature = float(initial_temperature_k)
     if not math.isfinite(temperature) or temperature <= 0:

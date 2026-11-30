@@ -14,9 +14,12 @@ No new process observation was made. The TGM source is the captured R1 file
 initial Kelvin temperature argument. Native `9ae430` writes five copies of
 that argument, zero remaining time, source field `0x68` as remaining thickness,
 its reciprocal with exact `FLT_MIN`, and four capped couplings. The second and
-third couplings use the squared reciprocal. The cap is 23.4375. This routine
-does not initialize contact depth objects, gas state, history, thermal flags or
-the sector schedule.
+third couplings use the squared reciprocal. The cap is 23.4375. This function
+models the **initial field writes**, before `9ae430` itself calls `98d510`
+eight times at `0x1409ae430.c:1928–1954`. It does not model those calls or
+initialize contact depth objects, gas state, history, thermal flags or the
+sector schedule. Its five-temperature vector is a pre-call construction, not
+a demonstrated post-`9ae430` return state.
 
 The focused native comparison found exact binary64 equality for thickness,
 reciprocal and all four coefficients in **648/648** captured cells. With the
@@ -29,7 +32,8 @@ also checked angular/material ordering. Two focused tests pass with
 `python -m unittest tyres.tools.test_runtime_initial_thermal_grid -v`.
 
 For an independent cold-to-running replay, obtain a same-call virgin runtime
-capture directly after `9ae430`, including the passed initial temperature,
+capture both before the first constructor `98d510` call and after `9ae430`
+returns, including the passed initial temperature,
 all 648 cells, contact pool/depth states, gas state, timers/history, flags and
 the first selected sector. Then compare successive steps without replacing
 the constructed state with captured intermediate values. Current capture
