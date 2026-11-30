@@ -1,0 +1,26 @@
+{
+  "source_sha256": "aad9761f60301472fd6159acea918b78a67cdbcebe75b6a7e684beb973542171",
+  "derived_sha256": "eb5aebde5123541c0ff8765c2eb70e45a39962e6d4732af2f6d22fbf596e7506",
+  "selected_axes": {
+    "GaugePressure": 234100.0,
+    "CarcassTemperature": 353.15,
+    "RotationSquared": 0.0
+  },
+  "original_axis_counts": [
+    5,
+    3,
+    4
+  ],
+  "original_axis_indices": [
+    2,
+    1,
+    0
+  ],
+  "original_record_index": 28,
+  "legacy_record_bytes": 15872,
+  "legacy_record_sha256": "d04e0f95987b7796d3b37a0b16c9c718b21064021014cc3ffa5f50e766d44068",
+  "compact_record_sha256": "1c57c5693b4a5f41fb0c0602754af4820f2c97a2aefe26a0edae82b90c315d25",
+  "legacy_checksum": "omitted: ModMode legacy Bin loader ignores Checksum",
+  "native_load": "untested",
+  "qsa_convergence": "untested"
+}
