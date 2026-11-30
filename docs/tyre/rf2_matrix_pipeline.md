@@ -110,7 +110,20 @@ Aus `K=C^-1` kommen diese row-major-Indizes in Header12..23:
 
 Das entspricht `K00,K03,K11,K12,K14,K15,K30,K33,K41,K42,K44,K45`. Der Begriff „Steifigkeit“ benötigt weiterhin die oben erklärte Speicherorientierung und die gemischten Kraft-/Moment-/Weg-/Winkeleinheiten. Weitere Zuordnungen einzelner gemischter Felder werden nicht aus einem Zahlenwert geraten.
 
-Details: [6×6-Matrix und Zwischenstufen](rf2_qsa_compliance_matrix.md). Die sechs Löser und Headerauswahl sind rekonstruiert und analytisch getestet. Ein begrenzter nativer Sport225-Einpunktlauf hat inzwischen alle fünf Tests abgeschlossen: Die gesamte 6×6-Matrix wurde beim erfolgreichen Fall 4 erfasst, und ihre unabhängige Inversion reproduziert die zwölf gleichzeitig gespeicherten Headerfelder exakt (Identitätsrest 3,87e-18). Der vorher im Originalreifen gespeicherte Eintrag am gleichen P/T/omega²-Punkt weicht jedoch ab; die Ursache ist noch offen. Dies belegt die Matrix-zu-Header-Grenze für diesen Lauf, noch keine Reproduktion des ursprünglichen Eintrags oder des vollständigen Gitters. [Rohdaten, Vergleich und Prüfbefehl](../../references/rf2-reconstruction/sport225-onepoint-native-matrix-route-20261130.md).
+Details: [6×6-Matrix und Zwischenstufen](rf2_qsa_compliance_matrix.md).
+Die sechs Löser und Headerauswahl sind rekonstruiert und analytisch getestet.
+Zwei unabhängige native Sport225-Einpunktläufe mit frischem Prozess, gleichem
+Reifen und virgin Scheduler schlossen jeweils alle fünf Strukturtests ab.
+Ihre 36 Matrixwerte, zwölf Inverswerte, 24 Headerwerte und 196 Knotenwerte
+sind bitgenau gleich; auch der komplette 1.760-Byte-Lookup-Datensatz ist
+bytegleich. Die unabhängige Inversion reproduziert die zwölf gleichzeitig
+gespeicherten Headerfelder exakt (Identitätsrest 3,87e-18). Der historische
+Originaleintrag am gleichen P/T/omega²-Punkt weicht weiterhin ab. Die zwei
+frischen Läufe schließen Wiederholungsstreuung **unter diesen Bedingungen**
+als Erklärung aus; ursprüngliche Solverversion und Gitterhistorie bleiben
+unbekannt. Die volle Gittererzeugung ist noch nicht reproduziert.
+[Matrix-Erfassung](../../references/rf2-reconstruction/sport225-onepoint-native-matrix-route-20261130.md),
+[frischer Wiederholungsvergleich](../../references/rf2-reconstruction/sport225-fresh-matrix-repeat-result-20261130.md).
 
 Am vorhandenen R1-Lookup-Gitterpunkt 28 (210 kPa Überdruck, 348,15 K,
 Stillstand) sind die zwölf gespeicherten inversen Felder direkt dekodiert.

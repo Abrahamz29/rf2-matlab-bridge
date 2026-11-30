@@ -27,6 +27,13 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-11-30
 
+- Two fresh, virgin-process Sport225 one-point runs produce the same 36
+  compliance values, twelve inverse values, 24 lookup header values and 196
+  per-node values bitwise. Their complete 1,760-byte output records are
+  byte-identical despite different process/raw-packet hashes. The historical
+  source-record difference is therefore not observed repeat noise under these
+  controls; generating executable and prior grid trajectory remain unknown.
+  See `../../references/rf2-reconstruction/sport225-fresh-matrix-repeat-result-20261130.md`.
 - A fresh native R1 one-point Fy step-24 capture separates link-complete,
   pressure-complete and anchor-complete force vectors in the same call. Source
   gauge pressure 210,000 Pa plus external 101,325 Pa gives the selected inner
