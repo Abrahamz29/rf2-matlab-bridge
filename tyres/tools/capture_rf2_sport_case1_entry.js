@@ -1,8 +1,8 @@
 /* Read-only first Sport225 structural Case-1 integration input. */
 const cfg=CONFIG,base=ptr(cfg.base),qsa=ptr(cfg.qsa),controller=ptr(cfg.controller);
 const stateBytes=cfg.nodes*cfg.layers*cfg.sections*0xb0;
-const hooks=[];let done=false,case0Done=false,case0Thread=null,case1Inside=false;
-let activeForce=null,forceCalls=[],state0=null,profile0=null;
+const hooks=[];let done=false,case0Done=false,case0Thread=null,case0Counter=null,case1Inside=false;
+let activeForce=null,forceCalls=[],getterCalls=[],state0=null,profile0=null;
 function stop(){for(const h of hooks)try{h.detach();}catch(_){}}
 function fail(e){if(done)return;done=true;send({kind:'failure',error:String(e)});stop();}
 function read(p,n){if(n<1||n>2400000||p.compare(ptr('0x10000'))<0||
@@ -12,14 +12,23 @@ function scheduler(){const p=base.add(0x4d1bfb0);return {counter:p.add(0x18).rea
  stagnant:p.add(0x20).readU32(),previous_mean:p.readDouble(),
  previous_previous_mean:p.add(8).readDouble(),reference_mean:p.add(16).readDouble()};}
 function gate(id,counter){
- if(!qsa.equals(controller.add(0x16a8))||!controller.readPointer().equals(base.add(0xf9ba58))||
-    controller.add(0x23a4).readU8()!==1||qsa.readU8()!==1||qsa.add(0x40).readU8()!==1||
-    qsa.add(0x258).readU32()!==id||qsa.add(4).readU32()!==counter||
-    qsa.add(0x118).readU32()!==cfg.layers||qsa.add(0x11c).readU32()!==cfg.sections||
-    qsa.add(0xb40).readU32()!==cfg.nodes||
-    qsa.add(0x48).readDouble()!==cfg.axes[0]+101325||
-    qsa.add(0x60).readDouble()!==cfg.axes[1]||qsa.add(0x68).readDouble()!==cfg.axes[2])
-  throw Error('Sport structural condition');
+ const checks=[
+  ['qsa_pointer',qsa.equals(controller.add(0x16a8)),true],
+  ['controller_vtable',controller.readPointer().equals(base.add(0xf9ba58)),true],
+  ['controller_running',controller.add(0x23a4).readU8(),1],
+  ['qsa_mode',qsa.readU8(),1],
+  ['fixed_pressure',qsa.add(0x40).readU8(),1],
+  ['test_id',qsa.add(0x258).readU32(),id],
+  ['step_counter',qsa.add(4).readU32(),counter],
+  ['layers',qsa.add(0x118).readU32(),cfg.layers],
+  ['sections',qsa.add(0x11c).readU32(),cfg.sections],
+  ['nodes',qsa.add(0xb40).readU32(),cfg.nodes],
+  ['pressure',qsa.add(0x48).readDouble(),cfg.axes[0]+101325],
+  ['temperature',qsa.add(0x60).readDouble(),cfg.axes[1]],
+  ['rotation_squared',qsa.add(0x68).readDouble(),cfg.axes[2]]];
+ const failed=checks.find(([name,actual,expected])=>actual!==expected);
+ if(failed)throw Error('Sport structural condition '+JSON.stringify({
+  target:{id,counter},field:failed[0],actual:failed[1],expected:failed[2]}));
  const state=qsa.add(0x150).readPointer(),end=qsa.add(0x158).readPointer();
  const profile=qsa.add(0x100).readPointer(),profileEnd=qsa.add(0x108).readPointer();
  if(state.isNull()||end.sub(state).compare(ptr(stateBytes))!==0||profile.isNull()||
@@ -36,8 +45,21 @@ function packet(){const state=gate(1,0xffffffff);
  const raw=new Uint8Array(total);for(const row of rows)raw.set(new Uint8Array(row.bytes),row.offset);
  send({kind:'case1_entry',test_id:1,step:0xffffffff,thread:this.threadId,
   qsa:qsa.toString(),controller:controller.toString(),state_begin:state.toString(),
-  profile_begin:profile0.toString(),force_calls:forceCalls,total_bytes:total,
+  profile_begin:profile0.toString(),force_calls:forceCalls,
+  ui_getter_calls:getterCalls,total_bytes:total,
   ranges:rows.map(({bytes,...row})=>row)},raw.buffer);
+}
+function case0Packet(step,schedulerState){const state=gate(0,step);
+ const entries=[[qsa,0x2a0,'qsa_header'],[base.add(0x4d1bfb0),0x30,'scheduler_globals'],
+  [state,stateBytes,'states']];let total=0;const rows=[];
+ for(const [p,size,label] of entries){const b=read(p,size);
+  rows.push({label,address:p.toString(),offset:total,size,bytes:b});total+=size;}
+ const raw=new Uint8Array(total);for(const row of rows)raw.set(new Uint8Array(row.bytes),row.offset);
+ send({kind:'case0_success',test_id:0,thread:this.threadId,step,
+  scheduler:schedulerState,qsa:qsa.toString(),controller:controller.toString(),
+  state_begin:state.toString(),profile_begin:profile0.toString(),
+  ui_getter_calls:getterCalls.slice(),
+  total_bytes:total,ranges:rows.map(({bytes,...row})=>row)},raw.buffer);
 }
 for(const [name,rva,signature] of [['caller',0x99f260,'488bc44c8940188950104889480855'],
  ['step',0x9a3cd0,'488bc45556574154415541564157']])
@@ -49,6 +71,16 @@ if(!qsa.equals(controller.add(0x16a8))||controller.add(0x23a4).readU8()!==0||
 const compact=qsa.add(0xb48).readPointer();
 if(compact.isNull()||hex(compact,cfg.compact_hex.length/2)!==cfg.compact_hex)
  throw Error('Sport compact lookup changed');
+hooks.push(Interceptor.attach(base.add(0x7e7a50),{
+ onEnter(args){if(done||!args[1].equals(controller)||
+   controller.add(0x23a4).readU8()!==1)return;
+  const id=qsa.add(0x258).readU32();if(id!==0&&id!==1)return;
+  try{if(getterCalls.length>=128)throw Error('UI getter observation bound');
+   getterCalls.push({index:getterCalls.length,test_id:id,
+    step:qsa.add(4).readU32(),thread:this.threadId});}
+  catch(e){fail(e);}
+ }
+}));
 hooks.push(Interceptor.attach(base.add(0x99f260),{
  onEnter(args){this.id=null;if(done||!args[0].equals(qsa))return;
   const id=args[1].toUInt32();if(id===0||id===1)this.id=id;
@@ -57,10 +89,12 @@ hooks.push(Interceptor.attach(base.add(0x99f260),{
  onLeave(ret){if(done||this.id===null)return;
   try{if(this.id===0&&ret.toUInt32()===1){
     if(case0Done)throw Error('Duplicate Case-0 completion');
-    gate(0,19999);const s=scheduler();if(s.counter!==20000)
-     throw Error('Case-0 global counter');case0Done=true;case0Thread=this.threadId;
-    send({kind:'case0_success',test_id:0,thread:case0Thread,step:19999,
-      scheduler:s,qsa:qsa.toString(),controller:controller.toString()});}
+    const completed=qsa.add(4).readU32();gate(0,completed);
+    const s=scheduler();if(completed<999||completed>99999||
+       (completed+1)%1000!==0||s.counter!==completed+1)
+     throw Error('Case-0 completion/global counter');
+    case0Done=true;case0Thread=this.threadId;case0Counter=s.counter;
+    case0Packet.call(this,completed,s);}
    if(this.id===1){case1Inside=false;if(!done&&ret.toUInt32()===1)
     throw Error('Case-1 completed before entry capture');}}
   catch(e){fail(e);}}
@@ -88,7 +122,7 @@ hooks.push(Interceptor.attach(base.add(0x9a3cd0),{
   try{if(activeForce!==null||this.threadId!==case0Thread||
       args[1].toUInt32()!==1||!this.returnAddress.equals(base.add(0x9a09bc)))
      throw Error('First Case-1 integration callsite/thread');
-   gate(1,0xffffffff);const s=scheduler();if(s.counter!==20000)
+   gate(1,0xffffffff);const s=scheduler();if(s.counter!==case0Counter)
      throw Error('Case-1 scheduler not carried');
    packet.call(this);send({kind:'complete',test_id:1,thread:this.threadId,
      force_call_count:forceCalls.length,qsa:qsa.toString()});done=true;stop();}

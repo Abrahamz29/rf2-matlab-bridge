@@ -15,15 +15,95 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from capture_rf2_qsa_matrix import SOURCE_SHA as EXE_SHA, digest, save_json
 from capture_rf2_qsa_snapshot import capture
 from capture_rf2_sport_qsa_matrix_probe import AXES, NODES, PROBE_SHA, probe_record
 from capture_rf2_sport_patch_rotation_refresh import validate_bulk_idle
 from capture_rf2_sport_case0_force_phases import PROLOGUES
+from tyres.reconstruction.qsa_convergence import completion_metric
 
 STATE_COUNT = NODES * 2 * 122
 STATE_BYTES = STATE_COUNT * 0xB0
 PACKET_BYTES = 0x2D0 + STATE_BYTES
+
+
+def _getter_calls(meta: dict) -> list[dict]:
+    calls = meta.get("ui_getter_calls")
+    if (not isinstance(calls, list) or len(calls) > 128 or
+            any(not isinstance(item, dict) or item.get("index") != i or
+                item.get("test_id") not in (0, 1) or
+                type(item.get("step")) is not int or
+                type(item.get("thread")) is not int
+                for i, item in enumerate(calls))):
+        raise ValueError("Case-0/Case-1 UI getter chronology")
+    return calls
+
+
+def decode_case0_success(meta: dict, raw: bytes, before: dict) -> dict:
+    step = meta.get("step")
+    if (meta.get("kind") != "case0_success" or meta.get("test_id") != 0 or
+            type(step) is not int or not 999 <= step <= 99999 or
+            (step + 1) % 1000 or type(meta.get("thread")) is not int or
+            meta.get("qsa") != before["qsa"] or
+            meta.get("controller") != before["controller"] or
+            len(raw) != PACKET_BYTES or meta.get("total_bytes") != PACKET_BYTES or
+            meta.get("sha256") != digest(raw)):
+        raise ValueError("Case-0 success packet identity/hash")
+    ranges = meta.get("ranges")
+    expected = (("qsa_header", 0, 0x2a0),
+                ("scheduler_globals", 0x2a0, 0x30),
+                ("states", 0x2d0, STATE_BYTES))
+    if (not isinstance(ranges, list) or len(ranges) != 3 or
+            tuple((r.get("label"), r.get("offset"), r.get("size"))
+                  for r in ranges) != expected or
+            int(ranges[0]["address"], 16) != int(before["qsa"], 16) or
+            int(ranges[1]["address"], 16) !=
+            int(before["loaded_image_base"], 16) + 0x4d1bfb0):
+        raise ValueError("Case-0 success range layout")
+    header = raw[:0x2a0]
+    state_begin, state_end = struct.unpack_from("<QQ", header, 0x150)
+    profile_begin, profile_end = struct.unpack_from("<QQ", header, 0x100)
+    if (header[0] != 1 or header[0x40] != 1 or
+            struct.unpack_from("<I", header, 4)[0] != step or
+            struct.unpack_from("<I", header, 0x258)[0] != 0 or
+            struct.unpack_from("<II", header, 0x118) != (2, 122) or
+            struct.unpack_from("<d", header, 0x48)[0] != AXES["GaugePressure"] + 101325. or
+            struct.unpack_from("<d", header, 0x60)[0] != AXES["CarcassTemperature"] or
+            struct.unpack_from("<d", header, 0x68)[0] != 0. or
+            state_begin != int(meta["state_begin"], 16) or
+            state_begin != int(ranges[2]["address"], 16) or
+            state_end - state_begin != STATE_BYTES or
+            profile_begin != int(meta["profile_begin"], 16) or
+            profile_end - profile_begin != NODES * 0x2d0):
+        raise ValueError("Case-0 success structural condition")
+    globals_ = raw[0x2a0:0x2d0]
+    means = struct.unpack_from("<3d", globals_)
+    counter = struct.unpack_from("<I", globals_, 0x18)[0]
+    stagnant = struct.unpack_from("<I", globals_, 0x20)[0]
+    saved = meta.get("scheduler", {})
+    if (not all(math.isfinite(x) for x in means) or counter != step + 1 or
+            saved.get("counter") != counter or
+            saved.get("stagnant") != stagnant or
+            tuple(saved.get(key) for key in
+                  ("previous_mean", "previous_previous_mean", "reference_mean")) != means):
+        raise ValueError("Case-0 success scheduler")
+    states = raw[0x2d0:]
+    active_forces = tuple(struct.unpack_from("<3d", states, i * 0xb0)
+                          for i in range(NODES * 2))
+    metric = completion_metric(active_forces, total_mass=before["total_mass"],
+                               full_state_count=STATE_COUNT, section_count=122,
+                               axisymmetric=True)
+    getters = _getter_calls(meta)
+    return {"step": step, "completed_steps": counter, "thread": meta["thread"],
+            "state_begin": meta["state_begin"],
+            "profile_begin": meta["profile_begin"],
+            "packet_sha256": digest(raw), "states_sha256": digest(states),
+            "scheduler": saved, "ui_getter_calls": getters,
+            "computed_convergence": {"error_n": metric.combined_error,
+                                     "threshold_n": metric.threshold,
+                                     "progress_percent": metric.progress_percent,
+                                     "complete": metric.complete}}
 
 
 def decode_entry(meta: dict, raw: bytes, before: dict) -> dict:
@@ -67,7 +147,8 @@ def decode_entry(meta: dict, raw: bytes, before: dict) -> dict:
     globals_ = raw[0x2a0:0x2d0]
     previous = struct.unpack_from("<3d", globals_)
     counter = struct.unpack_from("<I", globals_, 0x18)[0]
-    if not all(math.isfinite(x) for x in previous) or counter != 20000:
+    if (not all(math.isfinite(x) for x in previous) or
+            not 1000 <= counter <= 100000 or counter % 1000 != 0):
         raise ValueError("Case-1 entry global scheduler")
     calls = meta.get("force_calls")
     if not isinstance(calls, list) or len(calls) > 8:
@@ -78,7 +159,9 @@ def decode_entry(meta: dict, raw: bytes, before: dict) -> dict:
                 call.get("pressure") != AXES["GaugePressure"] + 101325. or
                 not 0 <= int(call["return_rva"], 16) < 0x2000000):
             raise ValueError("Case-1 pre-step force-call metadata")
+    getters = _getter_calls(meta)
     return {"force_call_count": len(calls), "force_calls": calls,
+            "ui_getter_calls": getters,
             "thread": meta["thread"], "state_begin": meta["state_begin"],
             "profile_begin": meta["profile_begin"],
             "states_sha256": digest(raw[0x2d0:]),
@@ -98,18 +181,25 @@ def validate_capture(folder: Path, before: dict) -> dict:
     raw = (folder / "case1-entry.bin").read_bytes()
     completion = json.loads((folder / "completion.json").read_text(encoding="utf-8"))
     row = decode_entry(meta, raw, before)
+    case0 = decode_case0_success(success, (folder / "case0-success.bin").read_bytes(), before)
     if (success.get("kind") != "case0_success" or success.get("test_id") != 0 or
             success.get("qsa") != before["qsa"] or
             success.get("controller") != before["controller"] or
-            success.get("step") != 19999 or success.get("thread") != row["thread"] or
-            success.get("scheduler", {}).get("counter") != 20000 or
+            type(success.get("step")) is not int or
+            success["step"] + 1 != row["scheduler"]["counter"] or
+            success.get("thread") != row["thread"] or
+            success.get("scheduler", {}).get("counter") != row["scheduler"]["counter"] or
+            case0["state_begin"] != row["state_begin"] or
+            case0["profile_begin"] != row["profile_begin"] or
+            row["ui_getter_calls"][:len(case0["ui_getter_calls"])] !=
+            case0["ui_getter_calls"] or
             completion.get("kind") != "complete" or
             completion.get("test_id") != 1 or
             completion.get("thread") != row["thread"] or
             completion.get("qsa") != before["qsa"] or
             completion.get("force_call_count") != row["force_call_count"]):
         raise ValueError("Case-0/Case-1 entry chronology")
-    return {"case0_success": success, "case1_entry": row,
+    return {"case0_success": case0, "case1_entry": row,
             "scope": "First Case-1 integration entry after same-invocation Case-0 success"}
 
 
@@ -147,6 +237,8 @@ def capture_probe(pid: int, tgm: Path, out: Path, *, timeout: int = 7200) -> Pat
     save_json(out / "manifest.json", {"source_sha256": EXE_SHA,
               "tgm_sha256": PROBE_SHA, "script_sha256": digest(script.encode()),
               "compact_lookup_sha256": digest(compact),
+              "case0_success_sha256": observed["case0_success"]["packet_sha256"],
+              "case0_completed_steps": observed["case0_success"]["completed_steps"],
               "entry_sha256": observed["case1_entry"]["packet_sha256"],
               "force_call_count": observed["case1_entry"]["force_call_count"]})
     return out

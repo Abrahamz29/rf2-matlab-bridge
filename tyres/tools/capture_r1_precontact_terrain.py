@@ -13,12 +13,21 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(Path(__file__).resolve().parent)]
 from capture_rf2_qsa_snapshot import capture, EXPECTED_SOURCE
-from capture_r1_precontact_frame import (FRIDA, R1_SHA, SIGNATURES as PRE_SIGNATURES,
+from capture_r1_precontact_frame import (ANALYSIS, FRIDA, R1_SHA, SIGNATURES as PRE_SIGNATURES,
                                          verify_static, validate_directory as validate_pre)
 from capture_r1_terrain_producer import SIGNATURES as TERRAIN_SIGNATURES
 from rf2_r1_terrain_producer_schema import validate_directory as validate_terrain
+from tyres.reconstruction.runtime_grid_height_correction import (
+    correct_grid_heights, helper_arguments,
+)
 
-EXTRA_SIGNATURES = ((0x990765, '488b87a80d0000482b87a00d0000'),)
+EXTRA_SIGNATURES = (
+    (0x99071f, 'e88cee6fff0f28f0'),
+    (0x990724, '0f28f00f28d7f2'),
+    (0x990737, 'e874ee6ffff3410f'),
+    (0x99073c, 'f3410f59c3f30f58c6'),
+    (0x990765, '488b87a80d0000482b87a00d0000'),
+)
 
 
 def _sha(raw: bytes) -> str:
@@ -34,6 +43,23 @@ def signatures():
     return tuple((rva, code) for rva, code in merged.items())
 
 
+def verify_combined_static(image: Path = ANALYSIS) -> dict:
+    prior = verify_static(image)
+    data = Path(image).read_bytes()
+    pe = struct.unpack_from('<I', data, 0x3c)[0]
+    count = struct.unpack_from('<H', data, pe + 6)[0]
+    section_base = pe + 24 + struct.unpack_from('<H', data, pe + 20)[0]
+    sections = [struct.unpack_from('<4I', data, section_base + 40 * index + 8)
+                for index in range(count)]
+    for rva, signature in signatures():
+        size = len(signature) // 2
+        offsets = [raw + rva - start for _, start, extent, raw in sections
+                   if start <= rva and rva + size <= start + extent]
+        if len(offsets) != 1 or data[offsets[0]:offsets[0] + size].hex() != signature:
+            raise ValueError(f'Combined code signature mismatch at {rva:#x}')
+    return {**prior, 'combined_code_signatures': len(signatures())}
+
+
 def _save(path: Path, obj: dict) -> None:
     if path.exists():
         raise ValueError('Fresh output path required')
@@ -42,6 +68,86 @@ def _save(path: Path, obj: dict) -> None:
         json.dump(obj, handle, indent=2, allow_nan=False)
         handle.write('\n')
     temp.rename(path)
+
+
+def _validate_height_inputs(folder: Path, *, runtime: str, base: str,
+                            pre: dict, terrain: dict, input_meta: dict,
+                            primitive_raw: bytes, grid_raw: bytes,
+                            corrected_raw: bytes) -> dict:
+    meta = json.loads((folder / 'terrain_height_inputs-ranges.json').read_text(encoding='utf-8'))
+    raw = (folder / 'terrain_height_inputs.bin').read_bytes()
+    source_addresses = {'materials': hex(int(base, 16) + 0x1da12c8),
+                        'pi': hex(int(base, 16) + 0x100b148),
+                        'k': hex(int(base, 16) + 0x100a4b0)}
+    material_base, pi, k, count = struct.unpack_from('<QdfI', raw) if len(raw) >= 24 else (0, 0., 0., 0)
+    if (meta.get('kind') != 'snapshot' or meta.get('phase') != 'terrain_height_inputs' or
+            meta.get('runtime') != runtime or meta.get('thread') != pre['thread'] or
+            meta.get('frame') != terrain['frame'] or meta.get('terrain') != terrain['terrain'] or
+            meta.get('caller_return') != pre['caller_return'] or
+            meta.get('image_base') != input_meta.get('image_base') or
+            meta.get('caller_r9') != input_meta.get('caller_r9') or
+            meta.get('format') != 'header24_slots49x64' or
+            meta.get('source_addresses') != source_addresses or
+            meta.get('material_base') != hex(material_base) or
+            len(raw) != 3160 or count != 49 or meta.get('total_bytes') != len(raw) or
+            meta.get('sha256') != _sha(raw) or not math.isfinite(pi) or not math.isfinite(k)):
+        raise ValueError('Combined height-input phase/identity/shape')
+    primitive_base = int(input_meta['primitiveBase'], 16)
+    primitive_end = primitive_base + input_meta['primitives'] * 24
+    points = []
+    material_ids = []
+    returns = []
+    amplitudes = {}
+    frequencies = {}
+    arg_words = []
+    for slot in range(49):
+        at = 24 + slot * 64
+        pointer, material_id, amplitude, frequency, first, second, *args = struct.unpack_from(
+            '<QIfdffdddd', raw, at)
+        if raw[at:at + 8] != grid_raw[slot * 8:(slot + 1) * 8]:
+            raise ValueError('Height-input grid pointer changed')
+        points.append(struct.unpack_from('<3d', grid_raw, 392 + slot * 24))
+        if pointer == 0:
+            if raw[at:at + 64] != bytes(64):
+                raise ValueError('Null height slot has material/helper data')
+            material_ids.append(None)
+            returns.append(None)
+            arg_words.append(None)
+            continue
+        if (not 0x10000 <= material_base < 0x800000000000 or
+                not primitive_base <= pointer < primitive_end or
+                (pointer - primitive_base) % 24):
+            raise ValueError('Height-input primitive/material allocation')
+        primitive_index = (pointer - primitive_base) // 24
+        if material_id != primitive_raw[primitive_index * 24 + 19]:
+            raise ValueError('Height-input material ID differs from primitive')
+        if not all(math.isfinite(value) for value in (amplitude, frequency, first, second, *args)):
+            raise ValueError('Nonfinite height material/helper value')
+        if (material_id in amplitudes and
+                (struct.pack('<f', amplitudes[material_id]) != raw[at + 12:at + 16] or
+                 struct.pack('<d', frequencies[material_id]) != raw[at + 16:at + 24])):
+            raise ValueError('Height material record changed within call')
+        amplitudes[material_id] = amplitude
+        frequencies[material_id] = frequency
+        material_ids.append(material_id)
+        returns.append((first, second))
+        arg_words.append(raw[at + 32:at + 64])
+    nonnull = sum(material_id is not None for material_id in material_ids)
+    if meta.get('nonnull_count') != nonnull:
+        raise ValueError('Height-input nonnull count')
+    expected_args = helper_arguments(points, material_ids, frequencies, pi_binary64=pi)
+    helper_arg_exact = sum(
+        expected is not None and struct.pack('<4d', *expected[0], *expected[1]) == word
+        for expected, word in zip(expected_args, arg_words))
+    calculated = correct_grid_heights(points, material_ids, amplitudes, returns,
+                                      k_binary32=k)
+    exact_heights = sum(
+        struct.pack('<d', point[1]) == corrected_raw[392 + slot * 24 + 8:392 + slot * 24 + 16]
+        for slot, point in enumerate(calculated))
+    return dict(sha256=meta['sha256'], nonnull_slots=nonnull,
+                helper_argument_exact_slots=helper_arg_exact,
+                corrected_height_exact_slots=exact_heights,
+                scope='Captured material constants, helper arguments/returns and caller arithmetic; helper body unresolved')
 
 
 def validate_combined_directory(folder: Path, *, runtime: str, base: str) -> dict:
@@ -138,6 +244,10 @@ def validate_combined_directory(folder: Path, *, runtime: str, base: str) -> dic
         if raw[i * 8:(i + 1) * 8] == bytes(8) and a[8:16] != b[8:16]:
             raise ValueError('Null-pointer grid height changed')
         changed_y += a[8:16] != b[8:16]
+    height = _validate_height_inputs(folder, runtime=runtime, base=base,
+                                     pre=pre, terrain=terrain, input_meta=input_meta,
+                                     primitive_raw=primitive_raw, grid_raw=raw,
+                                     corrected_raw=corrected_raw)
     for phase in ('terrain_input', 'terrain_output'):
         phase_meta = json.loads((folder / (phase + '-ranges.json')).read_text(encoding='utf-8'))
         if phase_meta.get('caller_return') != pre['caller_return']:
@@ -147,6 +257,7 @@ def validate_combined_directory(folder: Path, *, runtime: str, base: str) -> dic
                 grid_output_sha256=meta['sha256'],
                 corrected_grid_sha256=corrected_meta['sha256'],
                 corrected_y_count=changed_y,
+                height_inputs=height,
                 scope='One selected 9ac770 caller, 98f150 collision, aac590 terrain call and post-height grid')
 
 
@@ -156,7 +267,7 @@ def run(pid: int, tgm: Path, out: Path, *, timeout: int = 60) -> Path:
     tgm, out = Path(tgm), Path(out)
     if out.exists() or _sha(tgm.read_bytes()) != R1_SHA:
         raise ValueError('Fresh output and exact stock R1 TGM required')
-    static = verify_static()
+    static = verify_combined_static()
     before = capture(pid, tgm, runtime_contacts=True)
     ctrl = before['realtime_controller']
     if (before['source_sha256'] != EXPECTED_SOURCE or before['tgm_sha256'] != R1_SHA or

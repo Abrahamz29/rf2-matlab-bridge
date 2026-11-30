@@ -21,15 +21,18 @@ from capture_rf2_qsa_matrix import digest
 from capture_rf2_sport_case1_entry import validate_capture
 from capture_rf2_sport_case0_force_phases import PROLOGUES
 from capture_rf2_sport_qsa_matrix_probe import AXES, NODES, PROBE_SHA, probe_record
-from pilot_sport_case1_from_case0 import CASE0_CHECKPOINT, CASE0_REPORT, NATIVE, _recompute
-from solve_sport_case0_bounded import EXE_SHA, TGM
-from solve_sport_case1_bounded import _source_start
+from pilot_sport_case1_from_case0 import CASE0_CHECKPOINT, CASE0_REPORT, _recompute
+from predict_sport_case0_first4 import ACTIVE, SECTIONS, _settings
+from solve_sport_case0_bounded import BEFORE, BEFORE_SHA, EXE_SHA, TGM
+from sport_case0_checkpoint import load as load_case0, provenance as case0_provenance
+from tyres.reconstruction.qsa_automated import prepare_structural_test, structural_settings
+from tyres.reconstruction.qsa_convergence import completion_metric
+from tyres.reconstruction.tgm_input import load_tgm
 
 
 COUNT = NODES * 2 * 122
 OFFSET = 0x2D0
 STRIDE = 0xB0
-CROSSRUN = ROOT / "tyres/output/reconstruction/sport225-case0-completed-crossrun-v3-20261130.json"
 
 
 def _same_double(a: float, b: float) -> bool:
@@ -114,43 +117,71 @@ def _native(folder: Path, tgm: Path):
     return before, observed, raw, digest(before_raw), digest(manifest_raw)
 
 
-def _case0_drift(path: Path) -> dict:
-    raw = path.read_bytes()
-    report = json.loads(raw)
-    source_report = CASE0_REPORT.read_bytes()
-    source_manifest = (CASE0_CHECKPOINT / "manifest.json").read_bytes()
-    native_manifest = (NATIVE / "manifest.json").read_bytes()
-    native_packet = (NATIVE / "early-0.bin").read_bytes()
-    if (report.get("steps") != 20000 or report.get("native_step") != 19999 or
-            report.get("source_report_sha256") != digest(source_report) or
-            report.get("source_manifest_sha256") != digest(source_manifest) or
-            report.get("native_manifest_sha256") != digest(native_manifest) or
-            report.get("native_packet_sha256") != digest(native_packet) or
-            report.get("active_positions", {}).get("exact") ==
-            report.get("active_positions", {}).get("components") or
-            report.get("active_forces", {}).get("exact") ==
-            report.get("active_forces", {}).get("components")):
-        raise ValueError("Completed Case-0 drift evidence differs")
-    return {"report_sha256": digest(raw),
-            "source_report_sha256": report["source_report_sha256"],
-            "native_packet_sha256": report["native_packet_sha256"],
-            "active_positions": report["active_positions"],
-            "active_velocities": report["active_velocities"],
-            "active_forces": report["active_forces"],
-            "damping": report["damping"], "scheduler": report["scheduler"],
-            "scope": "Prior cross-process Case-0 return; the fresh Case-1 run is independently checked below"}
+def _source_start(report_path: Path, checkpoint: Path, completed: int):
+    before_raw = BEFORE.read_bytes()
+    before = json.loads(before_raw)
+    model = load_tgm(TGM).require_valid()
+    if (digest(before_raw) != BEFORE_SHA or model.sha256 != PROBE_SHA or
+            before["source_sha256"] != EXE_SHA or before["tgm_sha256"] != PROBE_SHA):
+        raise ValueError("Source/TGM/virgin native identity differs")
+    report_raw = report_path.read_bytes()
+    report = json.loads(report_raw)
+    if (report["steps"] != completed or not report["complete"] or
+            report["identity"] != {"snapshot_sha256": BEFORE_SHA,
+                                   "tgm_sha256": PROBE_SHA,
+                                   "executable_sha256": EXE_SHA}):
+        raise ValueError("Source Case-0 report must complete at measured native count")
+    case0_settings = _settings(before, before["total_mass"], model.axes)
+    template = prepare_structural_test(model, case0_settings, axisymmetric=True)
+    source = case0_provenance(ROOT, BEFORE_SHA, PROBE_SHA, EXE_SHA)
+    state, _, history, steps, display, _ = load_case0(
+        checkpoint, template.state, expected_source=source, count=COUNT)
+    metric = completion_metric(state.forces[:ACTIVE], total_mass=before["total_mass"],
+                               full_state_count=COUNT, section_count=SECTIONS,
+                               axisymmetric=True)
+    if (steps != completed or history.counter != completed or not metric.complete or
+            metric.combined_error != report["latest"]["combined_error"]):
+        raise ValueError("Source Case-0 checkpoint/report chronology differs")
+    condition = dict(gauge_pressure=model.axes["GaugePressure"][0],
+                     temperature=model.axes["CarcassTemperature"][0],
+                     rotation_squared=model.axes["RotationSquared"][0])
+    settings, symmetric = structural_settings(
+        case0_settings, test_index=1, total_mass=before["total_mass"], **condition)
+    if not symmetric:
+        raise ValueError("Case 1 must use symmetric structure")
+    settings.update(ramp=state.ramp, damping=state.damping)
+    prepared = prepare_structural_test(model, settings, axisymmetric=True)
+    if (prepared.state.positions != template.state.positions or
+            prepared.state.masses != state.masses or
+            prepared.state.step_counter != 0xffffffff or
+            prepared.assembly_inputs["selected_force"] !=
+            (before["total_mass"] * 40., 0., 0.)):
+        raise ValueError("Fresh source Case-1 initialization differs")
+    return before, state, prepared, settings, history, display, digest(report_raw)
 
 
-def compare(folder: Path, tgm: Path, *, case0_crossrun: Path = CROSSRUN) -> dict:
+def compare(folder: Path, tgm: Path, *, source_case0_report: Path = CASE0_REPORT,
+            source_case0_checkpoint: Path = CASE0_CHECKPOINT) -> dict:
     folder, tgm = Path(folder), Path(tgm)
     before, observed, raw, before_sha, manifest_sha = _native(folder, tgm)
-    source_before, prepared, settings, history, display, _, _ = _source_start(0)
+    completed = observed["case0_success"]["completed_steps"]
+    if (completed != observed["case0_success"]["step"] + 1 or
+            observed["case0_success"]["scheduler"]["counter"] != completed or
+            observed["case1_entry"]["scheduler"]["counter"] != completed):
+        raise ValueError("Measured native Case-0/Case-1 chronology differs")
+    source_before, case0_state, prepared, settings, history, display, report_sha = _source_start(
+        Path(source_case0_report), Path(source_case0_checkpoint), completed)
     if (digest(TGM.read_bytes()) != PROBE_SHA or
             source_before["total_mass"] != before["total_mass"] or
             observed["case0_success"]["scheduler"]["counter"] != history.counter or
             observed["case1_entry"]["scheduler"]["counter"] != history.counter):
         raise ValueError("Source/native Case-1 condition differs")
-    drift = _case0_drift(Path(case0_crossrun))
+    case0_raw = (folder / "case0-success.bin").read_bytes()
+    drift = {"position": _vectors(case0_state.positions, case0_raw, 0x30),
+             "velocity": _vectors(case0_state.velocities, case0_raw, 0x18),
+             "force": _vectors(case0_state.forces, case0_raw, 0x00),
+             "ramp": _scalar(case0_state.ramp, struct.unpack_from("<d", case0_raw, 0x18)[0]),
+             "damping": _scalar(case0_state.damping, struct.unpack_from("<d", case0_raw, 0x28)[0])}
     header = raw[:0x2A0]
     globals_ = raw[0x2A0:OFFSET]
     state = prepared.state
@@ -200,10 +231,10 @@ def compare(folder: Path, tgm: Path, *, case0_crossrun: Path = CROSSRUN) -> dict
                      "native_manifest_sha256": manifest_sha,
                      "native_entry_sha256": observed["case1_entry"]["packet_sha256"],
                      "source_tgm_sha256": PROBE_SHA, "source_exe_sha256": EXE_SHA,
-                     "source_case0_report_sha256": digest(CASE0_REPORT.read_bytes()),
+                     "source_case0_report_sha256": report_sha,
                      "source_case0_checkpoint_manifest_sha256":
-                     digest((CASE0_CHECKPOINT / "manifest.json").read_bytes()),
-                     "case0_drift_report_sha256": drift["report_sha256"]},
+                     digest((source_case0_checkpoint / "manifest.json").read_bytes())},
+        "native_case0_completed_steps": completed,
         "native_pre_step_force_calls": {"count": observed_count,
                                          "same_thread_as_entry": same_thread,
                                          "calls": calls},
@@ -212,19 +243,22 @@ def compare(folder: Path, tgm: Path, *, case0_crossrun: Path = CROSSRUN) -> dict
         "case1_scheduler": scheduler, "source_display_counter": display,
         "candidates": candidates,
         "selected_candidate": selected,
-        "scope": "Read-only first Case-1 integration entry; source Case 1 rebuilds fresh TGM nodes, carries independently solved Case-0 ramp/damping/history, and tests 0..3 diagnostic b7280 recomputes. Native call count is observed; a nonexact force/contact candidate is not evidence that the call count is wrong. No Case-1 integration or converged LookupV2 parity claimed."}
+        "scope": "Read-only first Case-1 integration entry; source Case 1 rebuilds fresh TGM nodes and carries independently solved Case-0 ramp/damping/history at the measured native completion count. Native Case-0 drift is compared within this same invocation. Tests 0..3 diagnostic b7280 recomputes; native call count is observed independently. Nonexact force/contact does not disprove that call count. No Case-1 integration or converged LookupV2 parity claimed."}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("native_entry", type=Path)
     parser.add_argument("tgm", type=Path)
-    parser.add_argument("--case0-crossrun", type=Path, default=CROSSRUN)
+    parser.add_argument("--source-case0-report", type=Path, default=CASE0_REPORT)
+    parser.add_argument("--source-case0-checkpoint", type=Path, default=CASE0_CHECKPOINT)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if args.out.exists():
         parser.error("Fresh output path required")
-    result = compare(args.native_entry, args.tgm, case0_crossrun=args.case0_crossrun)
+    result = compare(args.native_entry, args.tgm,
+                     source_case0_report=args.source_case0_report,
+                     source_case0_checkpoint=args.source_case0_checkpoint)
     args.out.write_text(json.dumps(result, indent=2, allow_nan=False)+"\n", encoding="utf-8")
     print(json.dumps({"status": result["status"],
                       "native_pre_step_force_calls": result["native_pre_step_force_calls"]["count"],

@@ -21,19 +21,28 @@ force/contact state to resolve whether the stored field agrees with that count.
   one-point TGM, executable, fresh idle state and compact lookup, then decodes
   the packet and checks same-invocation chronology.
 - `tyres/tools/capture_rf2_sport_case1_entry.js`: Frida read-only hooks. It
-  observes Case-0 success at local step 19999, at most eight pre-step `0b7280`
-  calls, and the first Case-1 integration entry. It detaches at entry.
+  observes Case-0 success at the measured local completion step, captures
+  its full state, records bounded UI-getter entries, counts at most eight
+  gated pre-step `0b7280` calls, and captures the first Case-1 integration
+  entry. It detaches at entry.
 - `tyres/tools/capture_rf2_sport_case1_entry_bridge.mjs`: bounded local
   attach and atomic packet writes. No tTool UI action is performed.
 
-The packet contains the 0x2a0 QSA header, 0x30 global scheduler bytes and all
-11,956 states (0xb0 bytes each). Current force is at state +0x00, velocity
+Each of the Case-0 successful-return and Case-1 first-entry packets contains
+the 0x2a0 QSA header, 0x30 global scheduler bytes and all 11,956 states
+(0xb0 bytes each), for 2,104,976 bytes per phase. The Case-0 packet also
+permits a native-style convergence error/threshold calculation from its
+active first-sector forces. A bounded list of up to 128 tTool `Convergence
+Criteria` getter entries records test ID, local step and thread; it is an
+observation of UI calls, not a cause assertion. Current force is at state
++0x00, velocity
 +0x18, position +0x30, contact magnitude +0x90, and previous force +0x98.
 Metadata retains each force-call thread, call index, return RVA, pressure and
 refresh flag. The decoder requires test ID 1, step `0xffffffff`, selected
 force `(total_mass * 40, 0, 0)`, zero selected torque, pressure 335425 Pa,
 carcass 353.15 K, zero squared rotation, 2 layers, 122 sections, 49 nodes,
-and global scheduler count 20000. It checks the Case-0 and Case-1 thread and
+and a global scheduler count equal to Case-0's measured step count plus one.
+It checks the Case-0 and Case-1 thread and
 allocation pointers and SHA-256 of the raw packet.
 
 ## Authorized run sequence when UI control is available
@@ -45,7 +54,8 @@ allocation pointers and SHA-256 of the raw packet.
    `python tyres/tools/capture_rf2_sport_case1_entry.py <PID> <exact-one-point-TGM> --out tyres/output/reconstruction/<fresh-case1-entry-name> --timeout 7200`
 
 3. Wait for `ARMED`; start one automated solve. The recorder must wait through
-   successful Case 0, normally **20,000 native steps**, then stops at the first
+   successful Case 0, observed at **18,000 or 20,000 native steps** in fresh
+   Sport225 runs, then stops at the first
    Case-1 integration entry. The 7200-second timeout is an upper bound; no
    additional case or lookup generation is required by this recorder.
 4. Inspect `observation.json` and `case1-entry-ranges.json`; compare all current
@@ -61,3 +71,28 @@ scheduler state aborts the capture. An interrupted or timed-out packet is not
 a Case-1 entry oracle. The retained-fixture unit test synthesizes a packet
 from Case-0 bytes solely to exercise decoder guards; it does not provide the
 missing native Case-1 measurement.
+
+## Case-0 completion-count correction (2026-11-30)
+
+The first armed run in `sport225-case1-entry-20261130-1907` failed before its
+Case-0-success packet because the recorder assumed the successful Case-0
+return always occurred after 20,000 steps. A fresh diagnostic run in
+`sport225-case1-entry-diagnostic-20261130-1912` observed a successful
+return with QSA step counter 17,999, meaning 18,000 completed steps; its
+global scheduler and Case-1 entry were not recorded because the old gate
+stopped at that boundary. The revised recorder validates a bounded measured
+completion at a multiple of 1,000 and requires the global scheduler count
+to equal that count. This preserves the exact same-invocation chronology
+without imposing the 20,000-step result from another run. Both failed
+directories contain only the preflight snapshot and are not Case-1 oracles.
+The prepared source comparator still uses a 20,000-step Case-0 checkpoint;
+it must be matched to the actual captured completion count before drawing
+Case-1 parity conclusions.
+
+The revised linked capture completed in
+`sport225-case1-entry-linked-20261130-1916`: Case 0 returned after 20,000
+steps, both full-state packets and their SHA-256 manifest passed validation,
+and the recorder detached before the first Case-1 integration. See
+`sport225-case1-linked-entry-result-20261130.md` for measured convergence,
+UI-getter chronology and the zero gated pre-step force-call count. The
+source-candidate comparison remains separate from the capture result.

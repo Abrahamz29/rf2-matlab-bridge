@@ -16,7 +16,9 @@ selected single-step call. The separate recorder files remain unchanged.
 
 `capture_r1_precontact_terrain.py` first checks the executable/TGM hashes,
 69-node R1 and 504-contact-pool shape, idle single-step controls, and loaded
-instruction signatures. Its single injected script then requires:
+instruction signatures. The local preflight also verifies all 15 combined
+hook signatures in the retained analysis PE. Its single injected script then
+requires:
 
 1. `9ac770` entry from caller return `base+7dcff0`: 0x1408-byte runtime
    `entry` packet.
@@ -47,6 +49,14 @@ instruction signatures. Its single injected script then requires:
    grid pointers and bit-identical X/Z coordinates; only finite Y values at
    nonnull pointer slots may change. This is a native post-height oracle, not
    a source-generated grid.
+   The companion `terrain_height_inputs` packet retains the global material
+   table pointer, exact `pi` and binary32 scale constants, and one 64-byte
+   record per grid slot. Each nonnull record contains material ID, amplitude,
+   frequency, both `14008f5b0` low-binary32 returns and both XMM1/XMM2
+   argument pairs. Hooks at `99071f`, `990724`, `990737` and `99073c` bind
+   these to the same loop. The validator replays the caller's rounded height
+   arithmetic against all 49 corrected Y words and reports any mismatch;
+   the helper body remains unresolved.
 7. `98f150` return closes the capture only after all above phases and all
    triangle-consumption checks. The bridge writes raw packets atomically
    to fresh paths and verifies phase order, raw byte ceilings and identity.
@@ -55,9 +65,11 @@ instruction signatures. Its single injected script then requires:
 
 The terrain input cap is 427,800 bytes: 1,816 fixed bytes plus at most
 2,048×32 node, 4,096×24 primitive and 4,096×64 vertex bytes. The output
-cap is 47,120 bytes for 512 triangles. A count, pointer, owner, frame,
+cap is 47,120 bytes for 512 triangles; the height-input packet is exactly
+3,160 bytes. A count, pointer, owner, frame,
 thread or vertex-index mismatch fails rather than widening a read.
-The full `aac590` algorithm and output-to-contact force path remain to be
+The full `aac590` algorithm, `14008f5b0` helper and output-to-contact force
+path remain to be
 independently replayed; these native arrays are an oracle, not a result from
 the TGM alone.
 
@@ -68,18 +80,19 @@ python tyres/tools/capture_r1_precontact_terrain.py PID tyres/cache/tgm/BFGoodri
 ```
 
 The process is not attached merely by importing or testing this module.
-Seventeen targeted synthetic tests across combined and terrain packet validators
+Twenty-two targeted synthetic tests across combined, terrain and height validators
 pass, as do Python compilation and both Node syntax checks. No native result
 or source-only force parity is claimed before the coordinated capture.
 
 ## Combined comparison
 
-`tyres/tools/compare_r1_precontact_terrain.py` first validates all seven raw
+`tyres/tools/compare_r1_precontact_terrain.py` first validates all eight raw
 phases against the combined manifest. It then calls the existing
 `compare_r1_precontact_samecall.py` arithmetic with the verified precontact
 packet hashes adapted **in memory** to its standalone manifest interface.
 The result reports source parity for the `9ac770` entry-to-collision rigid
-state separately from an `aac590` input/output **capture-only** inventory.
+state separately from an `aac590` input/output **capture-only** inventory and
+the post-height caller arithmetic driven by captured helper returns.
 It does not label the native triangle list or post-call grids as source
 generated. The material count, both grid hashes and number of changed Y slots
 are included in the terrain

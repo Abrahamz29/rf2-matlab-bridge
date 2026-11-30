@@ -205,12 +205,12 @@ Der Anfangszustand des Patch-Falls und seine erste Kraft sind ebenfalls
 bitgenau rekonstruiert, wenn die nativen Fallkontrollen vorgegeben sind.
 Ein neuer, quellseitig fortgesetzter Vergleich stimmt bei den ausgewählten
 Zählern 32, 33, 64, 65, 95, 96 und 97 einschließlich Kräften, Scheduler und
-allen 527.040 gespeicherten Rotationswerten bitgenau. Die erste ausgewählte
-Abweichung liegt bei 112; da die vorherige Kraft dort schon verschieden ist,
-liegt der erste abweichende Integrationsschritt im Intervall 98–111. Diese
-Eingrenzung ist wegen zweier getrennt ausgewiesener laufabhängiger Headerwerte
-bedingt. Die gespeicherten Zellrotationen bleiben bei 112 und 127 noch gleich
-und weichen erst bei 128 ab. Der Konvergenzvergleich bleibt offen.
+allen 527.040 gespeicherten Rotationswerten bitgenau. Die damalige Aufnahme
+zeigte als erste ausgewählte Abweichung Schritt 112; die genauere Aufnahme
+unten lokalisiert den fehlenden Zwischenschritt nach der Integration von
+Schritt 99. Die gespeicherten Zellrotationen des früheren Vergleichs bleiben
+bei 112 und 127 noch gleich und weichen erst bei 128 ab. Der
+Konvergenzvergleich bleibt offen.
 [Aktueller Counter-127-Beleg](../../references/rf2-reconstruction/sport225-case5-counter127-conditional-parity-20261130.md),
 [Enger Native-Vergleich](../../references/rf2-reconstruction/sport225-case5-narrow-native-comparison-20261130.md),
 [Midpoint-Beleg](../../references/rf2-reconstruction/sport225-case5-midpoint-native-comparison-20261130.md),
@@ -229,16 +229,33 @@ Ebenenoffset und die um 1000 verschobene Scheduler-Epoche ein. Schritt 97
 bleibt mit allen 35.868 Positions-, Geschwindigkeits- und Kraftkomponenten
 bitgenau; Schritt 112 weicht trotz nun gleicher Kontrollwerte weiterhin in
 allen drei Vektoren ab. Diese beiden bekannten laufabhängigen Unterschiede
-reichen also als Erklärung nicht aus. Die native Zwischenphase 98–107 fehlt
-weiterhin. Die in Schritt 112 gespeicherte Scheduler-Historie enthält bereits
-den unterschiedlichen Kraftmittelwert von Schritt 107. Unter dem belegten
-Viererschritt-Abtastrhythmus liegt die erste abweichende Abtastung dieses
-Kraftmittelwerts daher spätestens bei **107**, also bei **99, 103 oder 107**.
-Eine zugrunde liegende Abweichung kann bereits ab Schritt 98 beginnen.
-Die erste abweichende Knotenposition kann später auftreten. Native Zustände aus
-diesem Intervall fehlen weiterhin.
+reichen also als Erklärung nicht aus. Die damalige Historienauswertung
+begrenzte den unterschiedlichen Kraftmittelwert auf eine Abtastung bei
+**99, 103 oder 107**; die inzwischen aufgezeichneten Zwischenphasen ersetzen
+diese indirekte Grenze.
 [Kontrollwert-Gegenprobe](../../references/rf2-reconstruction/sport225-case5-control-normalized-replay-20261130.md),
 [Historiengrenze](../../references/rf2-reconstruction/sport225-case5-history-step107-bound-20261130.md).
+
+Die neue Sport225-Aufnahme enthält für 97, 99, 103, 107 und 112 jeweils
+einen Zustand direkt nach der Integration und einen am Eintritt des nächsten
+Schritts. Bis einschließlich `99_exit` stimmen vier Knotenvektoren mit je
+35.868 Komponenten und alle 527.040 gespeicherten Zellrotationen bitgenau
+mit dem TGM-basierten Replay überein. Zwischen `99_exit` und dem nächsten
+Eintritt schreibt tTool ausschließlich die aktuellen Kräfte aller 11.956
+Knoten neu. Ein einmaliger Aufruf der bereits rekonstruierten
+Kraft-Assembly ohne Integrationsschritt reproduziert diesen Übergang und
+alle zehn ausgewählten Zustandsphasen bis 112 bitgenau. Der Zeitraum
+überspannt das Ende eines 100-Schritte-Blocks; der Live-Hook belegt, dass
+der Anzeige-Getter „Convergence Criteria“ die Kraft-Assembly mit
+`recompute=1` aufrufen kann. Ob genau dieser Getter den Sprung im gemessenen
+Block verursacht hat, ist noch nicht dynamisch belegt. Ebenenoffset und
+absolute Scheduler-Epoche unterscheiden sich weiterhin zwischen den
+verglichenen nativen Läufen; die Paritätsaussage bleibt auf die ausgewählten
+Zustandsfelder und diese Kontrollgrenze beschränkt. Diese zusätzliche
+Neuberechnung ist kein neuer Material- oder Kontaktterm.
+[Native-Grenze](../../references/rf2-reconstruction/sport225-case5-step99-scheduler-force-refresh-20261130.md),
+[Replay](../../references/rf2-reconstruction/sport225-post99-refresh-replay-20261130.md),
+[UI-Aufrufpfad](../../references/rf2-reconstruction/sport225-step99-ui-force-refresh-candidate-20261130.md).
 
 Am vorhandenen R1-Lookup-Gitterpunkt 28 (210 kPa Überdruck, 348,15 K,
 Stillstand) sind die zwölf gespeicherten inversen Felder direkt dekodiert.

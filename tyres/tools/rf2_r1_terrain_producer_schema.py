@@ -95,7 +95,7 @@ def validate_directory(directory, *, runtime):
             ('terrain vertices', 64*vertices, vertex_base))):
         _expect(begin['ranges'], i, label, size, addr)
     pre_begin, pre_end = struct.unpack_from('<2Q', in_raw, 1800)
-    if pre_begin != pre_end or pre_begin < 0x10000:
+    if pre_begin != pre_end or (pre_begin != 0 and pre_begin < 0x10000):
         raise ValueError('Unreset triangle vector')
     if vertex_base != _address(end.get('vertex_base')):
         raise ValueError('Terrain vertex-base provenance')
@@ -106,7 +106,11 @@ def validate_directory(directory, *, runtime):
             complete.get('consumed') != count):
         raise ValueError('Output count/completion')
     out_begin, out_end = struct.unpack_from('<2Q', out_raw, 0)
-    if out_begin != pre_begin or out_end != out_begin + count*8:
+    # A fresh runtime may allocate the vector during this call. In that case
+    # its entry header is (0, 0), while the return header points to storage.
+    if (out_begin < 0x10000 or
+            (pre_begin != 0 and out_begin != pre_begin) or
+            out_end != out_begin + count*8):
         raise ValueError('Output vector bounds')
     _expect(end['ranges'], 0, 'triangle vector header', 16, rt + 0xda0)
     rows = end.get('vertex_indices')

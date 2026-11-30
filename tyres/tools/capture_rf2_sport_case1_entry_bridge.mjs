@@ -5,6 +5,9 @@ const input=await new Promise(resolve=>{let s='';process.stdin.setEncoding('utf8
  process.stdin.on('data',v=>s+=v);process.stdin.on('end',()=>resolve(JSON.parse(s)));});
 const frida=await import(pathToFileURL('C:/Users/Victor/.local/share/rea-tools/node_modules/frida/build/src/frida.js').href);
 let session,script,timer,success=null,entry=null,complete=null,finished=false;
+function validGetterCalls(calls){return Array.isArray(calls)&&calls.length<=128&&
+ calls.every((c,i)=>c.index===i&&(c.test_id===0||c.test_id===1)&&
+ Number.isInteger(c.step)&&Number.isInteger(c.thread));}
 function save(name,data){const path=`${input.out}/${name}`;
  if(fs.existsSync(path))throw Error('Existing capture file');
  fs.writeFileSync(path+'.tmp',data,{flag:'wx'});fs.renameSync(path+'.tmp',path);}
@@ -19,13 +22,25 @@ try{
    console.log('ARMED Sport Case-1 first-entry recorder');
   }else if(p.kind==='case0_success'){
    if(success||p.qsa!==input.qsa||p.controller!==input.controller||
-      p.test_id!==0||p.step!==19999||p.scheduler.counter!==20000)
+      p.test_id!==0||!Number.isInteger(p.step)||p.step<999||p.step>99999||
+      (p.step+1)%1000!==0||p.scheduler.counter!==p.step+1||
+      !Number.isInteger(p.thread)||!Array.isArray(p.ranges)||p.ranges.length!==3||
+      !validGetterCalls(p.ui_getter_calls))
      throw Error('Case-0 success/order');
-   success=p;save('case0-success.json',JSON.stringify(p,null,2));
+   const raw=Buffer.from(data),expected=0x2d0+49*2*122*0xb0;
+   if(raw.length!==expected||p.total_bytes!==expected||
+      p.ranges[0].label!=='qsa_header'||p.ranges[1].label!=='scheduler_globals'||
+      p.ranges[2].label!=='states')throw Error('Case-0 success packet shape');
+   p.sha256=createHash('sha256').update(raw).digest('hex');success=p;
+   save('case0-success.bin',raw);
+   save('case0-success.json',JSON.stringify(p,null,2));
   }else if(p.kind==='case1_entry'){
    if(!success||entry||p.qsa!==input.qsa||p.controller!==input.controller||
       p.test_id!==1||p.step!==0xffffffff||p.thread!==success.thread||
       !Array.isArray(p.force_calls)||p.force_calls.length>8||
+      !validGetterCalls(p.ui_getter_calls)||
+      JSON.stringify(p.ui_getter_calls.slice(0,success.ui_getter_calls.length))!==
+       JSON.stringify(success.ui_getter_calls)||
       !Array.isArray(p.ranges)||p.ranges.length!==3)
      throw Error('Case-1 entry/order');
    const raw=Buffer.from(data),expected=0x2d0+49*2*122*0xb0;

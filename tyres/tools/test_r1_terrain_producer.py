@@ -75,6 +75,20 @@ class TerrainProducerSchemaTests(unittest.TestCase):
             result = validate_directory(path, runtime='0x100000')
             self.assertEqual((result['status'], result['triangle_count']), ('captured', 1))
 
+    def test_lazy_triangle_vector_allocation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            _fixture(path)
+            raw = bytearray((path / 'terrain_input.bin').read_bytes())
+            struct.pack_into('<2Q', raw, 1800, 0, 0)
+            (path / 'terrain_input.bin').write_bytes(raw)
+            meta_path = path / 'terrain_input-ranges.json'
+            meta = json.loads(meta_path.read_text())
+            meta['sha256'] = hashlib.sha256(raw).hexdigest()
+            meta_path.write_text(json.dumps(meta))
+            result = validate_directory(path, runtime='0x100000')
+            self.assertEqual(result['triangle_count'], 1)
+
     def test_tampered_vertex_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp)
