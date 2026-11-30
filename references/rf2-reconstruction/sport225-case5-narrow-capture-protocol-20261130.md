@@ -24,7 +24,8 @@ Sport225 idle state; one-point axes; case ID 5; full three-dimensional mode;
 step call site and thread; sequential counters; node, profile and cell
 allocation bounds. The bridge requires the ordered 12 state phases and 144
 rotation/topology chunks, each atomically written and SHA-256-labelled. The Python
-validator checks their shape, identities, hashes and common allocation.
+validator checks their shape, identities, hashes and common allocation, and
+requires every exit/scheduled rotation/topology chunk pair to be byte-identical.
 Nothing in these tools clicks tTool or writes to its process.
 
 For a separately authorized fresh tTool run, attach to its new PID while
@@ -45,14 +46,17 @@ python -B tyres/tools/capture_rf2_sport_case5_narrow_compare.py tyres/output/rec
 The comparator requires counter-64 node **and rotation** parity before
 interpreting later selected states. It compares all node position, velocity,
 current and previous force words plus controls/scheduler at each selection;
-persisted source rotations are compared at counters 64 and 96, at both phase
-barriers. A mismatch at 65 isolates the first single step after the last
+persisted source rotations are compared at **all six selected counters**, at
+both phase barriers. The result identifies rotations as the first mismatched
+field when that is the earliest selected difference. A mismatch at 65 isolates
+the first single step after the last
 known exact state. If 65 remains exact, 95/96/97 bracket the next 32-step
 rotation refresh. A difference inside any unselected interval still needs a
 closer oracle. These records do not include transient forces *inside* a bulk
 call, and cannot alone localize an initial/bulk/link/pressure phase mismatch.
 
-Offline verification: three synthetic unit tests pass (rotation packet shape,
-tamper detection, and one-word comparator mismatch); the Python files compile
+Offline verification: four synthetic unit tests pass (rotation packet shape,
+tamper detection, scheduler-rotation stability, and one-word comparator mismatch);
+the Python files compile
 and both JavaScript files pass `node --check`. Synthetic packets do not prove
 that a live native hook will complete or that the source trajectory matches.

@@ -67,6 +67,15 @@ def _validate_rotation_packet(meta: dict, raw: bytes, *, phase: str,
             "bytes": len(raw), "cells_begin": meta["cells_begin"]}
 
 
+def _validate_rotation_stability(exit_chunks: list[dict],
+                                 scheduled_chunks: list[dict]) -> None:
+    """The adaptive scheduler must not mutate persisted cell topology/rotations."""
+    if (len(exit_chunks) != CHUNKS or len(scheduled_chunks) != CHUNKS or
+            any(a["sha256"] != b["sha256"] or a["bytes"] != b["bytes"]
+                for a, b in zip(exit_chunks, scheduled_chunks))):
+        raise ValueError("Midpoint exit/scheduled rotation or topology changed")
+
+
 def validate_pair(folder: Path, before: dict, counter: int) -> dict:
     if counter not in COUNTERS:
         raise ValueError("Unselected midpoint counter")
@@ -110,6 +119,7 @@ def validate_pair(folder: Path, before: dict, counter: int) -> dict:
         raise ValueError("Midpoint exit/scheduled chronology")
     if rotations[0][0]["cells_begin"] != rotations[1][0]["cells_begin"]:
         raise ValueError("Narrow rotation allocation changed across scheduler")
+    _validate_rotation_stability(rotations[0], rotations[1])
     return {"counter": counter, "thread": metas[0]["thread"],
             "state_begin": metas[0]["state_begin"],
             "profile_begin": metas[0]["profile_begin"],

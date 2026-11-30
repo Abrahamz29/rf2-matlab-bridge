@@ -8,9 +8,11 @@ import struct
 from tyres.tools.capture_rf2_sport_case5_narrow import (
     CELL_COUNT, CHUNK_CELLS, CHUNKS, COUNTERS, ROTATION_BYTES,
     CELL_PACKET_BYTES,
-    _validate_rotation_packet, digest,
+    _validate_rotation_packet, _validate_rotation_stability, digest,
 )
-from tyres.tools.capture_rf2_sport_case5_narrow_compare import _rotation_comparison
+from tyres.tools.capture_rf2_sport_case5_narrow_compare import (
+    _first_field, _rotation_comparison,
+)
 
 
 class NarrowRotationPacketTest(unittest.TestCase):
@@ -48,6 +50,15 @@ class NarrowRotationPacketTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identity/shape"):
             _validate_rotation_packet(meta, raw, **kwargs)
 
+    def test_rejects_scheduler_rotation_mutation(self):
+        chunks = [{"sha256": f"hash-{i}", "bytes": CELL_PACKET_BYTES}
+                  for i in range(CHUNKS)]
+        _validate_rotation_stability(chunks, [dict(row) for row in chunks])
+        changed = [dict(row) for row in chunks]
+        changed[5]["sha256"] = "mutated"
+        with self.assertRaisesRegex(ValueError, "rotation or topology changed"):
+            _validate_rotation_stability(chunks, changed)
+
     def test_rotation_comparator_detects_one_word(self):
         rotation = SimpleNamespace(rotation=(0.,) * 9)
         nodes = tuple((i,) * 8 for i in range(CELL_COUNT))
@@ -76,6 +87,9 @@ class NarrowRotationPacketTest(unittest.TestCase):
             wrong = _rotation_comparison(folder, 64, "exit", state, nodes)
             self.assertEqual(wrong["exact"], CELL_COUNT * 90 - 1)
             self.assertEqual(wrong["first_mismatch"]["cell"], CELL_COUNT - 1)
+            self.assertEqual(_first_field({"rotations": wrong,
+                                           "vectors": {}, "scalars": {}}),
+                             "rotations")
 
 
 if __name__ == "__main__":

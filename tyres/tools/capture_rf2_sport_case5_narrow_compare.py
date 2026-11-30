@@ -276,10 +276,9 @@ def compare(midpoint: Path, source32: Path, start: Path, anchor512: Path,
         if counter in COUNTERS:
             row = _phase(midpoint, counter, "exit", state, history,
                          previous_forces=prior.forces)
-            if counter in (64, 96):
-                row["rotations"] = _rotation_comparison(
-                    midpoint, counter, "exit", state, ordered_nodes)
-                row["exact"] = row["exact"] and row["rotations"]["exact"] == row["rotations"]["components"]
+            row["rotations"] = _rotation_comparison(
+                midpoint, counter, "exit", state, ordered_nodes)
+            row["exact"] = row["exact"] and row["rotations"]["exact"] == row["rotations"]["components"]
             comparisons.append(row)
             if not row["exact"] and first_mismatch is None:
                 first_mismatch = {"counter": counter, "phase": row["phase"],
@@ -298,10 +297,9 @@ def compare(midpoint: Path, source32: Path, start: Path, anchor512: Path,
         if counter in COUNTERS:
             row = _phase(midpoint, counter, "scheduled", state, history,
                          previous_forces=prior.forces)
-            if counter in (64, 96):
-                row["rotations"] = _rotation_comparison(
-                    midpoint, counter, "scheduled", state, ordered_nodes)
-                row["exact"] = row["exact"] and row["rotations"]["exact"] == row["rotations"]["components"]
+            row["rotations"] = _rotation_comparison(
+                midpoint, counter, "scheduled", state, ordered_nodes)
+            row["exact"] = row["exact"] and row["rotations"]["exact"] == row["rotations"]["components"]
             comparisons.append(row)
             if not row["exact"] and first_mismatch is None:
                 first_mismatch = {"counter": counter, "phase": row["phase"],
@@ -331,7 +329,7 @@ def compare(midpoint: Path, source32: Path, start: Path, anchor512: Path,
             "last_exact_selected_counter": last_exact_counter,
             "last_replayed_counter": state.step_counter,
             "stop_reason": stop_reason, "elapsed_seconds": monotonic()-started,
-            "limit": "Only six selected native counters; rotation source parity evaluated at 64 and 96, not every intervening step"}
+            "limit": "Only six selected native counters; rotation source parity evaluated at every selected exit/scheduled phase, not intervening steps"}
 
 
 def main() -> None:

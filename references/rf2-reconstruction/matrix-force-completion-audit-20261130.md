@@ -22,9 +22,9 @@ Scope: exact installed ModMode build and retained R1/Sport225 fixtures. This is 
 
 ## Highest-value next measurement
 
-The Sport225 case-5 start and source replay are now exact through counter 32;
-the first unresolved operation lies later, before the independent native
-counter-512 endpoint. Structural case 0 diverges at its first step and needs
+The Sport225 case-5 source replay is exact at the selected counters through 64;
+the first unresolved operation lies in steps 65–128. Structural case 0 diverges
+at its first step and needs
 a same-call force-assembly probe before further source tuning. The R1 first-Fy
 microscopic residual was closed by matching the native polar-normal
 accumulation order (`r1-fy-first-step-bulk-norm-order-20261130.md`). Prioritize

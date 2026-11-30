@@ -1,6 +1,6 @@
 # R1 `aac590` special grid: isolated static rules
 
-Inspected 2026-11-30 from local `tyres/output/reconstruction/modmode-runtime/aac590-objdump.txt`, generated from retained ModMode PE SHA-256 `f691415989272ff52276cfda631dd4cb81d723d6a6d6c3abac9768f8c95f55fa`. No new external source or native run was used. The bounded pure rules are implemented in `tyres/tools/runtime_terrain_grid_static.py`; five synthetic tests are in `tyres/tools/test_runtime_terrain_grid_static.py`.
+Inspected 2026-11-30 from local `tyres/output/reconstruction/modmode-runtime/aac590-objdump.txt`, generated from retained ModMode PE SHA-256 `f691415989272ff52276cfda631dd4cb81d723d6a6d6c3abac9768f8c95f55fa`. No new external source or native run was used. The bounded pure rules are implemented in `tyres/tools/runtime_terrain_grid_static.py`; seven synthetic tests are in `tyres/tools/test_runtime_terrain_grid_static.py`.
 
 ## Proven memory and loop order
 
@@ -44,5 +44,7 @@ rejection. The callback is deliberately required: a Python reciprocal is not
 the machine's approximate `rcpss` result. Thus the helper is an instruction
 translation conditional on supplied hardware reciprocals, **not** a claimed
 bitwise native interpolation or a validated 49-sample terrain result. The
-same-call native packet above and a small hardware reciprocal oracle are still
-needed to close that boundary.
+same-call native packet above is still needed to close that boundary. A local
+SSE `rcpss` oracle is now implemented and checked separately in
+`r1-rcpss-local-oracle-20261130.md`; its existence does not establish full
+49-sample terrain parity.
