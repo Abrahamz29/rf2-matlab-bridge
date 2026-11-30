@@ -75,3 +75,34 @@ segment/BVH boundary for that R1 load. The first updated collision step and
 its frame/terrain inputs are now the next unresolved boundary for an
 independent force trajectory. The original audit above is retained as a
 dated dependency record.
+
+## Current boundary after the subsequent R1 captures
+
+The same-call `98f150→ab3790` recorder subsequently confirmed all 35
+prepared rigid-body fields and its returned copy at a measured `+0.0 s`
+lookahead. Static caller bytes show that the normal single-step path supplies
+equal time bounds, so a positive lookahead is not an expected missing branch
+for that path. The separately captured positive-duration `ab3790` helper
+matches 41/41 fields. See `r1-segment-frame-native-20261130.md` and
+`r1-segment-frame-zero-lookahead-20261130.md`. Those packets are from a
+different invocation than the V3 504-segment replay and cannot be pasted
+into it as a synthetic same-call trajectory.
+
+The earliest **unverified same-call producer** in a force-bearing runtime
+step is now the complete `9ac770` entry-to-collision prefix. Its TGM-derived
+Runtime52 and inertia arithmetic matched the retained 40-contact step, but
+the old inertia cache, temperature and pressure were read from a bracketing
+idle snapshot rather than an instruction-boundary entry packet. A read-only
+entry/exit recorder and comparator are prepared in
+`r1-9ac770-samecall-oracle-20261130.md`. This is a provenance gap for that
+already compared arithmetic, not evidence of a numerical mismatch.
+
+The next **unimplemented source producer** is the same collision call's
+terrain/updated-BVH/row-query/contact chain. Its material-height-corrected
+49-point grid, updated 504-segment tree and map, six ordered row results,
+triangle events and contact-pool state have not been captured together.
+Source translations for individual stages cannot establish a generated
+40-contact list by combining packets from other calls. The required linked
+oracle is specified in `r1-contact-composition-provenance-gate-20261130.md`.
+Until that chain and state carry across successive calls are verified, exact
+prepared-input force replay is not an independent force trajectory.

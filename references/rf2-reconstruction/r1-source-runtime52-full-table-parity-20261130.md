@@ -35,3 +35,5 @@ Reproduce by rebuilding the source table with the command in
 `r1-source-runtime52-force-overlay-20261130.md`, then compare the float32-packed
 rows at the two manifest paths above with the rebuilt JSON `table`; check the
 TGM/executable identity and three SHA-256 values before interpreting equality.
+The focused regression runs this rebuild and comparison from the retained
+fixture: `python -B tyres/tools/test_runtime_table.py RuntimeTableTests.test_full_r1_prepared_table_matches_retained_native -v`.

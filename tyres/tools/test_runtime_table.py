@@ -1,4 +1,4 @@
-import sys,math,re,tempfile,json
+import sys,math,re,tempfile,json,hashlib,struct
 from unittest.mock import patch
 from build_runtime_table import main as build_main
 import unittest
@@ -36,6 +36,34 @@ class RuntimeTableTests(unittest.TestCase):
     self.assertAlmostEqual(row[start+2]**2+row[start+3]**2,1,places=6)
    self.assertAlmostEqual(row[24],-row[48],places=6)
   self.assertAlmostEqual(table[0][37],-.2872287333011627,places=7)
+ def test_full_r1_prepared_table_matches_retained_native(self):
+  root=Path(__file__).resolve().parents[2]
+  tgm=root/'tyres/cache/tgm/BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm'
+  manifest=root/'tyres/output/reconstruction/r1-native-admitted-linked-20261129/manifest.json'
+  if not tgm.exists() or not manifest.exists():
+   self.skipTest('Local R1 native table fixture unavailable')
+  self.assertEqual(hashlib.sha256(manifest.read_bytes()).hexdigest(),
+                   '8b01179ca1f27b5fa7e5b2f30e350dcb8b72f7ef51e44b6f1e6065e390a7baff')
+  captured=json.loads(manifest.read_text(encoding='utf-8'))
+  self.assertEqual(captured['source_sha256'],
+                   '0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460')
+  self.assertEqual(hashlib.sha256(tgm.read_bytes()).hexdigest(),captured['tgm_sha256'])
+  with tempfile.TemporaryDirectory() as temp:
+   out=Path(temp)/'runtime52.json'
+   with patch('sys.argv',['build',str(tgm),'--out',str(out)]):build_main()
+   generated=json.loads(out.read_text(encoding='utf-8'))
+  self.assertEqual(generated['source_sha256'],captured['tgm_sha256'])
+  table=generated['table']
+  self.assertEqual((len(table),{len(row) for row in table}),(60,{52}))
+  def packed(rows):
+   return b''.join(struct.pack('<f',value) for row in rows for value in row)
+  expected_hash='5d67224e44ae3380a66e39876ebee5646e3d008f01aa671c243ec0ba548b3518'
+  source_bytes=packed(table)
+  self.assertEqual(hashlib.sha256(source_bytes).hexdigest(),expected_hash)
+  for phase in ('gas_enter','gas_leave'):
+   native=captured['replay_inputs']['decoded'][phase]['volume']['table']
+   self.assertEqual((len(native),{len(row) for row in native}),(60,{52}))
+   self.assertEqual(packed(native),source_bytes)
  def test_builder_source_guard(self):
   with tempfile.TemporaryDirectory() as temp:
    source=Path(temp)/'source.tgm';source.write_text('unchanged')

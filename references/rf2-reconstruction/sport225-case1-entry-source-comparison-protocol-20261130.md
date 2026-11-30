@@ -26,6 +26,17 @@ an invented independent source value. All four source-start contact arrays
 are zero in the current offline smoke check, so the force vectors are the
 useful discriminator for the number of recomputes.
 
+An additional one-step source sweep on 2026-11-30 used
+`pilot(entry_recomputes=n, steps=1)` for `n=0..3` without a native packet.
+All four choices produced the **same** first-step combined force error,
+`182.0808957551621 N`; that scalar cannot select the entry history.
+Node 0's first integrated position differs between choice 0 and choices
+1–3, but is bitwise identical across 1–3. The full force-array SHA-256
+differs for every choice (`2efb9869`, `30f6bdd9`, `10376ec9`, `27709b65`
+as respective prefixes). Thus the already prepared *pre-integration*
+packet's complete current-force field is the discriminating observation;
+an endpoint residual or one post-step position would leave ambiguity.
+
 The tool also checks the existing corrected Case-0 completion comparison
 `sport225-case0-completed-crossrun-v3-20261130.json` against its source
 report/checkpoint and old native packet hashes. That report has non-bitwise
