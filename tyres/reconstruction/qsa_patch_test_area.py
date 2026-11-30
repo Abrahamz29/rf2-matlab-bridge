@@ -66,3 +66,41 @@ def initial_patch_load_density(
             raise ValueError("Finite plane loads required")
         result.append(tuple(inverse * value for value in values))
     return tuple(result)
+
+
+def patch_node_load_density_with_fallback(
+    plane_positions: Sequence[Sequence[float]],
+    plane_loads: Sequence[Sequence[float]],
+    area: float,
+) -> tuple[tuple[float, ...], ...]:
+    """Complete the ten test-record densities for one profile node.
+
+    Native case-finalization visits test records in reverse order. For the
+    first eight records, a nonpositive density is extrapolated from the next
+    two records, using their plane positions when strictly ordered. Each
+    fallback is capped at zero. This is before cross-profile-node fill.
+    """
+    if (len(plane_positions) != 10 or len(plane_loads) != 10 or
+            any(len(row) != 13 for row in (*plane_positions, *plane_loads)) or
+            not math.isfinite(area)):
+        raise ValueError("Expected ten finite thirteen-position tests and area")
+    if not all(math.isfinite(v) for row in (*plane_positions, *plane_loads) for v in row):
+        raise ValueError("Finite plane positions and loads required")
+    inverse = 0.0 if area <= 0.0 else 1.0 / area
+    result = [[0.0] * 13 for _ in range(10)]
+    for test in range(9, -1, -1):
+        for node in range(13):
+            value = inverse * float(plane_loads[test][node])
+            if value <= 0.0 and test < 8:
+                next_value = result[test + 1][node]
+                after_value = result[test + 2][node]
+                value = next_value * 2.0 - after_value
+                here_x = plane_positions[test][node]
+                next_x = plane_positions[test + 1][node]
+                after_x = plane_positions[test + 2][node]
+                if here_x < next_x < after_x:
+                    value = ((here_x - next_x) / (after_x - next_x)) * (
+                        after_value - next_value) + next_value
+                value = min(value, 0.0)
+            result[test][node] = value
+    return tuple(tuple(row) for row in result)

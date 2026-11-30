@@ -3,6 +3,7 @@ import unittest
 
 from tyres.reconstruction.qsa_patch_test_area import (
     initial_patch_load_density,
+    patch_node_load_density_with_fallback,
     patch_profile_area,
 )
 
@@ -37,6 +38,30 @@ class PatchTestAreaTests(unittest.TestCase):
             patch_profile_area(((0.0, float("nan")), (1.0, 2.0)), 20)
         with self.assertRaises(ValueError):
             initial_patch_load_density(((0.0, 0.2), (0.1, 0.2)), 20, ((1.0,) * 12,) * 2)
+
+    def test_reverse_test_fallback_uses_position_interpolation(self):
+        x = tuple((float(test),) * 13 for test in range(10))
+        loads = tuple(((0.0 if test < 8 else -2.0 * test),) * 13 for test in range(10))
+        result = patch_node_load_density_with_fallback(x, loads, 2.0)
+        self.assertEqual(tuple(row[0] for row in result), tuple(-float(i) for i in range(10)))
+
+    def test_fallback_requires_nonpositive_and_uses_double_next_when_unordered(self):
+        x = tuple((0.0,) * 13 for _ in range(10))
+        loads = tuple(((4.0 if test == 7 else -2.0 * test),) * 13 for test in range(10))
+        result = patch_node_load_density_with_fallback(x, loads, 2.0)
+        self.assertEqual(result[8][0], -8.0)
+        self.assertEqual(result[9][0], -9.0)
+        self.assertEqual(result[7][0], 2.0)  # Positive original load bypasses fallback.
+        self.assertEqual(result[6][0], 0.0)  # 2*2 - (-8) is capped to zero.
+        self.assertEqual(result[5][0], -2.0)
+
+    def test_zero_area_and_invalid_record_shape(self):
+        x = tuple((float(test),) * 13 for test in range(10))
+        loads = tuple((3.0,) * 13 for _ in range(10))
+        result = patch_node_load_density_with_fallback(x, loads, 0.0)
+        self.assertEqual(result, ((0.0,) * 13,) * 10)
+        with self.assertRaises(ValueError):
+            patch_node_load_density_with_fallback(x[:-1], loads, 1.0)
 
 
 if __name__ == "__main__":
