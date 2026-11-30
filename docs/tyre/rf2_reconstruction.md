@@ -27,6 +27,12 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-11-30
 
+- A live R1 one-point Fy force call was captured at exact instruction
+  boundaries before and after the native anchor loop. The 28,980 complete
+  node-state records are byte-identical: first-step anchor contribution is
+  exactly zero despite nonzero endpoint tether stiffness. This narrows the
+  initial force question but says nothing yet about later displaced steps.
+  See `../../references/rf2-reconstruction/r1-onepoint-fy-anchor-first-step-20261130.md`.
 - For a separate native R1 collision-segment invocation, seven profile rows
   (28 float32 values) derived from the source TGM and pre-inertia state match
   exactly, as do source BristleLength and incoming angular speed. Replacing

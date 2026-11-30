@@ -68,6 +68,11 @@ demselben nativen Eingangszustand betrug die maximale Kraftabweichung nach
 Schritt 24 vor dieser Korrektur 2,36e-8 N; die
 Millinewton-Differenz wurde zuvor entlang der Trajektorie aufgebaut. Diese
 Grenzvergleiche sind Diagnosebefunde, keine vollständige TGM-zu-Kraft-Parität.
+Eine neue native Vorher/Nachher-Messung direkt um den Ankerblock zeigt für den
+**ersten** Fy-Kraftaufruf identische 5.100.480-Byte-Zustände: Der Anker fügt in
+diesem Anfangszustand trotz nichtnulliger Endpunktsteifigkeit exakt 0 N hinzu.
+Das schließt seine spätere Beteiligung nach Knotenbewegung nicht aus; siehe
+[Anker-Mitschnitt](../../references/rf2-reconstruction/r1-onepoint-fy-anchor-first-step-20261130.md).
 Ein separater nativer Fy-Lauf erfüllte auch nach mehr als 723.000 Schritten
 die 0,016410-N-Abschlussschwelle nicht; die letzten acht beobachteten
 100-Schritt-Barrieren lagen darüber und enthielten eine starke Kraftspitze.
