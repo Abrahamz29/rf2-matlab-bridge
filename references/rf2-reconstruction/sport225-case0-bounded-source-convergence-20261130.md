@@ -1,0 +1,62 @@
+# Sport225 structural case 0: bounded offline convergence
+
+Local source run, 2026-11-30. Script:
+`tyres/tools/solve_sport_case0_bounded.py`; machine-readable report:
+`tyres/output/reconstruction/sport225-case0-bounded-source-20261130.json`.
+The resumable checkpoint is adjacent to the report. Its current format contains
+only JSON and compressed JSON, with SHA-256 digests for both data files and an
+explicit digest for each active QSA Python source file. Loading rebuilds the
+static model from the TGM and verifies the runtime, input identities, dynamic
+array sizes, step, contact magnitudes, adaptive history and display counter.
+
+Input gates: one-point Sport225 TGM SHA-256
+`eb5aebde5123541c0ff8765c2eb70e45a39962e6d4732af2f6d22fbf596e7506`,
+virgin native idle snapshot SHA-256
+`63f71b2672daa309a13392ea41c9460e10a2e5d3f0f57aba2c45baad1e108259`,
+and ModMode executable SHA-256
+`0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460`.
+The runner requires stable zero adaptive globals and checks source mass and
+all TGM-built start positions against the native snapshot. It uses the
+axisymmetric source assembly, the native-derived adaptive update and the
+documented 1,000-step block completion rule. This run used no native output
+as an iteration seed.
+
+With a 240-second budget, 2,507 source steps completed in 241.4 seconds.
+The combined completion error fell from 61.8593 after step 1 to 6.62795 at
+step 1,000, 1.77369 at step 2,000 and 0.827886 at step 2,507. The required
+threshold is 0.0001931125. The source case therefore **has not completed**.
+The monotone trend over this window is encouraging but does not establish
+that it will converge or that its completed profile will match native.
+
+The existing native one-point packet reports baseline X/Rx of
+`9.876542536343862e-06` m and `8.742740175191248e-09` rad at its completed
+case-4 return. A source baseline/header/profile comparison is intentionally
+deferred until case 0 reaches a valid 1,000-step completion boundary and the
+result reduction is computed. This bounded run cannot establish matrix or
+force parity.
+
+Verification: Python syntax compilation passed; the run wrote a finite
+machine-readable trend and resumable checkpoint. That first run stopped at
+its stated time budget.
+
+## Checkpoint hardening and bounded continuation
+
+The original local pickle checkpoint at step 2,507 had SHA-256
+`c73bb28ad259e07fa603feb1c8e6aabeb91bb213f581865d982bb4b06b1be49a`.
+It was migrated once through a restricted unpickler permitting only the four
+known QSA data classes. Migration checked the fixed pickle digest, TGM/native
+input identity, masses, state dimensions, step and exact latest completion
+metric against the existing report. Normal resume does not deserialize pickle.
+The data-only format and checks live in `tyres/tools/sport_case0_checkpoint.py`.
+
+`tyres/tools/test_sport_case0_checkpoint.py` verified an 8-step continuous run
+against a split 4+4-step run. Decompressed state bytes and control bytes were
+identical. Modified state bytes, modified control bytes and a mismatched source
+identity were each rejected. Python syntax compilation also passed.
+
+A second 240-second budget resumed at step 2,507 and reached step 4,900 in
+241.5 seconds. The completion error fell to 0.0787992, still 408 times the
+threshold 0.0001931125. Case 0 is still unconverged, so the native baseline
+header/profile comparison remains deferred. The latest report and data-only
+checkpoint supersede the original bounded run state; the old pickle is retained
+only as a traceable migration input.

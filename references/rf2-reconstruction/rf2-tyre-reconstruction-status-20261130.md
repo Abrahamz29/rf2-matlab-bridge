@@ -13,10 +13,12 @@ physical validation.
 | R1 QSA first Fy step | The previously sparse bulk residual was traced to the first polar-normal summation order. A fresh native capture of all 88 contributing cells and the corrected source match 33,000/33,000 non-pointer cell words at entry and post-bulk and 86,940/86,940 force components after bulk and at force exit, bitwise. See `r1-fy-hotspot-native-20261130.md` and `r1-fy-first-step-bulk-norm-order-20261130.md`. | Reproduce the entire Fy trajectory/convergence, remaining structural cases and completed matrix. First-step parity does not establish equilibrium or physical tyre-force accuracy. |
 | Measured force/thermal/wear behavior | The local inventory contains 19 unique R1 tTool observations and no independent R1 or Sport225 test-bench dataset; see `r1-sport225-physical-validation-audit-20261130.md`. | Compare independent physical force/moment, transient, pressure, temperature and wear data before claiming real-tyre accuracy. |
 
-The next native discriminators are the case-5 scheduler boundaries at counters
-0, 3 and 32, the successful case-5 full state, and the R1 same-call rigid and
-terrain inputs. Read-only recorders are prepared; no result is claimed for
-these untriggered captures. The relevant call map is
+The next native discriminators are structural case-0 integration and scheduler
+boundaries at counters 0 and 3, the successful structural cases 0-2, case-5
+scheduler boundaries at counters 0, 3 and 32, the successful case-5 full
+state, and the R1 same-call rigid and terrain inputs. A TGM-built prediction
+for the first four case-0 steps and read-only recorders are prepared; no
+native parity is claimed for these untriggered boundaries. The relevant call map is
 `patch-solver-static-control-flow-20261130.md`. Decompilation alone cannot
 establish the changing state, exact floating-point results or measured
 physical accuracy.

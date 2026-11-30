@@ -10,12 +10,23 @@ exact TGM at load time. Payload size is 5,077,252 bytes, little-endian typed
 integers and binary64 values; no serialized Python objects are executed.
 
 The manifest checks payload SHA-256, start/target native manifest SHA-256,
-TGM and executable SHA-256, controls, all reconstruction source modules,
+TGM and executable SHA-256, controls, the active QSA source dependency closure,
 Python/runtime identity, and optional bulk DLL and parity-report hashes.
 Changed solver code or inputs cause a resume rejection. The checkpoint is
 written to a fresh directory, with the manifest written last. It preserves
 source state, **not** a native step state; it cannot cure the current
 start-to-512 divergence.
+
+The source fingerprint was narrowed after the initial implementation. It
+now follows the transitive Python import closure of the active QSA preparation,
+step, adaptive/convergence and optional bulk modules, and includes the TGM
+parser and replay/checkpoint scripts explicitly. It does not include unrelated
+`runtime_*` reconstruction modules. A targeted fake-tree test verifies that
+changing an imported QSA module or the TGM parser changes the digest, while
+changing an unrelated runtime module does not. This fingerprint revision is
+a **version boundary**: checkpoints written with the earlier all-module
+fingerprint will be rejected and must be regenerated. The loader does not
+accept a weaker legacy hash.
 
 Targeted verification used the existing Sport225 case-5 start and counter-512
 captures, exact TGM, hash-bound bulk DLL and its full-step parity report.
@@ -34,6 +45,15 @@ Its counter-0, 3, 31 and 32 dynamic diagnostics match the earlier uninterrupted
 0-to-512 report exactly after excluding wall-clock fields. This is a prepared
 **source** state for the future native scheduler comparison, not a captured
 native counter-32 state.
+
+The same counter-32 checkpoint was resumed through counter 512 in 836.49 s.
+All 20 recorded dynamic checkpoints, excluding wall-clock fields, match the
+earlier uninterrupted 0-to-512 replay exactly, including the counter-512
+position, velocity and previous-force comparison with native. The resumed
+report is `tyres/output/reconstruction/sport225-case5-resumed32-to512-20261130.json`,
+SHA-256 `c947c1efc6d54d30d8dcfff4034ee850d3bb06f778082bd1c74527af1512505d`.
+This verifies the saved source trajectory over the full remaining interval;
+it does not turn its divergent native counter-512 endpoint into parity.
 
 Usage, with a fresh checkpoint directory:
 

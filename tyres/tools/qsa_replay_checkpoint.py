@@ -6,6 +6,7 @@ are rebuilt from the TGM and checked by the caller's provenance gate.
 """
 from __future__ import annotations
 
+import ast
 from dataclasses import replace
 import hashlib
 import json
@@ -28,17 +29,72 @@ VEC3 = struct.Struct("<3d")
 ROTATION = struct.Struct("<9d")
 PAYLOAD_SIZE = (PREFIX.size + SCALARS.size + 3 * NODE_COUNT * VEC3.size
                 + CELL_COUNT * TETRAS_PER_CELL * ROTATION.size)
+ACTIVE_QSA_ROOTS = ("qsa_source_state", "qsa_step", "qsa_automated",
+                    "qsa_convergence", "native_bulk", "tgm_input")
+ACTIVE_TOOLS = ("build_tyre_database.py", "compare_sport_case5_start_to512.py",
+                "qsa_replay_checkpoint.py")
+
+
+def _local_imports(tree: ast.AST, directory: Path) -> set[str]:
+    """Find imported sibling modules, including imports inside functions."""
+    found = set()
+
+    def add(name: str) -> None:
+        candidate = name.split(".", 1)[0]
+        if candidate.isidentifier() and (directory / (candidate + ".py")).is_file():
+            found.add(candidate)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                name = alias.name
+                if name.startswith("tyres.reconstruction."):
+                    add(name.removeprefix("tyres.reconstruction."))
+                else:
+                    add(name)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level == 1:
+                if node.module:
+                    add(node.module)
+                else:
+                    for alias in node.names:
+                        add(alias.name)
+            elif node.level == 0 and node.module:
+                if node.module.startswith("tyres.reconstruction."):
+                    add(node.module.removeprefix("tyres.reconstruction."))
+                else:
+                    add(node.module)
+    return found
+
+
+def active_source_paths(root: Path) -> tuple[Path, ...]:
+    """Conservative transitive closure of the replay's QSA Python imports."""
+    root = Path(root)
+    directory = root / "tyres/reconstruction"
+    pending = list(ACTIVE_QSA_ROOTS)
+    modules = set()
+    while pending:
+        module = pending.pop()
+        if module in modules:
+            continue
+        path = directory / (module + ".py")
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        modules.add(module)
+        pending.extend(_local_imports(tree, directory) - modules)
+    paths = [directory / (name + ".py") for name in modules]
+    paths += [root / "tyres/tools" / name for name in ACTIVE_TOOLS]
+    return tuple(sorted(paths, key=lambda p: p.relative_to(root).as_posix()))
 
 
 def source_digest(root: Path) -> str:
-    """Fingerprint all active reconstruction modules and both replay files."""
+    """Fingerprint active QSA imports, TGM parser and replay implementation.
+
+    Old checkpoints retain the former all-module digest and must be
+    regenerated; the loader intentionally does not weaken the hash gate.
+    """
     root = Path(root)
-    paths = sorted(p for p in (root / "tyres/reconstruction").glob("*.py")
-                   if not p.name.startswith("test_"))
-    paths += [root / "tyres/tools/compare_sport_case5_start_to512.py",
-              root / "tyres/tools/qsa_replay_checkpoint.py"]
     h = hashlib.sha256()
-    for path in paths:
+    for path in active_source_paths(root):
         h.update(path.relative_to(root).as_posix().encode("utf-8") + b"\0")
         h.update(hashlib.sha256(path.read_bytes()).digest())
     return h.hexdigest()
