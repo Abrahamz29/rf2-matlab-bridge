@@ -90,7 +90,7 @@ def compare(folder: Path, tgm: Path) -> dict:
         source_query = query_bytes(grid, i)
         bounds = struct.unpack('<6f', source_query)
         native_ids = struct.unpack_from(f'<{n}I', query_raw, 32)
-        source_ids = query_segment_bvh(nodes, bounds[0], bounds[2], bounds[3], bounds[5])['segment_indices']
+        source_ids = query_segment_bvh(nodes, bounds[0], bounds[1], bounds[3], bounds[4])['segment_indices']
         references = {}
         for row in query['ranges'][2 + bool(n):]:
             index = int(row['label'].removeprefix('referenced segment '))

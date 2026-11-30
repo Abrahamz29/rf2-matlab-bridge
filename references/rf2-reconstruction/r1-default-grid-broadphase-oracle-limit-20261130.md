@@ -31,9 +31,10 @@ as this grid packet and cannot be joined to it as a numerical parity test.
 The grid packet lacks the *updated* segment BVH nodes, both 504-entry maps,
 the 504 current `df8` segment records, the six native binary32 queries and
 returns, and the six bucket slabs. Consequently it cannot validate native
-broadphase traversal or bucket arithmetic offline. The `-1e17` Y sentinel
-alone does **not** explain empty `aaac90` results: the retained `aaac90`
-traversal tests X/Z bounds and ignores the query's Y interval.
+broadphase traversal or bucket arithmetic offline. This old inference was
+superseded by the later same-call packet and source-axis correction: `aaac90`
+tests X/Y, so the `-1e17` Y sentinel explains its empty results. See
+`r1-broadphase-xy-axis-correction-20261130.md`.
 
 The prepared same-call recorder `capture_r1_broadphase_chain.py` measures
 these missing values. If it is run on the same default setup and again sees

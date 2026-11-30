@@ -52,25 +52,30 @@ node counts disagree with their payload size must not be reshaped as valid data.
   Its trajectory is numerically close but not bitwise exact; its carried
   damping and scheduler means differ slightly. The source-built Case 1 entry
   has exact position, velocity, mass, force and contact magnitudes with zero
-  extra force recomputes. Case 1 integration remains open. See
+  extra force recomputes. The early Case-1 integrations are now compared below;
+  later convergence remains open. See
   `../../references/rf2-reconstruction/sport225-case1-linked-entry-result-20261130.md`
   and `../../references/rf2-reconstruction/sport225-case0-case1-independent-linked-comparison-20261130.md`.
-- The source-built Case 1 now advances independently from that exact entry
-  through eight integration steps, with a checked checkpoint resume to step 9.
-  Its step-8 combined force error is 132.7797199272031 N against a
-  0.00019311250722447982 N completion threshold. This verifies the linked
-  handoff and bounded integration, not Case-1 convergence or native trajectory
-  parity. See
-  `../../references/rf2-reconstruction/sport225-case1-linked-zero-recompute-source-20261130.md`.
+- A fresh native/source Case-1 bracket now compares full state after 1, 2, 8
+  and 100 integrations from independently prepared but numerically identical
+  entries. At steps 1, 2 and 8, all 11,956 force, velocity and position triples
+  match bitwise in both exit and scheduled phases. At step 100 every position
+  and 98/98 active previous-force triples still match bitwise; two force and
+  three velocity triples differ by at most 1.8e-15 N and 5.6e-17 m/s.
+  Force error, ramp and damping match exactly at all four points. This proves
+  the bounded early integration path, not later convergence. See
+  `../../references/rf2-reconstruction/sport225-case1-earlystep-native-source-parity-20261130.md`,
+  `../../references/rf2-reconstruction/sport225-case1-native-earlysteps-20261130.md`
+  and `../../references/rf2-reconstruction/sport225-case1-source-earlysteps-20261130.md`.
 - A fresh same-run Sport225 capture now brackets native Case-1 integration
   exits and the following scheduler entries at 5,000, 5,100, 5,300 and 5,500
   completed steps. At 5,000, only stored forces in the active and two adjacent
   sectors change between these phases (294 state records); the other sampled
   pairs retain identical state records. The native and independent source
-  Case-1 entries match, but their step-5,000 errors are 0.9513385 N and
-  0.1306929 N respectively, so the trajectory diverges earlier. The writer
-  of the periodic force refresh and the first divergent integration step
-  remain open. See
+  Case-1 entries and first 100 steps agree as described above, but their
+  step-5,000 errors are 0.9513385 N and 0.1306929 N respectively. The writer
+  of the periodic force refresh and the first later divergence remain open;
+  bracket the first UI/display update near step 1,000 next. See
   `../../references/rf2-reconstruction/sport225-case1-native-midpoint-force-refresh-20261130.md`.
 - A fresh R1 single step now joins source TGM lookup preparation and rigid
   precontact state with the same native terrain-producer invocation. The
@@ -316,10 +321,12 @@ node counts disagree with their payload size must not be reshaped as valid data.
   the BVH traversal and all 16 ordered candidates of a later triangle call,
   with 128/128 bitwise matching fields. The preparation of the segment inputs
   and the BVH tree remains open. A same-call six-row R1 broadphase capture
-  matches all six query boxes bytewise, but native returns zero segment IDs
-  while the source traversal predicts 229 and 301 in the middle rows. This
-  rejects broadphase parity until the missing admission rule or capture
-  interpretation is identified. A separate native admission capture replayed
+  matches all six query boxes bytewise. Direct installed-build disassembly
+  shows `aaac90` compares X/Y, whereas the first source replay erroneously
+  compared X/Z. After correcting that axis, all six ordered empty native
+  segment lists match exactly. This does not test nonempty traversal; every
+  captured query has a Y bound far below the BVH root. A separate native
+  admission capture replayed
   the ordered 17 candidates against the selected-pool branch: all 40 active slots,
   17 candidate indices and 102 stored qwords matched bitwise. All candidates
   were already active, so new-contact insertion and subsequent persistence
@@ -330,6 +337,7 @@ node counts disagree with their payload size must not be reshaped as valid data.
   `../../references/rf2-reconstruction/r1-native-segment-producer-comparison.json`,
   `../../references/rf2-reconstruction/r1-native-full-bvh-comparison.json`,
   `../../references/rf2-reconstruction/r1-samecall-broadphase-recorder-20261130.md`,
+  `../../references/rf2-reconstruction/r1-broadphase-xy-axis-correction-20261130.md`,
   `../../references/rf2-reconstruction/r1-native-triangle-admission-comparison.md`
   and `../../references/rf2-reconstruction/runtime-df8-segment-upstream.md`.
 - The reconstructed offline first Auto-QSA source condition now has its

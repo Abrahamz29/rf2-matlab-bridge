@@ -41,6 +41,12 @@ class GridRowBroadphaseTests(unittest.TestCase):
         f32 = lambda x: struct.unpack('<f', struct.pack('<f', x))[0]
         self.assertEqual(rows[0].low, (f32(0.1), f32(0.2), f32(0.3)))
 
+    def test_unavailable_height_rejects_root_despite_x_z_overlap(self):
+        grid = tuple((x, -1e17, z) for x, _, z in _grid())
+        nodes = (BvhNode((0., -1., 0.), (6., 1., 6.), 1, 0),)
+        rows = query_grid_rows(grid, nodes, _segments(), inverse_spacing=1.)
+        self.assertTrue(all(not row.segment_indices for row in rows))
+
     def test_each_x_row_queries_same_updated_tree_separately(self):
         nodes = (
             BvhNode((0., -5., 0.), (6., 20., 6.), 0, 64),

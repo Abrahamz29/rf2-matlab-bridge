@@ -5,8 +5,8 @@ invocation. BVH nodes are the already updated runtime+de8 tree; df8 segments
 are from the same invocation. This module does not produce any of those inputs.
 
 Source: retained 0x14098f150.asm, 9907c0..990a60. The query stores X/Z at
-binary32 offsets 0/8 and 12/20; Y extrema occupy offsets 4/16 but aaac90
-does not inspect them. We retain Y extrema for packet comparison only.
+binary32 offsets 0/8 and 12/20. Y extrema occupy offsets 4/16 and are
+tested together with X by aaac90; Z is retained for packet comparison.
 """
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def query_grid_rows(
         low = (_f32(first[0]), min(heights), _f32(first[2]))
         high = (_f32(last[0]), max(heights), _f32(last[2]))
         traversal = query_segment_bvh(
-            nodes, low[0], low[2], high[0], high[2], segment_count=len(segments)
+            nodes, low[0], low[1], high[0], high[1], segment_count=len(segments)
         )
         indices = traversal["segment_indices"]
         buckets = segment_row_buckets(

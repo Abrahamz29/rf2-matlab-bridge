@@ -21,9 +21,9 @@ query output.
 
 The first collision path then makes six row queries of the segment BVH via
 `aaac90` at `1409908bf`. It builds a binary32 query box at `RBP-70` from
-terrain row coordinates: min X/Z at offsets 0/4, max X/Z at 12/16. The
+terrain row coordinates: min X/Y at offsets 0/4, max X/Y at 12/16. The
 `aaac90` disassembly at `140aaac90..140aaad52` reads the BVH root from
-`runtime+de8`, compares only these X/Z bounds with strict separation and
+`runtime+de8`, compares only these X/Y bounds with strict separation and
 visits first child before a deferred second child. A leaf emits 1, 2 or 3
 consecutive segment indices starting at its node `+1c` word. In the
 previously captured R1 diagnostic invocation all six native queries returned

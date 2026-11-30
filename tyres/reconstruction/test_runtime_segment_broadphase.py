@@ -18,8 +18,14 @@ class SegmentBroadphaseTests(unittest.TestCase):
     def test_strict_separation_and_binary32_boundary(self):
         nodes = (BvhNode((0., 0., 0.), (1., 1., 1.), 1, 0),)
         self.assertEqual(query_segment_bvh(nodes, 1.5, 0., 2., 1., segment_count=1)['segment_indices'], ())
+        self.assertEqual(query_segment_bvh(nodes, 0., -2., 1., -1., segment_count=1)['segment_indices'], ())
+        self.assertEqual(query_segment_bvh(nodes, 0., 0., 1., 1., segment_count=1)['segment_indices'], (0,))
         with self.assertRaises(ValueError):
             query_segment_bvh(nodes, 0.1, 0., 1., 1., segment_count=1)
+
+    def test_z_separation_does_not_reject_x_y_overlap(self):
+        nodes = (BvhNode((0., 0., 100.), (1., 1., 101.), 1, 0),)
+        self.assertEqual(query_segment_bvh(nodes, 0., 0., 1., 1., segment_count=1)['segment_indices'], (0,))
 
     def test_malformed_tree_rejected(self):
         nodes = (BvhNode((0., 0., 0.), (1., 1., 1.), 0, 0),)

@@ -99,13 +99,13 @@ stock R1 TGM. Its ignored report is
 `tyres/output/reconstruction/r1-broadphase-chain-20261130-2236-parity.json`.
 All **6/6 query boxes match bytewise**. Empty native and source bucket sets
 match for **6/6 rows when conditioned on the native returned indices**. The
-source `query_segment_bvh` returns 229 IDs for row 2 and 301 for row 3,
-where native returns zero in both; rows 0, 1, 4 and 5 agree at zero. Thus the
-comparison status is **different**, not broadphase parity. The captured BVH
-root spans X `[-0.0810581520, 0.0810581669]` and Z
-`[-0.3108839691, 0.2858974934]` metres, intersecting the two middle query
-rectangles under the current source overlap rule. This isolates an unresolved
-BVH traversal/admission condition or capture interpretation; it does not yet
-identify the missing rule. The all-empty native result cannot validate
-nonempty output ordering or bucket arithmetic. No contact-list or whole-force
-parity follows.
+original source `query_segment_bvh` returned 229 IDs for row 2 and 301 for
+row 3 because it mistakenly compared X/Z. Installed-code disassembly shows
+that `aaac90` compares X/Y. After correcting that axis, the same captured
+BVH and queries return six empty source lists, **exactly matching all six
+native lists**. All query boxes remain byte-exact. The captured BVH root has
+Y interval `[-0.0105720200, 0.5862094760]` metres, while every query's
+maximum Y is `-9.999999843067494e16` metres, so the root is rejected before
+any leaf. The all-empty capture cannot validate nonempty output ordering or
+bucket arithmetic. No contact-list or whole-force parity follows. Detailed
+correction: `r1-broadphase-xy-axis-correction-20261130.md`.
