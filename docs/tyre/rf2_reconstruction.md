@@ -27,6 +27,11 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-11-30
 
+- The legacy Sport225 TGM was independently loaded in native tTool. A
+  read-only source-hash-gated idle snapshot confirmed 49 profile nodes, two
+  layers, 122 sections, 11,956 state nodes and 11.311250722447982 kg total
+  mass. No structural or force run has been inferred from that load. See
+  `../../references/rf2-reconstruction/sport225-native-load-20261130.md`.
 - A native one-point R1 variant with a matching single-record LookupV2 loads
   in tTool, retains the original 69-node/210-section structure, and exposes
   the byte-identical selected 2400-byte lookup record. Its bounded automated
