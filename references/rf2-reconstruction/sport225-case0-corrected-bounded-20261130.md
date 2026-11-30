@@ -8,10 +8,10 @@ pre-integration force recomputes and the native-derived adaptive scheduler.
 No native state after counter 3 is used as an iteration seed.
 
 Three bounded 300-second invocations, resumed from the same data-only
-checkpoint, reached step **7,566**. The current report is
-`tyres/output/reconstruction/sport225-case0-corrected-bounded-20261130.json`
+checkpoint, reached step **7,566**. That report is archived at
+`tyres/output/reconstruction/sport225-case0-corrected-bounded-step7566-20261130.json`
 (SHA-256 `ede51ed75d1777817209210da79d618979645bddbce5a3567d74671573e90e58`).
-The checkpoint manifest SHA-256 is
+The checkpoint manifest SHA-256 at step 7,566 was
 `d24de3a095b13a8f2de235acea69b8c57602e9159a120a9d1861d46e6c2114dd`.
 
 The combined force error was 14.2885 N at step 1,000, 3.95998 N at 2,500,
@@ -26,4 +26,5 @@ The earlier 12,000-step run in
 `sport225-case0-bounded-source-convergence-20261130.md` used the virgin UI
 condition and an unmatched initial force state. Its trajectory and checkpoint
 are not a continuation of this corrected run. The corrected checkpoint is
-the only valid resume point for the current source code and input identity.
+the valid resume line for the current source code and input identity; its
+contents change on subsequent bounded continuations.
