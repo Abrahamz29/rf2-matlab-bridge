@@ -61,6 +61,16 @@ Die erzeugten Kraft- und Momentgrößen werden in N bzw. Nm verwendet. Baseline 
 
 Die neue Sport225-Aufnahme zeigt erfolgreiche Rückgaben der Strukturtests 0, 1 und 2 bei den lokalen Schrittzählern 19.999, 47.999 und 29.999. Ihre aus den aufgezeichneten Kräften berechneten Fehler sind 0,00014598, 0,00013242 und 0,00016560 N, jeweils unter der nativen Schwelle von 0,00019311 N. Die Rückgaben sind damit nach diesem **numerischen** Kriterium konvergent. [Native-Zwischenstufen](../../references/rf2-reconstruction/sport225-early-structural-native-result-20261130.md).
 
+Der unabhängig aus der TGM gerechnete Sport225-Grundfall 0 verwendet den
+Gridpunkt 234100 Pa Überdruck, 353,15 K und zwei Kraft-Neuberechnungen vor
+der ersten Integration. Er stimmt an den fünf gemessenen Startbarrieren bis
+Schritt 3 bitgenau und erfüllt bei Schritt **20.000** dieselbe
+Abschaltschwelle wie ModMode. Der Endzustand ist numerisch sehr nah, aber
+noch nicht bitgenau: aktive Positionen weichen höchstens 7,64e-14 m und
+aktive Kräfte höchstens 3,04e-8 N ab; die neun daraus neu berechneten
+Basis-Headerfelder sind nicht bitgleich. [Quellkonvergenz](../../references/rf2-reconstruction/sport225-case0-corrected-convergence-20261130.md),
+[Endvergleich](../../references/rf2-reconstruction/sport225-case0-completed-native-comparison-20261130.md).
+
 Die Beobachter verwenden native Ringgewichtung und Winkelreduktion. Rotationsdifferenzen werden in Radiant geführt; der Winkelhelfer begrenzt Differenzen auf `[-pi,pi)`. Belastete Y-/Z-Antworten werden beim Matrixaufbau direkt verwendet; nur die X-Antworten subtrahieren den Grundzustand. Eine vermeintlich symmetrischere Differenzenbildung wäre eine Änderung des Verfahrens.
 
 Belege und ausführbarer Ablauf: [Strukturpipeline](rf2_structural_pipeline.md), [qsa_compliance.py](../../tyres/reconstruction/qsa_compliance.py). Die rekonstruierte Offline-R1-Automatik hat Grundzustand, Fx und Mx konvergiert; Fy steht nach 600 Vollmodellschritten noch bei 21,20547 N Restfehler gegen 0,016410 N Schwelle, My wurde noch nicht gestartet. Die [Fy-Diagnose](../../references/rf2-reconstruction/r1-fy-residual-diagnosis124-127.md) zeigt, dass der zuvor beinahe konstante Summenrest kein belegtes Plateau war: Maximum und Mittelwert änderten sich gegenläufig. Im nächsten unveränderten 100-Schritt-Block sank der Summenrest wieder, während sich der Hotspot verschob und die kinetische Energie weiter fiel. Das ist kein nativer tTool-Endzustandsbeleg und keine abgeschlossene Fünf-Test-Folge. Referenzen: [R1-Grundzustand](../../references/rf2-reconstruction/r1-auto-baseline-converged.json), [Fy-Checkpoints 124–127](../../references/rf2-reconstruction/r1-auto-frames126-127-compiled-stages.json), [Frame 128](../../references/rf2-reconstruction/r1-auto-frame128-summary.json). Für einen echten nativen Matrixvergleich siehe die [Vergleichscheckliste](../../references/rf2-reconstruction/qsa-native-matrix-comparison-checklist.md).
@@ -106,6 +116,16 @@ Mz     0   -j    i    0   -l    k
 Beispielsweise gilt `a=(x_Fx-x_0)/F`, `b=(rx_Fx-rx_0)/F`, `g=(x_Mx-x_0)/M`, `h=(rx_Mx-rx_0)/M`. Die Y-Z-Paare werden mit den dargestellten Vorzeichen aus den Y-Tests abgeleitet; zusätzliche unabhängige Fz-/Mz-Tests sind für diesen Block nicht erforderlich. Insgesamt werden 20 Speicherplätze beschrieben. Die 16 übrigen Plätze bleiben0 nach der nativen Einheitsinitialisierung und dem Überschreiben aller Diagonalelemente.
 
 Die neue Einpunktaufnahme zeigt die Reihenfolge im Speicher: Nach Grundfall 0 ist die Live-Matrix noch die Einheitsmatrix. Fall 1 schreibt die row-major-Felder 0 und 3, Fall 2 zusätzlich 18 und 21. Diese vier Werte sind bitgenau gleich den entsprechenden Feldern einer unabhängig aufgenommenen fertigen Fall-4-Matrix. Parallel hat schon Fall 0 die neun Basiswerte und die Knotenfelder des Lookup-Datensatzes neu berechnet; die zwölf gespeicherten inversen Werte bleiben zu diesem Zeitpunkt noch die Eingabe aus der TGM. [Messbeleg](../../references/rf2-reconstruction/sport225-early-structural-native-result-20261130.md).
+
+Mit **nativen** Endknoten als Eingabe reproduziert der Quell-Observer mit
+Python-Trigonometrie die Case-1-Matrix in 35/36 und die Case-2-Matrix in
+34/36 binären Double-Werten. Der isolierte, zum installierten ModMode-Build
+passende CRT-Tabellenzweig für `atan2` und der native Sinus/Cosinus-Pfad
+schließen diese Beobachter-Lücke für die gespeicherten Zustände: beide
+Matrizen stimmen dann **36/36 bitgenau**. Das prüft die Beobachtung und
+Reduktion, ersetzt aber keinen unabhängig gelösten Fall 1 oder 2.
+[Observer-Vergleich](../../references/rf2-reconstruction/sport225-early-matrix-observer-replay-20261130.md),
+[CRT-Winkelbeleg](../../references/rf2-reconstruction/sport225-ring-crt-atan-matrix-parity-20261130.md).
 
 | Block von C | Einheit |
 |---|---|
