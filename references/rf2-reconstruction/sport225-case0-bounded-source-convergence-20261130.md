@@ -60,3 +60,25 @@ threshold 0.0001931125. Case 0 is still unconverged, so the native baseline
 header/profile comparison remains deferred. The latest report and data-only
 checkpoint supersede the original bounded run state; the old pickle is retained
 only as a traceable migration input.
+
+## Further bounded source trajectory
+
+Three further local continuations reached steps 7,499, 10,142 and 12,000.
+Their final combined force errors were respectively `0.009907033964067669`,
+`0.009463386471937014`, and `0.00397552244917132` N against the unchanged
+`0.00019311250722447982` N threshold. The 100-step samples oscillate:
+step 9,000 was `0.002736033`, 9,700 `0.014536796`, 10,600 `0.003871901`,
+11,200 `0.007366473`, and 12,000 `0.003975522` N. This is neither a
+settled source case nor evidence of a fixed residual floor. The separate
+`sport225-case0-source-oscillation-audit-20261130.md` describes the trend.
+
+The retained step-12,000 report SHA-256 is
+`98d51c194a2c0a1e84d9d9ad9ff08af319a54c5f15f0895f1aeeb7728` and its
+data-only checkpoint manifest SHA-256 is
+`08d3fbfbadce9d6f61c5f567ed1c0a1e84d3678f3a4cd46ce2e36a1116ea9782`.
+An attempted direct continuation above 12,000 was rejected by the
+checkpoint's explicit step bound before writing a replacement checkpoint.
+The step-12,000 state remains loadable with the current source identity.
+No baseline/profile parity claim follows from it. The native case-0 return
+after 20,000 steps *did* satisfy its stored-force numeric test, as verified
+in `sport225-structural-return-gate-20261130.md`.
