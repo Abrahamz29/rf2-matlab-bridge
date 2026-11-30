@@ -31,7 +31,7 @@ def provenance(root: Path, before_sha: str, tgm_sha: str, exe_sha: str) -> dict:
 def _controls(contact, history, steps, display_counter, rows, count):
     if (len(contact) != count or any(not isinstance(x, (float, int)) or
             not math.isfinite(x) for x in contact) or
-            type(steps) is not int or not 0 <= steps <= 12000 or
+            type(steps) is not int or not 0 <= steps <= 30000 or
             type(display_counter) is not int or not 0 <= display_counter <= 0xffffffff or
             type(history) is not AdaptiveHistory or history.counter != steps or
             type(rows) is not list):
