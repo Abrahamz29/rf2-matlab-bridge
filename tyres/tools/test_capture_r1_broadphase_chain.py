@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 from tyres.tools.capture_r1_broadphase_chain import sha, validate_broadphase
+from tyres.tools.compare_r1_broadphase_chain import query_bytes, SparseSegments
 
 RT, FP, TERRAIN, CALLER = (hex(v) for v in (0x100000, 0x200000, 0x300000, 0x800000))
 ROOT, SEGMENTS, MAPPING, INVERSE = (0x400000, 0x500000, 0x600000, 0x700000)
@@ -107,6 +108,22 @@ class BroadphaseGateTest(unittest.TestCase):
             p.write_text(json.dumps(meta), encoding='utf-8')
             with self.assertRaisesRegex(ValueError, 'query layout'):
                 self.check(path)
+
+    def test_source_query_keeps_binary32_row_bounds(self):
+        grid = [(0., float(i), 0.) for i in range(49)]
+        grid[0] = (-0.3, 0., -0.5)
+        grid[13] = (0.7, 13., 0.5)
+        bounds = struct.unpack('<6f', query_bytes(tuple(grid), 0))
+        self.assertEqual(bounds[0], struct.unpack('<f', struct.pack('<f', -0.3))[0])
+        self.assertEqual(bounds[1], 0.)
+        self.assertEqual(bounds[4], 13.)
+        self.assertEqual(bounds[5], 0.5)
+
+    def test_sparse_segment_lookup_requires_captured_id(self):
+        sparse = SparseSegments({1000: (0.,) * 6})
+        self.assertEqual(sparse[1000], (0.,) * 6)
+        with self.assertRaisesRegex(ValueError, 'uncaptured segment'):
+            _ = sparse[0]
 
 
 if __name__ == '__main__':

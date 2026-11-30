@@ -83,6 +83,15 @@ aktive Kräfte höchstens 3,04e-8 N ab; die neun daraus neu berechneten
 Basis-Headerfelder sind nicht bitgleich. [Quellkonvergenz](../../references/rf2-reconstruction/sport225-case0-corrected-convergence-20261130.md),
 [Endvergleich](../../references/rf2-reconstruction/sport225-case0-completed-native-comparison-20261130.md).
 
+Diese frühen Bitgleichheiten gelten für den damals gemessenen nativen Lauf.
+Eine weitere frische Case-0-Aufnahme mit demselben geprüften Reifen, Profil,
+Leerlaufzustand und Regler-Vorlauf unterscheidet sich bereits bei Zähler 3
+von jenem nativen Lauf: Genau 294 aktive Knoten haben andere Positionen,
+Geschwindigkeiten und Kräfte. Die erste abweichende Phase zwischen Preflight
+und Integration wurde noch nicht aufgezeichnet. Daher darf die neue Folge
+ab Zähler 3 nicht zur Lokalisierung einer späteren Quellabweichung benutzt
+werden. [Laufvariabilität](../../references/rf2-reconstruction/sport225-case0-midpoint-run-variability-20261130.md).
+
 Die Beobachter verwenden native Ringgewichtung und Winkelreduktion. Rotationsdifferenzen werden in Radiant geführt; der Winkelhelfer begrenzt Differenzen auf `[-pi,pi)`. Belastete Y-/Z-Antworten werden beim Matrixaufbau direkt verwendet; nur die X-Antworten subtrahieren den Grundzustand. Eine vermeintlich symmetrischere Differenzenbildung wäre eine Änderung des Verfahrens.
 
 Belege und ausführbarer Ablauf: [Strukturpipeline](rf2_structural_pipeline.md), [qsa_compliance.py](../../tyres/reconstruction/qsa_compliance.py). Die rekonstruierte Offline-R1-Automatik hat Grundzustand, Fx und Mx konvergiert; Fy steht nach 600 Vollmodellschritten noch bei 21,20547 N Restfehler gegen 0,016410 N Schwelle, My wurde noch nicht gestartet. Die [Fy-Diagnose](../../references/rf2-reconstruction/r1-fy-residual-diagnosis124-127.md) zeigt, dass der zuvor beinahe konstante Summenrest kein belegtes Plateau war: Maximum und Mittelwert änderten sich gegenläufig. Im nächsten unveränderten 100-Schritt-Block sank der Summenrest wieder, während sich der Hotspot verschob und die kinetische Energie weiter fiel. Das ist kein nativer tTool-Endzustandsbeleg und keine abgeschlossene Fünf-Test-Folge. Referenzen: [R1-Grundzustand](../../references/rf2-reconstruction/r1-auto-baseline-converged.json), [Fy-Checkpoints 124–127](../../references/rf2-reconstruction/r1-auto-frames126-127-compiled-stages.json), [Frame 128](../../references/rf2-reconstruction/r1-auto-frame128-summary.json). Für einen echten nativen Matrixvergleich siehe die [Vergleichscheckliste](../../references/rf2-reconstruction/qsa-native-matrix-comparison-checklist.md).

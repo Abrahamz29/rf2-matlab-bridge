@@ -27,6 +27,13 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-11-30
 
+- A separate fresh Sport225 Case-0 run captured 26 full-state phases through
+  counter 65. At counter 3 it already differs from the previously source-
+  matched native run in exactly 294 active node rows, despite equal checked
+  idle settings, profile and zero-force preflight. The first differing
+  post-preflight action is unobserved, so these midpoints cannot diagnose
+  later microscopic source drift. See
+  `../../references/rf2-reconstruction/sport225-case0-midpoint-run-variability-20261130.md`.
 - A native Sport225 Case-3 Fy return contains all 11,956 solved node states
   after 12,400 full-state steps and passes the measured force threshold.
   Recomputing the ring center and rotation from those nodes reproduces all

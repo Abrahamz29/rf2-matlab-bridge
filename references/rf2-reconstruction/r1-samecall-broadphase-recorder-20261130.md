@@ -47,6 +47,19 @@ Wait for `ARMED bounded R1 precontact and terrain producer` before pressing
 produce six empty rows; that is still a valid capture but cannot validate
 nonempty traversal or bucket arithmetic. A later force-bearing scenario
 with at least one nonempty row is required for that comparison. Synthetic
-zero/nonzero row fixtures and tamper checks passed four targeted tests;
+zero/nonzero row fixtures, source query construction, sparse segment lookup,
+and tamper checks passed six targeted tests;
 Python/Node syntax and static signatures were checked. No native result is
 claimed for this new recorder yet.
+
+For a completed capture, run the separate source comparison:
+
+```powershell
+python -B tyres/tools/compare_r1_broadphase_chain.py FRESH_DIRECTORY tyres/cache/tgm/BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm --out FRESH_REPORT.json
+```
+
+The report checks each native query, ordered BVH result and bucket row
+against the source reconstruction. Bucket comparison uses the captured
+native candidate IDs so that an earlier BVH mismatch cannot mask an
+independent bucket arithmetic mismatch. Empty rows only establish empty-row
+behavior; they cannot validate nonempty candidate traversal or admission.
