@@ -27,6 +27,17 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-11-30
 
+- The 49-node Sport225 one-point diagnostic loaded in native tTool and its
+  automated QSA reached completed case 4. A bounded same-return capture saved
+  all 36 entries of the native 6x6 matrix and 12 lookup inverse fields at
+  335,425 Pa absolute, 353.15 K and zero rotation. Independent inversion of
+  that matrix reproduces the 12 saved fields exactly (identity residual
+  3.87e-18). The earlier source lookup record differs, including a baseline
+  X displacement of 9.841845639e-6 m versus 9.876542536e-6 m in this rerun;
+  the cause is not yet established. This proves a diagnostic single-point
+  matrix-to-lookup boundary, not original-grid parity or physical force
+  validity. See
+  `../../references/rf2-reconstruction/sport225-onepoint-native-matrix-route-20261130.md`.
 - The legacy Sport225 TGM was independently loaded in native tTool. A
   read-only source-hash-gated idle snapshot confirmed 49 profile nodes, two
   layers, 122 sections, 11,956 state nodes and 11.311250722447982 kg total
