@@ -141,10 +141,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--seconds", type=float, default=240.)
-    parser.add_argument("--max-steps", type=int, default=12000)
+    parser.add_argument("--max-steps", type=int, default=30000)
     parser.add_argument("--migrate-legacy", action="store_true")
     args = parser.parse_args()
-    if not 1. <= args.seconds <= 300. or not 1 <= args.max_steps <= 12000:
+    if not 1. <= args.seconds <= 300. or not 1 <= args.max_steps <= 30000:
         parser.error("Bounded seconds/max-steps required")
     result = run(args.out, seconds=args.seconds, max_steps=args.max_steps,
                  migrate=args.migrate_legacy)
