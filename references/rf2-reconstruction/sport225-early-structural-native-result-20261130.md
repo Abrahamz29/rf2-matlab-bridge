@@ -23,6 +23,14 @@ at all three returns. Its raw bytes differ from the older case-4 packet in a
 different process; the profile range includes pointers and other fields, so
 that hash difference does not establish an outer-geometry difference.
 
+The three return packets also satisfy the native stored-force completion
+criterion: their combined errors are respectively `0.00014597656711589103`,
+`0.0001324181390840519`, and `0.00016560232559769636` N against a common
+threshold of `0.00019311250722447982` N. The caller checks this criterion
+after each 1,000-step block and advances only when it reaches 100 percent;
+see `sport225-structural-return-gate-20261130.md`. This is numerical QSA
+convergence, not independent physical-tyre validation.
+
 The nine baseline/header doubles were recomputed by case 0. Every one differs
 from the original compact input; they then remain byte-identical through
 cases 1–2 and match the independent native one-point case-4 capture exactly.
