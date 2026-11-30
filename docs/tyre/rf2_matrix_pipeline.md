@@ -72,6 +72,16 @@ in der Kraftvorbereitung oder Assemblierung. Bei identischem nativen
 Eingangszustand weicht die zusammengesetzte Kraft in Schritt 24 höchstens
 2,36e-8 N ab; siehe [Kraftgrenzen](rf2_force_exactness.md).
 
+Eine spätere, vollständigere Aufnahme des **ersten** nativen Fy-Schritts
+lokalisierte und beseitigte die verbleibende Bulk-Abweichung: Die erste
+polare Normalensumme beginnt nativ bei Sektor 0. Mit dieser Summenordnung
+stimmen 33.000/33.000 Cell-Wörter ohne Zeiger und 86.940/86.940
+Kraftkomponenten am Bulk- und Kraftausgang bitgenau. Dieser neue Vergleich
+verwendet den nativen Eingangszustand desselben Schritts. Die vorherige
+Offline-Fy-Trajektorie und ihr späterer Konvergenzverlauf werden dadurch
+nicht rückwirkend zu einer unabhängig berechneten nativen Folge.
+[Erstschritt-Beleg](../../references/rf2-reconstruction/r1-fy-first-step-bulk-norm-order-20261130.md).
+
 ## 3. So entsteht die 6×6-Matrix
 
 Die **native Speicherordnung** verwendet Belastungen als Zeilen und Antworten als Spalten:
@@ -138,6 +148,17 @@ und [Original-Gitter-Messung](../../references/rf2-reconstruction/sport225-full-
 sowie [Ghidra-Auswertung](../../references/rf2-reconstruction/sport225-ghidra-grid-history-audit-20261130.md).
 [Matrix-Erfassung](../../references/rf2-reconstruction/sport225-onepoint-native-matrix-route-20261130.md),
 [frischer Wiederholungsvergleich](../../references/rf2-reconstruction/sport225-fresh-matrix-repeat-result-20261130.md).
+
+Ein neuer Sport225-Patch-Vergleich reicht vom nativen Counter-512-Zustand bis
+vor Counter 538: 26 Quellcode-Schritte stimmen bei Positionen,
+Geschwindigkeiten, bisherigen Kräften und Reglerfeldern bitgenau. Der
+Counter-512-Rotationsrefresh stimmt für alle 527.040 gespeicherten
+Rotationswerte; die TGM liefert die übrigen geprüften Cell-Felder.
+Der Anfangszustand des Patch-Falls und seine erste Kraft sind ebenfalls
+bitgenau rekonstruiert, wenn die nativen Fallkontrollen vorgegeben sind.
+Für die Strecke vom Fallstart bis 512 ist der vollständige Scheduler- und
+Konvergenzvergleich noch offen. [26-Schritt-Beleg](../../references/rf2-reconstruction/sport225-step512-to538-source-replay-20261130.md),
+[Startbeleg](../../references/rf2-reconstruction/sport225-patch-source-start-first-step-20261130.md).
 
 Am vorhandenen R1-Lookup-Gitterpunkt 28 (210 kPa Überdruck, 348,15 K,
 Stillstand) sind die zwölf gespeicherten inversen Felder direkt dekodiert.
@@ -210,7 +231,7 @@ Aktuelle Belege: [Kraftphase](../../references/rf2-reconstruction/r1-native-forc
 | Stufe | Was belegt/geprüft ist | Was daraus noch nicht folgt |
 |---|---|---|
 | TGM→Strukturinitialisierung | Reader/ASM, strikter Parser, gezielte native Geometrie-/Material-/Kraftvergleiche | Vollständige Materialidentifikation eines realen Reifens |
-| Fünf Strukturtests→C | Native Anregungen, Beobachter, 20 Zuweisungen und Vorzeichen; analytische Tests; echter Grundzustand konvergiert | Vollständige neu konvergierte Fünf-Test-Matrix mit nativer Endvergleichsserie |
+| Fünf Strukturtests→C | Native Anregungen, Beobachter, 20 Zuweisungen und Vorzeichen; analytische Tests; zwei bitgleiche native Sport225-Einpunktmatrizen; erster R1-Fy-Kraftschritt bitgenau | Vollständige unabhängig berechnete Fünf-Test-Matrix mit nativer Endvergleichsserie |
 | C→K→12Headerfelder | Sechs native Löserpfade und exakte Auswahl implementiert | Gute Konditionierung beliebiger Eingaben |
 | LookupV2/PatchV1 | Längen, Datentypen, Reihenfolge, Kodierung/Prüfsummen rekonstruiert | Selbst erzeugte vollständige Lookup-/Patch-Daten physikalisch validiert |
 | Lookup→Runtime52 | Siebenpunktreduktion und native Interpolation;52/52 an innerem Testpunkt | Alle Gitterpunkte und jede Extrapolation getestet |

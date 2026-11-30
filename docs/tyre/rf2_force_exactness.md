@@ -96,6 +96,16 @@ die 0,016410-N-Abschlussschwelle nicht; die letzten acht beobachteten
 100-Schritt-Barrieren lagen darüber und enthielten eine starke Kraftspitze.
 Das belegt für diesen Lauf keine dauerhafte Nichtkonvergenz.
 
+Der spätere Voll-Cell-Mitschnitt des **ersten** Fy-Schritts hat die oben
+genannte Restdifferenz der Bulk-Kraft aufgelöst. Die native erste polare
+Normalensumme addiert die Sektoren in der Reihenfolge 0 bis 8. Nach dieser
+Korrektur stimmen 33.000/33.000 Cell-Wörter ohne Zeiger am Ein- und Ausgang
+des Bulk-Kerns sowie 86.940/86.940 Knotenkraftkomponenten nach Bulk und am
+Kraftausgang bitgenau. Die früheren Nanonewton- und Rundungsdifferenzen
+beschreiben damit den alten Implementierungsstand; für spätere Fy-Schritte
+und den vollständigen Konvergenzverlauf ist weiterhin ein eigener Vergleich
+nötig. [Voll-Cell-Vergleich](../../references/rf2-reconstruction/r1-fy-first-step-bulk-norm-order-20261130.md).
+
 Strenge bitweise Tests sind für **Software-Rekonstruktion** sinnvoll: Sie
 lokalisieren falsche Eingangsepochen, Vorzeichen, Zustandsübergänge und
 Rundungsreihenfolge. Physikalische Güte verlangt zusätzlich unabhängige
