@@ -245,6 +245,13 @@ noch minimal und erzeugt deshalb keine bitgleiche Profilfolge.
 
 Der Volumenblock entsteht zusätzlich aus vier ausgewählten Kontaktlasttests je Patch-Fall und einem eigenen4×5-Gleichungssystem. Seine Variable ist die **summierte Kontakt-Normalkraft inN**, nicht Einfederung oder Schlupf. Header8 bleibt das Grundvolumen; die übrigen Koeffizienten werden daran normiert. Siehe [Volumenpipeline](rf2_qsa_volume_pipeline.md).
 
+Aus den sieben **bereits gespeicherten** R1-Patch-Volumenfällen rekonstruiert
+die Druck-/Temperatur-/Rotationsmischung alle 180 Headerwerte 9..11 der 60
+LookupV2-Gitterpunkte bitgenau. Header8 wird dabei als gespeichertes
+Grundvolumen übernommen. Das belegt die Misch- und Serialisierungsrechnung,
+noch nicht die unabhängige Erzeugung der Patch-Fälle aus der TGM.
+[R1-Volumenmischung](../../references/rf2-reconstruction/r1-stored-patch-lookup-volume-blend-20261130.md).
+
 Das Gitter wird abgelegt als `(p*AnzahlT+t)*AnzahlR+r`: Druck läuft am langsamsten, Rotation am schnellsten. Die Gesamtgröße beträgt `AnzahlP*AnzahlT*AnzahlR*(N+6)*32` Bytes. Format- und Prüfsummenbelege: [Container-Schema](../../tyres/tools/tgm_container_schema.py), [Writer](../../tyres/tools/tgm_container_writer.py). Ein erfolgreiches Lesen/Schreiben beweist die Formatverträglichkeit, nicht die physikalische Richtigkeit eines neu generierten Datensatzes.
 
 ### PatchV1: elf bedingte Kontaktfelder
