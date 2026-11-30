@@ -210,6 +210,14 @@ und weichen erst bei 128 ab. Der Konvergenzvergleich bleibt offen.
 [26-Schritt-Beleg](../../references/rf2-reconstruction/sport225-step512-to538-source-replay-20261130.md),
 [Startbeleg](../../references/rf2-reconstruction/sport225-patch-source-start-first-step-20261130.md).
 
+Eine zusätzliche Prüfung der gespeicherten Zustände 97, 112, 127 und 128
+zeigt jeweils mindestens 1,2 mm Abstand sämtlicher Knoten von der
+Kontaktebene. Die bekannte Abweichung des Ebenenoffsets von rund 49 nm
+erzeugt in diesen Zuständen keine Ebenenkraft; auch die dokumentierten
+Patch-Kraft- und Breitenreglerpfade verwenden ihn dort nicht. Zwischenphasen
+und andere Verbraucher bleiben ungeprüft.
+[Offset-Grenze](../../references/rf2-reconstruction/sport225-case5-plane-offset-gate-20261130.md).
+
 Am vorhandenen R1-Lookup-Gitterpunkt 28 (210 kPa Überdruck, 348,15 K,
 Stillstand) sind die zwölf gespeicherten inversen Felder direkt dekodiert.
 Unter der oben belegten Blockstruktur ergänzen sie eine invertierbare 6×6-Matrix;
@@ -291,6 +299,12 @@ sind ebenfalls bitgenau gleich; für `R[1..15]` fehlt aber weiterhin ein
 nativer Endblock zum Vergleich.
 [Kandidatenvergleich](../../references/rf2-reconstruction/sport225-patch-r-candidate-crossrun-20261130.md).
 
+Aus diesem Quellkandidaten und dem nativen unbelasteten Volumen liegt für
+den Sport225-MID-Punkt auch ein rechnerischer Kandidat für LookupV2-Header
+9..11 vor. Die drei Werte sind mangels finaler nativer PatchR- und
+Lookup-Aufnahme ausdrücklich **nicht** als bitgenau validiert.
+[MID-Volumenkandidat](../../references/rf2-reconstruction/sport225-mid-volume-header-candidate-20261130.md).
+
 In der vorbereiteten Runtime hat jedes der sieben Laufstreifenmaterialien ein Feld mit `12 Tiefen * 13 Winkelpositionen * 11 Kanälen =1716 float32`. Kanal0 ist der Grundwert, die weiteren Kanäle sind bedingte Differenzbeiträge. Druck-/Temperatur-/Rotationsdifferenzen wählen jeweils einen der beiden entsprechenden Kanäle. Zwei weitere Kanälepaare verwenden native Kraft-Rückkopplungsgrößen.
 
 **Es gibt hier keine belegte vierte LookupV2-Achse „Schlupf“.** Die13 Patch-Winkelpositionen dürfen ebenfalls nicht ohne Weiteres in eine übliche Schlupfwinkelachse umbenannt werden. Ihre Runtime-Koordinate folgt einer Projektion der lokalen Geometrie auf die Kontaktbasis. Tangentialgeschwindigkeit und Haft-/Gleitzustand werden später explizit verarbeitet. Beleg: [Patch-Abfrage und lokale Geschwindigkeit](../../references/rf2-reconstruction/runtime-contact-load.md).
@@ -302,6 +316,12 @@ Die Initialisierung wählt sieben feste Abtaststellen entlang des undeformierten
 Es entstehen je Betriebspunkt **52 float32-Werte**: 24 Headerwerte plus 7×4 Profilwerte, zusammen 208 Bytes. Erst diese aufbereitete Tabelle wird zur Laufzeit abgefragt. Für P/T/omega² werden acht Ecken in der Reihenfolge `000,001,010,011,100,101,110,111` gewichtet. Float32-Gewichte, Produkte und Additionen folgen der nativen Rundungsreihenfolge. Die Volumenkoeffizienten8..11 haben daneben einen separaten Pfad mit double-Gewichten; sie sind nicht einfach ein Ausschnitt des bereits gerundeten52-Feld-Ergebnisses.
 
 Bei R1 wurde ein innerer Betriebspunkt mit acht positiven Eckgewichten verglichen: **52/52 Werte exakt**. Das belegt diesen Interpolationspfad am gespeicherten Original-Lookup, nicht eine neu berechnete QSA-Tabelle. Referenz: [Acht-Ecken-Vergleich](../../references/rf2-reconstruction/r1-native-runtime52-all-eight-corners-20261122.json). Code und aufrufbares Beispiel: [Lookup-Abfrage](rf2_lookup_query.md).
+
+Die vollständige aus dem gespeicherten R1-Lookup vorbereitete Tabelle stimmt
+an zwei nativen Eintritts-/Austrittsgrenzen in **3.120/3.120 float32-Werten**
+bitgenau. Das belegt die Siebenpunktreduktion für alle 60 Gitterpunkte dieses
+Reifens, nicht alle möglichen Reifen oder Extrapolationen.
+[Vollständiger Tabellenvergleich](../../references/rf2-reconstruction/r1-source-runtime52-full-table-parity-20261130.md).
 
 ## 6. Wie daraus Kräfte und Momente werden
 
@@ -325,7 +345,7 @@ Aktuelle Belege: [Kraftphase](../../references/rf2-reconstruction/r1-native-forc
 | Fünf Strukturtests→C | Native Anregungen, Beobachter, 20 Zuweisungen und Vorzeichen; analytische Tests; zwei bitgleiche native Sport225-Einpunktmatrizen; erster R1-Fy-Kraftschritt bitgenau | Vollständige unabhängig berechnete Fünf-Test-Matrix mit nativer Endvergleichsserie |
 | C→K→12Headerfelder | Sechs native Löserpfade und exakte Auswahl implementiert | Gute Konditionierung beliebiger Eingaben |
 | LookupV2/PatchV1 | Längen, Datentypen, Reihenfolge, Kodierung/Prüfsummen rekonstruiert | Selbst erzeugte vollständige Lookup-/Patch-Daten physikalisch validiert |
-| Lookup→Runtime52 | Siebenpunktreduktion und native Interpolation;52/52 an innerem Testpunkt | Alle Gitterpunkte und jede Extrapolation getestet |
+| Lookup→Runtime52 | Siebenpunktreduktion für alle 60 R1-Gitterpunkte mit 3.120/3.120 float32-Werten; Interpolation 52/52 an innerem Testpunkt | Andere Reifen und Extrapolationen getestet |
 | Vorbereitete Kontaktphase | Reales 54-Kontakt-Paar mit Kräften/Momenten/Zuständen exakt | Vollständige unabhängige Kollisionsneuanlage und langzeitstabile Gesamtsimulation |
 | Source-Thermik/Sektoren |462/462 Material-/Runtimewerte, 66/66 Wearwerte; 285/285 unabhängige Sektortemperaturen im Beispiel exakt | Gesamtes thermisches Modell über alle Zustände/Lasten experimentell validiert |
 

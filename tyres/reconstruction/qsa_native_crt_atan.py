@@ -1,9 +1,8 @@
-"""Bounded MSVC CRT atan2 table branch used by ModMode's QSA ring observer.
+"""Bounded reconstruction of ModMode's CRT atan2 numerical return paths.
 
-The finite ratio > 1/16 table path follows local 0x14055df6c decompilation.
-Zero and smaller-ratio inputs currently use Python's atan2. This mixed helper
-has measured *observer-output* parity for the retained Sport225 Case 0–2
-states; it is not a complete CRT atan2 replacement for arbitrary arguments.
+The finite table and normal small-ratio branches follow the retained local
+0x14055df6c decompilation. Exceptional and subnormal paths are explicitly
+bounded; native standalone return and floating-point flag parity is untested.
 """
 from __future__ import annotations
 
@@ -18,6 +17,7 @@ IMAGE_BASE = 0x140000000
 TABLE_HIGH_VA = 0x140eef8c0
 TABLE_LOW_VA = 0x140ef0050
 TABLE_COUNT = 241
+_PY_ATAN2 = math.atan2
 
 
 @dataclass(frozen=True)
@@ -99,3 +99,103 @@ def atan2_table_branch(y: float, x: float, table: AtanTable,
         correction = 3.178650954705639e-08 - correction
     result = high + correction
     return -result if y < 0.0 else result
+
+
+def _truncate_low_32(value: float) -> float:
+    bits = struct.unpack("<Q", struct.pack("<d", value))[0]
+    return struct.unpack("<d", struct.pack("<Q", bits & 0xffffffff00000000))[0]
+
+
+def atan2_small_ratio(y: float, x: float) -> float:
+    """Decompiled polynomial path for normal finite ratio 1e-8..1/16."""
+    if not (math.isfinite(y) and math.isfinite(x)) or y == 0.0 or x == 0.0:
+        raise ValueError("Finite nonzero arguments required")
+    ay, ax = abs(y), abs(x)
+    swapped = ax < ay
+    numerator, denominator = (ax, ay) if swapped else (ay, ax)
+    ratio = numerator / denominator
+    if not (1e-8 <= ratio <= 0.0625 and
+            numerator >= 2.0 ** -1022 and denominator >= 2.0 ** -1022):
+        raise ValueError("Outside bounded normal small-ratio branch")
+    ratio_sq = ratio * ratio
+    ratio_high = _truncate_low_32(ratio)
+    denominator_high = _truncate_low_32(denominator)
+    correction = numerator - ratio_high * denominator_high
+    correction -= (denominator - denominator_high) * ratio_high
+    correction -= (ratio - ratio_high) * denominator
+    correction /= denominator
+    polynomial = 0.11110736283514526 - ratio_sq * 0.09002981028544979
+    polynomial = 0.1428571356180717 - polynomial * ratio_sq
+    polynomial = 0.19999999999393223 - polynomial * ratio_sq
+    polynomial = 0.3333333333333317 - polynomial * ratio_sq
+    correction -= polynomial * ratio_sq * ratio
+    correction += ratio
+    high = 0.0
+    if swapped:
+        high = 1.5707963267948966 - high
+        correction = 6.123233995736766e-17 - correction
+    if x < 0.0:
+        high = 3.1415926218032837 - high
+        correction = 3.178650954705639e-08 - correction
+    result = high + correction
+    return -result if y < 0.0 else result
+
+
+def atan2_tiny_normal_ratio(y: float, x: float) -> float:
+    """Decompiled direct-ratio path below 1e-8 for normal inputs."""
+    if not (math.isfinite(y) and math.isfinite(x)) or y == 0.0 or x == 0.0:
+        raise ValueError("Finite nonzero arguments required")
+    ay, ax = abs(y), abs(x)
+    swapped = ax < ay
+    numerator, denominator = (ax, ay) if swapped else (ay, ax)
+    ratio = numerator / denominator
+    if not (0.0 < ratio < 1e-8 and numerator >= 2.0 ** -1022):
+        raise ValueError("Outside bounded normal tiny-ratio branch")
+    high = 0.0
+    correction = ratio
+    if swapped:
+        high = 1.5707963267948966 - high
+        correction = 6.123233995736766e-17 - correction
+    if x < 0.0:
+        high = 3.1415926218032837 - high
+        correction = 3.178650954705639e-08 - correction
+    result = high + correction
+    return -result if y < 0.0 else result
+
+
+def atan2_non_nan_corner(y: float, x: float) -> float | None:
+    """Return signed-zero/axis/infinity values; reject the native NaN path."""
+    if math.isnan(y) or math.isnan(x):
+        raise ValueError("Native NaN error-handler path is not reconstructed")
+    if y == 0.0:
+        return y if math.copysign(1.0, x) > 0.0 else math.copysign(math.pi, y)
+    if x == 0.0:
+        return math.copysign(1.5707963267948966, y)
+    if math.isinf(y):
+        if math.isinf(x):
+            value = 0.7853981633974483 if x > 0.0 else 2.356194490192345
+            return math.copysign(value, y)
+        return math.copysign(1.5707963267948966, y)
+    if math.isinf(x):
+        return math.copysign(0.0 if x > 0.0 else math.pi, y)
+    return None
+
+
+def atan2_observed(y: float, x: float, table: AtanTable) -> float:
+    """Compose reconstructed paths; subnormal/underflow uses Python fallback.
+
+    The retained Sport225 cases establish observer-output parity only, not
+    standalone native return parity or floating-point status flags.
+    """
+    corner = atan2_non_nan_corner(y, x)
+    if corner is not None:
+        return corner
+    ay, ax = abs(y), abs(x)
+    ratio = min(ay, ax) / max(ay, ax)
+    if ratio <= 0.0625:
+        if ratio >= 1e-8 and min(ay, ax) >= 2.0 ** -1022:
+            return atan2_small_ratio(y, x)
+        if ratio > 0.0 and min(ay, ax) >= 2.0 ** -1022:
+            return atan2_tiny_normal_ratio(y, x)
+        return _PY_ATAN2(y, x)
+    return atan2_table_branch(y, x, table)

@@ -4,8 +4,9 @@ Inspected 2026-11-30 from the retained local decompilation
 `tyres/output/reconstruction/modmode-runtime/0x14055df6c.c` of the installed
 ModMode build (SHA-256
 `0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460`).
-The new isolated `tyres/reconstruction/qsa_native_crt_atan_small.py` keeps
-the existing tested table-branch helper unchanged. It translates the finite
+The reconstruction now lives in `tyres/reconstruction/qsa_native_crt_atan.py`;
+`qsa_native_crt_atan_small.py` retains compatibility imports for prior audits.
+The tested table-branch arithmetic remains unchanged. The new path translates the finite
 ratio interval **1e-8 through 1/16** with native split-double correction and
 polynomial evaluation order. For smaller, normal finite ratios it follows the
 direct-ratio and quadrant path. It also returns the observed numerical values
@@ -36,3 +37,11 @@ underflow cases have exponent and manual-rounding branches in ModMode and
 are not claimed bitwise native despite matching the local CRT samples. This
 is a bounded step toward full `atan2` reconstruction, not a complete
 replacement.
+
+The portable source-branch tests pin the inclusive 1e-8 and 1/16 boundaries,
+the separate rounded pi constants in the negative-X quadrant, signed-zero
+axes, and the direct-ratio path. The earlier Windows CRT comparisons are
+surrogate checks. No standalone return packets from ModMode's `0x14055df6c`
+were captured, so bitwise parity of that function remains unobserved. The
+native underflow rounding branch and NaN error handler are still the exact
+gates for a full arbitrary-input replacement.

@@ -33,10 +33,13 @@ For the retained ModMode build, `--crt-atan-source "path/to/rFactor2 Mod Mode.ex
 loads the verified source-hashed CRT atan table and pairs it with the native
 section sin/cos routine for ring rotation. The observer callbacks are local to
 the pipeline; they do not replace process-wide math functions. Checkpoints
-record the executable SHA-256 and reject resume with a different observer
-backend or source. This reproduces Sport225 Case-0 header word 4 bitwise from
+record the executable SHA-256 and the combined observer-code SHA-256 and
+reject resume with a different observer backend or source. This reproduces
+Sport225 Case-0 header word 4 bitwise from
 the retained native solved state. The atan helper still falls back to Python
-`atan2` for small ratios, zero arguments and exceptional inputs; this measured
+`atan2` for subnormal/underflow inputs. Ordinary finite small ratios and
+non-NaN axis/infinity values use the source-reconstructed branches
+([bounded CRT audit](../../references/rf2-reconstruction/sport225-crt-atan-small-corner-audit-20261130.md)); this measured
 Sport225 observer parity is not universal CRT exactness and does not establish
 the reconstructed solver trajectory as native-exact.
 

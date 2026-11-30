@@ -9,8 +9,8 @@ import struct
 import sys
 import unittest
 
-from tyres.reconstruction.qsa_native_crt_atan import load_atan_table
-from tyres.reconstruction.qsa_native_crt_atan_small import (
+from tyres.reconstruction.qsa_native_crt_atan import (
+    load_atan_table,
     atan2_non_nan_corner, atan2_observed, atan2_small_ratio,
     atan2_tiny_normal_ratio,
 )
@@ -21,6 +21,30 @@ PE = Path(r"C:\Program Files (x86)\Steam\steamapps\common\rFactor 2\Bin64\rFacto
 
 def _bits(value: float) -> bytes:
     return struct.pack("<d", value)
+
+
+class SourceBranchIdentityTests(unittest.TestCase):
+    """Branch boundaries and quadrant identities from 0x14055df6c.c."""
+
+    def test_small_ratio_endpoints_and_quadrants(self):
+        for ratio in (1e-8, 0.0625):
+            angle = atan2_small_ratio(ratio, 1.0)
+            self.assertAlmostEqual(angle, math.atan(ratio), delta=2e-16)
+            self.assertEqual(_bits(atan2_small_ratio(-ratio, 1.0)), _bits(-angle))
+            self.assertEqual(_bits(atan2_small_ratio(1.0, ratio)),
+                             _bits(math.pi / 2 - angle))
+            self.assertEqual(_bits(atan2_small_ratio(ratio, -1.0)),
+                             _bits(3.1415926218032837 +
+                                   (3.178650954705639e-08 - angle)))
+
+    def test_axis_signed_zero_and_tiny_ratio(self):
+        self.assertEqual(_bits(atan2_non_nan_corner(-0.0, 1.0)), _bits(-0.0))
+        self.assertEqual(_bits(atan2_non_nan_corner(-0.0, -1.0)),
+                         _bits(-math.pi))
+        self.assertEqual(_bits(atan2_non_nan_corner(-1.0, 0.0)),
+                         _bits(-math.pi / 2))
+        self.assertEqual(_bits(atan2_tiny_normal_ratio(1e-9, 1.0)),
+                         _bits(1e-9))
 
 
 @unittest.skipUnless(sys.platform == "win32" and PE.exists(),

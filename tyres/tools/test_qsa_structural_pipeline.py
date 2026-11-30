@@ -51,15 +51,18 @@ class PipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             path=Path(root)/'crt-checkpoint'
             save_pipeline(path,original,config_hash='cfg',helper_hash=None,
-                          observer_source_sha256='source-hash')
+                          observer_source_sha256='source-hash',observer_backend_sha256='code-hash')
             resumed,_=self.fixture()
             restore_pipeline(path,resumed,config_hash='cfg',helper_hash=None,
-                             observer_source_sha256='source-hash')
+                             observer_source_sha256='source-hash',observer_backend_sha256='code-hash')
             with self.assertRaisesRegex(ValueError,'observer_source_sha256'):
                 restore_pipeline(path,resumed,config_hash='cfg',helper_hash=None)
             with self.assertRaisesRegex(ValueError,'observer_source_sha256'):
                 restore_pipeline(path,resumed,config_hash='cfg',helper_hash=None,
-                                 observer_source_sha256='other-source')
+                                 observer_source_sha256='other-source',observer_backend_sha256='code-hash')
+            with self.assertRaisesRegex(ValueError,'observer_backend_sha256'):
+                restore_pipeline(path,resumed,config_hash='cfg',helper_hash=None,
+                                 observer_source_sha256='source-hash',observer_backend_sha256='other-code')
 
     def test_actual_observer_wiring_and_baseline_header_shape(self):
         p,_=self.fixture();p.advance()
