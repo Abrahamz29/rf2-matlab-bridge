@@ -44,7 +44,8 @@ def prepared_profile_slots(rest_lengths):
     return [ProfileAccumulator([LinkSlot(v) for v in row]) for row in rows]
 
 
-def accumulate_ply(profiles,profile,direction,geometric_weight,ply_thickness,reference_material,current_material):
+def accumulate_ply(profiles,profile,direction,geometric_weight,ply_thickness,reference_material,current_material,
+                   *,divide_current_volume=None):
     """997350 mutates selected slot and mass recipients in native order.
 
     Volume sums are accumulated BEFORE the neighbor boundary check, including
@@ -61,7 +62,11 @@ def accumulate_ply(profiles,profile,direction,geometric_weight,ply_thickness,ref
     mass=volume*reference_material[0]
     slot.reference_volume_sum=volume+slot.reference_volume_sum
     tension=(current_material[1]*.5*ply_thickness*geometric_weight)/slot.rest_length
-    current_volume=mass/current_material[0]
+    # The low-angle flag-2 branch divides (997350 for slot 1 and inline
+    # divsd for slots 0/2); other 9917e0 branches multiply a reciprocal.
+    # Callers of the generic helper retain its historical slot-1 default.
+    divide=direction==1 if divide_current_volume is None else divide_current_volume
+    current_volume=mass/current_material[0] if divide else mass*(1.0/current_material[0])
     slot.current_volume_sum=current_volume+slot.current_volume_sum
     compression=tension*current_material[3]
     if direction in (0,4):recipients=(profile,)

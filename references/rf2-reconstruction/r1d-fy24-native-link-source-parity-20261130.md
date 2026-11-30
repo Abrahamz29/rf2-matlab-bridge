@@ -31,8 +31,9 @@ link topology is not inferred solely from source documentation.
 
 Using coefficients from the virgin **298.15 K** profile gives only
 43,470/86,940 bitwise-equal force components (the complete outer layer) and
-up to `45.39053513880046 N` component error. The source initializer at the
-selected **348.15 K** TGM point gives 62,815/86,940 bitwise-equal components,
+up to `45.39053513880046 N` component error. Before the arithmetic correction,
+the source initializer at the selected **348.15 K** TGM point gave
+62,815/86,940 bitwise-equal components,
 maximum component error `1.220357148667972e-12 N`, and maximum node-vector
 error `1.4543893824612445e-12 N`. For example profile 0, slot 0 changes
 from idle rest length `0.005688164923483839 m`, tension stiffness
@@ -58,14 +59,17 @@ profile-inclusive comparator report is
 `tyres/output/reconstruction/r1d-fy24-links-profile-20261130/comparison.json`.
 The pointer gate again confirms 57,330 nonnull and 630 null slots.
 
-Source preparation at 348.15 K reproduces 1,064/1,092 compared live
-coefficient doubles bitwise. The largest absolute field difference is
+The initial source preparation at 348.15 K reproduced 1,064/1,092 compared
+live coefficient doubles bitwise. The largest absolute field difference was
 `3.469446951953614e-18 m` for profile 17, slot 3 rest length
 (`0.00872916449502572 m` source versus `0.008729164495025723 m` native).
-Those 28 last-bit coefficient differences explain why the source-only replay
-is numerically near exact but not bitwise. The live-profile replay establishes
-the link **force kernel and traversal** at this one captured Fy step; exact
-source generation of every prepared profile double remains open.
+The follow-up audit in `r1d-fy24-link-rest-arithmetic-parity-20261130.md`
+traced all 28 differences to branch-specific divide versus reciprocal-multiply
+ordering in ply current-volume accumulation. After correcting that ordering,
+the source matches all 1,092/1,092 compared link-coefficient doubles and
+replays all 86,940/86,940 Fy-24 link-force components **without live profile
+coefficients**, maximum error 0 N. The live-profile replay independently
+established the force kernel and traversal before this source correction.
 
 The separate pressure-stage run
 `tyres/output/reconstruction/r1d-fy24-pressure-anchor-20261130/` has exactly
@@ -82,5 +86,7 @@ the same force call; the TGM and installed ModMode source identities were
 gated. The transition controls at `QSA+0x130/+0x138/+0x140` were taken
 from the virgin idle snapshot rather than duplicated in the same-call packet;
 their use is supported by zero force error, but a direct step-24 byte capture
-would separately confirm that epoch. No converged QSA state, completed lookup
-entry, or generality across other tyres/temperatures follows from this result.
+would separately confirm that epoch. The source parity covers the compared
+link fields, not every byte of the profile vector. No converged QSA state,
+completed lookup entry, or generality across other tyres/temperatures follows
+from this result.

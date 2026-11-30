@@ -6,7 +6,7 @@ from dataclasses import replace
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT),str(ROOT/'tyres/reconstruction')]
-from qsa_source_init import ply_schedule,initialize_source
+from qsa_source_init import ply_schedule,ply_schedule_with_volume_mode,initialize_source
 from tgm_input import load_tgm
 
 
@@ -56,6 +56,15 @@ class SourceInitTests(unittest.TestCase):
         self.assertEqual(ply_schedule(0,2,lengths,weights),((0,1.),(1,0.)))
         self.assertEqual(ply_schedule(math.pi,1,lengths,weights),((7,0.),(0,1.)))
         self.assertEqual(ply_schedule(math.pi/2,3,lengths,weights),((2,1.),(3,0.),(6,1.),(7,0.)))
+
+    def test_schedule_preserves_native_current_volume_branch(self):
+        lengths=(1.,)*8;weights=(1.,)*8
+        self.assertEqual(ply_schedule_with_volume_mode(0.,2,lengths,weights),
+                         ((0,1.,True),(1,0.,True)))
+        self.assertEqual(ply_schedule_with_volume_mode(math.pi/2,2,lengths,weights),
+                         ((2,1.,False),(3,0.,False)))
+        self.assertTrue(all(not divide for _,_,divide in
+                            ply_schedule_with_volume_mode(0.,1,lengths,weights)))
 
     def test_r1_independent_native_reference(self):
         source=ROOT/'tyres/cache/tgm/BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm'

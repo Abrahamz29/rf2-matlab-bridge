@@ -41,13 +41,20 @@ node counts disagree with their payload size must not be reshaped as valid data.
   it does not isolate the scheduler from other preceding-state causes or
   reproduce the original 60-point grid. See
   `../../references/rf2-reconstruction/sport225-two-pressure-matrix-route-20261130.md`.
+- A fresh run of all 60 original Sport225 QSA points reached target case 144.
+  The complete preceding grid changes the current target output, but all
+  twelve stored inverse fields and all 196 per-node fields still differ from
+  the historical TGM record. Thus the current full-grid trajectory is not
+  sufficient to reproduce that record; its generating executable and earlier
+  process state are unknown. See
+  `../../references/rf2-reconstruction/sport225-full-grid-record28-route-20261130.md`.
 - An R1 Fy step-24 capture now includes the live prepared profile in the same
   call as the post-bulk and pre-pressure states. Replaying 57,330 structural
-  links reproduces all 86,940 post-link force components bitwise. Source
-  preparation at 348.15 K matches 1,064 of 1,092 profile doubles bitwise;
-  the largest remaining coefficient difference is 3.47e-18. Bulk force,
-  complete equilibrium and force generation from TGM alone remain open. See
-  `../../references/rf2-reconstruction/r1d-fy24-native-link-source-parity-20261130.md`.
+  links reproduces all 86,940 post-link force components bitwise. Ghidra-guided
+  arithmetic ordering now also builds all 1,092 compared prepared profile
+  doubles bitwise from the TGM at 348.15 K, without substituting live profile
+  coefficients. Bulk force and complete equilibrium remain open. See
+  `../../references/rf2-reconstruction/r1d-fy24-link-rest-arithmetic-parity-20261130.md`.
 - A fresh native R1 one-point Fy step-24 capture separates link-complete,
   pressure-complete and anchor-complete force vectors in the same call. Source
   gauge pressure 210,000 Pa plus external 101,325 Pa gives the selected inner

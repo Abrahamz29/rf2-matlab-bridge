@@ -124,11 +124,18 @@ als Erklärung aus; ursprüngliche Solverversion und Gitterhistorie bleiben
 unbekannt. Die volle Gittererzeugung ist noch nicht reproduziert. Ein nativer
 Zwei-Druckpunktlauf nutzt denselben Ziel-Datensatz nach einem vorherigen
 Druckpunkt: Vier der 36 Matrixwerte und alle 196 Knotenwerte ändern sich.
-Der Gitterkontext beeinflusst das Ergebnis messbar. Die Ghidra-Prüfung zeigt
-einen möglichen Weg über prozessglobale Residuenhistorie und Zeitrampenfaktor;
-dieser Weg ist noch nicht als alleinige Ursache isoliert. Siehe
+Der Gitterkontext beeinflusst das Ergebnis messbar. Ein frischer Lauf mit
+allen ursprünglichen 60 Gitterpunkten erreichte Zieltest 144 nach 32,5 Minuten.
+Sein Eintrag unterscheidet sich erneut: Gegenüber dem historischen TGM-Eintrag
+weichen alle zwölf inversen und alle 196 Knotenwerte ab. Der aktuelle
+vollständige Gitterverlauf allein reproduziert das historische Ergebnis also
+nicht. Die Ghidra-Prüfung zeigt einen möglichen Weg über prozessglobale
+Residuenhistorie und Zeitrampenfaktor; dieser Weg ist noch nicht als alleinige
+Ursache isoliert. Die erzeugende Version und weitere Startbedingungen des
+historischen Eintrags sind unbekannt. Siehe
 [Zwei-Druckpunkt-Messung](../../references/rf2-reconstruction/sport225-two-pressure-matrix-route-20261130.md)
-und [Ghidra-Auswertung](../../references/rf2-reconstruction/sport225-ghidra-grid-history-audit-20261130.md).
+und [Original-Gitter-Messung](../../references/rf2-reconstruction/sport225-full-grid-record28-route-20261130.md)
+sowie [Ghidra-Auswertung](../../references/rf2-reconstruction/sport225-ghidra-grid-history-audit-20261130.md).
 [Matrix-Erfassung](../../references/rf2-reconstruction/sport225-onepoint-native-matrix-route-20261130.md),
 [frischer Wiederholungsvergleich](../../references/rf2-reconstruction/sport225-fresh-matrix-repeat-result-20261130.md).
 

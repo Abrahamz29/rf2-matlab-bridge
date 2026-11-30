@@ -22,6 +22,17 @@ except ImportError:
 
 
 def ply_schedule(angle,flags,lengths,weights):
+    return tuple((direction,weight) for direction,weight,_ in
+                 ply_schedule_with_volume_mode(angle,flags,lengths,weights))
+
+
+def ply_schedule_with_volume_mode(angle,flags,lengths,weights):
+    """9917e0's ply direction and branch-specific current-volume arithmetic.
+
+    The low-angle branch of flag 2 uses division (997350 for direction 1,
+    inlined divsd for directions 0/2). Other branches multiply by a prepared
+    density reciprocal. The branch matters for last-bit rest-length parity.
+    """
     a=lengths[2] or lengths[0];b=lengths[6] or lengths[0]
     boundaries=(math.atan2(a,lengths[0]),math.atan2(a,-lengths[4]),
                 math.atan2(b,lengths[4]),math.atan2(b,-lengths[0]))
@@ -33,7 +44,9 @@ def ply_schedule(angle,flags,lengths,weights):
         interval=3 if angle>=high else 2 if angle>=math.pi*.5 else 1 if angle>=low else 0
         fraction=(angle-anchors[interval])/(anchors[interval+1]-anchors[interval])
         first,second=dirs[interval:interval+2]
-        result.extend(((first,(1.-fraction)*weights[first]),(second,weights[second]*fraction)))
+        divide=bit==2 and angle<math.pi*.5
+        result.extend(((first,(1.-fraction)*weights[first],divide),
+                       (second,weights[second]*fraction,divide)))
     return tuple(result)
 
 
@@ -84,12 +97,13 @@ def initialize_source(model,*,temperature=298.15,section_count=None,layer_count=
                 current[1].append(f.values)
         for (degrees,thickness,flags),rows in plies:
             table=native_material_table(rows);reference=table.sample(298.15).values;material=table.sample(temperature).values
-            for direction,weight in ply_schedule(degrees*0.017453292519943295,int(flags),[s.rest_length for s in profiles[i].slots],weights[i]):
+            for direction,weight,divide_volume in ply_schedule_with_volume_mode(degrees*0.017453292519943295,int(flags),[s.rest_length for s in profiles[i].slots],weights[i]):
                 if profiles[i].slots[direction].rest_length==0:
                     # Native absent-end slot performs0/0 but does not store
                     # stiffness; volume increments are zero. Avoid Python0/0.
                     continue
-                accumulate_ply(profiles,i,direction,weight,thickness,reference,material)
+                accumulate_ply(profiles,i,direction,weight,thickness,reference,material,
+                               divide_current_volume=divide_volume)
     mesh=build_mesh(inner,outer,section_count=sections,layer_count=layers)
     positions=tuple(p.position for p in mesh);masses=[1.1754943508222875e-38]*len(mesh);volumes=[0.]*len(mesh)
     def index(s,l,p):return ((s%sections)*layers+l)*n+p

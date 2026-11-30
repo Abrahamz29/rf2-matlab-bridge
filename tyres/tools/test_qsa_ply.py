@@ -37,6 +37,20 @@ class PlyTests(unittest.TestCase):
         self.assertEqual(result.reference_volume,1e108)
         self.assertEqual(profiles[0].slots[0].tension,0)
 
+    def test_current_volume_divide_vs_reciprocal_last_bit(self):
+        rest=0.014930321509747421
+        weight=0.004449179972908947
+        ref=(1200.,0.,0.,1.,0.,0.)
+        current=(1190.,0.,0.,1.,0.,0.)
+        results=[]
+        for divide in (True,False):
+            profiles=prepared_profile_slots([[rest]*8])
+            result=accumulate_ply(profiles,0,3,weight,0.000421,ref,current,
+                                  divide_current_volume=divide)
+            results.append(result.current_volume)
+        self.assertEqual([x.hex() for x in results],
+                         ['0x1.e47d98c992437p-27','0x1.e47d98c992438p-27'])
+
     def test_geometric_projection(self):
         self.assertEqual(geometric_ply_weight((0,0,0),(0,2,0),(0,3,0),(0,4,0),(0,5,0)),0)
         self.assertEqual(geometric_ply_weight((1,0,0),(1,2,0),(1,0,4),(99,6,0),(-99,0,8)),5)
