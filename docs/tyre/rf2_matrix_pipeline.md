@@ -149,6 +149,15 @@ sowie [Ghidra-Auswertung](../../references/rf2-reconstruction/sport225-ghidra-gr
 [Matrix-Erfassung](../../references/rf2-reconstruction/sport225-onepoint-native-matrix-route-20261130.md),
 [frischer Wiederholungsvergleich](../../references/rf2-reconstruction/sport225-fresh-matrix-repeat-result-20261130.md).
 
+Ein Vergleich der drei vorhandenen Erfolgs-Pakete zeigt genauer, wo der
+**frische** Gitterkontexteffekt sitzt: Der numerische Fall-4-Endzustand und
+alle 32 Matrixfelder außerhalb des X-Blocks sind bitgenau gleich. Bereits
+Fall 0 speichert andere Grundzustands- und Profilwerte. Seine X-Basisänderung
+erklärt höchstens etwa 1,7 % der vier abweichenden X-Matrixfelder; die
+belasteten X-Antworten aus Fall 1 und 2 müssen ebenfalls verschieden sein.
+Der historische TGM-Eintrag bleibt davon getrennt und hat unbekannte
+Generator-Provenienz. [Endzustandsvergleich](../../references/rf2-reconstruction/sport225-matrix-case4-endstate-crossrun-20261130.md).
+
 Ein neuer Sport225-Patch-Vergleich reicht vom nativen Counter-512-Zustand bis
 vor Counter 538: 26 Quellcode-Schritte stimmen bei Positionen,
 Geschwindigkeiten, bisherigen Kräften und Reglerfeldern bitgenau. Der

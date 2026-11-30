@@ -55,6 +55,51 @@ captured separately** in these packets, so direct bitwise equality of its
 internal case-4 output is not independently established. The stored
 case-4 matrix contribution is bitwise equal.
 
+## What can be isolated from the retained case-0 header
+
+The target `lookup_record` contains 24 header and 196 profile doubles.
+At successful structural case 4, fields 0-8 have already been written from
+the baseline test; header fields 9-11 are zero in all three packets because
+the subsequent Patch/volume work has not run. The common total mass is
+`11.311250722447982` kg, so the native Fx and Mx amplitudes are
+`452.45002889791925` N and `141.39063403059978` Nm.
+
+Relative to the virgin one-point run, **all 196 profile doubles differ** in
+each other context, with maximum absolute differences `1.548295685049883e-06`
+(two pressures) and `1.437396960887738e-06` (full grid). Each of the four
+per-node profile fields differs at all 49 nodes. Header baseline X center
+(`header[3]`) changes by `+8.75260815820358e-09` m and
+`-5.9905382855591675e-09` m respectively; baseline X rotation
+(`header[4]`) changes by `+3.636064631167273e-10` and
+`+5.883143042627356e-10` rad. Baseline inertia and gas-volume fields
+0-2 and 5-8 also change. This directly establishes a case-0 output
+difference before Fx/Mx matrix assembly.
+
+The changed four X-block C fields cannot be explained by that baseline
+shift alone. Using the observed baseline difference and the native
+`(loaded_response - baseline) * (1/amplitude)` formula gives:
+
+| Context vs one point | C field | Actual ΔC | ΔC if only baseline changed | Implied loaded-response change, approximate |
+| --- | --- | ---: | ---: | ---: |
+| Two pressures | `C[0,0]` | `-7.585712812407498e-09` | `-1.934491678456346e-11` | `-3.4234033730269403e-06` m |
+| Two pressures | `C[0,3]` | `-4.774542787614851e-10` | `-8.036389432936988e-13` | `-2.156605957599552e-07` rad |
+| Two pressures | `C[3,0]` | `-1.738759033841787e-08` | `-6.190373371060305e-11` | `-2.44968981405503e-06` m |
+| Two pressures | `C[3,3]` | `-1.8544520790767557e-10` | `-2.5716446185398357e-12` | `-2.5856609060879304e-08` rad |
+| Full grid | `C[0,0]` | `+1.2881952302035942e-09` | `+1.3240220804385758e-11` | `+5.76853430846137e-07` m |
+| Full grid | `C[0,3]` | `+7.88609467798303e-11` | `-1.3002857038063528e-12` | `+3.626895195371643e-08` rad |
+| Full grid | `C[3,0]` | `+4.435748112751434e-09` | `+4.2368706574034414e-11` | `+6.211826997764024e-07` m |
+| Full grid | `C[3,3]` | `-3.236300139622744e-08` | `-4.160914252180329e-12` | `-4.575236972241461e-06` rad |
+
+The last column reconstructs `baseline + C*amplitude` from stored
+rounded doubles; it is not a captured native observer return. The
+baseline-only column is at most about 1.7% of the actual change in
+magnitude. Thus the case-1 and case-2 loaded X responses also changed.
+The retained final case-4 packet does not reveal **when within** cases
+0-2 the histories first diverged. A case-0 success packet is the first
+needed checkpoint; cases 1 and 2 then distinguish their individual loaded
+responses. The historical original TGM record is not among these three
+fresh native contexts and is not assigned this explanation.
+
 The next discriminating native measurement is a same-run packet at the
 successful target case-0, case-1 and case-2 returns in both a virgin
 one-point and a multi-point run. It should include the ring/profile
