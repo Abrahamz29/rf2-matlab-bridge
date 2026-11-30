@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import struct
 import subprocess
 import sys
 
@@ -45,6 +46,40 @@ def validate_combined_directory(folder: Path, *, runtime: str, base: str) -> dic
     folder = Path(folder)
     pre = validate_pre(folder, runtime=runtime, base=base)
     terrain = validate_terrain(folder, runtime=runtime)
+    input_meta = json.loads((folder / 'terrain_input-ranges.json').read_text(encoding='utf-8'))
+    input_raw = (folder / 'terrain_input.bin').read_bytes()
+    material_meta = json.loads((folder / 'terrain_materials-ranges.json').read_text(encoding='utf-8'))
+    material_raw = (folder / 'terrain_materials.bin').read_bytes()
+    primitive_count = input_meta['primitives']
+    primitive_start = 1816 + 32 * input_meta['nodes']
+    primitive_raw = input_raw[primitive_start:primitive_start + 24 * primitive_count]
+    material_count = max((primitive_raw[i * 24 + 19] + 1 for i in range(primitive_count)
+                          if primitive_raw[i * 24 + 12] & 8), default=0)
+    material_base = struct.unpack_from('<Q', material_raw, 0)[0] if len(material_raw) >= 8 else -1
+    ranges = material_meta.get('ranges')
+    expected_material_ranges = [
+        ('material pointer', int(terrain['terrain'], 16) + 0xb0, 8, 0)]
+    if material_count:
+        expected_material_ranges.append(('material heights', material_base, 4 * material_count, 8))
+    if (material_meta.get('kind') != 'snapshot' or material_meta.get('phase') != 'terrain_materials' or
+            material_meta.get('runtime') != runtime or material_meta.get('thread') != terrain['thread'] or
+            material_meta.get('frame') != terrain['frame'] or material_meta.get('terrain') != terrain['terrain'] or
+            material_meta.get('caller_return') != pre['caller_return'] or
+            material_meta.get('image_base') != input_meta.get('image_base') or
+            material_meta.get('caller_r9') != input_meta.get('caller_r9') or
+            material_meta.get('material_count') != material_count or
+            material_meta.get('primitive_count') != primitive_count or
+            material_meta.get('material_base') != hex(material_base) or
+            (material_count and not 0x10000 <= material_base < 0x800000000000) or
+            len(material_raw) != 8 + 4 * material_count or
+            material_meta.get('total_bytes') != len(material_raw) or
+            material_meta.get('sha256') != _sha(material_raw) or
+            not isinstance(ranges, list) or len(ranges) != len(expected_material_ranges)):
+        raise ValueError('Combined material phase/invocation/hash')
+    for row, (label, address, size, offset) in zip(ranges, expected_material_ranges):
+        if (row.get('label') != label or int(row.get('address', '0'), 16) != address or
+                row.get('size') != size or row.get('offset') != offset):
+            raise ValueError('Combined material range')
     meta = json.loads((folder / 'terrain_grid_output-ranges.json').read_text(encoding='utf-8'))
     raw = (folder / 'terrain_grid_output.bin').read_bytes()
     frame = int(terrain['frame'], 16)
@@ -68,6 +103,7 @@ def validate_combined_directory(folder: Path, *, runtime: str, base: str) -> dic
         if phase_meta.get('caller_return') != pre['caller_return']:
             raise ValueError('Combined terrain caller changed')
     return dict(precontact=pre, terrain=terrain,
+                material_count=material_count, material_sha256=material_meta['sha256'],
                 grid_output_sha256=meta['sha256'],
                 scope='One selected 9ac770 caller, 98f150 collision and aac590 terrain call')
 

@@ -41,6 +41,8 @@ def compare(capture: Path, tgm: Path, table_path: Path) -> dict:
                 terrain_oracle=dict(status='captured_not_replayed',
                     triangle_count=terrain['triangle_count'],
                     raw_sha256=terrain['raw_sha256'],
+                    material_count=observed['material_count'],
+                    material_sha256=observed['material_sha256'],
                     grid_output_sha256=observed['grid_output_sha256'],
                     thread=terrain['thread'], frame=terrain['frame']),
                 scope='Source replay of 9ac770 entry to 98f150 collision entry; '

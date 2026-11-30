@@ -1,7 +1,7 @@
 /* One selected R1 9ac770 -> 98f150 -> aac590 read-only observation. */
 const cfg=CONFIG,base=ptr(cfg.base),runtime=ptr(cfg.runtime),hooks=[];
 let owner=null,frame=null,terrain=null,expectedTerrain=null,callerTerrain=null,ownerMode=null,terrainShape=null;
-let entry=null,output=null,gridOutput=null,triangles=0,consumed=0,finished=false;
+let entry=null,materials=null,output=null,gridOutput=null,triangles=0,consumed=0,finished=false;
 let phase=0,caller=null;
 function stop(){for(const h of hooks)h.detach();}
 function fail(e){if(finished)return;finished=true;send({kind:'failure',error:String(e)});stop();}
@@ -39,8 +39,9 @@ hooks.push(Interceptor.attach(base.add(0x98f150),{
    ownerMode=args[3].isNull()?'global-fallback':'supplied';this.chosen=true;
   }catch(e){fail(e);}},
  onLeave(){if(!this.chosen||finished)return;try{
-  if(phase!==2||!entry||!output||!gridOutput||consumed!==triangles)throw Error('Incomplete terrain producer invocation');
-  send(entry.metadata,entry.raw);send(output.metadata,output.raw);send(gridOutput.metadata,gridOutput.raw);
+  if(phase!==2||!entry||!materials||!output||!gridOutput||consumed!==triangles)throw Error('Incomplete terrain producer invocation');
+  send(entry.metadata,entry.raw);send(materials.metadata,materials.raw);
+  send(output.metadata,output.raw);send(gridOutput.metadata,gridOutput.raw);
   finished=true;send({kind:'complete',runtime:runtime.toString(),thread:owner,
    caller_return:caller.toString(),triangles,consumed});stop();
  }catch(e){fail(e);}}
@@ -59,7 +60,7 @@ hooks.push(Interceptor.attach(base.add(0x9906b8),{onEnter(){
   if(nodes<1||nodes>2048||primitives<1||primitives>4096||vertices<3||vertices>4096)
    throw Error('Terrain allocation count ceiling');
   const nodeBase=terrain.add(0x68).readPointer(),primitiveBase=terrain.add(0x80).readPointer(),
-    vertexBase=terrain.add(0x98).readPointer();
+    vertexBase=terrain.add(0x98).readPointer(),materialBase=terrain.add(0xb0).readPointer();
   terrainShape={nodes,primitives,vertices,nodeBase:nodeBase.toString(),
     primitiveBase:primitiveBase.toString(),vertexBase:vertexBase.toString()};
   const entries=[[terrain,0xa8,'terrain header'],[this.context.rdx,64,'query'],
@@ -69,6 +70,14 @@ hooks.push(Interceptor.attach(base.add(0x9906b8),{onEnter(){
    [vertexBase,vertices*64,'terrain vertices']];
   entry=packet('terrain_input',entries,{resolution:7,stack:this.context.rsp.toString(),
     xmm3_low64:xmmLow64(this.context.xmm3),owner_mode:ownerMode,...terrainShape},430000);
+  const primitiveBytes=new Uint8Array(entry.raw,1816+nodes*32,primitives*24);let materialCount=0;
+  for(let i=0;i<primitives;i++)if(primitiveBytes[i*24+12]&8)
+    materialCount=Math.max(materialCount,primitiveBytes[i*24+19]+1);
+  if(materialCount&&materialBase.isNull())throw Error('Missing special-grid material array');
+  const materialEntries=[[terrain.add(0xb0),8,'material pointer']];
+  if(materialCount)materialEntries.push([materialBase,materialCount*4,'material heights']);
+  materials=packet('terrain_materials',materialEntries,{material_base:materialBase.toString(),
+    material_count:materialCount,primitive_count:primitives},8+256*4);
  }catch(e){fail(e);}
 }}));
 hooks.push(Interceptor.attach(base.add(0x9906bd),{onEnter(){
@@ -79,7 +88,8 @@ hooks.push(Interceptor.attach(base.add(0x9906bd),{onEnter(){
    terrain.add(0x8c).readU32()!==terrainShape.vertices||
    !terrain.add(0x68).readPointer().equals(ptr(terrainShape.nodeBase))||
    !terrain.add(0x80).readPointer().equals(ptr(terrainShape.primitiveBase))||
-   !terrain.add(0x98).readPointer().equals(ptr(terrainShape.vertexBase)))throw Error('Terrain allocation changed');
+   !terrain.add(0x98).readPointer().equals(ptr(terrainShape.vertexBase))||
+   !terrain.add(0xb0).readPointer().equals(ptr(materials.metadata.material_base)))throw Error('Terrain allocation changed');
   const begin=runtime.add(0xda0).readPointer(),end=runtime.add(0xda8).readPointer();
   if(end.compare(begin)<0||end.sub(begin).compare(ptr(512*8))>0||
    end.sub(begin).toUInt32()%8)throw Error('Triangle pointer-vector bound');

@@ -26,12 +26,18 @@ instruction signatures. Its single injected script then requires:
    populated terrain BVH nodes, primitives and vertices. The terrain owner,
    pointer/count header, stack geometry, resolution 7 and XMM3 low 64 bits
    are bound to this call.
-4. Immediately after `aac590` at `base+9906bd`: `terrain_output` retains
+4. The `terrain_materials` packet captures `terrain+0xb0` and, for each
+   special-grid primitive (flag byte `+12` bit 3), the bounded material
+   height table through the greatest referenced byte `+19` index. This
+   adds at most 8+256×4 = 1,032 bytes and closes the previously missing
+   read needed by the prepared special-grid replay. The packet is linked
+   to the same terrain/frame/caller and its pointer is checked on return.
+5. Immediately after `aac590` at `base+9906bd`: `terrain_output` retains
    up to 512 ordered triangle pointers, index triplets and three vertex
    positions per triangle. `terrain_grid_output` additionally retains the
    post-call 49 pointer and 49 position slots (1,568 bytes). Each emitted
    triangle must subsequently reach `aab010` at `base+99117c` in order.
-5. `98f150` return closes the capture only after all above phases and all
+6. `98f150` return closes the capture only after all above phases and all
    triangle-consumption checks. The bridge writes raw packets atomically
    to fresh paths and verifies phase order, raw byte ceilings and identity.
    The Python validator reopens every packet and checks hashes, source
@@ -52,20 +58,21 @@ python tyres/tools/capture_r1_precontact_terrain.py PID tyres/cache/tgm/BFGoodri
 ```
 
 The process is not attached merely by importing or testing this module.
-Eleven targeted synthetic tests across combined and terrain packet validators
+Twelve targeted synthetic tests across combined and terrain packet validators
 pass, as do Python compilation and both Node syntax checks. No native result
 or source-only force parity is claimed before the coordinated capture.
 
 ## Combined comparison
 
-`tyres/tools/compare_r1_precontact_terrain.py` first validates all five raw
+`tyres/tools/compare_r1_precontact_terrain.py` first validates all six raw
 phases against the combined manifest. It then calls the existing
 `compare_r1_precontact_samecall.py` arithmetic with the verified precontact
 packet hashes adapted **in memory** to its standalone manifest interface.
 The result reports source parity for the `9ac770` entry-to-collision rigid
 state separately from an `aac590` input/output **capture-only** inventory.
 It does not label the native triangle list or post-call grids as source
-generated. Once a real combined capture exists, run:
+generated. The material count and packet hash are included in the terrain
+inventory. Once a real combined capture exists, run:
 
 ```powershell
 python tyres/tools/compare_r1_precontact_terrain.py FRESH_DIRECTORY tyres/cache/tgm/BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm tyres/output/reconstruction/r1-runtime-table-precontact-20261130.json --out FRESH_REPORT.json

@@ -15,7 +15,7 @@ try{
    if(p.runtime!==input.runtime)throw Error('Armed runtime mismatch');
    console.log('ARMED bounded R1 precontact and terrain producer');
   }else if(p.kind==='snapshot'){
-   if(p.runtime!==input.runtime||p.phase!==['entry','collision','terrain_input','terrain_output','terrain_grid_output'][phases.length]||
+   if(p.runtime!==input.runtime||p.phase!==['entry','collision','terrain_input','terrain_materials','terrain_output','terrain_grid_output'][phases.length]||
     !Number.isInteger(p.thread)||
     data===null||data===undefined)throw Error('Snapshot identity/phase');
    if(phases.length<2){
@@ -29,13 +29,13 @@ try{
     if(terrainIdentity!==null&&terrainIdentity!==key)throw Error('Terrain invocation changed');terrainIdentity=key;
    }
    const raw=Buffer.from(data),limit=phases.length<2?0x1408:
-     p.phase==='terrain_input'?430000:p.phase==='terrain_grid_output'?1568:50000;
+     p.phase==='terrain_input'?430000:p.phase==='terrain_materials'?1032:p.phase==='terrain_grid_output'?1568:50000;
    if(raw.length!==p.total_bytes||raw.length>limit||
       phases.length<2&&raw.length!==0x1408)throw Error('Packet byte budget');
    p.sha256=createHash('sha256').update(raw).digest('hex');
    save(p.phase+'.bin',raw);save(p.phase+'-ranges.json',JSON.stringify(p,null,2));phases.push(p.phase);
   }else if(p.kind==='complete'){
-   if(phases.join(',')!=='entry,collision,terrain_input,terrain_output,terrain_grid_output'||
+   if(phases.join(',')!=='entry,collision,terrain_input,terrain_materials,terrain_output,terrain_grid_output'||
     JSON.stringify([p.thread,p.caller_return])!==callerIdentity||p.runtime!==input.runtime||
     p.triangles!==p.consumed||
     !Number.isInteger(p.triangles)||p.triangles<0||p.triangles>512)throw Error('Incomplete invocation');
