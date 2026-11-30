@@ -436,8 +436,11 @@ node counts disagree with their payload size must not be reshaped as valid data.
   See `references/rf2-reconstruction/runtime-contact-load.md`.
 - MATLAB now executes the six native-order compliance solves and exposes all
   pivot/row traces and header12..23. An actual R2025b run matches835 synthetic
-  Python solver values bitwise, including singular cases. This is a solver-port
-  check, not native structural-equilibrium validation.
+  Python solver values bitwise, including singular cases. A second R2025b run
+  uses a completed native Sport225 case-4 matrix and matches all twelve
+  stored inverse header words bitwise. This verifies the matrix-to-header
+  algebra for one native condition, not independent structural equilibrium.
+  See `../../references/rf2-reconstruction/matlab-native-compliance-matrix-20261130.md`.
 - Modern and legacy containers decoded; modern lookup and patch checksums
   reproduced on real files. The ModMode writer establishes the second checksum
   algorithm. All 44 R1/GY patch streams match; GY remains structurally invalid.
