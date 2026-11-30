@@ -7,14 +7,16 @@ function fail(e){if(done)return;done=true;send({kind:'failure',error:String(e)})
 function checked(p,n){if(n<=0||n>5300000||p.compare(ptr('0x10000'))<0||p.add(n).compare(ptr('0x800000000000'))>=0)throw Error('Bounded pointer');return p.readByteArray(n);}
 function profileGate(p){for(let i=0;i<cfg.nodes;i++)for(let j=0;j<3;j++)if(p.add(i*0x2d0+j*8).readDouble()!==cfg.outer_profile[i][j])throw Error('Source profile changed');}
 function axisGate(){
- if(!cfg.expected_axes)return;
+ if(!cfg.expected_axes&&!cfg.expected_axis_vectors)return;
  const offsets=[0xac8,0xaf0,0xb18];
- if(!Array.isArray(cfg.expected_axes)||cfg.expected_axes.length!==3)throw Error('Expected QSA axes config');
+ const vectors=cfg.expected_axis_vectors||cfg.expected_axes.map(v=>[v]);
+ if(!Array.isArray(vectors)||vectors.length!==3)throw Error('Expected QSA axes config');
  for(let i=0;i<3;i++){
   const b=qsa.add(offsets[i]).readPointer(),e=qsa.add(offsets[i]+8).readPointer();
-  if(b.isNull()||e.sub(b).compare(ptr(16))!==0)throw Error('Diagnostic QSA axis count');
-  checked(b,16);
-  if(b.readDouble()!==cfg.expected_axes[i])throw Error('Diagnostic QSA axis value');
+  const values=vectors[i];
+  if(!Array.isArray(values)||values.length<1||values.length>64||b.isNull()||e.sub(b).compare(ptr(values.length*16))!==0)throw Error('Diagnostic QSA axis count');
+  checked(b,values.length*16);
+  for(let j=0;j<values.length;j++)if(b.add(j*16).readDouble()!==values[j])throw Error('Diagnostic QSA axis value');
  }
 }
 const signature=Array.from(new Uint8Array(checked(base.add(0x99f260),15)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -26,6 +28,7 @@ const hook=Interceptor.attach(base.add(0x99f260),{onEnter(args){
  if(done||!args[0].equals(qsa))return;
  const id=args[1].toUInt32();
  if(id%5!==4||id>=cfg.structural_test_limit)return;
+ if(cfg.target_test_id!==undefined&&id!==cfg.target_test_id)return;
  this.selected=true;this.testId=id;this.thread=this.threadId;
 },onLeave(ret){
  if(done||!this.selected||ret.toUInt32()!==1)return;

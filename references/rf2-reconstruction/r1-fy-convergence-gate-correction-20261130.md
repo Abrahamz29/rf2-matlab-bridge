@@ -37,9 +37,10 @@ localization, not proof that a specific bead link or anchor creates it.
 The original barrier decoder labeled QSA+0x10 as `ramp` and QSA+0x18 as
 `damping`. The native step code reads/writes QSA+0x18 at
 `0x1409a3d2e/0x1409a3d63`, increments it by **0.0002**, caps it at 1, and
-multiplies the step time by it at `0x1409a3fd9`; this is the time-step ramp. QSA+0x10 is
-the user DT multiplier, constant 0.13 across the eight raw packets.
-QSA+0x28 is the actual adaptive velocity damping (`0x1409a3fca`); raw values at barriers
+multiplies the step time by it at `0x1409a3fd9`; this is the time-step ramp.
+QSA+0x10 is the user DT multiplier, constant 0.13 across the eight raw
+packets. QSA+0x28 is the actual adaptive velocity damping (`0x1409a3fca`);
+raw values at barriers
 723099 and 723199 are `0.99` and `0.9993326827114547`.
 The corrected decoder exposes `user_dt_multiplier`, `ramp` and `damping`
 from +0x10, +0x18 and +0x28, respectively. The historical
@@ -48,8 +49,8 @@ packets and computed force criterion did not change.
 
 The ramp went from `0.854399999999961` at step 723099 to
 `0.5175999999999981` at step 723199. The scheduler contains a path that
-resets it to 0.5 (`0x1409a0a3d`) when a four-step mean-force sample exceeds 1000 and the
-previous two samples rise. Under that inspected path, the endpoint value
+resets it to 0.5 (`0x1409a0a3d`) when a four-step mean-force sample exceeds
+1000 and the previous two samples rise. Under that inspected path, the endpoint value
 equals 0.5 plus **88** later increments, placing the most recent reset
 after the twelfth step of this batch: QSA step **723111**, global adaptive
 counter **846112**. This timing is an inference; the intermediate samples

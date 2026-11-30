@@ -1,0 +1,34 @@
+{
+  "source_sha256": "aad9761f60301472fd6159acea918b78a67cdbcebe75b6a7e684beb973542171",
+  "derived_sha256": "da607e2cc322d0a0ea0f6919a793de55035c3be4f2f2a299220ae2145d6a79ed",
+  "axes": {
+    "GaugePressure": [
+      160000.0,
+      234100.0
+    ],
+    "CarcassTemperature": [
+      353.15
+    ],
+    "RotationSquared": [
+      0.0
+    ]
+  },
+  "source_axis_counts": [
+    5,
+    3,
+    4
+  ],
+  "source_record_indices": [
+    16,
+    28
+  ],
+  "source_record_sha256": [
+    "c2eff05592b6d7aca6bf17f00d5168e5447d0ba7c5fa82d0f4bf35dec654c29c",
+    "d04e0f95987b7796d3b37a0b16c9c718b21064021014cc3ffa5f50e766d44068"
+  ],
+  "compact_lookup_sha256": "bfd257fb74bbcfbbcff778f5acf2bf66f7a2e95ab69510ee1bdb7bc246294fa2",
+  "compact_target_record_sha256": "1c57c5693b4a5f41fb0c0602754af4820f2c97a2aefe26a0edae82b90c315d25",
+  "legacy_checksum": "omitted: ModMode legacy Bin loader ignores Checksum",
+  "native_load": "untested",
+  "qsa_convergence": "untested"
+}

@@ -12,3 +12,13 @@ test('diagnostic recording accepts only the requested first-grid case', () => {
   for (const id of [4, 7, 9]) assert.equal(acceptsTest({expected_test_id:2}, {test_id:id}), false);
   assert.equal(acceptsTest({expected_test_id:5}, {test_id:5}), false);
 });
+
+test('two-point diagnostic accepts only final case of second grid point', () => {
+  assert.equal(acceptsTest({expected_test_id:9}, {test_id:9}), true);
+  for (const id of [4, 8, 10, 14]) assert.equal(acceptsTest({expected_test_id:9}, {test_id:id}), false);
+});
+
+test('full-grid diagnostic accepts only case 144', () => {
+  assert.equal(acceptsTest({expected_test_id:144}, {test_id:144}), true);
+  for (const id of [4, 9, 139, 143, 145, 149]) assert.equal(acceptsTest({expected_test_id:144}, {test_id:id}), false);
+});

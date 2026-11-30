@@ -121,7 +121,14 @@ gespeicherten Headerfelder exakt (Identitätsrest 3,87e-18). Der historische
 Originaleintrag am gleichen P/T/omega²-Punkt weicht weiterhin ab. Die zwei
 frischen Läufe schließen Wiederholungsstreuung **unter diesen Bedingungen**
 als Erklärung aus; ursprüngliche Solverversion und Gitterhistorie bleiben
-unbekannt. Die volle Gittererzeugung ist noch nicht reproduziert.
+unbekannt. Die volle Gittererzeugung ist noch nicht reproduziert. Ein nativer
+Zwei-Druckpunktlauf nutzt denselben Ziel-Datensatz nach einem vorherigen
+Druckpunkt: Vier der 36 Matrixwerte und alle 196 Knotenwerte ändern sich.
+Der Gitterkontext beeinflusst das Ergebnis messbar. Die Ghidra-Prüfung zeigt
+einen möglichen Weg über prozessglobale Residuenhistorie und Zeitrampenfaktor;
+dieser Weg ist noch nicht als alleinige Ursache isoliert. Siehe
+[Zwei-Druckpunkt-Messung](../../references/rf2-reconstruction/sport225-two-pressure-matrix-route-20261130.md)
+und [Ghidra-Auswertung](../../references/rf2-reconstruction/sport225-ghidra-grid-history-audit-20261130.md).
 [Matrix-Erfassung](../../references/rf2-reconstruction/sport225-onepoint-native-matrix-route-20261130.md),
 [frischer Wiederholungsvergleich](../../references/rf2-reconstruction/sport225-fresh-matrix-repeat-result-20261130.md).
 

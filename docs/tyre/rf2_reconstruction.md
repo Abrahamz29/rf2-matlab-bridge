@@ -34,13 +34,27 @@ node counts disagree with their payload size must not be reshaped as valid data.
   source-record difference is therefore not observed repeat noise under these
   controls; generating executable and prior grid trajectory remain unknown.
   See `../../references/rf2-reconstruction/sport225-fresh-matrix-repeat-result-20261130.md`.
+- A fresh two-pressure Sport225 run reuses the exact target input record and
+  physical condition from the one-point run. One preceding pressure point
+  changes four of 36 compliance-matrix values, four of twelve inverse values,
+  and all 196 per-node lookup values. This establishes a grid-context effect;
+  it does not isolate the scheduler from other preceding-state causes or
+  reproduce the original 60-point grid. See
+  `../../references/rf2-reconstruction/sport225-two-pressure-matrix-route-20261130.md`.
+- An R1 Fy step-24 capture now includes the live prepared profile in the same
+  call as the post-bulk and pre-pressure states. Replaying 57,330 structural
+  links reproduces all 86,940 post-link force components bitwise. Source
+  preparation at 348.15 K matches 1,064 of 1,092 profile doubles bitwise;
+  the largest remaining coefficient difference is 3.47e-18. Bulk force,
+  complete equilibrium and force generation from TGM alone remain open. See
+  `../../references/rf2-reconstruction/r1d-fy24-native-link-source-parity-20261130.md`.
 - A fresh native R1 one-point Fy step-24 capture separates link-complete,
   pressure-complete and anchor-complete force vectors in the same call. Source
   gauge pressure 210,000 Pa plus external 101,325 Pa gives the selected inner
   pressure; the virgin snapshot's 251,325 Pa value predates test selection.
   Replaying 28,560 pressure quads from the native entry state matches all
   86,940 native post-pressure force components bitwise. The upstream
-  bulk/link force and Fy convergence remain open. See
+  bulk force and Fy convergence remain open. See
   `../../references/rf2-reconstruction/r1d-fy24-native-pressure-parity-20261130.md`.
 - A second native R1 one-point Fy capture at the 24th force call isolates the
   anchor loop after displacement. It changes only 840 endpoint states; all
