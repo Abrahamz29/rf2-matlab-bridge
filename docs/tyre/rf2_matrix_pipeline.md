@@ -139,11 +139,13 @@ Reduktion, ersetzt aber keinen unabhängig gelösten Fall 1 oder 2.
 [Observer-Vergleich](../../references/rf2-reconstruction/sport225-early-matrix-observer-replay-20261130.md),
 [CRT-Winkelbeleg](../../references/rf2-reconstruction/sport225-ring-crt-atan-matrix-parity-20261130.md).
 
-Aus den separat gespeicherten nativen Case-4-Endknoten ergeben sich auch
-alle **8/8** My/Mz-Matrixfelder bitgenau, und zwar in zwei unabhängigen
-Einpunktaufnahmen. Der gelöste Case-3-Fy-Zustand wurde in diesen Paketen
-nicht aufgezeichnet; seine acht Fy/Fz-Felder sind daher noch keine
-unabhängig nachgerechnete Observer-Ausgabe.
+Aus den separat gespeicherten nativen Case-4-Endknoten ergeben sich alle
+**8/8** My/Mz-Matrixfelder bitgenau, und zwar in zwei unabhängigen
+Einpunktaufnahmen. Ein neuer erfolgreicher Case-3-Fy-Mitschnitt liefert nun
+auch die zuvor fehlenden gelösten Knoten: Sein Quellbeobachter reproduziert
+alle **8/8** Fy/Fz-Matrixfelder bitgenau. Beide Vergleiche beginnen bei
+nativen Endzuständen und beweisen keine unabhängig gelöste Fy/My-Trajektorie.
+[Case-3-Reduktion](../../references/rf2-reconstruction/sport225-case3-fy-matrix-observer-parity-20261130.md),
 [Case-4-Reduktion](../../references/rf2-reconstruction/sport225-case4-my-matrix-observer-parity-20261130.md).
 
 | Block von C | Einheit |

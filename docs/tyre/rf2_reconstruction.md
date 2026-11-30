@@ -27,6 +27,14 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-11-30
 
+- A native Sport225 Case-3 Fy return contains all 11,956 solved node states
+  after 12,400 full-state steps and passes the measured force threshold.
+  Recomputing the ring center and rotation from those nodes reproduces all
+  eight Fy/Fz compliance-matrix fields bitwise. This closes the observed
+  solved-state-to-matrix reduction for Case 3; its source-only convergence
+  trajectory remains open. See
+  `../../references/rf2-reconstruction/sport225-case3-fy-linked-native-result-20261130.md`
+  and `../../references/rf2-reconstruction/sport225-case3-fy-matrix-observer-parity-20261130.md`.
 - A linked Sport225 native invocation reached Case 0 convergence at step
   20,000 and entered Case 1 without a new axisymmetric force-assembler call
   before the first integration. Case 1 resets position, velocity and force
