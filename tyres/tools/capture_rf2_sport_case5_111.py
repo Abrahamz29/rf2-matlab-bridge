@@ -1,4 +1,4 @@
-"""Read-only Sport225 case-5 counter-111 bracketing recorder.
+"""Read-only Sport225 case-5 step-99..107 bracketing recorder.
 
 Captures full node state after selected integrations and after the following
 adaptive scheduler update. The caller stops tTool after this recorder exits.
@@ -19,7 +19,7 @@ from capture_rf2_sport_qsa_matrix_probe import AXES, NODES, PROBE_SHA, probe_rec
 from capture_rf2_sport_patch_rotation_refresh import validate_bulk_idle
 from capture_rf2_sport_patch_scheduler import packet as decode_stage
 
-COUNTERS = (97, 103, 107, 111, 112)
+COUNTERS = (97, 99, 103, 107, 112)
 PHASES = tuple(f"counter{counter}_{phase}" for counter in COUNTERS
                for phase in ("exit", "scheduled"))
 STATE_COUNT = NODES * 2 * 122

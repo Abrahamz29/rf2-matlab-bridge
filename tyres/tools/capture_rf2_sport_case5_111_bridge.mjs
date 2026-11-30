@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 const input=await new Promise(resolve=>{let s='';process.stdin.setEncoding('utf8');
  process.stdin.on('data',v=>s+=v);process.stdin.on('end',()=>resolve(JSON.parse(s)));});
 const frida=await import(pathToFileURL('C:/Users/Victor/.local/share/rea-tools/node_modules/frida/build/src/frida.js').href);
-const counters=[97,103,107,111,112];
+const counters=[97,99,103,107,112];
 const phases=counters.flatMap(c=>[`counter${c}_exit`,`counter${c}_scheduled`]);
 const cellCount=122*(49-1),chunkCells=512,chunks=Math.ceil(cellCount/chunkCells);
 const cellPacketBytes=8*8+10*9*8;
@@ -23,7 +23,7 @@ try{
    if(p.qsa!==input.qsa||p.test_id!==5||p.phases!==phases.length||
       p.rotation_chunks!==phases.length*chunks||
       JSON.stringify(p.counters)!==JSON.stringify(counters))throw Error('Arm identity');
-   console.log('ARMED Sport case-5 counter-111 recorder');
+   console.log('ARMED Sport case-5 step-107 bracket recorder');
   }else if(p.kind==='stage'){
    if(index>=phases.length||rotationIndex!==index*chunks||p.phase!==phases[index]||
       p.counter!==counters[Math.floor(index/2)]||p.test_id!==5||

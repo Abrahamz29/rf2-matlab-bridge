@@ -1,4 +1,4 @@
-"""Compare counter-111 bracketed Sport225 case-5 nodes and rotations with source.
+"""Compare step-99..107 bracketed Sport225 case-5 nodes and rotations with source.
 
 The source begins at a *current-format*, hash-bound counter-32 checkpoint.
 Native counter 97 must match before interpreting later selected differences.

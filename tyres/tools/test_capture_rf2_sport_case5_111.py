@@ -1,4 +1,4 @@
-"""Offline checks for the bounded Sport225 Case-5 counter-111 recorder."""
+"""Offline checks for the bounded Sport225 Case-5 step-107 bracket recorder."""
 
 import json
 from pathlib import Path
@@ -15,12 +15,12 @@ FIXTURE = (Path(__file__).resolve().parents[1] / "output" / "reconstruction" /
 
 class Counter111CaptureTest(unittest.TestCase):
     def test_selected_order_and_bounded_hook(self):
-        self.assertEqual(COUNTERS, (97, 103, 107, 111, 112))
+        self.assertEqual(COUNTERS, (97, 99, 103, 107, 112))
         self.assertEqual(PHASES[0], "counter97_exit")
         self.assertEqual(PHASES[-1], "counter112_scheduled")
         script = Path(__file__).with_name("capture_rf2_sport_case5_111.js").read_text(encoding="utf-8")
         bridge = Path(__file__).with_name("capture_rf2_sport_case5_111_bridge.mjs").read_text(encoding="utf-8")
-        self.assertIn("'97,103,107,111,112'", script)
+        self.assertIn("'97,99,103,107,112'", script)
         self.assertIn("steps_seen!==113", bridge)
 
     @unittest.skipUnless((FIXTURE / "before.json").exists(), "retained native fixture absent")

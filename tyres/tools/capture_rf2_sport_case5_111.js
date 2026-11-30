@@ -1,4 +1,4 @@
-/* Read-only case-5 counter-111 bracket and complete persisted rotations. */
+/* Read-only case-5 step-99..107 bracket and complete persisted rotations. */
 const cfg=CONFIG,base=ptr(cfg.base),qsa=ptr(cfg.qsa),controller=ptr(cfg.controller);
 const stateBytes=cfg.nodes*cfg.layers*cfg.sections*0xb0;
 const cellCount=cfg.sections*(cfg.nodes-1),cellSize=0xbf8,chunkCells=512;
@@ -71,7 +71,7 @@ for(const [name,rva,signature] of [['caller',0x99f260,'488bc44c89401889501048894
  ['bulk',0xba210,'48895c2408555657415641574883'],
  ['bulk_caller',0xb84f8,'e8131d0000']])
  if(hex(base.add(rva),signature.length/2)!==signature)throw Error(name+' code signature changed');
-if(!Array.isArray(cfg.counters)||cfg.counters.join(',')!=='97,103,107,111,112'||
+if(!Array.isArray(cfg.counters)||cfg.counters.join(',')!=='97,99,103,107,112'||
    !qsa.equals(controller.add(0x16a8))||controller.add(0x23a4).readU8()!==0||
    qsa.add(0x118).readU32()!==cfg.layers||qsa.add(0x11c).readU32()!==cfg.sections||
    qsa.add(0xb40).readU32()!==cfg.nodes)throw Error('Require idle Sport controller');
