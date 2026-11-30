@@ -1,0 +1,47 @@
+import fs from 'node:fs';
+import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+const input=await new Promise(resolve=>{let s='';process.stdin.setEncoding('utf8');
+ process.stdin.on('data',v=>s+=v);process.stdin.on('end',()=>resolve(JSON.parse(s)));});
+const frida=await import(pathToFileURL('C:/Users/Victor/.local/share/rea-tools/node_modules/frida/build/src/frida.js').href);
+let session,script,timer,success=null,entry=null,complete=null,finished=false;
+function save(name,data){const path=`${input.out}/${name}`;
+ if(fs.existsSync(path))throw Error('Existing capture file');
+ fs.writeFileSync(path+'.tmp',data,{flag:'wx'});fs.renameSync(path+'.tmp',path);}
+try{
+ session=await frida.attach(input.pid);script=await session.createScript(input.script);
+ let resolve,reject;const done=new Promise((yes,no)=>{resolve=yes;reject=no;});
+ script.message.connect((message,data)=>{try{
+  if(message.type==='error')throw Error(JSON.stringify(message));const p=message.payload;
+  if(p.kind==='armed'){
+   if(p.qsa!==input.qsa||p.target!=='case1_first_integration_entry'||
+      p.max_pre_step_force_calls!==8)throw Error('Arm identity');
+   console.log('ARMED Sport Case-1 first-entry recorder');
+  }else if(p.kind==='case0_success'){
+   if(success||p.qsa!==input.qsa||p.controller!==input.controller||
+      p.test_id!==0||p.step!==19999||p.scheduler.counter!==20000)
+     throw Error('Case-0 success/order');
+   success=p;save('case0-success.json',JSON.stringify(p,null,2));
+  }else if(p.kind==='case1_entry'){
+   if(!success||entry||p.qsa!==input.qsa||p.controller!==input.controller||
+      p.test_id!==1||p.step!==0xffffffff||p.thread!==success.thread||
+      !Array.isArray(p.force_calls)||p.force_calls.length>8||
+      !Array.isArray(p.ranges)||p.ranges.length!==3)
+     throw Error('Case-1 entry/order');
+   const raw=Buffer.from(data),expected=0x2d0+49*2*122*0xb0;
+   if(raw.length!==expected||p.total_bytes!==expected)throw Error('Entry packet length');
+   p.sha256=createHash('sha256').update(raw).digest('hex');entry=p;
+   save('case1-entry.bin',raw);save('case1-entry-ranges.json',JSON.stringify(p,null,2));
+  }else if(p.kind==='complete'){
+   if(finished||!entry||p.qsa!==input.qsa||p.test_id!==1||
+      p.thread!==entry.thread||p.force_call_count!==entry.force_calls.length)
+     throw Error('Incomplete Case-1 entry');
+   complete=p;finished=true;save('completion.json',JSON.stringify(p,null,2));resolve();
+  }else if(p.kind==='failure')throw Error(p.error);
+  else throw Error('Unexpected recorder message');
+ }catch(error){reject(error);}});
+ timer=setTimeout(()=>reject(Error('Case-1 entry timeout')),input.timeout*1000);
+ await script.load();await done;
+}catch(error){console.error(String(error));process.exitCode=1;}
+finally{clearTimeout(timer);try{if(script)await script.unload();}
+ finally{if(session)await session.detach();}}
