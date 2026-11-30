@@ -543,6 +543,13 @@ node counts disagree with their payload size must not be reshaped as valid data.
   implemented with native operation ordering and explicit prepared coefficients.
   Their helper tests do not establish complete thermal, pressure or wear
   evolution. See `rf2_runtime_heat_wear.md` for caller-integration status.
+- A retained-source audit indicates that the eight zero-timestep constructor
+  sector calls leave the initial 648-by-5 temperature projection unchanged
+  under finite intermediates. Those calls still mutate timers and sector/wear
+  side state. A same-invocation post-constructor and first-runtime capture is
+  required before independent multistep heat/pressure/wear validation. This
+  is a source inference, not native temperature parity. See
+  `../../references/rf2-reconstruction/r1-constructor-thermal-projection-audit-20261130.md`.
 - The interpolated52-float record now maps explicitly to seven contact profiles.
   Native72-cell angular sampling, wear-corrected geometry, plane projection and
   tangent basis are reconstructed. Prepared contact activation connects to a
