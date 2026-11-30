@@ -44,9 +44,11 @@ def compare(capture: Path, tgm: Path, table_path: Path) -> dict:
                     material_count=observed['material_count'],
                     material_sha256=observed['material_sha256'],
                     grid_output_sha256=observed['grid_output_sha256'],
+                    corrected_grid_sha256=observed['corrected_grid_sha256'],
+                    corrected_y_count=observed['corrected_y_count'],
                     thread=terrain['thread'], frame=terrain['frame']),
                 scope='Source replay of 9ac770 entry to 98f150 collision entry; '
-                      'same-call aac590 input/output and post-grid captured only')
+                      'same-call aac590 input/output and post-height grid captured only')
 
 
 def main() -> None:

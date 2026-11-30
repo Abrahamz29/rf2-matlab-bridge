@@ -36,14 +36,30 @@ def _combined(directory):
         material_count=0, primitive_count=1, total_bytes=8,
         sha256=hashlib.sha256(material_raw).hexdigest(), ranges=[
             dict(label='material pointer', address='0x3000b0', offset=0, size=8)])))
-    raw = bytes(1568)
+    raw = bytearray(1568)
+    struct.pack_into('<Q', raw, 0, 0x400000)
+    source_meta = json.loads((directory / 'terrain_input-ranges.json').read_text())
     (directory / 'terrain_grid_output.bin').write_bytes(raw)
     (directory / 'terrain_grid_output-ranges.json').write_text(json.dumps(dict(
         kind='snapshot', phase='terrain_grid_output', runtime='0x100000',
-        thread=123, frame='0x200000', terrain='0x300000', caller_return=CALLER,
+        thread=123, frame='0x200000', terrain='0x300000',
+        image_base=source_meta['image_base'], caller_r9=source_meta['caller_r9'],
+        caller_return=CALLER,
         total_bytes=1568, sha256=hashlib.sha256(raw).hexdigest(), ranges=[
             dict(label='post sample pointer grid', address='0x2000f0', offset=0, size=392),
             dict(label='post sample position grid', address='0x200410', offset=392, size=1176)])))
+    corrected = bytearray(raw)
+    # Only the Y coordinate of one of the 49 positions may change.
+    struct.pack_into('<d', corrected, 392 + 8, 0.25)
+    (directory / 'terrain_grid_corrected.bin').write_bytes(corrected)
+    (directory / 'terrain_grid_corrected-ranges.json').write_text(json.dumps(dict(
+        kind='snapshot', phase='terrain_grid_corrected', runtime='0x100000',
+        thread=123, frame='0x200000', terrain='0x300000',
+        image_base=source_meta['image_base'], caller_r9=source_meta['caller_r9'],
+        caller_return=CALLER, total_bytes=1568,
+        sha256=hashlib.sha256(corrected).hexdigest(), ranges=[
+            dict(label='corrected pointer grid', address='0x2000f0', offset=0, size=392),
+            dict(label='corrected position grid', address='0x200410', offset=392, size=1176)])))
     (directory / 'completion.json').write_text(json.dumps(dict(
         kind='complete', runtime='0x100000', thread=123, caller_return=CALLER,
         triangles=1, consumed=1)))
@@ -55,6 +71,7 @@ class CombinedRecorderTests(unittest.TestCase):
         self.assertEqual(len(values), len(set(rva for rva, _ in values)))
         self.assertIn(0x98f150, dict(values))
         self.assertIn(0x9906b8, dict(values))
+        self.assertIn(0x990765, dict(values))
         self.assertIn(0x9ac770, dict(values))
 
     def test_full_synthetic_sequence(self):
@@ -65,6 +82,7 @@ class CombinedRecorderTests(unittest.TestCase):
             self.assertEqual(result['terrain']['triangle_count'], 1)
             self.assertEqual(result['precontact']['thread'], 123)
             self.assertEqual(result['material_count'], 0)
+            self.assertEqual(result['corrected_y_count'], 1)
 
     def test_special_grid_materials_captured(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -123,6 +141,34 @@ class CombinedRecorderTests(unittest.TestCase):
             _combined(path)
             (path / 'terrain_grid_output.bin').unlink()
             with self.assertRaises(FileNotFoundError):
+                validate_combined_directory(path, runtime='0x100000', base='0x140000000')
+
+    def test_corrected_grid_xz_tamper_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            _combined(path)
+            raw = bytearray((path / 'terrain_grid_corrected.bin').read_bytes())
+            struct.pack_into('<d', raw, 392, 1.0)
+            (path / 'terrain_grid_corrected.bin').write_bytes(raw)
+            meta_path = path / 'terrain_grid_corrected-ranges.json'
+            meta = json.loads(meta_path.read_text())
+            meta['sha256'] = hashlib.sha256(raw).hexdigest()
+            meta_path.write_text(json.dumps(meta))
+            with self.assertRaisesRegex(ValueError, 'X/Z'):
+                validate_combined_directory(path, runtime='0x100000', base='0x140000000')
+
+    def test_null_pointer_height_change_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            _combined(path)
+            raw = bytearray((path / 'terrain_grid_corrected.bin').read_bytes())
+            struct.pack_into('<d', raw, 392 + 24 + 8, 0.5)
+            (path / 'terrain_grid_corrected.bin').write_bytes(raw)
+            meta_path = path / 'terrain_grid_corrected-ranges.json'
+            meta = json.loads(meta_path.read_text())
+            meta['sha256'] = hashlib.sha256(raw).hexdigest()
+            meta_path.write_text(json.dumps(meta))
+            with self.assertRaisesRegex(ValueError, 'Null-pointer'):
                 validate_combined_directory(path, runtime='0x100000', base='0x140000000')
 
 

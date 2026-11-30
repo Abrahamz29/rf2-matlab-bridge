@@ -7,11 +7,32 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from tyres.tools.capture_r1_precontact_frame import (RUNTIME_BYTES,
-                                                     validate_directory, verify_static)
+from tyres.tools.capture_r1_precontact_frame import (
+    ANALYSIS_SHA, EXPECTED_SOURCE, R1_SHA, RUNTIME_BYTES,
+    expected_config, instrumented_script, validate_directory, verify_static,
+)
+from tyres.tools.compare_r1_precontact_samecall import validate_provenance
 
 
 class PrecontactCaptureTests(unittest.TestCase):
+    def test_manifest_binds_hook_and_same_preflight_allocation(self):
+        before = {"pid": 123, "loaded_image_base": "0x7ff600000000",
+                  "runtime_contacts": {"runtime": "0x10000000"},
+                  "source_sha256": EXPECTED_SOURCE, "tgm_sha256": R1_SHA}
+        config = expected_config(before)
+        manifest = {"pid": 123, "configuration": config,
+                    "source_sha256": EXPECTED_SOURCE, "tgm_sha256": R1_SHA,
+                    "static_gate": {"analysis_sha256": ANALYSIS_SHA},
+                    "script_sha256": hashlib.sha256(
+                        instrumented_script(config).encode()).hexdigest()}
+        self.assertEqual(validate_provenance(before, manifest), config)
+        changed = {**manifest, "script_sha256": "0" * 64}
+        with self.assertRaisesRegex(ValueError, "script/manifest"):
+            validate_provenance(before, changed)
+        changed = {**manifest, "configuration": {**config, "runtime": "0x10000008"}}
+        with self.assertRaisesRegex(ValueError, "script/manifest"):
+            validate_provenance(before, changed)
+
     def test_static_signatures(self):
         report = verify_static()
         self.assertEqual(report["code_signatures"], 7)

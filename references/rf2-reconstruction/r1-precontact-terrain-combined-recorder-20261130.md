@@ -1,7 +1,9 @@
 # R1 one-step precontact and terrain recorder
 
-Prepared 2026-11-30 without UI or native attachment. Source identity is the
-retained ModMode PE SHA-256
+Prepared 2026-11-30 without UI or native attachment. The installed ModMode
+executable expected at capture has SHA-256
+`0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460`;
+the retained analysis PE used for static signature verification has SHA-256
 `f691415989272ff52276cfda631dd4cb81d723d6a6d6c3abac9768f8c95f55fa`;
 the source TGM is the stock R1 SHA-256
 `df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1`.
@@ -37,7 +39,15 @@ instruction signatures. Its single injected script then requires:
    positions per triangle. `terrain_grid_output` additionally retains the
    post-call 49 pointer and 49 position slots (1,568 bytes). Each emitted
    triangle must subsequently reach `aab010` at `base+99117c` in order.
-6. `98f150` return closes the capture only after all above phases and all
+6. At `base+990765`, after all 49 material-height corrections and before
+   `aaad60`/`aab9d0` updates the segment tree, `terrain_grid_corrected`
+   records the same 49 pointer slots and the 49 corrected XYZ positions.
+   The hook requires the same frame, terrain owner and thread, zero remaining
+   loop count and final pointer positions. The validator requires unchanged
+   grid pointers and bit-identical X/Z coordinates; only finite Y values at
+   nonnull pointer slots may change. This is a native post-height oracle, not
+   a source-generated grid.
+7. `98f150` return closes the capture only after all above phases and all
    triangle-consumption checks. The bridge writes raw packets atomically
    to fresh paths and verifies phase order, raw byte ceilings and identity.
    The Python validator reopens every packet and checks hashes, source
@@ -58,20 +68,21 @@ python tyres/tools/capture_r1_precontact_terrain.py PID tyres/cache/tgm/BFGoodri
 ```
 
 The process is not attached merely by importing or testing this module.
-Twelve targeted synthetic tests across combined and terrain packet validators
+Seventeen targeted synthetic tests across combined and terrain packet validators
 pass, as do Python compilation and both Node syntax checks. No native result
 or source-only force parity is claimed before the coordinated capture.
 
 ## Combined comparison
 
-`tyres/tools/compare_r1_precontact_terrain.py` first validates all six raw
+`tyres/tools/compare_r1_precontact_terrain.py` first validates all seven raw
 phases against the combined manifest. It then calls the existing
 `compare_r1_precontact_samecall.py` arithmetic with the verified precontact
 packet hashes adapted **in memory** to its standalone manifest interface.
 The result reports source parity for the `9ac770` entry-to-collision rigid
 state separately from an `aac590` input/output **capture-only** inventory.
 It does not label the native triangle list or post-call grids as source
-generated. The material count and packet hash are included in the terrain
+generated. The material count, both grid hashes and number of changed Y slots
+are included in the terrain
 inventory. Once a real combined capture exists, run:
 
 ```powershell

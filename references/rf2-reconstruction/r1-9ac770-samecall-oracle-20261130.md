@@ -20,7 +20,9 @@ target memory total; no target values are changed. Frida instrumentation can
 change timing.
 
 `tyres/tools/compare_r1_precontact_samecall.py` verifies raw packet/manifest
-hashes, source and TGM identity, then derives from the *entry packet*:
+hashes, source and TGM identity, the saved preflight PID/base/runtime allocation,
+and the exact generated Frida script SHA-256 before deriving from the *entry
+packet*:
 
 - Gauge pressure at Runtime+`12c8`, angular speed squared from the entering
   rigid state, and weighted mean carcass temperature from eight sector
@@ -53,3 +55,10 @@ python tyres/tools/compare_r1_precontact_samecall.py tyres/output/reconstruction
 The static signature check, Python/JavaScript syntax and two synthetic packet
 tests pass. No numerical result for this new same-call oracle exists until the
 native action above completes.
+
+Read-only local preflight on 2026-11-30 confirmed seven source signatures,
+the stock `pTool/r1.tgm` file and the installed Frida Node binding. The focused
+three-test suite now also rejects a changed generated-script hash or a runtime
+address that disagrees with the saved preflight packet. These are recorder
+identity checks, not evidence that a future UI-triggered call will match the
+source arithmetic.

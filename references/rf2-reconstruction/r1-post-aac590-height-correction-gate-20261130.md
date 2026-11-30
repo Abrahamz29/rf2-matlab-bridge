@@ -44,16 +44,17 @@ This is a bounded outer-loop translation, **not native parity**.
 
 ## Smallest same-call evidence gate
 
-Extend the existing `capture_r1_precontact_terrain` observation with a new
-isolated packet, preserving its runtime, thread, `rbp` frame, terrain-owner,
-caller and code-signature guards:
+The prepared `capture_r1_precontact_terrain` observation now includes the
+first two packets below with the same runtime, thread, `rbp` frame,
+terrain-owner, caller and code-signature guards. The remaining fields are
+still a future same-call measurement:
 
 - At `base+0x9906bd`, the recorder already retains 49 pointers and 49 XYZ
   slots directly after `aac590` in `terrain_grid_output` (1,568 bytes).
-- At `base+0x990765`, read those same two stack arrays again as the
-  **post-correction** packet (another 1,568 bytes). This gate is after the
-  loop and before row broadphase construction. Assert identical pointer and
-  X/Z bits, and unchanged Y for every null pointer.
+- At `base+0x990765`, the recorder reads those same two stack arrays again as
+  `terrain_grid_corrected` (another 1,568 bytes). This gate is after the
+  loop and before segment-BVH update. Its validator asserts identical pointer
+  and X/Z bits, finite heights and unchanged Y for every null pointer.
 - Read global pointer `[base+0x1da12c8]` and only the `+0x38` four-byte and
   `+0x40` eight-byte fields of records indexed by the 49 nonnull pointer
   IDs. Require every pointer to resolve to a captured terrain primitive
@@ -71,8 +72,10 @@ Compare the post packet's 49 Y values bitwise against the rounded outer
 arithmetic using recorded helper returns. Then replace those returns with a
 translated `14008f5b0` and repeat. At least one selected call needs a
 nonnull grid pointer and a nonzero amplitude; an all-null or zero-amplitude
-case checks only the bypass. The present `terrain_grid_output` packet alone
-cannot validate the correction because it is captured at `9906bd`.
+case checks only the bypass. No native corrected-grid packet has yet been
+acquired. The prepared pair can measure the height change, but source parity
+for that change additionally requires the helper returns and material
+constants listed above.
 
 Once this boundary matches, pass the 49 post-correction XYZ values to
 `tyres/reconstruction/runtime_grid_row_broadphase.py`. Keep this boundary

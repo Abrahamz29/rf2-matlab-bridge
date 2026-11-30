@@ -68,9 +68,9 @@ helper and global material table remain unobserved at the needed boundary.
 
 Use one R1 invocation from `9ac770` entry to `98f150` return, bound to the
 same runtime pointer, thread, frame and TGM/executable hashes. The prepared
-`capture_r1_precontact_terrain.py` already brackets `9ac770`, `aac590` and
-the collision return. Extend it by the **post-height-correction** 49-grid
-packet at `990765`, both `14008f5b0` return lanes and material table fields,
+`capture_r1_precontact_terrain.py` already brackets `9ac770`, `aac590`, the
+post-height-correction 49-grid packet at `990765` and the collision return.
+Extend it by both `14008f5b0` return lanes and global material table fields,
 all six binary32 `aaac90` query/result lists, updated tree/maps and the
 ordered candidate/admission/active-list boundaries. Select a frame with at
 least one nonempty row query; an all-null broadphase cannot validate that

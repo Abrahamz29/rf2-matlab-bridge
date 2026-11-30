@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tyres/tools"), str(ROOT / "tyres/reconstruction")]
 
 from capture_r1_precontact_frame import (ANALYSIS_SHA, EXPECTED_SOURCE, R1_SHA,
-                                         RUNTIME_BYTES, validate_directory)
+                                         RUNTIME_BYTES, expected_config,
+                                         instrumented_script, validate_directory)
 from compare_r1_segment_frame import _comparison, decode_body
 from compare_r1_precontact_inertia import _compare, _momentum
 from lookup_query import query_lookup
@@ -40,6 +41,25 @@ def _sector_sum(raw: bytes, relative: int):
     return value
 
 
+def validate_provenance(before: dict, manifest: dict) -> dict:
+    """Check that stored preflight, generated hook and packet allocation agree."""
+    config = expected_config(before)
+    if (manifest.get("configuration") != config or
+            manifest.get("pid") != before.get("pid") or
+            manifest.get("source_sha256") != EXPECTED_SOURCE or
+            before.get("source_sha256") != EXPECTED_SOURCE or
+            manifest.get("tgm_sha256") != R1_SHA or
+            before.get("tgm_sha256") != R1_SHA or
+            manifest.get("static_gate", {}).get("analysis_sha256") != ANALYSIS_SHA or
+            manifest.get("script_sha256") != _sha_bytes(instrumented_script(config).encode())):
+        raise ValueError("Precontact preflight/script/manifest identity changed")
+    return config
+
+
+def _sha_bytes(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
+
+
 def compare(capture: Path, tgm: Path, table_path: Path, *, manifest_override=None) -> dict:
     capture, tgm, table_path = Path(capture), Path(tgm), Path(table_path)
     before = json.loads((capture / "before.json").read_text(encoding="utf-8"))
@@ -48,13 +68,9 @@ def compare(capture: Path, tgm: Path, table_path: Path, *, manifest_override=Non
     table_bytes = table_path.read_bytes()
     table = json.loads(table_bytes)
     model = load_tgm(tgm).require_valid()
-    if (model.sha256 != R1_SHA or table["source_sha256"] != R1_SHA or
-            manifest["tgm_sha256"] != R1_SHA or before["tgm_sha256"] != R1_SHA or
-            manifest["source_sha256"] != EXPECTED_SOURCE or
-            before["source_sha256"] != EXPECTED_SOURCE or
-            manifest["static_gate"]["analysis_sha256"] != ANALYSIS_SHA):
+    if (model.sha256 != R1_SHA or table["source_sha256"] != R1_SHA):
         raise ValueError("Source, table or executable identity changed")
-    config = manifest["configuration"]
+    config = validate_provenance(before, manifest)
     observed = validate_directory(capture, runtime=config["runtime"], base=config["base"])
     if observed["raw_sha256"] != manifest["raw_sha256"]:
         raise ValueError("Manifest packet hashes differ")

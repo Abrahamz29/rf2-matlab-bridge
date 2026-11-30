@@ -62,8 +62,9 @@ does not establish bitwise source parity for this branch.
 The currently retained native packet does not include one same-call
 `aac590` input and both post-call grids. The prepared combined recorder
 `tyres/tools/capture_r1_precontact_terrain.js` now takes the bounded terrain
-arrays, ordered triangle vector, **both 49-element post-call grids** at
-`9906bd`, and the `9ac770`/collision boundaries in one selected invocation.
+arrays, ordered triangle vector, both 49-element post-call grids at
+`9906bd`, the corrected height grid at `990765`, and the `9ac770`/collision
+boundaries in one selected invocation.
 It binds runtime pointer, thread, `98f150` frame, terrain owner, and triangle
 consumption through `99117c` to collision leave. Its Python validator checks
 the grid packet's ranges and hash. It has passed only synthetic tests so far;

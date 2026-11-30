@@ -26,6 +26,20 @@ RUNTIME_BYTES = 0x1408
 PHASES = ("entry", "collision")
 
 
+def expected_config(before: dict) -> dict:
+    """Bind the hook to the preflighted image base and runtime allocation."""
+    return dict(base=before["loaded_image_base"],
+                runtime=before["runtime_contacts"]["runtime"],
+                signatures=[dict(rva=rva, hex=signature) for rva, signature in SIGNATURES])
+
+
+def instrumented_script(config: dict) -> str:
+    source = Path(__file__).with_suffix(".js").read_text(encoding="utf-8")
+    if source.count("const cfg=CONFIG") != 1:
+        raise ValueError("Precontact recorder insertion point")
+    return source.replace("const cfg=CONFIG", "const cfg=" + json.dumps(config), 1)
+
+
 def _sha(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
@@ -107,13 +121,8 @@ def run(pid: int, tgm: Path, out: Path, *, timeout: int = 60) -> Path:
         raise ValueError("Executable/TGM/idle single-step gate")
     if not FRIDA.is_file():
         raise FileNotFoundError("Installed Frida Node binding required")
-    config = dict(base=before["loaded_image_base"],
-                  runtime=before["runtime_contacts"]["runtime"],
-                  signatures=[dict(rva=rva, hex=signature) for rva, signature in SIGNATURES])
-    source = Path(__file__).with_suffix(".js").read_text(encoding="utf-8")
-    if source.count("const cfg=CONFIG") != 1:
-        raise ValueError("Precontact recorder insertion point")
-    source = source.replace("const cfg=CONFIG", "const cfg=" + json.dumps(config), 1)
+    config = expected_config(before)
+    source = instrumented_script(config)
     out.mkdir(parents=True)
     _save(out / "before.json", before)
     request = dict(pid=pid, script=source, out=str(out.resolve()),

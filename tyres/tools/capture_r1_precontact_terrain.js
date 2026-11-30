@@ -1,7 +1,7 @@
 /* One selected R1 9ac770 -> 98f150 -> aac590 read-only observation. */
 const cfg=CONFIG,base=ptr(cfg.base),runtime=ptr(cfg.runtime),hooks=[];
 let owner=null,frame=null,terrain=null,expectedTerrain=null,callerTerrain=null,ownerMode=null,terrainShape=null;
-let entry=null,materials=null,output=null,gridOutput=null,triangles=0,consumed=0,finished=false;
+let entry=null,materials=null,output=null,gridOutput=null,correctedGrid=null,triangles=0,consumed=0,finished=false;
 let phase=0,caller=null;
 function stop(){for(const h of hooks)h.detach();}
 function fail(e){if(finished)return;finished=true;send({kind:'failure',error:String(e)});stop();}
@@ -39,9 +39,10 @@ hooks.push(Interceptor.attach(base.add(0x98f150),{
    ownerMode=args[3].isNull()?'global-fallback':'supplied';this.chosen=true;
   }catch(e){fail(e);}},
  onLeave(){if(!this.chosen||finished)return;try{
-  if(phase!==2||!entry||!materials||!output||!gridOutput||consumed!==triangles)throw Error('Incomplete terrain producer invocation');
+  if(phase!==2||!entry||!materials||!output||!gridOutput||!correctedGrid||consumed!==triangles)throw Error('Incomplete terrain producer invocation');
   send(entry.metadata,entry.raw);send(materials.metadata,materials.raw);
   send(output.metadata,output.raw);send(gridOutput.metadata,gridOutput.raw);
+  send(correctedGrid.metadata,correctedGrid.raw);
   finished=true;send({kind:'complete',runtime:runtime.toString(),thread:owner,
    caller_return:caller.toString(),triangles,consumed});stop();
  }catch(e){fail(e);}}
@@ -109,6 +110,19 @@ hooks.push(Interceptor.attach(base.add(0x9906bd),{onEnter(){
     primitives,vertex_indices:indices},50000);
   gridOutput=packet('terrain_grid_output',[[frame.add(0xf0),392,'post sample pointer grid'],
     [frame.add(0x410),1176,'post sample position grid']],{},1568);
+ }catch(e){fail(e);}
+}}));
+hooks.push(Interceptor.attach(base.add(0x990765),{onEnter(){
+ if(finished||!gridOutput||correctedGrid||this.threadId!==owner||!this.context.rdi.equals(runtime))return;
+ try{
+  if(!this.context.rbp.equals(frame)||!this.context.r15.equals(terrain)||
+     this.context.r12.toUInt32()!==0||
+     !this.context.r14.equals(frame.add(0xf0+392))||
+     !this.context.rsi.equals(frame.add(0x418+1176)))
+    throw Error('Post-height grid identity/49 iterations');
+  correctedGrid=packet('terrain_grid_corrected',
+    [[frame.add(0xf0),392,'corrected pointer grid'],
+     [frame.add(0x410),1176,'corrected position grid']],{},1568);
  }catch(e){fail(e);}
 }}));
 hooks.push(Interceptor.attach(base.add(0x99117c),{onEnter(){

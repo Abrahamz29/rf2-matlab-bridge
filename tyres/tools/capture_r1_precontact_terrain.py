@@ -18,6 +18,8 @@ from capture_r1_precontact_frame import (FRIDA, R1_SHA, SIGNATURES as PRE_SIGNAT
 from capture_r1_terrain_producer import SIGNATURES as TERRAIN_SIGNATURES
 from rf2_r1_terrain_producer_schema import validate_directory as validate_terrain
 
+EXTRA_SIGNATURES = ((0x990765, '488b87a80d0000482b87a00d0000'),)
+
 
 def _sha(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
@@ -25,7 +27,7 @@ def _sha(raw: bytes) -> str:
 
 def signatures():
     merged = {}
-    for rva, code in PRE_SIGNATURES + TERRAIN_SIGNATURES:
+    for rva, code in PRE_SIGNATURES + TERRAIN_SIGNATURES + EXTRA_SIGNATURES:
         if rva in merged and merged[rva] != code:
             raise ValueError(f'Conflicting instruction signature at {rva:#x}')
         merged[rva] = code
@@ -89,6 +91,9 @@ def validate_combined_directory(folder: Path, *, runtime: str, base: str) -> dic
     if (pre['thread'] != terrain['thread'] or meta.get('kind') != 'snapshot' or
             meta.get('phase') != 'terrain_grid_output' or meta.get('runtime') != runtime or
             meta.get('thread') != pre['thread'] or meta.get('frame') != terrain['frame'] or
+            meta.get('terrain') != terrain['terrain'] or
+            meta.get('image_base') != input_meta.get('image_base') or
+            meta.get('caller_r9') != input_meta.get('caller_r9') or
             meta.get('caller_return') != pre['caller_return'] or
             meta.get('total_bytes') != 1568 or len(raw) != 1568 or
             meta.get('sha256') != _sha(raw) or not isinstance(ranges, list) or
@@ -98,6 +103,41 @@ def validate_combined_directory(folder: Path, *, runtime: str, base: str) -> dic
         if (row.get('label') != label or int(row.get('address', '0'), 16) != address or
                 row.get('size') != size or row.get('offset') != offset):
             raise ValueError('Combined grid range')
+    corrected_meta = json.loads((folder / 'terrain_grid_corrected-ranges.json').read_text(encoding='utf-8'))
+    corrected_raw = (folder / 'terrain_grid_corrected.bin').read_bytes()
+    corrected_expected = [('corrected pointer grid', frame + 0xf0, 392, 0),
+                          ('corrected position grid', frame + 0x410, 1176, 392)]
+    corrected_ranges = corrected_meta.get('ranges')
+    if (corrected_meta.get('kind') != 'snapshot' or
+            corrected_meta.get('phase') != 'terrain_grid_corrected' or
+            corrected_meta.get('runtime') != runtime or
+            corrected_meta.get('thread') != pre['thread'] or
+            corrected_meta.get('frame') != terrain['frame'] or
+            corrected_meta.get('terrain') != terrain['terrain'] or
+            corrected_meta.get('caller_return') != pre['caller_return'] or
+            corrected_meta.get('image_base') != input_meta.get('image_base') or
+            corrected_meta.get('caller_r9') != input_meta.get('caller_r9') or
+            corrected_meta.get('total_bytes') != 1568 or len(corrected_raw) != 1568 or
+            corrected_meta.get('sha256') != _sha(corrected_raw) or
+            not isinstance(corrected_ranges, list) or len(corrected_ranges) != 2):
+        raise ValueError('Combined corrected-grid phase/invocation/hash')
+    for row, (label, address, size, offset) in zip(corrected_ranges, corrected_expected):
+        if (row.get('label') != label or int(row.get('address', '0'), 16) != address or
+                row.get('size') != size or row.get('offset') != offset):
+            raise ValueError('Combined corrected-grid range')
+    if corrected_raw[:392] != raw[:392]:
+        raise ValueError('Height correction changed grid pointers')
+    changed_y = 0
+    for i in range(49):
+        a = raw[392 + i * 24:392 + (i + 1) * 24]
+        b = corrected_raw[392 + i * 24:392 + (i + 1) * 24]
+        if a[:8] != b[:8] or a[16:] != b[16:]:
+            raise ValueError('Height correction changed grid X/Z')
+        if not math.isfinite(struct.unpack_from('<d', b, 8)[0]):
+            raise ValueError('Nonfinite corrected grid height')
+        if raw[i * 8:(i + 1) * 8] == bytes(8) and a[8:16] != b[8:16]:
+            raise ValueError('Null-pointer grid height changed')
+        changed_y += a[8:16] != b[8:16]
     for phase in ('terrain_input', 'terrain_output'):
         phase_meta = json.loads((folder / (phase + '-ranges.json')).read_text(encoding='utf-8'))
         if phase_meta.get('caller_return') != pre['caller_return']:
@@ -105,7 +145,9 @@ def validate_combined_directory(folder: Path, *, runtime: str, base: str) -> dic
     return dict(precontact=pre, terrain=terrain,
                 material_count=material_count, material_sha256=material_meta['sha256'],
                 grid_output_sha256=meta['sha256'],
-                scope='One selected 9ac770 caller, 98f150 collision and aac590 terrain call')
+                corrected_grid_sha256=corrected_meta['sha256'],
+                corrected_y_count=changed_y,
+                scope='One selected 9ac770 caller, 98f150 collision, aac590 terrain call and post-height grid')
 
 
 def run(pid: int, tgm: Path, out: Path, *, timeout: int = 60) -> Path:

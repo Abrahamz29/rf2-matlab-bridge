@@ -18,8 +18,8 @@ the complete event order from both the six-row grid branch and the later
 `aab010` triangle branch before its output can seed `replay_active_contacts`.
 
 The prepared `capture_r1_precontact_terrain.py` captures the 49-position and
-pointer arrays immediately after `aac590` at `9906bd`. That is **before** the
-49 material height corrections at `9906f0..990765`; it does not yet capture
+pointer arrays immediately after `aac590` at `9906bd`, then again after the
+49 material height corrections at `990765`. It does not yet capture
 the six `aaac90` query results or the updated tree and `e08` map from that
 same collision call. The existing `r1-native-full-bvh-20261129` packet
 contains a different BVH/segment pool; combining it with the prepared
