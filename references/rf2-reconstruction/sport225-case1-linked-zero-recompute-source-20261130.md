@@ -55,10 +55,38 @@ the matching checkpoint manifest SHA-256 is
 Its provenance still identifies the current Case-0 report SHA-256
 `03dd8f55e9b0629684eb58e80f50d3496a4fa7b6cca97504b03530ff476bcce3`.
 
+A second bounded continuation from that step-209 checkpoint reached local
+step **2,260**, global scheduler counter **22,260**, in 304.36 seconds.
+The stored-force error fell to **5.008577988594911 N**, still above the
+0.00019311250722447982 N threshold. The fresh ignored report
+`tyres/output/reconstruction/sport225-case1-linked-zero-recompute-batch300b-20261130.json`
+has SHA-256 `555f9a924ff638af6549a1bf55e29e580f44cbac1f6c4b41231911a6c5727c15`;
+its checkpoint manifest SHA-256 is
+`befe07272a27f5b39c2dabdf2f6a23542a8e9bf50a9ce6abb7188f27ee7a0cb6`.
+The report keeps the same current Case-0 provenance hash. This run proves
+repeatable bounded progress, not the native Case-1 trajectory or completion.
+
+A third bounded continuation reached local step **4,508**, global scheduler
+counter **24,508**, in 303.81 seconds; error dropped to
+**0.35667449586296457 N**. Report SHA-256:
+`0c6263ec5c1c95ebe850263591b1ce9bf4cf852b726720518b232e4f1ea905ab`;
+checkpoint manifest SHA-256:
+`491451191fc97cfa26222010c3bdb40317f37e089a430d162ccfe2c1d04d5111`.
+It remains above the same 0.00019311250722447982 N threshold. The report
+and checkpoint use the same stem `sport225-case1-linked-zero-recompute-batch300c-20261130`.
+
+`tyres/tools/run_sport_case1_series.py` continues from a supplied report and
+checkpoint in bounded 300-second child processes. Each child runs at Windows
+BelowNormal priority, writes fresh paths, then the wrapper verifies manifest
+SHA-256, monotone local/global counters and case identity before proceeding.
+It stops at independent completion or local step 48,000. The separate
+`--preflight` check passed against the step-4,508 pair. The wrapper does not
+read an active checkpoint directory.
+
 To continue from this exact checkpoint, use fresh report/checkpoint paths:
 
 ```powershell
-python -B tyres/tools/solve_sport_case1_bounded.py --resume tyres/output/reconstruction/sport225-case1-linked-zero-recompute-8-20261130.checkpoint --out tyres/output/reconstruction/<new-case1-report>.json --checkpoint-out tyres/output/reconstruction/<new-case1-report>.checkpoint --entry-recomputes 0 --seconds 300 --max-steps 60000
+python -B tyres/tools/solve_sport_case1_bounded.py --resume tyres/output/reconstruction/sport225-case1-linked-zero-recompute-batch300c-20261130.checkpoint --out tyres/output/reconstruction/<new-case1-report>.json --checkpoint-out tyres/output/reconstruction/<new-case1-report>.checkpoint --entry-recomputes 0 --seconds 300 --max-steps 60000
 ```
 
 The raw capture, comparator and runner are local project sources; no external
