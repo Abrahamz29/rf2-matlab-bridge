@@ -55,6 +55,27 @@ Die Einheitsinitialisierung ist besonders für die Zwischeninversionen nach
 jedem einzelnen Test wichtig. `structural_reduction_history` bildet diese
 vier Stufen mit sämtlichen sechs Löser-Traces je Stufe ab.
 
+### Zahlenbeispiel aus dem nativen Sport225-Einpunktlauf
+
+Bei 234100 Pa Überdruck, 353,15 K und Drehzahlquadrat 0 hat der gelöste
+Reifen 11,311250722447982 kg Gesamtmasse. Die Automatik setzt daher
+`F=452,45002889791925 N` und `M=141,39063403059978 Nm`. Aus der nativen
+Fall-4-Matrix ergeben sich für den X-Block:
+
+| Koeffizient | Nativer Wert | Daraus folgende Antwort auf die Testlast |
+|---|---:|---:|
+| `C00=(x_Fx−x_0)/F` | 2,086402929716259e-6 m/N | `x_Fx−x_0=0,0009439930658428249 m` |
+| `C03=(rx_Fx−rx_0)/F` | 1,0297635522232246e-7 rad/N | `rx_Fx−rx_0=4,6591654896142194e-5 rad` |
+| `C30=(x_Mx−x_0)/M` | 5,262657077345896e-8 m/Nm | `x_Mx−x_0=7,440904208515593e-6 m` |
+| `C33=(rx_Mx−rx_0)/M` | 7,69027226818519e-6 rad/Nm | `rx_Mx−rx_0=0,0010873324718666426 rad` |
+
+Das Grundprofil hat `x_0=9,876542536343862e-6 m` und
+`rx_0=8,742740175191248e-9 rad`; nur im X-Block werden diese Werte vor
+der Division abgezogen. Alle Zahlen stammen aus dem **nativen gelösten**
+Datensatz `tyres/output/reconstruction/sport225-onepoint-native-matrix-20261130/observation.json`.
+Das Beispiel erklärt die Matrixbildung, belegt aber noch keine unabhängig
+aus der TGM berechneten Fall-1-/Fall-2-Endzustände.
+
 ## Inversion und Lookup
 
 Die Automatik löst sechsmal `C * v_i = e_i` und legt die Ergebnisse als Spalten
@@ -80,7 +101,12 @@ an einer asymmetrischen Matrix. Singuläre Matrizen liefern keine erfundene
 Inverse: der native Caller lässt fehlgeschlagene Ergebnisspalten unverändert,
 deren lokale Vorbelegung nicht belegt ist. Die Offline-API meldet hier einen
 Fehlerstatus mit den bereits erhaltenen Löser-Traces.
-Ein Vergleich mit neu berechneten nativen QSA-Gleichgewichtszuständen steht
-aus. Die vollständige Kraftassemblierung ist inzwischen implementiert und an
-einem unbelasteten Anfangszustand verglichen; konvergierte Zustände für diese
-vier Strukturtests und deren native Matrixwerte fehlen weiterhin.
+Der gespeicherte native Sport225-Einpunktlauf enthält die vollständige
+Fall-4-Matrix und ihren Lookup-Datensatz. Die unabhängige Inversion der
+**nativen** Matrix trifft alle zwölf Headerfelder bitgenau. Der Quell-Observer
+rekonstruiert aus den aufgezeichneten nativen Endknoten die Case-1- und
+Case-2-Matrizen mit je 36/36 sowie die acht My-/Mz-Felder aus Case 4 mit
+8/8 bitgenauen Werten. Das prüft Reduktion und Algebra; der eigenständige
+Strukturlöser erreicht diese Endknoten noch nicht durchgängig bitgenau.
+Die erste Case-5-Abweichung liegt in den Schritten 98–128; Details stehen in
+[der engen Native-Aufnahme](../../references/rf2-reconstruction/sport225-case5-narrow-native-comparison-20261130.md).

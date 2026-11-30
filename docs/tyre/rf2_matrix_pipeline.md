@@ -230,6 +230,15 @@ Für N Profilknoten enthält ein Datensatz `24+4*N` float64-Werte, also `192+32*
 | 12..23 | Zwölf Einträge aus der inversen Strukturmatrix |
 | danach | Je Profilknoten vier doubles: zwei räumliche Koordinaten und zwei Richtungskomponenten |
 
+Die vier Werte je Profilknoten stammen aus dem **äußeren Strukturlayer der
+ersten Umfangssektion**: X und Profilradius Y werden aus dem gelösten Knoten
+kopiert. Die zwei Richtungswerte sind X/Y einer winkelgewichteten Summe aus
+bis zu zwölf benachbarten Flächennormalen. Mit aufgezeichnetem nativen
+Case-0-Endzustand stimmen alle 196 Profilwerte des Sport225-Datensatzes
+bitgenau. Der unabhängig aus der TGM gelöste Endzustand unterscheidet sich
+noch minimal und erzeugt deshalb keine bitgleiche Profilfolge.
+[Profilbeleg](../../references/rf2-reconstruction/sport225-case0-profile-direction-parity-20261130.md).
+
 Der Volumenblock entsteht zusätzlich aus vier ausgewählten Kontaktlasttests je Patch-Fall und einem eigenen4×5-Gleichungssystem. Seine Variable ist die **summierte Kontakt-Normalkraft inN**, nicht Einfederung oder Schlupf. Header8 bleibt das Grundvolumen; die übrigen Koeffizienten werden daran normiert. Siehe [Volumenpipeline](rf2_qsa_volume_pipeline.md).
 
 Das Gitter wird abgelegt als `(p*AnzahlT+t)*AnzahlR+r`: Druck läuft am langsamsten, Rotation am schnellsten. Die Gesamtgröße beträgt `AnzahlP*AnzahlT*AnzahlR*(N+6)*32` Bytes. Format- und Prüfsummenbelege: [Container-Schema](../../tyres/tools/tgm_container_schema.py), [Writer](../../tyres/tools/tgm_container_writer.py). Ein erfolgreiches Lesen/Schreiben beweist die Formatverträglichkeit, nicht die physikalische Richtigkeit eines neu generierten Datensatzes.

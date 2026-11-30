@@ -29,17 +29,25 @@ tag, not a solver-version proof for a historical record.
 | 8 | `1409a5b20(QSA,1)`: unloaded gas volume | Case-0 native value; source air-volume routine exists. |
 | 9-11 | Initially cleared by case 0; later normalized coefficients for `V(F)=h8+h9 F+h10 F²+h11 F³` | Static path and synthetic tests; no same-epoch native final coefficient block yet. |
 | 12-23 | `C^{-1}` row-major indices `0,3,7,8,10,11,18,21,25,26,28,29` | Same-return Sport225 matrix capture reproduces 12/12 stored values exactly. |
-| `24+4j` | Profile node `j` state position `+0x30` (axis X) | Direct `99f260.c:365-457` copy from final circumferential section. |
-| `25+4j` | Same state position `+0x38` (profile radius Y) | Same direct copy. |
-| `26+4j`, `27+4j` | First two components of a local area-weighted surface direction built from linked faces around that state node | Static loop calls `14055d75c` for face weights, sums weighted face normal components and divides by total area. The zero-area fallback is `(0,-1,0)`; only X/Y are saved. Independent bitwise reconstruction of this node field from solved TGM state is still a separate gate. |
+| `24+4j` | Profile node `j` state position `+0x30` (axis X) | Direct `99f260.c:365-457` copy from the outer layer of circumferential section 0. All 49 X values match the native Case-0 state slots 49..97 bitwise. |
+| `25+4j` | Same state position `+0x38` (profile radius Y) | Same direct copy; all 49 Y values match those slots bitwise. |
+| `26+4j`, `27+4j` | First two components of a local **angle-weighted** surface direction built from linked faces around that state node | Static loop calls `14055d75c` for the angle between normalized edges, sums angle-weighted normalized face normals and divides by total angle. The zero-weight fallback is `(0,-1,0)`; only X/Y are saved. Replayed from captured native Case-0 nodes and native/TGM-matched neighbor topology, all 98 direction words match bitwise. |
 
 The node-field source is visible in retained `0x14099f260.c:365-457`:
 `QSA+0x150` state allocation, record writes at `+0xc0`, `+0xc8`, `+0xd0`,
-`+0xd8`, and the selected final circumferential section
-`section_count-1`. The node fields are **solved profile position and local
+`+0xd8`, and the selected outer-layer state index
+`(NumLayers-1)*NumNodes+j`. Here `QSA+0x118` is `NumLayers=2`, so the
+selected native states are indices 49..97 in circumferential section 0.
+The node fields are **solved profile position and local
 direction**, not a second stiffness matrix, tread thickness or a slip axis.
 For Sport225 `N=49`, the record is 1,760 bytes. Two fresh one-point native
-captures have identical entire records; source inversion of their captured
+captures have identical entire records; all 196 node fields are reproduced
+bitwise from the captured Case-0 node state by
+`audit_sport_case0_lookup_profile_direction.py`; the bounded comparison and
+acos-branch coverage are in
+`sport225-case0-profile-direction-parity-20261130.md`. The independent TGM-built
+Case-0 completion checkpoint remains slightly different (source/native
+field-exact counts 1/49, 0/49, 0/49 and 0/49). Source inversion of their captured
 36-element `C` gives zero error in all twelve stored fields. Running
 `python -B tyres/tools/audit_native_qsa_matrix.py
 tyres/output/reconstruction/sport225-onepoint-native-matrix-20261130`
@@ -86,10 +94,11 @@ native output parity claim.
 
 ## Remaining serialization gates
 
-1. From one matched case-0 final state, generate all `4N` node fields,
-   including the weighted face directions, and compare their 32-bit/64-bit
-   bytes with the native record. The first two node values are direct copies;
-   the direction weights and their accumulation order need a bounded replay.
+1. Close the first Case-0 numerical divergence after counter 3 so that the
+   independent TGM-built equilibrium state, and consequently all `4N`
+   node fields, match the native record. The observer/neighbor/direction
+   computation from *native solved nodes* is now 196/196 binary64 exact;
+   the remaining failure is upstream in the independent solver trajectory.
 2. Capture a final native PatchR block for the same ten tests and compare all
    16 binary64 values, especially the midpoint and cubic fields. Then capture
    all eleven cases without substituting native processed test records.
