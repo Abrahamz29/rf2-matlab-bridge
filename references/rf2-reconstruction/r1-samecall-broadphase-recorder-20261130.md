@@ -63,3 +63,12 @@ against the source reconstruction. Bucket comparison uses the captured
 native candidate IDs so that an earlier BVH mismatch cannot mask an
 independent bucket arithmetic mismatch. Empty rows only establish empty-row
 behavior; they cannot validate nonempty candidate traversal or admission.
+
+## Native attempt status (2026-11-30)
+
+A fresh tTool launch via Computer Use hung before a new window appeared and
+was interrupted. A read-only process/window check still found exactly the
+eleven pre-existing tTool instances; no new PID or recorder was active, and
+no old process, loaded TGM or physics state was changed. Thus there is no
+native packet for this protocol yet. The next attempt must first establish
+a uniquely owned new window and PID before loading R1 or arming the recorder.
