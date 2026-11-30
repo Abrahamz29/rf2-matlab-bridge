@@ -64,11 +64,48 @@ native candidate IDs so that an earlier BVH mismatch cannot mask an
 independent bucket arithmetic mismatch. Empty rows only establish empty-row
 behavior; they cannot validate nonempty candidate traversal or admission.
 
-## Native attempt status (2026-11-30)
+## Earlier native attempt (2026-11-30)
 
 A fresh tTool launch via Computer Use hung before a new window appeared and
 was interrupted. A read-only process/window check still found exactly the
 eleven pre-existing tTool instances; no new PID or recorder was active, and
-no old process, loaded TGM or physics state was changed. Thus there is no
-native packet for this protocol yet. The next attempt must first establish
-a uniquely owned new window and PID before loading R1 or arming the recorder.
+no old process, loaded TGM or physics state was changed. This attempt produced
+no native packet. The later successful capture below used a verified idle
+existing R1 instance.
+
+## Same-call native capture and source comparison (2026-11-30)
+
+The parent verified that the existing idle tTool process 8848 had the exact
+stock R1 profile and TGM SHA-256
+`df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1`.
+It armed the bounded recorder, observed `ARMED`, and triggered exactly one
+Realtime single step. The recorder completed successfully at
+`tyres/output/reconstruction/r1-broadphase-chain-20261130-2236/`. PID 8848
+identifies that capture only and must not be reused as a future identity gate.
+The installed executable SHA-256 is
+`0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460`.
+The manifest SHA-256 is
+`746c7ccb3f364357ea878e7daf192e06b5222495a715e07c3252bec64e69b75c`.
+
+The same selected `9ac770`/`98f150` invocation captured two terrain triangles,
+the corrected 49-point grid, the updated 495-node segment BVH and both maps,
+all six binary32 row queries, the ordered `aaac90` returns, and the six bucket
+slabs. The raw packet validator passed its phase, range, size, hash, thread,
+runtime and caller checks. All six native `aaac90` result lists and all six
+bucket sets were empty, so this run does not exercise nonempty traversal.
+
+`compare_r1_broadphase_chain.py` was run against these exact packets and the
+stock R1 TGM. Its ignored report is
+`tyres/output/reconstruction/r1-broadphase-chain-20261130-2236-parity.json`.
+All **6/6 query boxes match bytewise**. Empty native and source bucket sets
+match for **6/6 rows when conditioned on the native returned indices**. The
+source `query_segment_bvh` returns 229 IDs for row 2 and 301 for row 3,
+where native returns zero in both; rows 0, 1, 4 and 5 agree at zero. Thus the
+comparison status is **different**, not broadphase parity. The captured BVH
+root spans X `[-0.0810581520, 0.0810581669]` and Z
+`[-0.3108839691, 0.2858974934]` metres, intersecting the two middle query
+rectangles under the current source overlap rule. This isolates an unresolved
+BVH traversal/admission condition or capture interpretation; it does not yet
+identify the missing rule. The all-empty native result cannot validate
+nonempty output ordering or bucket arithmetic. No contact-list or whole-force
+parity follows.
