@@ -57,7 +57,9 @@ Code: [tgm_input.py](../../tyres/reconstruction/tgm_input.py), [qsa_geometry.py]
 | 3 | KraftFy mit derselben Kraftamplitude | Y-/Z-Verschiebungen und Y-/Z-Rotationen |
 | 4 | MomentMy mit derselben Momentamplitude | Y-/Z-Verschiebungen und Y-/Z-Rotationen |
 
-Die erzeugten Kraft- und Momentgrößen werden in N bzw. Nm verwendet. Baseline und X-Tests laufen im belegten Automatikablauf achsensymmetrisch, die Y-Tests mit vollständiger Umfangsassemblierung. Jeder Test beginnt mit frischer Strukturinitialisierung; bestimmte Reglerhistorien werden nativ weitergetragen. Nur ein erfülltes Abschlusskriterium erlaubt die nächste Stufe. Ein gespeicherter Zwischenstand ist deshalb noch kein fertiger Test.
+Die erzeugten Kraft- und Momentgrößen werden in N bzw. Nm verwendet. Baseline und X-Tests laufen im belegten Automatikablauf achsensymmetrisch, die Y-Tests mit vollständiger Umfangsassemblierung. Jeder Test beginnt mit frischer Strukturinitialisierung; bestimmte Reglerhistorien werden nativ weitergetragen. Die Automatik kann auch nach einer Schrittgrenze zur nächsten Stufe gehen. Eine erfolgreiche Rückgabe ist daher nicht automatisch ein Nachweis physikalischer Konvergenz.
+
+Die neue Sport225-Aufnahme zeigt erfolgreiche Rückgaben der Strukturtests 0, 1 und 2 bei den lokalen Schrittzählern 19.999, 47.999 und 29.999. Diese Rückgaben belegen, dass die Automatik zur nächsten Stufe geht; sie belegen **kein** Unterschreiten der Kraft-Fehlerschwelle. Ein abgeschlossener Lookup-Datensatz und eine physikalisch eingeschwungene Struktur sind daher getrennte Aussagen. [Native-Zwischenstufen](../../references/rf2-reconstruction/sport225-early-structural-native-result-20261130.md).
 
 Die Beobachter verwenden native Ringgewichtung und Winkelreduktion. Rotationsdifferenzen werden in Radiant geführt; der Winkelhelfer begrenzt Differenzen auf `[-pi,pi)`. Belastete Y-/Z-Antworten werden beim Matrixaufbau direkt verwendet; nur die X-Antworten subtrahieren den Grundzustand. Eine vermeintlich symmetrischere Differenzenbildung wäre eine Änderung des Verfahrens.
 
@@ -102,6 +104,8 @@ Mz     0   -j    i    0   -l    k
 ```
 
 Beispielsweise gilt `a=(x_Fx-x_0)/F`, `b=(rx_Fx-rx_0)/F`, `g=(x_Mx-x_0)/M`, `h=(rx_Mx-rx_0)/M`. Die Y-Z-Paare werden mit den dargestellten Vorzeichen aus den Y-Tests abgeleitet; zusätzliche unabhängige Fz-/Mz-Tests sind für diesen Block nicht erforderlich. Insgesamt werden 20 Speicherplätze beschrieben. Die 16 übrigen Plätze bleiben0 nach der nativen Einheitsinitialisierung und dem Überschreiben aller Diagonalelemente.
+
+Die neue Einpunktaufnahme zeigt die Reihenfolge im Speicher: Nach Grundfall 0 ist die Live-Matrix noch die Einheitsmatrix. Fall 1 schreibt die row-major-Felder 0 und 3, Fall 2 zusätzlich 18 und 21. Diese vier Werte sind bitgenau gleich den entsprechenden Feldern einer unabhängig aufgenommenen fertigen Fall-4-Matrix. Parallel hat schon Fall 0 die neun Basiswerte und die Knotenfelder des Lookup-Datensatzes neu berechnet; die zwölf gespeicherten inversen Werte bleiben zu diesem Zeitpunkt noch die Eingabe aus der TGM. [Messbeleg](../../references/rf2-reconstruction/sport225-early-structural-native-result-20261130.md).
 
 | Block von C | Einheit |
 |---|---|
