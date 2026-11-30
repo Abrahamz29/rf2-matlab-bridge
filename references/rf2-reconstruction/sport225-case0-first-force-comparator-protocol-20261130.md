@@ -1,5 +1,11 @@
 # Sport225 first-force native/source comparator
 
+**Historical diagnostic updated:** the 294-row difference described below
+used the virgin UI condition instead of the TGM structural grid condition.
+The corrected source replay matches all recorded first-step forces bitwise;
+see `sport225-case0-entry-recompute-parity-20261130.md`. The bracket recorder
+remains available for studying exact UI call chronology if needed.
+
 Prepared 2026-11-30 from the local first-force recorder, the one-point
 Sport225 TGM, and `tyres/reconstruction/qsa_axisymmetric.py`. No new native
 capture was made for this comparator. Its script is

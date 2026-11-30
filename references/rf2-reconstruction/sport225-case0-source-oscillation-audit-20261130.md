@@ -1,5 +1,10 @@
 # Sport225 case 0: source residual through 12,000 steps
 
+**Historical mismatched run:** this residual trace used the virgin UI
+pressure/temperature and omitted two pre-integration force recomputes. It
+does not diagnose the corrected TGM-grid Case-0 trajectory. See
+`sport225-case0-entry-recompute-parity-20261130.md` for the exact early replay.
+
 Local audit, 2026-11-30. Input is
 `tyres/output/reconstruction/sport225-case0-bounded-source-20261130.json`
 (the bounded offline source solver's 100-step samples and 1,000-step
@@ -30,11 +35,6 @@ stagnation cap can cause that drop; the report's 100-step cadence alone does
 not locate the triggering four-step sample. There is no evidence here for a
 manual damping or convergence-threshold change.
 
-The most informative next native experiment remains a bounded before/after
-force-assembly capture at the first case-0 `0b7280` call, as specified in
-`sport225-case0-firststeps-native-parity-20261130.md`. That first step already
-has different entry force scratch and independently different assembled force
-(`Fx` node 0: source `+20.323985970003307 N`, native
-`-102.03849480191118 N`). Locating the earliest force-phase divergence is
-more useful for exact reconstruction than extending this unmatched source
-trajectory or tuning its adaptive controls to make the residual pass.
+The former first-step force mismatch was caused by these mismatched inputs.
+The corrected replay matches all captured early Case-0 force fields bitwise;
+the next numerical question is convergence of that corrected trajectory.

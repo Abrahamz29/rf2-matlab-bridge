@@ -1,5 +1,11 @@
 # Sport225 case 0: exact first bulk traversal (static)
 
+The historical ~122 N entry-force difference below came from a source replay
+at the virgin UI condition. It is closed by the TGM-grid replay and two
+pre-integration recomputes; see
+`sport225-case0-entry-recompute-parity-20261130.md`. The traversal count and
+static call order remain applicable.
+
 Inspected 2026-11-30 from retained local ModMode decompilation:
 `tyres/output/reconstruction/modmode-runtime/0x1400b7280.c`,
 `0x1400b9d20.c`, `0x140998610.c`, and `0x140998380.c`.

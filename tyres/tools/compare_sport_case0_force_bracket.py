@@ -152,7 +152,7 @@ def compare(folder: Path, tgm: Path) -> dict:
             scheduler["after"]["adaptive_history"] != zero_history):
         raise ValueError("Sport225 nonvirgin native idle scheduler")
     model = load_tgm(tgm).require_valid()
-    settings = _settings(before, before["total_mass"])
+    settings = _settings(before, before["total_mass"], model.axes)
     prepared = prepare_source_state(model, settings, axisymmetric=True)
     start = {"position": _vector_summary(prepared.state.positions, pos),
              "velocity": _vector_summary(prepared.state.velocities, vel),

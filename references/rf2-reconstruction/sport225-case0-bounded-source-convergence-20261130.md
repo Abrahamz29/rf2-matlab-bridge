@@ -1,5 +1,12 @@
 # Sport225 structural case 0: bounded offline convergence
 
+**Superseded trajectory:** the 2,507–12,000-step run below used the virgin UI
+pressure/temperature and omitted two pre-integration force recomputes. It is
+retained as a trace of that mismatched experiment, not evidence for convergence
+of the native Case 0. The corrected inputs and bit-exact first steps are in
+`sport225-case0-entry-recompute-parity-20261130.md`; the old checkpoint is
+rejected by the corrected runner.
+
 Local source run, 2026-11-30. Script:
 `tyres/tools/solve_sport_case0_bounded.py`; machine-readable report:
 `tyres/output/reconstruction/sport225-case0-bounded-source-20261130.json`.
@@ -78,7 +85,7 @@ data-only checkpoint manifest SHA-256 is
 `08d3fbfbadce9d6f61c5f567ed1c0a1e84d3678f3a4cd46ce2e36a1116ea9782`.
 An attempted direct continuation above 12,000 was rejected by the
 checkpoint's explicit step bound before writing a replacement checkpoint.
-The step-12,000 state remains loadable with the current source identity.
+The step-12,000 state is no longer loadable with the corrected source identity.
 No baseline/profile parity claim follows from it. The native case-0 return
 after 20,000 steps *did* satisfy its stored-force numeric test, as verified
 in `sport225-structural-return-gate-20261130.md`.

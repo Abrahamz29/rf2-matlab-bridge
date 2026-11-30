@@ -10,15 +10,13 @@ from dataclasses import asdict, replace
 import hashlib
 import json
 from pathlib import Path
-import io
-import pickle
 import sys
 from time import monotonic
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tyres/tools")]
 
-from predict_sport_case0_first4 import COUNT, ACTIVE, SECTIONS, EXE_SHA, PROBE_SHA, _settings
+from predict_sport_case0_first4 import COUNT, ACTIVE, SECTIONS, EXE_SHA, PROBE_SHA, _settings, prepare_case0_entry
 from tyres.reconstruction.qsa_automated import AdaptiveHistory, adaptive_update, prepare_structural_test
 from tyres.reconstruction.qsa_axisymmetric import axisymmetric_step
 from tyres.reconstruction.qsa_bulk_topology import AxisymmetricBulkTopology
@@ -30,44 +28,10 @@ from sport_case0_checkpoint import provenance, save as save_checkpoint, load as 
 BEFORE_SHA = "63f71b2672daa309a13392ea41c9460e10a2e5d3f0f57aba2c45baad1e108259"
 BEFORE = ROOT / "tyres/output/reconstruction/sport225-onepoint-native-matrix-20261130/before.json"
 TGM = ROOT / "tyres/scenarios/qsa_matrix_validation/sport225_onepoint_legacy.tgm"
-LEGACY_SHA = "c73bb28ad259e07fa603feb1c8e6aabeb91bb213f581865d982bb4b06b1be49a"
 
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
-
-
-def migrate_legacy(path: Path, folder: Path, template, source: dict, report: Path) -> None:
-    """One-time migration of the exact locally generated legacy artifact only."""
-    raw = path.read_bytes()
-    if sha(raw) != LEGACY_SHA or folder.exists():
-        raise ValueError("Legacy checkpoint SHA or fresh destination differs")
-    allowed = {
-        ("tyres.reconstruction.qsa_step", "StepState"),
-        ("tyres.reconstruction.qsa_force_assembly", "PreparedBulkCell"),
-        ("tyres.reconstruction.qsa_bulk", "TetraRecord"),
-        ("tyres.reconstruction.qsa_automated", "AdaptiveHistory"),
-    }
-    class Restricted(pickle.Unpickler):
-        def find_class(self, module, name):
-            if (module, name) not in allowed:
-                raise ValueError("Legacy pickle class not permitted")
-            return super().find_class(module, name)
-    data = Restricted(io.BytesIO(raw)).load()
-    if data["identity"] != (BEFORE_SHA, PROBE_SHA, EXE_SHA):
-        raise ValueError("Legacy input identity mismatch")
-    state, contact, history, steps, display_counter, rows = (
-        data[k] for k in ("state", "contact", "history", "steps", "display_counter", "rows"))
-    old_report = json.loads(report.read_text(encoding="utf-8"))
-    metric = completion_metric(state.forces[:ACTIVE], total_mass=native_total_mass(template.masses),
-        full_state_count=COUNT, section_count=SECTIONS, axisymmetric=True)
-    if (steps != old_report["steps"] or rows != old_report["trend"] or
-            metric.combined_error != old_report["latest"]["combined_error"] or
-            state.masses != template.masses or len(state.positions) != COUNT or
-            len(state.bulk_groups) != len(template.bulk_groups)):
-        raise ValueError("Legacy state/report/static-source consistency failed")
-    save_checkpoint(folder, state, template, contact, history, steps, display_counter,
-                    rows, source=source, count=COUNT)
 
 
 def run(out: Path, *, seconds: float, max_steps: int, migrate: bool = False) -> dict:
@@ -86,17 +50,17 @@ def run(out: Path, *, seconds: float, max_steps: int, migrate: bool = False) -> 
             scheduler["after"]["adaptive_history"] != zero):
         raise ValueError("Virgin zero adaptive history required")
     model = load_tgm(TGM).require_valid()
-    settings = _settings(before, before["total_mass"])
+    settings = _settings(before, before["total_mass"], model.axes)
+    if migrate:
+        raise ValueError("Legacy checkpoint used the wrong grid condition and cannot be migrated")
     saved = out.with_suffix(".checkpoint")
     source = provenance(ROOT, BEFORE_SHA, PROBE_SHA, EXE_SHA)
     prepared = prepare_structural_test(model, settings, axisymmetric=True)
-    if migrate:
-        migrate_legacy(out.with_suffix(".checkpoint.pkl"), saved, prepared.state, source, out)
     if saved.exists():
         state, contact, history, steps, display_counter, rows = load_checkpoint(
             saved, prepared.state, expected_source=source, count=COUNT)
     else:
-        state, contact = prepared.state, prepared.plane_magnitudes
+        state, contact = prepare_case0_entry(prepared)
         if native_total_mass(state.masses) != before["total_mass"]:
             raise ValueError("Source total mass differs from native")
         if any(tuple(row) != tuple(native["position"]) for row, native in

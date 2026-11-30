@@ -1,5 +1,11 @@
 # Sport225 case-0 first steps: native/source comparison
 
+**Superseded source comparison:** the divergence reported below used virgin UI
+pressure/temperature and omitted two pre-integration force recomputes. The
+native packet remains valid. A corrected TGM-grid replay matches all five
+captured boundaries bitwise; see
+`sport225-case0-entry-recompute-parity-20261130.md`.
+
 Measured 2026-11-30 in a fresh ModMode `+tTool +multiple +trace=2` process
 (ephemeral PID 46568), using the installed one-point `pTool/sp1.tgm` and the
 single combined read-only recorder. The exact executable and TGM identities

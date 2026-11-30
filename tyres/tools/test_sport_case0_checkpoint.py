@@ -33,7 +33,7 @@ def main() -> None:
                 raise AssertionError(f"Split trajectory differs: {name}")
         before = json.loads(BEFORE.read_text(encoding="utf-8"))
         model = load_tgm(TGM).require_valid()
-        settings = _settings(before, before["total_mass"])
+        settings = _settings(before, before["total_mass"], model.axes)
         template = prepare_structural_test(model, settings, axisymmetric=True).state
         source = provenance(ROOT, BEFORE_SHA, PROBE_SHA, EXE_SHA)
         damaged = root / "damaged"

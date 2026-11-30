@@ -22,7 +22,7 @@ from capture_rf2_sport_qsa_matrix_probe import PROBE_SHA
 from tyres.reconstruction.qsa_automated import (
     AdaptiveHistory, adaptive_update, prepare_structural_test, structural_settings,
 )
-from tyres.reconstruction.qsa_axisymmetric import axisymmetric_step
+from tyres.reconstruction.qsa_axisymmetric import assemble_axisymmetric, axisymmetric_step
 from tyres.reconstruction.qsa_convergence import completion_metric, native_total_mass
 from tyres.reconstruction.tgm_input import load_tgm
 
@@ -45,7 +45,7 @@ def _same_vectors(source, native: list[dict], field: str) -> dict:
     return {"exact_rows": exact, "total_rows": len(native)}
 
 
-def _settings(snapshot: dict, total_mass: float) -> dict:
+def _settings(snapshot: dict, total_mass: float, axes: dict) -> dict:
     values = snapshot["settings_f64"]
     get = lambda offset: values[f"0x{offset:x}"]
     if (snapshot["settings_u8"]["0x40"] != 1 or
@@ -78,16 +78,42 @@ def _settings(snapshot: dict, total_mass: float) -> dict:
         "time_scale_s": get(0x8), "auto_damping": True,
         "goal_load_n": get(0x90),
     }
+    if any(len(axes[key]) != 1 for key in
+           ("GaugePressure", "CarcassTemperature", "RotationSquared")):
+        raise ValueError("Sport225 one-point TGM axes required")
     settings, axisymmetric = structural_settings(
         base, test_index=0, total_mass=total_mass,
-        gauge_pressure=get(0x48) - 101325., temperature=get(0x60),
-        rotation_squared=0.)
+        gauge_pressure=axes["GaugePressure"][0],
+        temperature=axes["CarcassTemperature"][0],
+        rotation_squared=axes["RotationSquared"][0])
     if not axisymmetric or any(settings[k] != base[k] for k in (
-            "carcass_temperature_k", "plane_normal", "plane_offset",
+            "plane_normal", "plane_offset",
             "outer_pressure_pa", "target_x", "target_z", "width_parameter",
             "selected_force", "selected_torque", "ramp", "damping")):
         raise ValueError("Structural case-0 settings differ from virgin snapshot")
     return settings
+
+
+def prepare_case0_entry(prepared):
+    """Recompute twice before the first integration, as observed at entry.
+
+    Both calls use the TGM grid condition and leave positions/velocities alone.
+    The exact UI callers remain unobserved; this reproduces their force effect.
+    """
+    state = prepared.state
+    magnitudes = prepared.plane_magnitudes
+    for _ in range(2):
+        assembly = assemble_axisymmetric(
+            state.positions, state.velocities, state.masses,
+            bulk_groups=state.bulk_groups, plane_offset=state.plane_offset,
+            patch_force=state.patch_force, width_parameter=state.width_parameter,
+            inner_pressure=prepared.gas.pressure_pa, refresh_rotations=False,
+            capture_stages=False, existing_forces=state.forces,
+            existing_plane_magnitudes=magnitudes, **prepared.assembly_inputs)
+        state = replace(state, forces=assembly.forces,
+                        bulk_groups=assembly.bulk_groups)
+        magnitudes = assembly.plane_magnitudes
+    return state, magnitudes
 
 
 def predict(before_path: Path, tgm_path: Path, *, deadline_seconds: float = 120.,
@@ -113,7 +139,7 @@ def predict(before_path: Path, tgm_path: Path, *, deadline_seconds: float = 120.
         raise ValueError("Virgin adaptive history required")
     model = load_tgm(tgm_path).require_valid()
     total_mass = before["total_mass"]
-    settings = _settings(before, total_mass)
+    settings = _settings(before, total_mass, model.axes)
     prepared = prepare_structural_test(model, settings, axisymmetric=True)
     state = prepared.state
     native = before["states"]
@@ -129,7 +155,7 @@ def predict(before_path: Path, tgm_path: Path, *, deadline_seconds: float = 120.
             start["masses_exact"] != COUNT or not start["total_mass_exact"]):
         raise ValueError("TGM case-0 start differs from native idle state")
     history = AdaptiveHistory(0, 0., 0., 0., 0)
-    plane_magnitudes = prepared.plane_magnitudes
+    state, plane_magnitudes = prepare_case0_entry(prepared)
     if boundary_hook is not None:
         boundary_hook("case0_start", state, history, None)
     rows = []
