@@ -27,6 +27,14 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-11-30
 
+- A fresh native R1 one-point Fy step-24 capture separates link-complete,
+  pressure-complete and anchor-complete force vectors in the same call. Source
+  gauge pressure 210,000 Pa plus external 101,325 Pa gives the selected inner
+  pressure; the virgin snapshot's 251,325 Pa value predates test selection.
+  Replaying 28,560 pressure quads from the native entry state matches all
+  86,940 native post-pressure force components bitwise. The upstream
+  bulk/link force and Fy convergence remain open. See
+  `../../references/rf2-reconstruction/r1d-fy24-native-pressure-parity-20261130.md`.
 - A second native R1 one-point Fy capture at the 24th force call isolates the
   anchor loop after displacement. It changes only 840 endpoint states; all
   28,140 non-endpoint records remain byte-identical. Mean endpoint anchor

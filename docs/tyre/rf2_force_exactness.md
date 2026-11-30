@@ -79,8 +79,18 @@ Ankerbeitrag dort beträgt 46,45 N und wirkt jeweils der zuvor vorhandenen
 Kraft entgegen; deren mittlere Norm sinkt von 43,77 N auf 2,89 N. Die 28.140
 übrigen Zustände sind bytegleich. Die aus dem Ghidra-Datenfluss implementierte
 Ankerformel trifft alle 2.520 nativen Randknoten-Kraftkomponenten bitgenau,
-sowohl in Schritt 24 als auch beim ersten Schritt. Das ist eine lokale Kraftaufteilung, keine
+sowohl in Schritt 24 als auch beim ersten Schritt. Das ist eine lokale
+Kraftaufteilung, keine
 Reifengesamtkraft oder Konvergenzaussage. [Schritt-24-Beleg](../../references/rf2-reconstruction/r1-onepoint-fy-anchor-step24-route-20261130.md).
+Ein dritter, zusammenhängender Mitschnitt trennt in Fy-Schritt 24 die
+Druckschleife vom Anker. Die rekonstruierte Druck-Quad-Formel trifft alle
+86.940 nativen Knotenkraftkomponenten nach der Druckphase bitgenau. Dabei
+werden 210.000 Pa TGM-Prüfdruck zur äußeren Referenz von 101.325 Pa addiert;
+der Leerlaufwert 251.325 Pa gehört noch zur Epoche vor der automatischen
+Testpunktauswahl. Der Druckbeitrag hat im Mittel 8,66 N Knotennorm, maximal
+22,87 N. Die stärkere Gegenkraft an einem geprüften Randknoten liegt bereits
+vor der Druckschleife an. Der genaue Beitrag von Bulk- und Verbindungskräften
+in diesem späteren Schritt bleibt offen. [Druckstufen-Beleg](../../references/rf2-reconstruction/r1d-fy24-native-pressure-parity-20261130.md).
 Ein separater nativer Fy-Lauf erfüllte auch nach mehr als 723.000 Schritten
 die 0,016410-N-Abschlussschwelle nicht; die letzten acht beobachteten
 100-Schritt-Barrieren lagen darüber und enthielten eine starke Kraftspitze.
