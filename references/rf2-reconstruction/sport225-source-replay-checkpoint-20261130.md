@@ -26,6 +26,15 @@ test `python -m unittest tyres.tools.test_qsa_replay_checkpoint` passed in
 56.585 seconds. This establishes checkpoint fidelity for the first four
 steps and the tested environment; it does not validate a later native epoch.
 
+A complete source checkpoint at counter 32 was then generated in 57.76 s:
+`tyres/output/reconstruction/sport225-case5-source-counter32-checkpoint-20261130/`,
+payload SHA-256
+`26b7206c6134592040b25cb93e4dfd086eae2bdef18055f0afd63cee75b05f30`.
+Its counter-0, 3, 31 and 32 dynamic diagnostics match the earlier uninterrupted
+0-to-512 report exactly after excluding wall-clock fields. This is a prepared
+**source** state for the future native scheduler comparison, not a captured
+native counter-32 state.
+
 Usage, with a fresh checkpoint directory:
 
 ```powershell
