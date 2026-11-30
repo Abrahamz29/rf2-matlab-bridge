@@ -11,7 +11,7 @@ does not specify which terrain triangle the tyre contacts or the ring's motion.
 Here *independent* means those scenario inputs may be supplied, while no
 intermediate native contact, segment, BVH or force data is supplied.
 
-## Earliest internal gap
+## Earliest internal gap at the time of the audit
 
 At TGM load, `9ae430` creates 504 initial segments and calls `aabd70`.
 `aabd70`/`aa78b0` constructs the BVH and the two inverse `e00`/`e08`
@@ -63,3 +63,15 @@ segments bytewise. Replaying the existing later tree cannot answer this
 question because its input geometry belongs to a different epoch.
 
 No native process was launched, attached or modified for this audit.
+
+## Follow-up result, 2026-11-30
+
+A same-load R1 entry/return packet was subsequently captured. Independent
+TGM-to-initial-segment replay matches all 3,024 endpoint doubles bitwise;
+the BVH builder matches all 495 nodes, 504 reordered segments and both inverse
+maps bytewise. See `r1-initial-segments-source-parity-20261130.md` and
+`initial-bvh-builder-native-parity-20261130.md`. This closes the initial
+segment/BVH boundary for that R1 load. The first updated collision step and
+its frame/terrain inputs are now the next unresolved boundary for an
+independent force trajectory. The original audit above is retained as a
+dated dependency record.
