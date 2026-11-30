@@ -224,6 +224,13 @@ erzeugt in diesen Zuständen keine Ebenenkraft; auch die dokumentierten
 Patch-Kraft- und Breitenreglerpfade verwenden ihn dort nicht. Zwischenphasen
 und andere Verbraucher bleiben ungeprüft.
 [Offset-Grenze](../../references/rf2-reconstruction/sport225-case5-plane-offset-gate-20261130.md).
+Ein neuer Quell-Sensitivitätslauf setzt ab Checkpoint 32 genau den nativen
+Ebenenoffset und die um 1000 verschobene Scheduler-Epoche ein. Schritt 97
+bleibt mit allen 35.868 Positions-, Geschwindigkeits- und Kraftkomponenten
+bitgenau; Schritt 112 weicht trotz nun gleicher Kontrollwerte weiterhin in
+allen drei Vektoren ab. Diese beiden bekannten laufabhängigen Unterschiede
+reichen also als Erklärung nicht aus. Die native Zwischenphase 98–111 fehlt
+weiterhin. [Kontrollwert-Gegenprobe](../../references/rf2-reconstruction/sport225-case5-control-normalized-replay-20261130.md).
 
 Am vorhandenen R1-Lookup-Gitterpunkt 28 (210 kPa Überdruck, 348,15 K,
 Stillstand) sind die zwölf gespeicherten inversen Felder direkt dekodiert.
