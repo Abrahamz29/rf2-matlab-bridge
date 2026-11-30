@@ -17,6 +17,9 @@ sample lengths. Its 2,000-byte packet contains the final 128-byte `R`, all ten
 test-0/test-9 midpoint. The decoder reconstructs `R` from those *same-call*
 native inputs and compares all 16 binary64 words bitwise. It reports the
 solver status and separate hashes of `R` and the complete packet.
+For the 49-node profile, both midpoint indices are node 24. At this
+successful test-14 return the QSA byte at offset 0 is 0 while the automated
+controller flag is 1; the recorder checks these values separately.
 
 Example for a **fresh loaded, idle** tTool process after explicit run setup:
 
@@ -24,8 +27,11 @@ Example for a **fresh loaded, idle** tTool process after explicit run setup:
 python -B tyres/tools/capture_rf2_sport_patch_r_final.py <PID> <EXACT_ONE_POINT_TGM> --out tyres/output/reconstruction/sport225-patch-r-final-<RUN_ID>
 ```
 
-The recorder has not yet been run on a native process; no final native `R`
-bytes or parity result exist. Its offline test assembles a **synthetic** `R`
+The recorder has not yet been run on a native process. An older retained
+packet does expose final `R[0]`, which the source reconstructs bitwise;
+the other fifteen final doubles are still absent
+([retained R[0] audit](sport225-retained-final-patch-r0-20261130.md)).
+The recorder's offline test assembles a **synthetic** `R`
 from retained native source headers, then checks packet decoding, one-bit
 field mismatch detection and digest rejection. This tests the capture format,
 not native output agreement or independent contact-test generation.

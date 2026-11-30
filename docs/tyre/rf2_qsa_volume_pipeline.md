@@ -47,6 +47,12 @@ by this ratio to populate header9..11. Thus the four entries describe
 m³, m³/N, m³/N², m³/N³. Rotation case coordinates are passed unchanged;
 this API does not silently square or convert them.
 
+For the retained R1 TGM, this blend from seven stored PatchR cases reproduces
+all 180 LookupV2 header 9..11 words across 60 grid records bitwise. That tests
+stored R-to-Lookup arithmetic; it does not generate those R cases from the ten
+contact-load tests.
+[Grid comparison](../../references/rf2-reconstruction/r1-stored-patch-lookup-volume-blend-20261130.md).
+
 Six tests cover known cubic reconstruction with deliberately corrupted
 unselected samples, quadratic fallback, specialized pivot ties, additive
 P/T/R case differences, normalization, force-sum operation order and the

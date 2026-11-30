@@ -278,6 +278,10 @@ Aus denselben zehn nativen Testdatensätzen ergibt die Quellrechnung für diesen
 Wert ein bitgenaues Ergebnis (**1/16**); die übrigen 15 finalen Werte wurden
 noch nicht erfasst. Für 49 Profilknoten wählen beide nativen Mittelpunkt-Indizes
 Knoten 24. [Retained-R-Beleg](../../references/rf2-reconstruction/sport225-retained-final-patch-r0-20261130.md).
+Die aus zwei getrennten nativen Testserien berechneten 16-Werte-Kandidaten
+sind ebenfalls bitgenau gleich; für `R[1..15]` fehlt aber weiterhin ein
+nativer Endblock zum Vergleich.
+[Kandidatenvergleich](../../references/rf2-reconstruction/sport225-patch-r-candidate-crossrun-20261130.md).
 
 In der vorbereiteten Runtime hat jedes der sieben Laufstreifenmaterialien ein Feld mit `12 Tiefen * 13 Winkelpositionen * 11 Kanälen =1716 float32`. Kanal0 ist der Grundwert, die weiteren Kanäle sind bedingte Differenzbeiträge. Druck-/Temperatur-/Rotationsdifferenzen wählen jeweils einen der beiden entsprechenden Kanäle. Zwei weitere Kanälepaare verwenden native Kraft-Rückkopplungsgrößen.
 

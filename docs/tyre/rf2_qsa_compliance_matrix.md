@@ -108,6 +108,10 @@ rekonstruiert aus den aufgezeichneten nativen Endknoten die Case-1- und
 Case-2-Matrizen mit je 36/36 sowie die acht My-/Mz-Felder aus Case 4 mit
 8/8 bitgenauen Werten. Das prüft Reduktion und Algebra; der eigenständige
 Strukturlöser erreicht diese Endknoten noch nicht durchgängig bitgenau.
+Aus dem nativen gelösten Case-0-Knotenzustand sind außerdem die acht
+Baseline-Headerfelder 0..3 und 5..8 bitgenau rekonstruiert; Feld 4 hat einen
+separaten Ringrotationsnachweis. Diese Beobachterprüfungen ersetzen keine
+eigenständige Lösung der Gleichgewichtszustände.
 Die erste beobachtete Case-5-Abweichung liegt nun in den Integrationsschritten
 98–111: Schritt 97 stimmt im Quell-Replay bitgenau, bei Schritt 112 sind
 bereits die vorherigen Kräfte verschieden. Dieser Schluss ist bedingt durch
