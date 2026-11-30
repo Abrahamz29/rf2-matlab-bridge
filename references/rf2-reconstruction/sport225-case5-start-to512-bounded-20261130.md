@@ -1,0 +1,13 @@
+# Sport225 Fall 5: diagnostischer Start→512-Replay
+
+`tyres/tools/compare_sport_case5_start_to512.py` bereitet den Zustand aus `tyres/scenarios/qsa_matrix_validation/sport225_onepoint_legacy.tgm` neu auf und verwendet die Fall-5-Kontrollen sowie den globalen Schedulerzustand aus `tyres/output/reconstruction/sport225-patch-step-20261130-41896/`. Die 35.868 Positions-, 35.868 Geschwindigkeits- und 35.868 Kraftkomponenten des Startzustands werden vor dem Replay mit dem Startpacket verglichen. Das unabhängige Ziel ist der Counter-512-Capture `tyres/output/reconstruction/sport225-step512-rotation-20261130-30684/`. Beide Captures besitzen dieselben TGM-/Executable-SHA256 und dieselben stabilen Fall-5-Kontrollen, stammen aber aus **verschiedenen Prozessen**. Eine gleiche Integrationsepoche ist nicht belegt.
+
+Das Programm kann Counter 0..512 inklusive mit `nonaxisymmetric_step` und `adaptive_update` rechnen und bei Counter 512 Positionen, Geschwindigkeiten, vorherige Kräfte und Ramp/Damping gegen das native Pre-Bulk-Paket prüfen. Es besitzt eine Wall-Time-Grenze und meldet den letzten tatsächlich gerechneten Counter. Ein kurzer Lauf bis Counter 3 wurde am 2026-11-30 ausgeführt: 29,58 s inklusive Parser/Validierung/Zustandsaufbau, erster Kraftvektor 35.868/35.868 bitgenau, globaler Counter nach counter 0 = 122801 und nach counter 3 = 122804. Der erste adaptive Sample liegt bei Counter 3; der berechnete mittlere Kraftbetrag ist 27,99981334149425 N, Ramp 0,9059999999999828 und Damping 0,9991156176715819. Details stehen in `tyres/output/reconstruction/sport225-case5-start-to512-bounded-20261130.json`.
+
+Die vier Schritte benötigen knapp 30 s, und ein voller 513-Schritt-Lauf ist daher innerhalb der vom Hauptagenten gesetzten 120-s-Grenze nicht realistisch. Der Replay wurde bewusst nach dem ersten Sample beendet. Ohne neuen nativen Integrations-/Scheduler-Checkpoint bei Counter 0/3/32 lässt sich ein erster Drift nicht lokalisieren. Die separate Scheduler-Aufnahme aus `references/rf2-reconstruction/sport225-case5-scheduler-boundary-20261130.md` ist die nächste Vergleichsgrenze; danach kann dieselbe Source-Trajektorie nur bei bestandener Parität weitergerechnet werden.
+
+Reproduktion des kurzen Laufs:
+
+```powershell
+python tyres/tools/compare_sport_case5_start_to512.py tyres/output/reconstruction/sport225-patch-step-20261130-41896 tyres/output/reconstruction/sport225-step512-rotation-20261130-30684 tyres/scenarios/qsa_matrix_validation/sport225_onepoint_legacy.tgm --out tyres/output/reconstruction/sport225-case5-start-to512-bounded-20261130-recheck.json --max-steps 4 --deadline-seconds 120
+```
