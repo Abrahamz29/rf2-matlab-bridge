@@ -1,4 +1,4 @@
-"""Capture one virgin native R1 one-point Fy force call across its anchor loop.
+"""Capture a bounded native R1 one-point Fy force call across its anchor loop.
 
 Import is offline/read-only. A live attach requires an explicit CLI invocation;
 the script never starts or controls tTool. The two packets contain native state
@@ -44,16 +44,18 @@ def validate_idle(before: dict) -> None:
         raise ValueError("Profile length")
 
 
-def validate_capture(out: Path, before: dict) -> dict:
+def validate_capture(out: Path, before: dict, *, target_step: int = 1) -> dict:
+    if target_step not in (1, 24):
+        raise ValueError("Unsupported Fy target step")
     completion = json.loads((out / "completion.json").read_text(encoding="utf-8"))
-    if (completion.get("kind"), completion.get("qsa"), completion.get("controller"), completion.get("target_step")) != ("complete", before["qsa"], before["controller"], 1):
+    if (completion.get("kind"), completion.get("qsa"), completion.get("controller"), completion.get("target_step")) != ("complete", before["qsa"], before["controller"], target_step):
         raise ValueError("Completion identity")
     packets = []
     for phase in PHASES:
         meta = json.loads((out / f"{phase}.json").read_text(encoding="utf-8"))
         raw = (out / f"{phase}.bin").read_bytes()
         if ((meta.get("kind"), meta.get("phase"), meta.get("qsa"), meta.get("controller"), meta.get("target_step")) !=
-                ("stage", phase, before["qsa"], before["controller"], 1)):
+                ("stage", phase, before["qsa"], before["controller"], target_step)):
             raise ValueError("Stage identity")
         if (len(raw) != PAYLOAD_SIZE or meta.get("total_bytes") != PAYLOAD_SIZE or
                 digest(raw) != meta.get("sha256") or type(meta.get("thread")) is not int or
@@ -90,7 +92,7 @@ def validate_capture(out: Path, before: dict) -> dict:
         bucket["mean_delta_n"] /= bucket["count"]
     largest.sort(reverse=True)
     return {"source_sha256": SOURCE_SHA, "tgm_sha256": TGM_SHA,
-            "analysis_pe_sha256": ANALYSIS_PE_SHA, "target_step": 1,
+            "analysis_pe_sha256": ANALYSIS_PE_SHA, "target_step": target_step,
             "thread": packets[0][0]["thread"], "state_begin": packets[0][0]["state_begin"],
             "raw_sha256": {phase: meta["sha256"] for phase, (meta, _) in zip(PHASES, packets)},
             "all_mean_anchor_delta_n": all_sum / COUNT, "all_max_anchor_delta_n": all_max,
@@ -98,12 +100,12 @@ def validate_capture(out: Path, before: dict) -> dict:
             "largest_endpoint_deltas": [dict(norm_n=n, index=i, section=s, layer=l, node=p,
                                              before_xyz_n=a, after_xyz_n=b, delta_xyz_n=d)
                                         for n, i, s, l, p, a, b, d in largest[:16]],
-            "scope": "Same first native Fy force call, immediately before and after anchor loop; no convergence or completed lookup claim"}
+            "scope": "Same selected native Fy force call, immediately before and after anchor loop; no convergence or completed lookup claim"}
 
 
-def run(pid: int, tgm: Path, out: Path, *, timeout: int = 900) -> Path:
-    if out.exists() or not 1 <= timeout <= 7200 or digest(tgm.read_bytes()) != TGM_SHA:
-        raise ValueError("Fresh output, exact one-point R1 TGM and bounded timeout required")
+def run(pid: int, tgm: Path, out: Path, *, timeout: int = 900, target_step: int = 1) -> Path:
+    if out.exists() or not 1 <= timeout <= 7200 or target_step not in (1, 24) or digest(tgm.read_bytes()) != TGM_SHA:
+        raise ValueError("Fresh output, exact one-point R1 TGM, supported step and bounded timeout required")
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from capture_rf2_qsa_snapshot import capture
     before = capture(pid, tgm)
@@ -115,16 +117,16 @@ def run(pid: int, tgm: Path, out: Path, *, timeout: int = 900) -> Path:
         raise FileNotFoundError(binding)
     cfg = dict(base=before["loaded_image_base"], qsa=before["qsa"], controller=before["controller"],
                prologues=PROLOGUES, signatures=SIGNATURES,
-               outer_profile=[p["outer"] for p in before["profile"]])
+               outer_profile=[p["outer"] for p in before["profile"]], target_step=target_step)
     source = Path(__file__).with_suffix(".js").read_text(encoding="utf-8").replace(
         "const cfg=CONFIG", "const cfg=" + json.dumps(cfg), 1)
     out.mkdir(parents=True)
     save_json(out / "before.json", before)
     bridge = Path(__file__).with_name("capture_rf2_onepoint_anchor_force_bridge.mjs")
     request = dict(pid=pid, script=source, out=str(out.resolve()), qsa=before["qsa"],
-                   controller=before["controller"], timeout=timeout)
+                   controller=before["controller"], timeout=timeout, target_step=target_step)
     subprocess.run(["node", str(bridge)], input=json.dumps(request), text=True, check=True)
-    report = validate_capture(out, before)
+    report = validate_capture(out, before, target_step=target_step)
     if digest(tgm.read_bytes()) != TGM_SHA or digest(Path(before["source"]).read_bytes()) != SOURCE_SHA:
         raise ValueError("Source/TGM changed during capture")
     save_json(out / "observation.json", report)
@@ -141,8 +143,9 @@ def main() -> None:
     parser.add_argument("tgm", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--timeout", type=int, default=900)
+    parser.add_argument("--target-step", type=int, choices=(1, 24), default=1)
     args = parser.parse_args()
-    print(run(args.pid, args.tgm, args.out, timeout=args.timeout))
+    print(run(args.pid, args.tgm, args.out, timeout=args.timeout, target_step=args.target_step))
 
 
 if __name__ == "__main__":

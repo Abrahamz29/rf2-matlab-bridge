@@ -1,7 +1,9 @@
-/* First virgin one-point R1 Fy force call: state force immediately before/after anchor assembly. */
+/* One selected one-point R1 Fy force call: state force before/after anchor assembly. */
 const cfg=CONFIG,base=ptr(cfg.base),qsa=ptr(cfg.qsa),controller=ptr(cfg.controller);
 const count=69*2*210,bytesPerState=0xb0;
-let lastCase=-1,thread=null,selected=false,active=false,phase=0,finished=false,states0=null,profile0=null;
+const target=cfg.target_step;
+if(target!==1&&target!==24)throw Error('Unsupported Fy target step');
+let lastCase=-1,thread=null,seen=0,selected=false,active=false,phase=0,finished=false,states0=null,profile0=null;
 let stepHook,forceHook,preHook,postHook;
 function fail(e){if(finished)return;finished=true;send({kind:'failure',error:String(e)});for(const h of [stepHook,forceHook,preHook,postHook])try{if(h)h.detach();}catch(_){}}
 function read(p,n){if(n<=0||n>5200000||p.compare(ptr('0x10000'))<0||p.add(n).compare(ptr('0x800000000000'))>=0)throw Error('Bounded read');return p.readByteArray(n);}
@@ -19,27 +21,31 @@ function gate(){
  return s;
 }
 function packet(name){
- if(qsa.add(4).readU32()!==0)throw Error('First Fy step changed');const s=gate();
+ if(qsa.add(4).readU32()!==target-1)throw Error('Selected Fy step changed');const s=gate();
  const raw=read(s,count*bytesPerState);send({kind:'stage',phase:name,qsa:qsa.toString(),controller:controller.toString(),thread,
-   target_step:1,state_begin:s.toString(),total_bytes:count*bytesPerState,anchor_pre_rva:'0xb8dfc',anchor_post_rva:'0xb9015'},raw);
+   target_step:target,state_begin:s.toString(),total_bytes:count*bytesPerState,anchor_pre_rva:'0xb8dfc',anchor_post_rva:'0xb9015'},raw);
 }
 stepHook=Interceptor.attach(base.add(0x9a3cd0),{onEnter(args){
  if(finished||!args[0].equals(qsa)||controller.add(0x23a4).readU8()!==1)return;
  try{const test=qsa.add(0x258).readU32(),step=qsa.add(4).readU32();if(test>3)throw Error('Skipped Fy case');
   if(test!==lastCase){if(test!==lastCase+1||step!==0xffffffff)throw Error('Case order/reset');lastCase=test;}
   if(test<3)return;
-  if(args[1].toUInt32()!==0||step!==0xffffffff||selected||thread!==null)throw Error('Not virgin first Fy step');
-  thread=this.threadId;const s=gate(),v=new DataView(read(s,count*bytesPerState));
-  for(let i=0;i<count;i++){for(let j=0;j<6;j++)if(v.getFloat64(i*bytesPerState+j*8,true)!==0)throw Error('Nonvirgin force/velocity');
-   for(let j=0;j<3;j++)if(v.getFloat64(i*bytesPerState+0x98+j*8,true)!==0)throw Error('Nonvirgin previous force');}
-  selected=true;
+  if(args[1].toUInt32()!==0)throw Error('Fy nonaxisymmetric step mode changed');
+  if(thread===null){
+   if(step!==0xffffffff)throw Error('Missing virgin Fy first step');
+   thread=this.threadId;const s=gate(),v=new DataView(read(s,count*bytesPerState));
+   for(let i=0;i<count;i++){for(let j=0;j<6;j++)if(v.getFloat64(i*bytesPerState+j*8,true)!==0)throw Error('Nonvirgin force/velocity');
+    for(let j=0;j<3;j++)if(v.getFloat64(i*bytesPerState+0x98+j*8,true)!==0)throw Error('Nonvirgin previous force');}
+  }
+  if(this.threadId!==thread||step!==((seen-1)>>>0)||seen>=target)throw Error('Fy step sequence changed');
+  gate();selected=seen===target-1;seen++;
  }catch(e){fail(e);}
 }});
 forceHook=Interceptor.attach(base.add(0xb82e0),{onEnter(args){this.observe=false;if(finished||!selected||!args[0].equals(qsa))return;
- try{if(active||phase!==0||this.threadId!==thread||!this.returnAddress.equals(base.add(0x9a3edd))||qsa.add(4).readU32()!==0)throw Error('Force caller/thread/order');active=true;this.observe=true;gate();}catch(e){fail(e);}
+ try{if(active||phase!==0||this.threadId!==thread||!this.returnAddress.equals(base.add(0x9a3edd))||qsa.add(4).readU32()!==target-1)throw Error('Force caller/thread/order');active=true;this.observe=true;gate();}catch(e){fail(e);}
 },onLeave(){if(!this.observe||finished)return;try{if(!active||phase!==2||this.threadId!==thread)throw Error('Anchor stages incomplete');
- active=false;finished=true;send({kind:'complete',qsa:qsa.toString(),controller:controller.toString(),thread,target_step:1});
+ active=false;finished=true;send({kind:'complete',qsa:qsa.toString(),controller:controller.toString(),thread,target_step:target});
  for(const h of [stepHook,forceHook,preHook,postHook])h.detach();}catch(e){fail(e);}}});
 preHook=Interceptor.attach(base.add(0xb8dfc),{onEnter(){if(finished||!active)return;try{if(this.threadId!==thread||phase!==0)throw Error('Pre-anchor order/thread');packet('pre_anchor');phase=1;}catch(e){fail(e);}}});
 postHook=Interceptor.attach(base.add(0xb9015),{onEnter(){if(finished||!active)return;try{if(this.threadId!==thread||phase!==1)throw Error('Post-anchor order/thread');packet('post_anchor');phase=2;}catch(e){fail(e);}}});
-send({kind:'armed',qsa:qsa.toString(),controller:controller.toString(),target_step:1});
+send({kind:'armed',qsa:qsa.toString(),controller:controller.toString(),target_step:target});

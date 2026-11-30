@@ -27,6 +27,15 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-11-30
 
+- A second native R1 one-point Fy capture at the 24th force call isolates the
+  anchor loop after displacement. It changes only 840 endpoint states; all
+  28,140 non-endpoint records remain byte-identical. Mean endpoint anchor
+  contribution is 46.4457 N, opposing the pre-anchor force at every endpoint,
+  and mean endpoint force norm falls from 43.7745 to 2.89169 N. This is a
+  local stage measurement, not convergence or net tyre force. A direct
+  Ghidra-formula replay matches all 2,520 native endpoint force components
+  bitwise at step 24 and at the virgin first step. See
+  `../../references/rf2-reconstruction/r1-onepoint-fy-anchor-step24-route-20261130.md`.
 - The Ghidra-observed PatchV1 preparation now has an explicit local-profile
   area and initial 13-sample plane-load-density implementation, including
   endpoint half-areas and zero-area behavior. Four analytic tests pass; no

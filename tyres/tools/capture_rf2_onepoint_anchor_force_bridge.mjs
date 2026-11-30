@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 
 const input=await new Promise(resolve=>{let s='';process.stdin.setEncoding('utf8');process.stdin.on('data',x=>s+=x);process.stdin.on('end',()=>resolve(JSON.parse(s)));});
+if(input.target_step!==1&&input.target_step!==24)throw Error('Unsupported Fy target step');
 const frida=await import(pathToFileURL('C:/Users/Victor/.local/share/rea-tools/node_modules/frida/build/src/frida.js').href);
 let session,script,timer,phases=[],thread=null;
 function save(name,data){const path=`${input.out}/${name}`;if(fs.existsSync(path))throw Error('Capture file already exists');fs.writeFileSync(path+'.tmp',data,{flag:'wx'});fs.renameSync(path+'.tmp',path);}
@@ -12,17 +13,17 @@ try{
  script.message.connect((message,data)=>{try{
   if(message.type==='error')throw Error(JSON.stringify(message));const p=message.payload;
   if(p.kind==='armed'){
-   if(p.qsa!==input.qsa||p.controller!==input.controller||p.target_step!==1||phases.length)throw Error('Arm identity');
+   if(p.qsa!==input.qsa||p.controller!==input.controller||p.target_step!==input.target_step||phases.length)throw Error('Arm identity');
    console.log('ARMED bounded one-point R1 anchor recorder');
   }else if(p.kind==='stage'){
    const expected=['pre_anchor','post_anchor'];
-   if(p.qsa!==input.qsa||p.controller!==input.controller||p.target_step!==1||p.phase!==expected[phases.length]||!Number.isInteger(p.thread))throw Error('Stage identity/order');
+   if(p.qsa!==input.qsa||p.controller!==input.controller||p.target_step!==input.target_step||p.phase!==expected[phases.length]||!Number.isInteger(p.thread))throw Error('Stage identity/order');
    if(thread!==null&&thread!==p.thread)throw Error('Thread changed');thread=p.thread;
    const raw=Buffer.from(data);if(raw.length!==p.total_bytes||raw.length!==69*2*210*0xb0)throw Error('Stage byte budget');
    p.sha256=createHash('sha256').update(raw).digest('hex');save(p.phase+'.bin',raw);save(p.phase+'.json',JSON.stringify(p,null,2));phases.push(p.phase);
   }else if(p.kind==='failure')throw Error(p.error);
   else if(p.kind==='complete'){
-   if(phases.join(',')!=='pre_anchor,post_anchor'||p.qsa!==input.qsa||p.controller!==input.controller||p.target_step!==1||p.thread!==thread)throw Error('Incomplete stage sequence');
+   if(phases.join(',')!=='pre_anchor,post_anchor'||p.qsa!==input.qsa||p.controller!==input.controller||p.target_step!==input.target_step||p.thread!==thread)throw Error('Incomplete stage sequence');
    save('completion.json',JSON.stringify(p,null,2));resolve();
   }else throw Error('Unexpected message');
  }catch(e){reject(e);}});
