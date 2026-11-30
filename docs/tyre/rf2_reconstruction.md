@@ -41,9 +41,16 @@ node counts disagree with their payload size must not be reshaped as valid data.
 - The first Fy integrator update reproduces all 86,940 native velocity and
   86,940 position components bitwise when supplied the captured native
   assembled forces. The first observed discrepancy is therefore upstream of
-  that update, within force preparation or assembly. The exact operation
-  remains unknown. See
-  `../../references/rf2-reconstruction/r1-fy-first-step-integration-precision-20261130.md`.
+  that update. A further virgin first-step capture matches all 5,625 checked
+  double fields in 15 selected prepared bulk cells both before and after the
+  rotation update; the same-entry post-bulk force differs by at most
+  6.55e-14 N. Replaying from the native post-bulk force reproduces all
+  84,420 non-anchor force components exactly; only 24 of 2,520 anchor
+  components differ, by at most 2.36e-8 N. Native sine/cosine rounding at
+  the profile anchors is a concrete candidate, but the exact instruction
+  order is not fully reproduced. See
+  `../../references/rf2-reconstruction/r1-fy-first-step-integration-precision-20261130.md`
+  and `../../references/rf2-reconstruction/r1-fy-anchor-trig-seed-20261130.md`.
 
 - The captured runtime caller's ring frame correction, impulse, drift and
   position update now match all 41 measured state, force and torque values in

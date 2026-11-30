@@ -9,9 +9,10 @@ the first-step force error and exact integrator replay are documented in
 `r1-fy-first-step-integration-precision-20261130.md`. The retained local
 decompilation of native `0x1400b82e0` calls bulk dispatcher `0x1400ba210`
 before links/pressure/feedback. Dispatcher `0x1400ba210` calls cell rotation
-`0x140998610` on a refresh step, then cell force `0x140998380`. This is a
-static call-path claim; no new native packet has yet been captured by this
-recorder.
+`0x140998610` on a refresh step, then cell force `0x140998380`. This was a
+static call-path claim when the recorder was prepared. The later native
+measurement and its limits are recorded in
+`r1-fy-first-step-bulk-parity-20261130.md`.
 
 `tyres/tools/capture_rf2_fy_bulk_seed.py` is an opt-in, read-only Frida
 recorder. It reuses the existing exact executable/TGM, untouched-prologue,
@@ -51,8 +52,8 @@ python tyres/tools/capture_rf2_fy_bulk_seed.py <verified-pid> tyres/cache/tgm/BF
 
 The packet tests exercise accepted bounded cells, invalid node pointers and
 wrong raw hashes without attaching to a process. Python and both JavaScript
-files pass syntax checks. This proves the recorder's local schema gates, not
-that the selected live hooks or cells have been observed. Fifteen cells do
+files pass syntax checks. The later live capture observed all selected hooks
+and cells; its comparison is reported separately. Fifteen cells do
 not cover all 14,280 prepared cells or establish a completed QSA matrix. If
 the first mismatch lies outside the selected cells, a second bounded capture
 must use a newly justified index set; broad unbounded heap reads are not

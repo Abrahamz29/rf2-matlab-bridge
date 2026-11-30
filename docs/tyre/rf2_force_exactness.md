@@ -48,9 +48,15 @@ Schritte mit höchstens 5,30e-8 N Kraftunterschied fortschreiben. Nach 32
 Schritten beträgt der größte Unterschied 0,323 N an einem steifen inneren
 Profilrand. Im ersten Fy-Schritt ist die native Integration mit dem nativen
 Kraftvektor für alle 86.940 Geschwindigkeits- und Positionskomponenten
-bitgenau. Der erste beobachtete Unterschied liegt daher in der Vorbereitung
-oder Assemblierung der Kraft. Mit demselben nativen Eingangszustand beträgt
-die maximale Kraftabweichung nach Schritt 24 nur 2,36e-8 N; die
+bitgenau. Bei einem zweiten nativen Lauf stimmen 15 ausgewählte Bulk-Zellen
+vor und nach dem Rotationsupdate bitgenau; die Kraft nach der Bulkphase
+weicht bei gleichem Eingang höchstens 6,55e-14 N ab. Von der nativen
+Post-Bulk-Kraft aus reproduziert der Offline-Code alle 84.420
+Nicht-Anker-Komponenten genau; 24 Ankerkomponenten unterscheiden sich um
+höchstens 2,36e-8 N. Eine Rundungsdifferenz der nativen Sinus-/Kosinus-Routinen
+an den Profilankern ist ein konkreter Kandidat. Mit demselben nativen
+Eingangszustand beträgt die maximale Kraftabweichung nach Schritt 24 nur
+2,36e-8 N; die
 Millinewton-Differenz wurde zuvor entlang der Trajektorie aufgebaut. Diese
 Grenzvergleiche sind Diagnosebefunde, keine vollständige TGM-zu-Kraft-Parität.
 Ein separater nativer Fy-Lauf erfüllte auch nach mehr als 723.000 Schritten
@@ -77,6 +83,7 @@ Belege: [Native Kraftvergleich](../../references/rf2-reconstruction/r1-native-ad
 [Nativer Fy-Mehrschrittvergleich](../../references/rf2-reconstruction/r1-native-fy-trajectory-parity.md),
 [Fy-Randknoten-Diagnose](../../references/rf2-reconstruction/r1-fy-alternating-mode-diagnosis.md),
 [Erste Fy-Integration](../../references/rf2-reconstruction/r1-fy-first-step-integration-precision-20261130.md),
+[Fy-Ankergrenze](../../references/rf2-reconstruction/r1-fy-anchor-trig-seed-20261130.md),
 [Fy-Kraftphasen Schritt 24](../../references/rf2-reconstruction/r1-fy-stage24-same-entry-20261130.md),
 [Native Fy-Barrieren](../../references/rf2-reconstruction/r1-qsa-fy-batch-progress-v3-findings.md),
 [Dateninventur](../../references/rf2-reconstruction/r1-measurement-validation-inventory.md).
