@@ -33,6 +33,7 @@ from tyres.reconstruction.qsa_initialization import bulk_cells
 from tyres.reconstruction.qsa_automated import adaptive_update
 from tyres.reconstruction.qsa_convergence import completion_metric, native_total_mass
 from tyres.reconstruction.qsa_source_state import prepare_source_state
+from tyres.reconstruction.qsa_relaxation_driver import refresh_observation
 from tyres.reconstruction.qsa_step import nonaxisymmetric_step
 from tyres.reconstruction.tgm_input import load_tgm
 
@@ -219,9 +220,12 @@ def _kernel(dll: Path, proof_path: Path) -> NativeHexForce:
 
 def compare(midpoint: Path, source32: Path, start: Path, anchor512: Path,
             tgm: Path, dll: Path, parity_report: Path,
-            *, deadline_seconds: float = 1800.) -> dict:
+            *, deadline_seconds: float = 1800.,
+            ui_refresh_after_counter: int | None = None) -> dict:
     if not 1 <= deadline_seconds <= 7200:
         raise ValueError("Bounded deadline required")
+    if ui_refresh_after_counter not in (None, 99):
+        raise ValueError("Only the observed post-99 UI boundary may be probed")
     started = monotonic()
     midpoint, source32, start, anchor512, tgm = map(
         Path, (midpoint, source32, start, anchor512, tgm))
@@ -319,6 +323,9 @@ def compare(midpoint: Path, source32: Path, start: Path, anchor512: Path,
                                    round_to_int=round)
         history = adaptive.history
         state = replace(state, ramp=adaptive.ramp)
+        if counter == ui_refresh_after_counter:
+            state, _, _ = refresh_observation(
+                state, assembly_inputs=inputs, gas=prepared.gas)
         if counter in COUNTERS:
             row = _phase(midpoint, counter, "scheduled", state, history,
                          previous_forces=prior.forces,
@@ -358,6 +365,9 @@ def compare(midpoint: Path, source32: Path, start: Path, anchor512: Path,
             "cross_run_global_counter_delta": global_counter_delta,
             "last_exact_selected_counter": last_exact_counter,
             "last_replayed_counter": state.step_counter,
+            "ui_refresh_after_counter": ui_refresh_after_counter,
+            "ui_refresh_source_sha256": (digest((ROOT / "tyres/reconstruction/qsa_relaxation_driver.py").read_bytes())
+                                          if ui_refresh_after_counter is not None else None),
             "stop_reason": stop_reason, "elapsed_seconds": monotonic()-started,
             "limit": "Only five selected native counters; rotation source parity evaluated at every selected exit/scheduled phase, not intervening steps. Dynamic exactness excludes separately reported cross-run plane_offset and absolute global-counter epoch; later parity is conditional on those control variances."}
 
@@ -373,12 +383,14 @@ def main() -> None:
     parser.add_argument("parity_report", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--deadline-seconds", type=float, default=1800.)
+    parser.add_argument("--ui-refresh-after-counter", type=int, choices=[99])
     args = parser.parse_args()
     if args.out.exists():
         parser.error("Fresh output path required")
     result = compare(args.midpoint, args.source32, args.start, args.anchor512,
                      args.tgm, args.bulk_dll, args.parity_report,
-                     deadline_seconds=args.deadline_seconds)
+                     deadline_seconds=args.deadline_seconds,
+                     ui_refresh_after_counter=args.ui_refresh_after_counter)
     args.out.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n",
                         encoding="utf-8")
     print(json.dumps({key: result[key] for key in ("status", "first_mismatch",
