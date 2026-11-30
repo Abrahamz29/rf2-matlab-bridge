@@ -98,7 +98,15 @@ all Patch checksums valid. tTool loaded this file as `pTool/r1d.tgm` in PID
 A bounded live read of the native lookup base returned the same 2400 bytes,
 bit for bit. A fresh process (PID 47972) loaded the same file and passed
 the recorder's virgin-state, TGM hash, profile and live-axis gates before
-Run Automated was started. Solver convergence is still pending.
+Run Automated was started. The 900-second bounded run completed baseline,
+Fx and Mx, then remained at automated test index 3 (Fy). The recorder timed
+out and produced only its pre-run `before.json`, not a matrix packet. The
+last observed native step counter was 150622; the UI convergence percentage
+oscillated near 2.7--2.8%, so it was not a measure of elapsed progress.
+Run Automated was stopped afterward. The one-point file is therefore proven
+to load with matching lookup bytes, but no new matrix or force validation is
+claimed from this run. The ignored capture directory is
+`tyres/output/reconstruction/r1-onepoint-native-matrix-20261130`.
 
 ## Bounded native experiment
 

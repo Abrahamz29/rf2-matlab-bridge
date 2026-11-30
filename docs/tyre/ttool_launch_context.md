@@ -22,6 +22,13 @@ Use the authorized regular user execution context for future simulator runs.
 An available UI alone does not establish the identity or validity of the loaded
 tyre; verify its source hash and loading result separately before recording tests.
 
+On 2026-11-30, a fresh launch with `pTool` as the process working directory
+exited with code 53 and no useful new trace. The same executable and arguments
+started normally when the working directory was the rFactor 2 game root shown
+in the command above. Keep that root as the working directory for each fresh
+native test process. A read-only check found the Steam registry ACL intact;
+the restricted launch context was the source of the earlier Steam warning.
+
 ## Recheck on 2026-11-29
 
 The existing Mod Mode executable started again in the regular user context
