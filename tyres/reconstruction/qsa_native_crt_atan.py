@@ -1,8 +1,8 @@
 """Bounded reconstruction of ModMode's CRT atan2 numerical return paths.
 
-The finite table and normal small-ratio branches follow the retained local
-0x14055df6c decompilation. Exceptional and subnormal paths are explicitly
-bounded; native standalone return and floating-point flag parity is untested.
+The finite table, small-ratio and finite underflow branches follow the retained
+local 0x14055df6c decompilation. NaN handling and floating-point status flags
+are not modeled; native standalone return parity is untested.
 """
 from __future__ import annotations
 
@@ -181,8 +181,59 @@ def atan2_non_nan_corner(y: float, x: float) -> float | None:
     return None
 
 
+def _exponent_bits(value: float) -> int:
+    return (struct.unpack("<Q", struct.pack("<d", value))[0] >> 52) & 0x7ff
+
+
+def _rescale_both_small(y: float, x: float) -> tuple[float, float]:
+    """Source exponent lift when both finite magnitudes have exponent <1021."""
+    if _exponent_bits(y) >= 0x3fd or _exponent_bits(x) >= 0x3fd:
+        return y, x
+
+    def lift(value: float) -> float:
+        bits = struct.unpack("<Q", struct.pack("<d", value))[0]
+        if _exponent_bits(value) == 0:
+            raised = struct.unpack("<d", struct.pack("<Q", bits | 0x4010000000000000))[0]
+            return raised + 4.0 if bits >> 63 else raised - 4.0
+        return struct.unpack("<d", struct.pack("<Q", bits + 0x4000000000000000))[0]
+
+    return lift(y), lift(x)
+
+
+def atan2_positive_x_underflow(y: float, x: float) -> float:
+    """Source direct-ratio and rounded-subnormal result for tiny y/positive x.
+
+    The exponent test is made after the native both-small rescaling. The
+    returned numerical value excludes native `_set_statfp` side effects.
+    """
+    if not (math.isfinite(y) and math.isfinite(x) and y != 0.0 and x > 0.0):
+        raise ValueError("Finite nonzero y and positive x required")
+    raised_y, raised_x = _rescale_both_small(y, x)
+    gap = _exponent_bits(raised_y) - _exponent_bits(raised_x)
+    if gap >= -28:
+        raise ValueError("Outside source positive-X direct-ratio branch")
+    if gap < -0x432:
+        return math.copysign(0.0, y)
+    if gap > -0x3ff:
+        return raised_y / raised_x
+
+    scaled_ratio = (raised_y * 1.2676506002282294e30) / raised_x
+    source_bits = struct.unpack("<Q", struct.pack("<d", scaled_ratio))[0]
+    result_exponent = ((source_bits & 0x7fffffffffffffff) >> 52) - 100
+    result_bits = 0
+    if result_exponent < 1:
+        if 1 - result_exponent < 0x37:
+            result_bits = ((source_bits & 0x1fffffffffffff) |
+                           0x10000000000000) >> (-result_exponent)
+            result_bits = (result_bits >> 1) + (result_bits & 1)
+    else:
+        result_bits = (result_exponent << 52) | (source_bits & 0xfffffffffffff)
+    result_bits |= source_bits & 0x8000000000000000
+    return struct.unpack("<d", struct.pack("<Q", result_bits))[0]
+
+
 def atan2_observed(y: float, x: float, table: AtanTable) -> float:
-    """Compose reconstructed paths; subnormal/underflow uses Python fallback.
+    """Compose source-reconstructed finite paths and bounded non-NaN corners.
 
     The retained Sport225 cases establish observer-output parity only, not
     standalone native return parity or floating-point status flags.
@@ -190,12 +241,21 @@ def atan2_observed(y: float, x: float, table: AtanTable) -> float:
     corner = atan2_non_nan_corner(y, x)
     if corner is not None:
         return corner
+    original_y, original_x = y, x
+    y, x = _rescale_both_small(y, x)
+    exponent_gap = _exponent_bits(y) - _exponent_bits(x)
+    if exponent_gap > 0x38:
+        return math.copysign(1.5707963267948966, y)
+    if exponent_gap < -0x1c and x > 0.0:
+        return atan2_positive_x_underflow(original_y, original_x)
+    if exponent_gap < -0x38 and x < 0.0:
+        return math.copysign(math.pi, y)
     ay, ax = abs(y), abs(x)
     ratio = min(ay, ax) / max(ay, ax)
     if ratio <= 0.0625:
-        if ratio >= 1e-8 and min(ay, ax) >= 2.0 ** -1022:
+        if ratio >= 1e-8:
             return atan2_small_ratio(y, x)
-        if ratio > 0.0 and min(ay, ax) >= 2.0 ** -1022:
+        if ratio > 0.0:
             return atan2_tiny_normal_ratio(y, x)
         return _PY_ATAN2(y, x)
     return atan2_table_branch(y, x, table)

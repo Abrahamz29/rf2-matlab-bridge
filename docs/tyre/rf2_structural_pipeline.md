@@ -36,10 +36,11 @@ the pipeline; they do not replace process-wide math functions. Checkpoints
 record the executable SHA-256 and the combined observer-code SHA-256 and
 reject resume with a different observer backend or source. This reproduces
 Sport225 Case-0 header word 4 bitwise from
-the retained native solved state. The atan helper still falls back to Python
-`atan2` for subnormal/underflow inputs. Ordinary finite small ratios and
-non-NaN axis/infinity values use the source-reconstructed branches
-([bounded CRT audit](../../references/rf2-reconstruction/sport225-crt-atan-small-corner-audit-20261130.md)); this measured
+the retained native solved state. The atan helper reconstructs ordinary small
+ratios, finite subnormal/underflow paths and non-NaN axis/infinity values from
+the retained source
+([small-ratio audit](../../references/rf2-reconstruction/sport225-crt-atan-small-corner-audit-20261130.md),
+[underflow audit](../../references/rf2-reconstruction/sport225-crt-atan-underflow-source-20261130.md)); this measured
 Sport225 observer parity is not universal CRT exactness and does not establish
 the reconstructed solver trajectory as native-exact.
 

@@ -11,8 +11,9 @@ ratio interval **1e-8 through 1/16** with native split-double correction and
 polynomial evaluation order. For smaller, normal finite ratios it follows the
 direct-ratio and quadrant path. It also returns the observed numerical values
 for signed zero and infinity corners. The composed helper uses the existing
-table branch for larger finite ratios and explicitly falls back to Python
-`atan2` for subnormal/underflow cases.
+table branch for larger finite ratios. Finite subnormal and underflow branches
+were subsequently reconstructed in
+`sport225-crt-atan-underflow-source-20261130.md`.
 
 The local Windows CRT `C:/Windows/System32/msvcrt.dll` version
 `7.0.26100.9711`, SHA-256
@@ -33,15 +34,15 @@ the composed helper and native section sin/cos reproduce baseline X-Rx and
 both early 6x6 matrices at **36/36 binary64 values each**. Those inputs are
 native solved nodes, so this is observer/reduction parity only. NaN arguments
 still require `FUN_14057e940` error-handler analysis. Subnormal and
-underflow cases have exponent and manual-rounding branches in ModMode and
-are not claimed bitwise native despite matching the local CRT samples. This
-is a bounded step toward full `atan2` reconstruction, not a complete
-replacement.
+underflow cases have exponent and manual-rounding branches in ModMode; their
+later source translation is documented separately. Matching the local CRT
+samples is not direct native standalone return parity. This is a bounded step
+toward full `atan2` reconstruction, not a complete replacement.
 
 The portable source-branch tests pin the inclusive 1e-8 and 1/16 boundaries,
 the separate rounded pi constants in the negative-X quadrant, signed-zero
 axes, and the direct-ratio path. The earlier Windows CRT comparisons are
 surrogate checks. No standalone return packets from ModMode's `0x14055df6c`
 were captured, so bitwise parity of that function remains unobserved. The
-native underflow rounding branch and NaN error handler are still the exact
-gates for a full arbitrary-input replacement.
+native status flags, NaN error handler and direct standalone return packets
+are still gates for a full arbitrary-input replacement.

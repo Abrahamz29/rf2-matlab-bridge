@@ -12,7 +12,7 @@ import unittest
 from tyres.reconstruction.qsa_native_crt_atan import (
     load_atan_table,
     atan2_non_nan_corner, atan2_observed, atan2_small_ratio,
-    atan2_tiny_normal_ratio,
+    atan2_tiny_normal_ratio, atan2_positive_x_underflow,
 )
 
 
@@ -45,6 +45,17 @@ class SourceBranchIdentityTests(unittest.TestCase):
                          _bits(-math.pi / 2))
         self.assertEqual(_bits(atan2_tiny_normal_ratio(1e-9, 1.0)),
                          _bits(1e-9))
+
+    def test_positive_x_rounded_underflow_branch(self):
+        smallest = math.ldexp(1.0, -1074)
+        self.assertEqual(_bits(atan2_positive_x_underflow(smallest, 2.0)),
+                         _bits(smallest))
+        self.assertEqual(_bits(atan2_positive_x_underflow(-smallest, 2.0)),
+                         _bits(-smallest))
+        self.assertEqual(_bits(atan2_positive_x_underflow(smallest, 3.0)),
+                         _bits(0.0))
+        self.assertEqual(_bits(atan2_positive_x_underflow(smallest, 1e308)),
+                         _bits(0.0))
 
 
 @unittest.skipUnless(sys.platform == "win32" and PE.exists(),
@@ -115,6 +126,27 @@ class SmallAtanTests(unittest.TestCase):
         cases += [(sy * a, sx * b) for sy in (-1, 1) for sx in (-1, 1)
                   for a in scales for b in scales]
         for y, x in cases:
+            with self.subTest(y=y, x=x):
+                self.assertEqual(_bits(atan2_observed(y, x, self.table)),
+                                 _bits(self.native(y, x)))
+
+    def test_subnormal_rescaling_and_underflow(self):
+        exponents = (-1074, -1060, -1022, -1000, -50, 0, 1000)
+        for ey in exponents:
+            for ex in exponents:
+                for sy in (-1, 1):
+                    for sx in (-1, 1):
+                        y = sy * math.ldexp(1.0, ey)
+                        x = sx * math.ldexp(1.0, ex)
+                        with self.subTest(y=y, x=x):
+                            self.assertEqual(_bits(atan2_observed(y, x, self.table)),
+                                             _bits(self.native(y, x)))
+        rng = random.Random(131)
+        for _ in range(1024):
+            y = math.ldexp(rng.choice((-1, 1)) * rng.uniform(.5, 1.0),
+                           rng.randrange(-1073, 1024))
+            x = math.ldexp(rng.choice((-1, 1)) * rng.uniform(.5, 1.0),
+                           rng.randrange(-1073, 1024))
             with self.subTest(y=y, x=x):
                 self.assertEqual(_bits(atan2_observed(y, x, self.table)),
                                  _bits(self.native(y, x)))

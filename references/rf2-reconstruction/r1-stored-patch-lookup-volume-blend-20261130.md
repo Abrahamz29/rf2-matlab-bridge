@@ -23,6 +23,19 @@ across the 5×3×4 grid. Header 8 is preserved in 60/60 records by construction.
 Both lower and upper case on each of the three axes are exercised: pressure
 case counts 24/36, temperature 20/40, rotation 30/30. The local report is
 `tyres/output/reconstruction/r1-stored-patch-lookup-volume-blend-20261130.json`.
+
+The exact midpoint chooses the **upper** case on each axis (`MID <= query`
+in the retained `0x14099f260.c` branch). The numerator is then zero, so a
+positive, distinct upper-case coordinate contributes zero without changing
+the MID coefficients. In this R1 fixture the seven case constants R[10] are
+positive and each selected low/high coordinate differs from MID; all 60
+queries therefore have defined interpolation fractions and a nonzero blended
+normalization denominator. The native source checks positivity of each case
+constant before interpolation but has no separate zero check on an admitted
+axis-coordinate denominator. Consequently, the 180/180 result does not
+validate degenerate custom inputs with a case coordinate equal to MID, nor
+the result of a zero blended denominator. The Python translation rejects a
+zero final denominator explicitly.
 Run:
 
 ```powershell

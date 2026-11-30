@@ -229,8 +229,16 @@ Ebenenoffset und die um 1000 verschobene Scheduler-Epoche ein. Schritt 97
 bleibt mit allen 35.868 Positions-, Geschwindigkeits- und Kraftkomponenten
 bitgenau; Schritt 112 weicht trotz nun gleicher Kontrollwerte weiterhin in
 allen drei Vektoren ab. Diese beiden bekannten laufabhängigen Unterschiede
-reichen also als Erklärung nicht aus. Die native Zwischenphase 98–111 fehlt
-weiterhin. [Kontrollwert-Gegenprobe](../../references/rf2-reconstruction/sport225-case5-control-normalized-replay-20261130.md).
+reichen also als Erklärung nicht aus. Die native Zwischenphase 98–107 fehlt
+weiterhin. Die in Schritt 112 gespeicherte Scheduler-Historie enthält bereits
+den unterschiedlichen Kraftmittelwert von Schritt 107. Unter dem belegten
+Viererschritt-Abtastrhythmus liegt die erste abweichende Abtastung dieses
+Kraftmittelwerts daher spätestens bei **107**, also bei **99, 103 oder 107**.
+Eine zugrunde liegende Abweichung kann bereits ab Schritt 98 beginnen.
+Die erste abweichende Knotenposition kann später auftreten. Native Zustände aus
+diesem Intervall fehlen weiterhin.
+[Kontrollwert-Gegenprobe](../../references/rf2-reconstruction/sport225-case5-control-normalized-replay-20261130.md),
+[Historiengrenze](../../references/rf2-reconstruction/sport225-case5-history-step107-bound-20261130.md).
 
 Am vorhandenen R1-Lookup-Gitterpunkt 28 (210 kPa Überdruck, 348,15 K,
 Stillstand) sind die zwölf gespeicherten inversen Felder direkt dekodiert.
@@ -355,6 +363,11 @@ Danach fehlen die gemeinsam erzeugten Terrain-, aktualisierten BVH-,
 Zeilenabfrage- und Kontaktdaten. Einzelbelege aus verschiedenen Aufrufen
 ergeben keine unabhängige Krafttrajektorie.
 [Grenzaudit](../../references/rf2-reconstruction/runtime-first-unclosed-boundary-20261130.md).
+Die Quellreihenfolge für sechs Rasterzeilen, 36 Zellen, zwei Dreiecke je
+Zelle und die geordneten Segmentkandidaten ist nun als begrenzter Generator
+implementiert. Ohne zusammengehörige Raster-/BVH-/Zeilenpakete sind dessen
+Ausgaben noch keine validierten nativen Kontakte.
+[Rasterkandidaten](../../references/rf2-reconstruction/runtime-grid-candidate-schedule-20261130.md).
 
 Aktuelle Belege: [Kraftphase](../../references/rf2-reconstruction/r1-native-force-phase-comparison.json), [krafttragender verbundener Schritt](../../references/rf2-reconstruction/r1-native-admitted-force-comparison.json), [Source-Wear und Sektoren](../../references/rf2-reconstruction/r1-native-source-wear-sector.json), [Sektorvorlauf](../../references/rf2-reconstruction/r1-native-sector-source-overlay.json).
 

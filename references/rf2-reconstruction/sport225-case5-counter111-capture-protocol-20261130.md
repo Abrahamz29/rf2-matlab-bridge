@@ -8,6 +8,14 @@ previous-force field. Therefore the first differing integration lies in
 steps 98–111, conditional on the separately recorded cross-run plane-offset
 and absolute scheduler-counter differences. No new native run is claimed here.
 
+Later offline control normalization ruled out those two known differences as
+the cause, and the step-112 adaptive history contains a different mean from
+step 107. Under the recorded four-step sample phase, the first divergent
+sampled adaptive force-mean observation is now bounded to **99–107**; an
+upstream difference may start at 98. See
+`sport225-case5-history-step107-bound-20261130.md`. The recorder's 103/107
+packets still split this interval, while 111/112 verify continuity.
+
 `tyres/tools/capture_rf2_sport_case5_111.py` and its adjacent JavaScript hook
 and Node bridge record steps **97, 103, 107, 111, 112**. Each step has an
 after-integration and after-scheduler packet with the complete QSA header,
