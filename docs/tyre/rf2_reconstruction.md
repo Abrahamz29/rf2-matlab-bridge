@@ -77,6 +77,18 @@ node counts disagree with their payload size must not be reshaped as valid data.
   retained packet does not contain the updated segment BVH or the matching
   native row results, so no same-invocation broadphase parity follows. See
   `../../references/rf2-reconstruction/r1-default-grid-broadphase-oracle-limit-20261130.md`.
+- Source-built R1 segment topology and pool IDs, plus 504 moving segments
+  generated from the TGM and a captured rigid-ring frame, reproduce all
+  15,840 bytes of the later packet's updated segment BVH. The ring frame and
+  operating state remain captured inputs; this does not close the same-call
+  broadphase/contact chain. See
+  `../../references/rf2-reconstruction/r1-source-topology-updated-bvh-refit-20261130.md`.
+- In the Sport225 diagnostic tTool viewport, the lower dotted ring appears
+  only with `Display 3D` off. Turning it on shows one dense tyre mesh and
+  removes that ring; the TGM's paired structural layers are only 5.7-17 mm
+  apart. The dotted graphic is therefore not a separate physical tyre layer.
+  Its exact off-mode drawing purpose remains unknown. See
+  `../../references/rf2-reconstruction/sport225-ttool-display-off-ghost-20261130.md`.
 - Two fresh, virgin-process Sport225 one-point runs produce the same 36
   compliance values, twelve inverse values, 24 lookup header values and 196
   per-node values bitwise. Their complete 1,760-byte output records are
