@@ -53,7 +53,13 @@ position, velocity and previous-force comparison with native. The resumed
 report is `tyres/output/reconstruction/sport225-case5-resumed32-to512-20261130.json`,
 SHA-256 `c947c1efc6d54d30d8dcfff4034ee850d3bb06f778082bd1c74527af1512505d`.
 This verifies the saved source trajectory over the full remaining interval;
-it does not turn its divergent native counter-512 endpoint into parity.
+it does not turn its historical counter-512 comparison into parity. That
+comparison used a native pre-integration bulk packet against a source
+post-integration state, so its reported position/velocity gap includes one
+step of motion (`sport225-step512-cross-run-phase-audit-20261130.md`). A
+later phase-aligned native midpoint capture matches this source exactly at
+selected counter 64 and first differs at selected counter 128; its
+counter-512 position gap is at most 7.103e-9 m.
 
 Usage, with a fresh checkpoint directory:
 

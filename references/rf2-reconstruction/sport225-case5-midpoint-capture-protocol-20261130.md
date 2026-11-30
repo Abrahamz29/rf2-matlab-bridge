@@ -37,6 +37,15 @@ step-512 rotation-refresh oracle captures them from a native position seed;
 if a midpoint state mismatch points to rotation refresh, a targeted cell
 capture can follow.
 
+Later phase audit (2026-11-30): that earlier counter-512 packet was captured
+at entry/return of the **bulk** function, before step-512 integration, while
+the source state was post-integration. Its 3.617 µm position gap was not a
+phase-aligned source error. The new selected-counter capture and comparator
+are phase aligned; they show exact parity through counter 64 and a mismatch
+at selected counter 128, within steps 65–128. See
+`sport225-step512-cross-run-phase-audit-20261130.md` and
+`sport225-case5-midpoint-native-comparison-20261130.md`.
+
 ## Run only after separate UI authorization
 
 Start a fresh ModMode `+tTool +multiple +trace=2` process from the installed

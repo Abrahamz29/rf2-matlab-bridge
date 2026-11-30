@@ -81,10 +81,20 @@ claimed.
 The earlier source replay from counter 0 to 512 differed from an independent
 native pre-bulk counter-512 packet by up to `3.6171793462158597e-6` m in
 position, `0.02720325694020942` m/s in velocity and `0.003857313295630327`
-N in previous force. The new same-invocation observation establishes exact
+N in previous force. This historical comparison crossed a phase boundary:
+the source was **after** step-512 integration, the native packet **before**
+that integration. A later audit shows the old native positions and velocities
+are bitwise identical to a new native counter-511 scheduled state; see
+`sport225-step512-cross-run-phase-audit-20261130.md`. The new same-invocation observation establishes exact
 source/native state **through counter 32** and a reproducible native success
 record. It has no native intermediate state between 32 and 512, nor a
 counter-512 packet from this same invocation. A first divergent operation
 within `(32, 512]` is therefore a plausible target, not an observed exact
 step. A next native oracle should capture selected post-integration states
 and cell rotations at one or more counters after 32 in a single invocation.
+
+The subsequent PID-32156 selected-midpoint oracle has now done that state
+capture (without cell rotations): source and native are bitwise exact through
+counter 64 and first differ at selected counter 128. The first divergent
+step is confined to 65–128; see
+`sport225-case5-midpoint-native-comparison-20261130.md`.
