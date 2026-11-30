@@ -1,0 +1,65 @@
+# First unclosed runtime boundary for an independent force trajectory
+
+Audit 2026-11-30 of retained local ModMode static analysis and native R1
+comparisons. This is a dependency audit, not another simulator run.
+
+## Define the starting point
+
+A force trajectory needs a TGM, a road/terrain state, an initial tyre and ring
+state, controls and a time step. The TGM alone cannot determine a force: it
+does not specify which terrain triangle the tyre contacts or the ring's motion.
+Here *independent* means those scenario inputs may be supplied, while no
+intermediate native contact, segment, BVH or force data is supplied.
+
+## Earliest internal gap
+
+At TGM load, `9ae430` creates 504 initial segments and calls `aabd70`.
+`aabd70`/`aa78b0` constructs the BVH and the two inverse `e00`/`e08`
+permutations from **initial** segment geometry. The existing R1 `e00` is a
+captured result: 502 of 504 positions differ from identity. The later full
+tree capture contains updated segments and AABBs, so it cannot validate a
+rebuild of the initial tree. This is the earliest internal operation still
+blocking a source/scenario-only collision trajectory. The required same-load
+entry/return oracle and byte bounds are specified in
+`runtime-bvh-build-provenance.md`; no such paired capture is retained.
+
+Starting one step from a supplied, already prepared native BVH moves the
+boundary forward but does not close it. The source Runtime52 lookup, TGM
+`BristleLength` and incoming angular-speed magnitude have been substituted
+into the 504-segment producer with 3,024/3,024 exact endpoint doubles.
+That comparison still supplies the `e00` map, 72 angle pairs and predicted
+ring frame from the same native invocation. `ab3790` has a bounded local
+implementation, but the V3 capture lacks the pre-copy ring state and both
+time arguments needed to verify that frame independently. See
+`r1-source-profile-to-segments-20261130.md` and
+`runtime-segment-input-provenance.md`.
+
+After segments, `aaac90` broadphase indices, grid sampling/triangle choice,
+`aac390` primitive metric, and active-contact persistence still require
+source-derived inputs or independent same-invocation oracles. The six-row
+bucketing and late-triangle BVH/segment kernels are implemented only from
+their prepared boundaries. The exact 40-contact force-phase replay therefore
+establishes the downstream equations for that captured phase, not a generated
+contact list or a multi-step force trajectory. Source-derived Runtime52 in
+that force-bearing step matches all 52 floats, but its collision and cache
+state remains native-supplied. See `admitted-force-upstream-gap.md`,
+`aab010-bvh-traversal.md` and
+`r1-source-runtime52-force-overlay-20261130.md`.
+
+Contact-dependent friction and thermal updates are downstream of contact
+production. Their formulas have useful prepared-input replay, but those
+tests cannot resolve an earlier missing collision identity or contact depth.
+For physical tyre accuracy, independently measured force/moment and thermal
+series are a separate requirement from software parity.
+
+## Next bounded oracle
+
+Capture one same-load `aabd70` entry/return pair with the 504 **initial**
+48-byte segments, both 504-entry maps, container and bounded returned nodes,
+using the exact executable/TGM identity and call guards already stated in
+`runtime-bvh-build-provenance.md`. Then implement the float32 bounds,
+axis-sort, median-cost and tie behavior and compare nodes, maps and reordered
+segments bytewise. Replaying the existing later tree cannot answer this
+question because its input geometry belongs to a different epoch.
+
+No native process was launched, attached or modified for this audit.

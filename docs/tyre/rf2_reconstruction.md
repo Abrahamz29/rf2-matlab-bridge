@@ -48,6 +48,13 @@ node counts disagree with their payload size must not be reshaped as valid data.
   sufficient to reproduce that record; its generating executable and earlier
   process state are unknown. See
   `../../references/rf2-reconstruction/sport225-full-grid-record28-route-20261130.md`.
+- The installed Sport225 TGM matches the cached source bytewise, but its
+  copyright marker, LookupData format version and checksum do not identify
+  the executable that generated historical record 28. The current ModMode
+  binary and Steam build identify only the rerun environment. A candidate
+  older binary would need a controlled point test followed by full-grid
+  confirmation. See
+  `../../references/rf2-reconstruction/sport225-historical-record28-provenance-audit-20261130.md`.
 - An R1 Fy step-24 capture now includes the live prepared profile in the same
   call as the post-bulk and pre-pressure states. Replaying 57,330 structural
   links reproduces all 86,940 post-link force components bitwise. Ghidra-guided
@@ -80,6 +87,12 @@ node counts disagree with their payload size must not be reshaped as valid data.
   values bitwise after correcting the first-depth-only clamp. The generation
   of those ten contact records from TGM inputs remains open. See
   `../../references/rf2-reconstruction/sport225-patch-case0-capture-route-20261130.md`.
+- The preceding PatchV1 setup selects eleven cases with ten contact tests
+  each. Ghidra identifies the normalized QSA settings, projected profile,
+  imposed plane heights and stored deflection spacing. The present capture
+  contains processed records after test 14; the ten raw solver outputs and
+  their force equation still require an earlier native boundary. See
+  `../../references/rf2-reconstruction/patch-contact-input-route-20261130.md`.
 - A live R1 one-point Fy force call was captured at exact instruction
   boundaries before and after the native anchor loop. The 28,980 complete
   node-state records are byte-identical: first-step anchor contribution is
@@ -93,6 +106,13 @@ node counts disagree with their payload size must not be reshaped as valid data.
   504 native segments exactly. The predicted frame, angle pairs, BVH mapping
   and terrain/contact admission remain captured inputs. See
   `../../references/rf2-reconstruction/r1-source-profile-to-segments-20261130.md`.
+- For an independent TGM-and-scenario runtime force trajectory, the first
+  unclosed internal stage is the initial BVH build and its two segment maps.
+  The retained full-tree capture belongs to a later geometry epoch. A
+  same-load entry/return capture is needed to validate the initial builder;
+  prepared-BVH replay still requires independent ring and terrain/contact
+  inputs. See
+  `../../references/rf2-reconstruction/runtime-first-unclosed-boundary-20261130.md`.
 - In a captured native 40-contact R1 force step, the complete 52-value runtime
   lookup vector was rebuilt from the original TGM at the *pre-inertia* query
   epoch. All 52 float32 values match exactly. Replacing the captured lookup
