@@ -67,8 +67,10 @@ def polar_rotation(matrix, *, max_iterations=100):
     """0b5ed0 scaled Newton iteration; iteration cap is an offline guard."""
     a=list(map(float,matrix))
     if len(a)!=9 or not all(map(math.isfinite,a)): raise ValueError('Finite matrix9 required')
-    norm=a[8]*a[8]
-    for x in a[:8]: norm=norm+x*x
+    # 0b5ed0 ASM accumulates squares in 0..8 order. Starting at 8 changes
+    # the polar scaling by one ULP for some nearly rigid native tetrahedra.
+    norm=a[0]*a[0]
+    for x in a[1:]: norm=norm+x*x
     for iteration in range(max_iterations):
         if not math.isfinite(norm) or norm<=0.:
             raise ValueError('Nonfinite or zero native polar norm')

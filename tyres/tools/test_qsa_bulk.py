@@ -55,6 +55,17 @@ class BulkTests(unittest.TestCase):
             with self.assertRaises(ValueError): polar_rotation(huge)
         with self.assertRaises(RuntimeError): polar_rotation((2,0,0,0,3,0,0,0,4),max_iterations=0)
 
+    def test_native_first_fy_rotation_norm_order(self):
+        # R1 first-Fy cell 869/tetra 9, native post-bulk packet PID 30060.
+        # The first norm must sum a[0]²..a[8]², unlike a[8]²+a[0]²..a[7]².
+        deformation=(1.0007352943825765,4.440892098500626e-15,-1.7763568394002505e-15,
+                     -9.312792953690888e-16,1.0007352943825936,-7.105427357601002e-15,
+                     -1.0223091900413162e-15,5.329070518200751e-15,1.0007352943825794)
+        native=(1.0,2.6841120843969787e-15,-3.7674680487018726e-16,
+                -2.684112084396973e-15,0.9999999999999999,-6.212680788616209e-15,
+                3.767468048701833e-16,6.212680788616202e-15,0.9999999999999999)
+        self.assertEqual(polar_rotation(deformation),native)
+
     def test_thermal_scale_native_gradient_and_mapping(self):
         r=initialize_tetra(P,120,.25,2)
         self.assertEqual(r.gradients,((-4,-4,-4),(4,0,0),(0,4,0),(0,0,4)))

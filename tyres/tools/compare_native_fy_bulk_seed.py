@@ -112,7 +112,7 @@ def compare(folder: Path, tgm: Path, virgin: Path | None = None) -> dict:
                           "tgm_sha256": manifest["tgm_sha256"],
                           "manifest_sha256": _sha((folder / "manifest.json").read_bytes())},
             "phases": phases,
-            "limits": "15 selected bulk cells; native dynamics supplied"}
+            "limits": f"{len(CELL_INDICES)} selected bulk cells; native dynamics supplied"}
     if virgin is not None:
         virgin = Path(virgin)
         virgin_manifest = json.loads((virgin / "manifest.json").read_text(encoding="utf-8"))

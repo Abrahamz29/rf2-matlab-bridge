@@ -52,13 +52,18 @@ python tyres/tools/compare_r1_segment_frame.py tyres/output/reconstruction/r1-se
 Static PE signature verification, Python/JavaScript syntax and two synthetic
 packet tests passed. The first native capture at PID 55912 passed all packet
 checks and replayed 35/35 decoded fields exactly, but its native duration
-was zero. See `r1-segment-frame-native-20261130.md`; nonzero-time predictor
-parity remains open. An optional `--require-positive-dt --max-frame-calls N`
+was zero. See `r1-segment-frame-native-20261130.md`. The verified normal
+callsite passes equal start/end times to this collision-frame copy, so zero
+duration is its expected behavior on a normal tTool step; see
+`r1-segment-frame-zero-lookahead-20261130.md`. A separate `ab3790` integration
+capture at positive duration matched 41/41 compared scalars. An optional
+`--require-positive-dt --max-frame-calls N`
 mode skips zero-duration calls within a bounded number of frame invocations.
 Its first native trial after one additional single timestep timed out
 without a positive-duration packet, as recorded in the native note. The
-measured `ab3790` duration is sufficient to replay that helper;
-the two separate `98f150` caller time arguments are not captured, so their
-selection rule remains a static finding. This captures a prepared predecessor
+measured `ab3790` duration is sufficient to replay that helper. The two
+separate `98f150` caller time arguments were not captured directly in this
+packet, but their selection rule is established by the live code/constant
+check for this normal path. This captures a prepared predecessor
 state, not its generation from TGM/scenario controls in `9ac770`, nor the
 terrain/BVH/contact pipeline after segment generation.

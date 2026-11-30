@@ -33,8 +33,12 @@ measured duration is **0.0 s**. In the raw body, `ab3790` still changes
 the low rotation-counter word from `0x3f5c` to `0x3f5b` and changes a
 negative zero at body offset `0xb8` to positive zero. Thus this is a
 real invocation and a useful call-boundary/decoder validation, but it
-does not exercise nonzero translation or rotation. The predictor's
-nonzero-time numerical parity remains untested.
+does not exercise nonzero translation or rotation in this collision-frame
+copy. The normal tTool call path deliberately supplies equal time bounds, as
+proved by live code and constant bytes in
+`r1-segment-frame-zero-lookahead-20261130.md`. A separate native integration
+capture exercised the same `ab3790` helper at positive duration and matched
+41/41 scalars; it belongs to a different state and invocation.
 
 After a second user-operated single timestep, a separate recorder attempt
 with `--require-positive-dt --max-frame-calls 64 --timeout 120` ended at
@@ -44,7 +48,9 @@ contains `before.json` only, with no phase packet or success manifest.
 This establishes only that no positive-duration selected invocation was
 captured in the bounded window. The current bridge does not persist counts
 of skipped zero-duration calls on timeout, so it cannot distinguish no
-relevant call from one or more zero-duration calls in that second step.
+relevant call from one or more zero-duration calls in that second step. The
+static normal-path argument proof explains why another equivalent UI step
+cannot produce positive duration at this particular nested call.
 
 To inspect the captured comparison without running tTool, read
 `comparison.json` in the capture folder. This one nested drift says
