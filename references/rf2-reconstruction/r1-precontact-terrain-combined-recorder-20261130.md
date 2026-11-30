@@ -55,3 +55,22 @@ The process is not attached merely by importing or testing this module.
 Eleven targeted synthetic tests across combined and terrain packet validators
 pass, as do Python compilation and both Node syntax checks. No native result
 or source-only force parity is claimed before the coordinated capture.
+
+## Combined comparison
+
+`tyres/tools/compare_r1_precontact_terrain.py` first validates all five raw
+phases against the combined manifest. It then calls the existing
+`compare_r1_precontact_samecall.py` arithmetic with the verified precontact
+packet hashes adapted **in memory** to its standalone manifest interface.
+The result reports source parity for the `9ac770` entry-to-collision rigid
+state separately from an `aac590` input/output **capture-only** inventory.
+It does not label the native triangle list or post-call grids as source
+generated. Once a real combined capture exists, run:
+
+```powershell
+python tyres/tools/compare_r1_precontact_terrain.py FRESH_DIRECTORY tyres/cache/tgm/BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm tyres/output/reconstruction/r1-runtime-table-precontact-20261130.json --out FRESH_REPORT.json
+```
+
+Three synthetic combined-manifest integration tests pass, including a
+tampered observation and a wrong runtime. These tests do not fabricate a
+native parity result; no combined real-world measurement has been run yet.

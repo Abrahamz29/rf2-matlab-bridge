@@ -40,10 +40,11 @@ def _sector_sum(raw: bytes, relative: int):
     return value
 
 
-def compare(capture: Path, tgm: Path, table_path: Path) -> dict:
+def compare(capture: Path, tgm: Path, table_path: Path, *, manifest_override=None) -> dict:
     capture, tgm, table_path = Path(capture), Path(tgm), Path(table_path)
     before = json.loads((capture / "before.json").read_text(encoding="utf-8"))
-    manifest = json.loads((capture / "manifest.json").read_text(encoding="utf-8"))
+    manifest = (json.loads((capture / "manifest.json").read_text(encoding="utf-8"))
+                if manifest_override is None else manifest_override)
     table_bytes = table_path.read_bytes()
     table = json.loads(table_bytes)
     model = load_tgm(tgm).require_valid()
