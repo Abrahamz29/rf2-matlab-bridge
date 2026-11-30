@@ -27,6 +27,14 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-11-30
 
+- In a captured native 40-contact R1 force step, the complete 52-value runtime
+  lookup vector was rebuilt from the original TGM at the *pre-inertia* query
+  epoch. All 52 float32 values match exactly. Replacing the captured lookup
+  vector with this source-derived vector retains exact force, moment, active
+  contact list and checked persistent-state replay. Collision geometry and
+  dynamic inputs still come from the native capture; this is a stronger
+  source-to-prepared-force boundary, not an independent full tyre simulation.
+  See `../../references/rf2-reconstruction/r1-source-runtime52-force-overlay-20261130.md`.
 - The 49-node Sport225 one-point diagnostic loaded in native tTool and its
   automated QSA reached completed case 4. A bounded same-return capture saved
   all 36 entries of the native 6x6 matrix and 12 lookup inverse fields at

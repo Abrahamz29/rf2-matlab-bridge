@@ -22,6 +22,13 @@ Use the authorized regular user execution context for future simulator runs.
 An available UI alone does not establish the identity or validity of the loaded
 tyre; verify its source hash and loading result separately before recording tests.
 
+On 2026-11-30, `Get-Process` in the default restricted shell returned no
+Mod Mode processes while an authorized read in the regular user context found
+nine live Mod Mode processes, including the newly launched test instance. An
+empty restricted process listing is therefore not evidence that a native run
+exited. Recheck the process in the same execution context used to start or
+attach to it, and use the exact PID plus window identity before interacting.
+
 On 2026-11-30, a fresh launch with `pTool` as the process working directory
 exited with code 53 and no useful new trace. The same executable and arguments
 started normally when the working directory was the rFactor 2 game root shown
