@@ -169,8 +169,12 @@ Counter-512-Rotationsrefresh stimmt für alle 527.040 gespeicherten
 Rotationswerte; die TGM liefert die übrigen geprüften Cell-Felder.
 Der Anfangszustand des Patch-Falls und seine erste Kraft sind ebenfalls
 bitgenau rekonstruiert, wenn die nativen Fallkontrollen vorgegeben sind.
-Für die Strecke vom Fallstart bis 512 ist der vollständige Scheduler- und
-Konvergenzvergleich noch offen. [26-Schritt-Beleg](../../references/rf2-reconstruction/sport225-step512-to538-source-replay-20261130.md),
+Ein neuer, quellseitig fortgesetzter Vergleich stimmt bei den ausgewählten
+Zählern 32, 33 und 64 einschließlich Kräfte und Scheduler bitgenau. Die erste
+ausgewählte Abweichung liegt bei 128; der genaue erste Schritt liegt noch
+unbekannt im Intervall 65–128. Der Konvergenzvergleich bleibt offen.
+[Midpoint-Beleg](../../references/rf2-reconstruction/sport225-case5-midpoint-native-comparison-20261130.md),
+[26-Schritt-Beleg](../../references/rf2-reconstruction/sport225-step512-to538-source-replay-20261130.md),
 [Startbeleg](../../references/rf2-reconstruction/sport225-patch-source-start-first-step-20261130.md).
 
 Am vorhandenen R1-Lookup-Gitterpunkt 28 (210 kPa Überdruck, 348,15 K,
