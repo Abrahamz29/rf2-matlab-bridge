@@ -71,12 +71,10 @@ node counts disagree with their payload size must not be reshaped as valid data.
   exits and the following scheduler entries at 5,000, 5,100, 5,300 and 5,500
   completed steps. At 5,000, only stored forces in the active and two adjacent
   sectors change between these phases (294 state records); the other sampled
-  pairs retain identical state records. The native and independent source
-  Case-1 entries and first 100 steps agree as described above, but their
-  step-5,000 errors were 0.9513385 N and 0.1306929 N respectively in the
-  earlier source controller without periodic UI getter refresh. The first
-  UI force refresh has since been resolved below; a fresh source trajectory
-  must be compared at step 5,000 with matching Case-0 and controller identity. See
+  pairs retain identical state records. The earlier source controller's
+  step-5,000 error differed because its Case-1 display counter began at 19;
+  a matched counter-22 source trajectory now reproduces the 5,000-step
+  native residual and all stored-force triples exactly, as detailed below. See
   `../../references/rf2-reconstruction/sport225-case1-native-midpoint-force-refresh-20261130.md`.
 - At the first Case-1 display boundary, the native UI makes two force-only
   getter calls after integration 1,000. The source controller now reassembles
@@ -97,9 +95,16 @@ node counts disagree with their payload size must not be reshaped as valid data.
   19→22 alignment does not identify all intervening native tick phases.
   The earlier native run with Case 0 completing at 18,000 had entry counter
   20 and expansion at Case-1 step 4,000, so those two run branches must not
-  be mixed. At step 2,000 exit, the matched native force-error scalar equals
-  the old source's pre-display value exactly; the later state/expansion
-  comparison remains open. See
+  be mixed. A fresh source trajectory from the 20,000-step Case-0 checkpoint
+  now matches native scheduled residual, damping and all 11,956 stored-force
+  triples exactly at Case-1 steps 2,000, 4,000 and 5,000. At step 5,000 all
+  active positions and velocities also match bitwise; only inactive display
+  sector projections differ at roundoff scale (≤1.11e-16). The five adaptive
+  scheduler history fields match exactly at all three points. This verifies
+  the sampled Case-1 trajectory through 5,000 steps for Sport225, while
+  later convergence and remaining structural cases are still open. See
+  `../../references/rf2-reconstruction/sport225-case1-counter22-getter5000-source-parity-20261201.md`
+  and
   `../../references/rf2-reconstruction/sport225-case0-success-display-counter-source-fix-20261130.md`.
 - A fresh R1 single step now joins source TGM lookup preparation and rigid
   precontact state with the same native terrain-producer invocation. The
