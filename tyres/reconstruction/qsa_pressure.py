@@ -5,6 +5,8 @@ preceding force-building helpers remain outside this module.
 """
 import math
 
+from .qsa_native_crt_trig import sin_cos as _qsa_sin_cos
+
 
 def _vec(value):
     result=tuple(float(v) for v in value)
@@ -51,7 +53,8 @@ def anchor_force(position,inner_geometry,outer_geometry,*,layer_index,layer_coun
     t=0.0 if layer_count==1 else layer_index/(layer_count-1)
     x=(outer_geometry[0]-inner_geometry[0])*t+inner_geometry[0]
     radial=(outer_geometry[1]-inner_geometry[1])*t+inner_geometry[1]
-    target=(x,radial*math.cos(angle),radial*math.sin(angle))
+    sine,cosine=_qsa_sin_cos(angle)
+    target=(x,radial*cosine,radial*sine)
     return ((target[0]-position[0])*stiffness+initial_force[0],
             stiffness*(target[1]-position[1])+initial_force[1],
             stiffness*(target[2]-position[2])+initial_force[2])

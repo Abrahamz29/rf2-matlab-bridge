@@ -46,11 +46,22 @@ node counts disagree with their payload size must not be reshaped as valid data.
   rotation update; the same-entry post-bulk force differs by at most
   6.55e-14 N. Replaying from the native post-bulk force reproduces all
   84,420 non-anchor force components exactly; only 24 of 2,520 anchor
-  components differ, by at most 2.36e-8 N. Native sine/cosine rounding at
-  the profile anchors is a concrete candidate, but the exact instruction
-  order is not fully reproduced. See
+  components differ, by at most 2.36e-8 N. A separate bounded native capture
+  recorded all 210 first-Fy anchor sine/cosine pairs: six values differ from
+  Python by one binary64 ULP, exactly at the six discrepant sectors. Supplying
+  these captured pairs to the same-entry anchor replay removes all 24 force
+  differences. The resulting first-step force, velocity and position vectors
+  each match all 86,940 native components bitwise. A source-based finite-angle
+  CRT reconstruction also matches the 420 first-Fy and 144 independent
+  runtime angle outputs exactly and is now used by the QSA anchor force.
+  With this change the continuous 32-step replay's endpoint force difference
+  falls from 0.323262 N to 4.01e-14 N, with position and velocity differences
+  at most 1.07e-19 m and 1.40e-14 m/s. The replay still begins from a native
+  dynamic snapshot; exact CRT behavior outside the observed angles and a
+  complete Fy equilibrium remain unproved. See
   `../../references/rf2-reconstruction/r1-fy-first-step-integration-precision-20261130.md`
-  and `../../references/rf2-reconstruction/r1-fy-anchor-trig-seed-20261130.md`.
+  `../../references/rf2-reconstruction/r1-fy-native-anchor-angle-parity-20261130.md`
+  and `../../references/rf2-reconstruction/r1-fy-native-crt-trajectory-20261130.md`.
 
 - The captured runtime caller's ring frame correction, impulse, drift and
   position update now match all 41 measured state, force and torque values in

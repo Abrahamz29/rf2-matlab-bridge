@@ -1,7 +1,5 @@
-import sys,math,unittest
-from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'reconstruction'))
-from qsa_pressure import pressure_quad,anchor_force,plane_penalty
+import math,unittest
+from tyres.reconstruction.qsa_pressure import pressure_quad,anchor_force,plane_penalty
 class PressureTests(unittest.TestCase):
  def test_planar_quad(self):
   self.assertEqual(pressure_quad((0,0,0),(2,0,0),(2,3,0),(0,3,0),8),((0,0,12),)*4)

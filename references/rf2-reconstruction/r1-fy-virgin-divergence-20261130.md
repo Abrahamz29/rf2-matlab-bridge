@@ -28,6 +28,9 @@ native start state, profile coefficients and adaptive history, rebuilding
 static bulk cells from the TGM. Each newly replayed endpoint was compared
 against the matching native packet, not against a different run. Reports are
 in ignored `tyres/output/reconstruction/r1-fy-virgin-compare-after{5,8,16,24}-20261130.json`.
+The table below predates the native CRT angle correction. The corrected
+continuous replay and its much smaller after-4/after-32 errors are documented
+in `r1-fy-native-crt-trajectory-20261130.md`.
 
 | After step | Maximum position difference (m) | Maximum velocity difference (m/s) | Maximum assembled-force difference (N) | Worst node |
 | ---: | ---: | ---: | ---: | ---: |

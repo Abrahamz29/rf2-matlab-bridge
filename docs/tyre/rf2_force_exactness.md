@@ -53,10 +53,19 @@ vor und nach dem Rotationsupdate bitgenau; die Kraft nach der Bulkphase
 weicht bei gleichem Eingang höchstens 6,55e-14 N ab. Von der nativen
 Post-Bulk-Kraft aus reproduziert der Offline-Code alle 84.420
 Nicht-Anker-Komponenten genau; 24 Ankerkomponenten unterscheiden sich um
-höchstens 2,36e-8 N. Eine Rundungsdifferenz der nativen Sinus-/Kosinus-Routinen
-an den Profilankern ist ein konkreter Kandidat. Mit demselben nativen
-Eingangszustand beträgt die maximale Kraftabweichung nach Schritt 24 nur
-2,36e-8 N; die
+höchstens 2,36e-8 N. Eine dritte Messung erfasste alle 210 nativen
+Sinus-/Kosinus-Paare der Ankerphase. Genau sechs Werte weichen um eine
+binary64-Stufe von Python ab; setzt man diese erfassten Werte ein, stimmen
+alle 86.940 Kraft-, Geschwindigkeits- und Positionskomponenten des ersten
+Fy-Schritts bitgenau. Eine auf den QSA-Winkelbereich beschränkte Nachbildung
+der nativen CRT-Arithmetik reproduziert zusätzlich alle 420 gemessenen
+Fy-Winkelwerte sowie 144 unabhängige Tabellenwerte und wird nun in der
+Ankerberechnung verwendet. Damit sinkt die maximale Kraftabweichung am
+Ende eines kontinuierlichen 32-Schritt-Replays von 0,323262 N auf
+4,01e-14 N. Der native dynamische Startzustand bleibt dabei ein erfasster
+Eingang; Genauigkeit außerhalb der beobachteten Winkel ist offen. Mit
+demselben nativen Eingangszustand betrug die maximale Kraftabweichung nach
+Schritt 24 vor dieser Korrektur 2,36e-8 N; die
 Millinewton-Differenz wurde zuvor entlang der Trajektorie aufgebaut. Diese
 Grenzvergleiche sind Diagnosebefunde, keine vollständige TGM-zu-Kraft-Parität.
 Ein separater nativer Fy-Lauf erfüllte auch nach mehr als 723.000 Schritten
@@ -84,6 +93,8 @@ Belege: [Native Kraftvergleich](../../references/rf2-reconstruction/r1-native-ad
 [Fy-Randknoten-Diagnose](../../references/rf2-reconstruction/r1-fy-alternating-mode-diagnosis.md),
 [Erste Fy-Integration](../../references/rf2-reconstruction/r1-fy-first-step-integration-precision-20261130.md),
 [Fy-Ankergrenze](../../references/rf2-reconstruction/r1-fy-anchor-trig-seed-20261130.md),
+[Native Fy-Ankerwinkel](../../references/rf2-reconstruction/r1-fy-native-anchor-angle-parity-20261130.md),
+[CRT-korrigierte Fy-Trajektorie](../../references/rf2-reconstruction/r1-fy-native-crt-trajectory-20261130.md),
 [Fy-Kraftphasen Schritt 24](../../references/rf2-reconstruction/r1-fy-stage24-same-entry-20261130.md),
 [Native Fy-Barrieren](../../references/rf2-reconstruction/r1-qsa-fy-batch-progress-v3-findings.md),
 [Dateninventur](../../references/rf2-reconstruction/r1-measurement-validation-inventory.md).
