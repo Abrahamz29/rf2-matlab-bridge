@@ -76,6 +76,13 @@ aber nicht bitgenau, und getragene Dämpfung/Reglerhistorie weichen gering ab.
 [Native Messung](../../references/rf2-reconstruction/sport225-case1-linked-entry-result-20261130.md),
 [unabhängiger Übergangsvergleich](../../references/rf2-reconstruction/sport225-case0-case1-independent-linked-comparison-20261130.md).
 
+Eine neue phasenidentische native Aufnahme und der unabhängig fortgesetzte
+Quelllauf erreichen Fall 1 beide bei lokalem Schritt 48.000 und globalem
+Zähler 68.000. Die Restfehler unterscheiden sich um 4,27e-10 N. Von 11.956
+Kraftzeilen sind 11.662 bitgleich, der größte Positionsunterschied beträgt
+3,75e-15 m. Damit ist der Abschlussschritt reproduziert, die vollständige
+Trajektorie aber noch nicht bitgleich. [Fall-1-Endvergleich](../../references/rf2-reconstruction/sport225-case1-source-success-and-native-oracle-limit-20261201.md).
+
 Die neue Sport225-Aufnahme zeigt erfolgreiche Rückgaben der Strukturtests 0, 1 und 2 bei den lokalen Schrittzählern 19.999, 47.999 und 29.999. Ihre aus den aufgezeichneten Kräften berechneten Fehler sind 0,00014598, 0,00013242 und 0,00016560 N, jeweils unter der nativen Schwelle von 0,00019311 N. Die Rückgaben sind damit nach diesem **numerischen** Kriterium konvergent. [Native-Zwischenstufen](../../references/rf2-reconstruction/sport225-early-structural-native-result-20261130.md).
 
 Der unabhängig aus der TGM gerechnete Sport225-Grundfall 0 verwendet den
@@ -382,6 +389,15 @@ an zwei nativen Eintritts-/Austrittsgrenzen in **3.120/3.120 float32-Werten**
 bitgenau. Das belegt die Siebenpunktreduktion für alle 60 Gitterpunkte dieses
 Reifens, nicht alle möglichen Reifen oder Extrapolationen.
 [Vollständiger Tabellenvergleich](../../references/rf2-reconstruction/r1-source-runtime52-full-table-parity-20261130.md).
+
+Im ersten zusammenhängend aufgenommenen R1-Laufzeitschritt bleiben die 648
+Thermalzellen mangels Kontakt und Sektoraufruf unverändert. Die Gasphase fragt
+dennoch neunmal das Volumenmodell ab. Mit den Eingangsgrößen dieses Schritts
+und der zuvor geprüften TGM→Runtime52-Tabelle reproduziert das Quellmodell
+Volumen, Stoffmenge, Temperatur und Absolutdruck am Gasaustritt **4/4
+bitgenau**. Die neue Messung enthält die Tabellenwerte nicht selbst; deren
+Identität stammt aus einem separaten R1-Lauf.
+[Verbundener Gasvergleich](../../references/rf2-reconstruction/r1-first-linked-gas-source-replay-20261201.md).
 
 ## 6. Wie daraus Kräfte und Momente werden
 

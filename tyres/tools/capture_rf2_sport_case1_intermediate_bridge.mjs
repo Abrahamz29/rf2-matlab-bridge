@@ -4,7 +4,12 @@ import {pathToFileURL} from 'node:url';
 const input=await new Promise(resolve=>{let s='';process.stdin.setEncoding('utf8');
  process.stdin.on('data',v=>s+=v);process.stdin.on('end',()=>resolve(JSON.parse(s)));});
 const frida=await import(pathToFileURL('C:/Users/Victor/.local/share/rea-tools/node_modules/frida/build/src/frida.js').href);
-const counters=[1999,2999,3998,3999];
+const shortPlan=[1999,2999,3998,3999];
+const longPlan=[1999,3999,9999,17999,19998,19999];
+const latePlan=[9999,10000,10099,10999,11999,13999,15999,17999];
+const counters=input.counters;
+const hasBulk=JSON.stringify(counters)===JSON.stringify(latePlan);
+const baseBytes=0x2d0+49*2*122*0xb0,bulkBytes=3*(49-1)*0xbf8;
 const phases=counters.flatMap(c=>[`counter${c}_exit`,`counter${c}_scheduled`]);
 let session,script,timer,success=null,entry=null,finished=false,index=0;
 function validGetterCalls(calls){return Array.isArray(calls)&&calls.length<=128&&
@@ -14,7 +19,8 @@ function save(name,data){const path=`${input.out}/${name}`;
  if(fs.existsSync(path))throw Error('Existing capture file');
  fs.writeFileSync(path+'.tmp',data,{flag:'wx'});fs.renameSync(path+'.tmp',path);}
 try{
- if(JSON.stringify(input.counters)!==JSON.stringify(counters))throw Error('Counter plan changed');
+ if(![shortPlan,longPlan,latePlan].some(p=>JSON.stringify(counters)===JSON.stringify(p)))
+  throw Error('Counter plan changed');
  session=await frida.attach(input.pid);script=await session.createScript(input.script);
  let resolve,reject;const done=new Promise((yes,no)=>{resolve=yes;reject=no;});
  script.message.connect((message,data)=>{try{
@@ -31,7 +37,7 @@ try{
       !Number.isInteger(p.thread)||!Array.isArray(p.ranges)||p.ranges.length!==3||
       !validGetterCalls(p.ui_getter_calls)||!Number.isInteger(p.display_counter))
      throw Error('Case-0 success/order');
-   const raw=Buffer.from(data),expected=0x2d0+49*2*122*0xb0;
+   const raw=Buffer.from(data),expected=baseBytes;
    if(raw.length!==expected||p.total_bytes!==expected||
       p.ranges[0].label!=='qsa_header'||p.ranges[1].label!=='scheduler_globals'||
       p.ranges[2].label!=='states')throw Error('Case-0 success packet shape');
@@ -48,7 +54,7 @@ try{
       !Array.isArray(p.ranges)||p.ranges.length!==3||
       !Number.isInteger(p.display_counter))
      throw Error('Case-1 entry/order');
-   const raw=Buffer.from(data),expected=0x2d0+49*2*122*0xb0;
+   const raw=Buffer.from(data),expected=baseBytes;
    if(raw.length!==expected||p.total_bytes!==expected)throw Error('Entry packet length');
    p.sha256=createHash('sha256').update(raw).digest('hex');entry=p;
    save('case1-entry.bin',raw);save('case1-entry-ranges.json',JSON.stringify(p,null,2));
@@ -61,9 +67,14 @@ try{
       p.profile_begin!==entry.profile_begin||!Number.isInteger(p.ui_getter_count)||
       !Number.isInteger(p.display_counter))
      throw Error('Case-1 intermediate phase/identity');
-   const raw=Buffer.from(data),expected=0x2d0+49*2*122*0xb0;
+   const raw=Buffer.from(data),expected=baseBytes+(hasBulk?bulkBytes:0);
    if(raw.length!==expected||p.total_bytes!==expected||
-      !Array.isArray(p.ranges)||p.ranges.length!==3)
+      !Array.isArray(p.ranges)||p.ranges.length!==(hasBulk?4:3)||
+      (hasBulk&&(p.ranges[3].label!=='selected_bulk'||
+       p.ranges[3].offset!==baseBytes||p.ranges[3].size!==bulkBytes||
+       p.cells_begin!==p.ranges[3].address||p.cell_size!==0xbf8||
+       p.cells_per_section!==48||
+       JSON.stringify(p.selected_sections)!==JSON.stringify([0,1,121]))))
     throw Error('Case-1 intermediate packet shape');
    p.sha256=createHash('sha256').update(raw).digest('hex');
    const name=phases[index++];save(`${name}.bin`,raw);
@@ -71,8 +82,9 @@ try{
   }else if(p.kind==='complete'){
    if(finished||!entry||index!==phases.length||p.qsa!==input.qsa||p.test_id!==1||
       p.thread!==entry.thread||p.force_call_count!==entry.force_calls.length||
-      p.steps_seen!==4000||JSON.stringify(p.counters)!==JSON.stringify(counters)||
-      !Array.isArray(p.display_expansions)||p.display_expansions.length>1)
+      p.steps_seen!==counters[counters.length-1]+1||
+      JSON.stringify(p.counters)!==JSON.stringify(counters)||
+      !Array.isArray(p.display_expansions)||p.display_expansions.length>8)
      throw Error('Incomplete Case-1 intermediate capture');
    finished=true;save('completion.json',JSON.stringify(p,null,2));resolve();
   }else if(p.kind==='failure')throw Error(p.error);

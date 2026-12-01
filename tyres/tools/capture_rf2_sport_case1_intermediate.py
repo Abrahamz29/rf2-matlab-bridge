@@ -129,17 +129,21 @@ def decode_intermediate(meta: dict, raw: bytes, before: dict,
 
 def scheduler_transition(exit_raw: bytes, scheduled_raw: bytes, counter: int,
                          exit_getters: int, scheduled_getters: int,
-                         exit_display: int, scheduled_display: int) -> dict:
+                         exit_display: int, scheduled_display: int,
+                         *, counters: tuple[int, ...] = COUNTERS,
+                         no_display_counter: int | tuple[int, ...] = 3998) -> dict:
     """Describe the observed state change across each display/getter boundary."""
     if len(exit_raw) != PACKET_BYTES or len(scheduled_raw) != PACKET_BYTES:
         raise ValueError("Scheduler transition packet size")
-    if counter not in COUNTERS or type(exit_getters) is not int or type(scheduled_getters) is not int:
+    if counter not in counters or type(exit_getters) is not int or type(scheduled_getters) is not int:
         raise ValueError("Scheduler transition identity")
+    no_display = counter in (no_display_counter if isinstance(no_display_counter, tuple)
+                             else (no_display_counter,))
     getter_delta = scheduled_getters - exit_getters
-    if getter_delta != (0 if counter == 3998 else 2):
+    if getter_delta != (0 if no_display else 2):
         raise ValueError("Unexpected display getter count across scheduler")
     display_delta = (scheduled_display - exit_display) & 0xffffffff
-    if display_delta != (0 if counter == 3998 else 1):
+    if display_delta != (0 if no_display else 1):
         raise ValueError("Unexpected controller display counter transition")
     expanded = display_delta == 1 and (scheduled_display & 7) == 0
     changed = []
@@ -164,9 +168,9 @@ def scheduler_transition(exit_raw: bytes, scheduled_raw: bytes, counter: int,
                 not expanded and before[0x18:0x48] != after[0x18:0x48]):
             raise ValueError(f"Unexpected Case-1 scheduler state change at {counter}, node {i}")
         changed.append(i)
-    if counter != 3998 and not changed_fields["stored_force"]:
+    if not no_display and not changed_fields["stored_force"]:
         raise ValueError("Expected display getter force refresh")
-    if counter == 3998 and changed:
+    if no_display and changed:
         raise ValueError("Unexpected pre-display state rewrite")
     if expanded and not (changed_fields["velocity"] and changed_fields["position"]):
         raise ValueError("Expected display expansion position/velocity rewrite")

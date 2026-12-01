@@ -27,6 +27,38 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-01
 
+- A fresh linked R1 capture now spans tyre construction and the first realtime
+  step in one tTool process. The initial 648 thermal cells match the
+  TGM-derived source grid bitwise in all 7,776 double fields. Eight constructor
+  sector calls initialize 504 tread-pool timers without changing cell
+  temperatures. The first runtime step has no active contact or thermal-sector
+  call; its gas volume, temperature and pressure nevertheless change. This
+  validates the virgin-grid and first-step phase boundary, while a heating and
+  wear step with contact remains open. See
+  `../../references/rf2-reconstruction/r1-first-linked-thermal-trajectory-20261201.md`.
+- Replaying that linked R1 step's gas update from the TGM and the previously
+  validated TGM-to-Runtime52 table reproduces its four exit gas fields
+  bitwise (volume, amount, temperature and absolute pressure). The new packet
+  did not itself serialize the lookup table, so its input provenance relies
+  on the separate R1 table comparison. See
+  `../../references/rf2-reconstruction/r1-first-linked-gas-source-replay-20261201.md`.
+- The TGM-derived Sport225 Case-1 source solve and a new same-process native
+  run both reach genuine convergence at local step 48,000, after Case 0 at
+  20,000 and Case-1 entry with display counter 22. The native run records 136
+  UI getter calls and ends with global scheduler counter 68,000. Their final
+  residuals differ by 4.27e-10 N; forces match bitwise in 11,662 of 11,956
+  node rows, while positions differ by at most 3.75e-15 m. The force history
+  is therefore close but not bitwise identical, and independent Cases 2–4
+  source convergence remains open. See
+  `../../references/rf2-reconstruction/sport225-case1-source-success-and-native-oracle-limit-20261201.md`.
+- A phase-aligned Case-1 bracket keeps all 11,956 stored-force rows and the
+  convergence residual bitwise equal at sampled steps through 14,000. The
+  first sampled force/residual difference appears at step 16,000 integration
+  exit, before that step's display/getter calls. Tiny velocity and
+  previous-force differences already exist at step 10,000, so this bracket
+  does not prove the first divergent arithmetic operation. The drift remains
+  far below the completion threshold. See
+  `../../references/rf2-reconstruction/sport225-case1-late-bracket-comparison-20261201.md`.
 - A fresh Sport225 Case-0 native run now brackets setup, two initial UI
   convergence getters and the first integration in one invocation. Each
   getter calls the axisymmetric force assembler without rotation refresh;
@@ -76,7 +108,8 @@ node counts disagree with their payload size must not be reshaped as valid data.
   and 98/98 active previous-force triples still match bitwise; two force and
   three velocity triples differ by at most 1.8e-15 N and 5.6e-17 m/s.
   Force error, ramp and damping match exactly at all four points. This proves
-  the bounded early integration path, not later convergence. See
+  the bounded early integration path; the separate 48,000-step comparison
+  above now establishes later numerical convergence. See
   `../../references/rf2-reconstruction/sport225-case1-earlystep-native-source-parity-20261130.md`,
   `../../references/rf2-reconstruction/sport225-case1-native-earlysteps-20261130.md`
   and `../../references/rf2-reconstruction/sport225-case1-source-earlysteps-20261130.md`.
@@ -611,12 +644,11 @@ node counts disagree with their payload size must not be reshaped as valid data.
   implemented with native operation ordering and explicit prepared coefficients.
   Their helper tests do not establish complete thermal, pressure or wear
   evolution. See `rf2_runtime_heat_wear.md` for caller-integration status.
-- A retained-source audit indicates that the eight zero-timestep constructor
-  sector calls leave the initial 648-by-5 temperature projection unchanged
-  under finite intermediates. Those calls still mutate timers and sector/wear
-  side state. A same-invocation post-constructor and first-runtime capture is
-  required before independent multistep heat/pressure/wear validation. This
-  is a source inference, not native temperature parity. See
+- The earlier retained-source audit inferred that eight zero-timestep
+  constructor-sector calls leave the initial 648-by-5 temperature projection
+  unchanged. The linked native capture cited above now verifies that
+  projection and its timer changes in one process. A contact-active multistep
+  capture is still required for integrated heat/pressure/wear validation. See
   `../../references/rf2-reconstruction/r1-constructor-thermal-projection-audit-20261130.md`.
 - The interpolated52-float record now maps explicitly to seven contact profiles.
   Native72-cell angular sampling, wear-corrected geometry, plane projection and

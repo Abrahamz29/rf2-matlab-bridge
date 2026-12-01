@@ -72,7 +72,9 @@ does not validate the independent structural dynamics.
 
 - `sport225-case1-counter22-getter5000-source-parity-20261201.md`: matched
   source/native Case-1 trajectory through step 5,000, including forces and
-  scheduler history. Case-1 convergence is not yet established.
+  scheduler history. The later linked Case-1 convergence and remaining
+  microscopic state differences are documented in
+  `sport225-case1-source-success-and-native-oracle-limit-20261201.md`.
 - `sport225-early-structural-native-result-20261130.md`: one native
   invocation through Case 2, including success gates and cumulative counter.
 - `sport225-case3-fy-linked-native-result-20261130.md` and

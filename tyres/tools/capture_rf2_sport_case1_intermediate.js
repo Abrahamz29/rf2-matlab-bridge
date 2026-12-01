@@ -2,6 +2,10 @@
 const cfg=CONFIG,base=ptr(cfg.base),qsa=ptr(cfg.qsa),controller=ptr(cfg.controller);
 const stateBytes=cfg.nodes*cfg.layers*cfg.sections*0xb0;
 const selected=new Set(cfg.counters),last=cfg.counters[cfg.counters.length-1];
+const longPlan=cfg.counters.join(',')==='1999,3999,9999,17999,19998,19999';
+const latePlan=cfg.counters.join(',')==='9999,10000,10099,10999,11999,13999,15999,17999';
+const bulkCellSize=0xbf8,bulkCellsPerSection=cfg.nodes-1;
+const bulkSections=[0,1,cfg.sections-1],bulkBytes=bulkSections.length*bulkCellsPerSection*bulkCellSize;
 const hooks=[];let done=false,case0Done=false,case0Thread=null,case0Counter=null,case1Inside=false;
 let activeForce=null,forceCalls=[],getterCalls=[],getterCount=0,state0=null,profile0=null,ordinal=0;
 let displayExpansions=[];
@@ -44,11 +48,26 @@ function packet(kind,counter,phase){const state=gate(1,counter);
   [state,stateBytes,'states']];let total=0;const rows=[];
  for(const [p,size,label] of entries){const b=read(p,size);
   rows.push({label,address:p.toString(),offset:total,size,bytes:b});total+=size;}
+ let cells=null;
+ if(latePlan&&kind==='case1_intermediate'){
+  cells=qsa.add(0x168).readPointer();const end=qsa.add(0x170).readPointer();
+  if(cells.isNull()||end.sub(cells).compare(ptr(cfg.sections*bulkCellsPerSection*bulkCellSize))!==0)
+   throw Error('Case-1 bulk allocation changed');
+  const bulk=new Uint8Array(bulkBytes);let at=0;
+  for(const section of bulkSections)for(let cell=0;cell<bulkCellsPerSection;cell++){
+   const offset=(section*bulkCellsPerSection+cell)*bulkCellSize;
+   bulk.set(new Uint8Array(read(cells.add(offset),bulkCellSize)),at);at+=bulkCellSize;}
+  rows.push({label:'selected_bulk',address:cells.toString(),offset:total,size:bulkBytes,
+   bytes:bulk.buffer});total+=bulkBytes;
+ }
+ if(total>3000000)throw Error('Case-1 packet budget');
  const raw=new Uint8Array(total);for(const row of rows)raw.set(new Uint8Array(row.bytes),row.offset);
  send({kind,test_id:1,step:counter,counter,phase,thread:this.threadId,
   qsa:qsa.toString(),controller:controller.toString(),state_begin:state.toString(),
   profile_begin:profile0.toString(),force_calls:forceCalls,
   ui_getter_calls:getterCalls,ui_getter_count:getterCount,
+  cells_begin:cells?cells.toString():null,selected_sections:cells?bulkSections:null,
+  cell_size:cells?bulkCellSize:null,cells_per_section:cells?bulkCellsPerSection:null,
   display_counter:controller.add(0x169c).readU32(),total_bytes:total,
   ranges:rows.map(({bytes,...row})=>row)},raw.buffer);
 }
@@ -69,7 +88,8 @@ for(const [name,rva,signature] of [['caller',0x99f260,'488bc44c89401889501048894
  ['step',0x9a3cd0,'488bc45556574154415541564157']])
  if(hex(base.add(rva),signature.length/2)!==signature)throw Error(name+' signature');
 if(hex(base.add(0xb7280),14)!==cfg.axis_force_prologue||
- cfg.counters.join(',')!=='1999,2999,3998,3999')throw Error('Case-1 hook plan/signature');
+ !(longPlan||latePlan||cfg.counters.join(',')==='1999,2999,3998,3999'))
+ throw Error('Case-1 hook plan/signature');
 if(!qsa.equals(controller.add(0x16a8))||controller.add(0x23a4).readU8()!==0||
  qsa.add(0x118).readU32()!==cfg.layers||qsa.add(0x11c).readU32()!==cfg.sections||
  qsa.add(0xb40).readU32()!==cfg.nodes)throw Error('Require virgin idle controller');
@@ -89,13 +109,14 @@ hooks.push(Interceptor.attach(base.add(0x7e7a50),{
 hooks.push(Interceptor.attach(base.add(0x9a4850),{
  onEnter(args){this.selected=false;if(done||!case0Done||!args[0].equals(qsa)||
     qsa.add(0x258).readU32()!==1)return;
-  try{const step=qsa.add(4).readU32();if(step!==3999)return;
+  try{const step=qsa.add(4).readU32();
+   if((longPlan||latePlan)?!selected.has(step):step!==3999)return;
    this.selected=true;this.event={step,thread:this.threadId,
     display_counter:controller.add(0x169c).readU32(),
     mode_before:qsa.readU8(),return_rva:this.returnAddress.sub(base).toString()};}
   catch(e){fail(e);}},
  onLeave(){if(!this.selected||done)return;
-  try{if(displayExpansions.length>=2)throw Error('Expansion call bound');
+  try{if(displayExpansions.length>=8)throw Error('Expansion call bound');
    this.event.mode_after=qsa.readU8();displayExpansions.push(this.event);}
   catch(e){fail(e);}}
 }));
@@ -111,6 +132,8 @@ hooks.push(Interceptor.attach(base.add(0x99f260),{
     const s=scheduler();if(completed<999||completed>99999||
        (completed+1)%1000!==0||s.counter!==completed+1)
      throw Error('Case-0 completion/global counter');
+    if(cfg.required_case0_steps&&completed+1!==cfg.required_case0_steps)
+     throw Error('Case-0 branch mismatch');
     case0Done=true;case0Thread=this.threadId;case0Counter=s.counter;
     case0Packet.call(this,completed,s);}
    if(this.id===1){case1Inside=false;if(!done&&ret.toUInt32()===1)
@@ -144,6 +167,9 @@ hooks.push(Interceptor.attach(base.add(0x9a3cd0),{
    gate(1,(ordinal-1)>>>0);
    if(ordinal===0){const s=scheduler();if(s.counter!==case0Counter)
       throw Error('Case-1 scheduler not carried');
+    if(cfg.required_entry_display_counter&&
+       controller.add(0x169c).readU32()!==cfg.required_entry_display_counter)
+      throw Error('Case-1 display phase mismatch');
     packet.call(this,'case1_entry',0xffffffff,'entry');}
    if(selected.has(ordinal-1))packet.call(this,'case1_intermediate',ordinal-1,'scheduled');
    if(ordinal===last+1){done=true;send({kind:'complete',test_id:1,
