@@ -27,6 +27,19 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-01
 
+- A fresh Sport225 Case-0 native run now brackets setup, two initial UI
+  convergence getters and the first integration in one invocation. Each
+  getter calls the axisymmetric force assembler without rotation refresh;
+  the two calls change 294 and 196 stored-force rows while leaving the
+  selected bulk cells unchanged. An independent TGM-built replay matches
+  force, position and velocity components bitwise at all seven compared
+  boundaries (35,868/35,868 each), plus all 11,956 masses and plane-contact
+  fields. The first-step tracked state also matches the earlier 20,000-step
+  native branch. This establishes that start sequence but does not yet prove
+  why a separate run converged after 18,000 steps. That run's failed
+  recorder retained no getter log, so its initial getter count is unknown;
+  a same-boundary start packet from that branch remains missing. See
+  `../../references/rf2-reconstruction/sport225-case0-initial-getter-native-parity-20261201.md`.
 - A separate fresh Sport225 Case-0 run captured 26 full-state phases through
   counter 65. At counter 3 it already differs from the previously source-
   matched native run in exactly 294 active node rows, despite equal checked
