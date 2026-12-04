@@ -75,6 +75,16 @@ does not validate the independent structural dynamics.
   scheduler history. The later linked Case-1 convergence and remaining
   microscopic state differences are documented in
   `sport225-case1-source-success-and-native-oracle-limit-20261201.md`.
+- `sport225-case2-native-entry-comparison-20261201.md`: the fresh source
+  Case-2 initializer matches all native node rows and 54,000 selected bulk
+  values at the same-process pre-step boundary; two old-ID getter calls and
+  the display 70→71 transition were measured.
+- `sport225-case2-native-firststep-comparison-20261204.md`: the first
+  independent Case-2 integration matches every node force, velocity,
+  position, mass and contact row bitwise at entry, exit and scheduling, plus
+  all 54,000 decoded values in 144 selected bulk cells. Its residual is
+  exactly 182.08096521710706 N in native and source. Later convergence is
+  still open.
 - `sport225-early-structural-native-result-20261130.md`: one native
   invocation through Case 2, including success gates and cumulative counter.
 - `sport225-case3-fy-linked-native-result-20261130.md` and

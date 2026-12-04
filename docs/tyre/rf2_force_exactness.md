@@ -1,6 +1,6 @@
 # Was bei der rFactor-2-Reifenkraft bereits exakt ist
 
-Stand 30.11.2026. „Exakt“ braucht einen definierten Eingang und eine
+Stand 04.12.2026. „Exakt“ braucht einen definierten Eingang und eine
 Ausgangsgrenze. Die rekonstruierte Kontaktkraftphase `989870` stimmt für einen
 früheren R1-Zustand mit 54 Kontakten und für einen zusammenhängend erfassten,
 krafttragenden R1-Schritt mit 40 Kontakten überein. Im zweiten Fall sind alle
@@ -15,6 +15,15 @@ den laufenden Kontaktzustand nicht. Für eine unabhängige Vorhersage müssen
 auch Struktur-Lookup-Erzeugung, Runtime-Interpolation, Gelände-/Kollisions-
 Kandidaten, Kontaktpersistenz, Gas-/Thermik-/Verschleißzustand und ihre
 zeitliche Kopplung aus Ausgangsdaten erzeugt werden.
+
+Ein neuer zusammenhängender R1-Zweischrittlauf trennt Kollision und
+Kraftphase zeitlich: Die Kollision nimmt erst 41, dann 43 Kontakte auf,
+ohne die Gesamtkraft zu ändern. Danach entsteht Kraft in der Kontaktphase;
+nur drei Laufstreifen-Poolrecords wechseln dabei in den etablierten
+Zwei-Borsten-Zustand und entwickeln sich im zweiten Schritt weiter. Die
+Aufnahme enthält keine Terrain- und Cache-Nutzlast, daher lassen sich diese
+Krafteingaben aus ihr noch nicht unabhängig berechnen.
+[Verbundener Kontakt-Kraft-Beleg](../../references/rf2-reconstruction/r1-contact-force-link-20261204.md).
 
 Die konkrete noch offene Grenze vor der Kraftphase ist messbar: Im geladenen
 R1-Einzelschritt trafen alle sechs Terrain-Grid-Hooks, aber `aaac90` lieferte

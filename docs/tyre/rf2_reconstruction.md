@@ -25,7 +25,7 @@ every field's physical meaning or equivalence of Dedicated and Mod Mode.
 Keep raw offsets authoritative, including unknown fields. Files whose declared
 node counts disagree with their payload size must not be reshaped as valid data.
 
-## Verified progress, updated 2026-12-01
+## Verified progress, updated 2026-12-04
 
 - A fresh linked R1 capture now spans tyre construction and the first realtime
   step in one tTool process. The initial 648 thermal cells match the
@@ -33,9 +33,25 @@ node counts disagree with their payload size must not be reshaped as valid data.
   sector calls initialize 504 tread-pool timers without changing cell
   temperatures. The first runtime step has no active contact or thermal-sector
   call; its gas volume, temperature and pressure nevertheless change. This
-  validates the virgin-grid and first-step phase boundary, while a heating and
-  wear step with contact remains open. See
+  validates the virgin-grid and first-step phase boundary. See
   `../../references/rf2-reconstruction/r1-first-linked-thermal-trajectory-20261201.md`.
+- A second linked R1 capture spans two realtime steps at 0.0372 m deflection.
+  The first step admits 41 contacts; the second enters thermal sector 1 with
+  43 active contacts. The captured current sector inputs and TGM-derived
+  material fields reproduce 450/450 temperatures and all checked timers,
+  histories, thickness and coupling fields bitwise. Its following gas update
+  reproduces volume, amount, temperature and absolute pressure bitwise. These
+  are bounded phase replays: collision admission, force heat production and
+  incoming rigid state still come from the native packets. No positive wear
+  increment occurred at the measured boundaries. See
+  `../../references/rf2-reconstruction/r1-contact-active-thermal-source-replay-20261201.md`.
+- In those two R1 steps, collision admits 41 then 43 contacts without changing
+  total force. Force appears in the following contact phase, while only three
+  tread-pool records enter the established two-bristle state and continue in
+  the next step. This separates active-contact count from force-bearing
+  bristles. Terrain and cache payloads are absent, so the linked force input
+  cannot yet be generated independently from this capture. See
+  `../../references/rf2-reconstruction/r1-contact-force-link-20261204.md`.
 - Replaying that linked R1 step's gas update from the TGM and the previously
   validated TGM-to-Runtime52 table reproduces its four exit gas fields
   bitwise (volume, amount, temperature and absolute pressure). The new packet
@@ -59,6 +75,21 @@ node counts disagree with their payload size must not be reshaped as valid data.
   does not prove the first divergent arithmetic operation. The drift remains
   far below the completion threshold. See
   `../../references/rf2-reconstruction/sport225-case1-late-bracket-comparison-20261201.md`.
+- After that Case-1 success, a source-only fresh Sport225 Case-2 initializer
+  matches the native setup and first-step entry bitwise in all 11,956 node
+  force, velocity, position, mass and contact rows and all 54,000 decoded
+  values in 144 selected bulk cells. The native transition makes two getters
+  under the old Case-1 ID at display 70, then enters Case 2 at display 71;
+  no Case-2 getter intervenes. Case-1 damping and scheduler means retain their
+  small source/native drift. The first independently computed Case-2
+  integration reproduces all 11,956 node force, velocity, position, mass and
+  contact rows bitwise at entry, exit and scheduling; 54,000 decoded values
+  in 144 selected bulk cells also match at each phase. The exit residual is
+  exactly 182.08096521710706 N in both runs. Later Case-2 convergence still
+  requires source comparison. See
+  `../../references/rf2-reconstruction/sport225-case2-native-entry-comparison-20261201.md`.
+  First-step details:
+  `../../references/rf2-reconstruction/sport225-case2-native-firststep-comparison-20261204.md`.
 - A fresh Sport225 Case-0 native run now brackets setup, two initial UI
   convergence getters and the first integration in one invocation. Each
   getter calls the axisymmetric force assembler without rotation refresh;
@@ -647,8 +678,9 @@ node counts disagree with their payload size must not be reshaped as valid data.
 - The earlier retained-source audit inferred that eight zero-timestep
   constructor-sector calls leave the initial 648-by-5 temperature projection
   unchanged. The linked native capture cited above now verifies that
-  projection and its timer changes in one process. A contact-active multistep
-  capture is still required for integrated heat/pressure/wear validation. See
+  projection and its timer changes in one process. The later linked
+  contact-active two-step capture validates a bounded sector/gas replay, but
+  an independent multistep heat/pressure/wear trajectory remains open. See
   `../../references/rf2-reconstruction/r1-constructor-thermal-projection-audit-20261130.md`.
 - The interpolated52-float record now maps explicitly to seven contact profiles.
   Native72-cell angular sampling, wear-corrected geometry, plane projection and

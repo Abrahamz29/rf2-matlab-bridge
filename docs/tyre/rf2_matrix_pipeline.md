@@ -83,6 +83,14 @@ Kraftzeilen sind 11.662 bitgleich, der größte Positionsunterschied beträgt
 3,75e-15 m. Damit ist der Abschlussschritt reproduziert, die vollständige
 Trajektorie aber noch nicht bitgleich. [Fall-1-Endvergleich](../../references/rf2-reconstruction/sport225-case1-source-success-and-native-oracle-limit-20261201.md).
 
+Der anschließend **frisch aus der TGM** aufgebaute Fall-2-Eintritt stimmt
+mit dem nativen Setup vor der ersten Integration in allen 11.956 Knoten und
+54.000 ausgewählten Bulk-Werten bitgenau. Nativ laufen davor zwei
+Anzeige-Getter mit alter Fall-1-ID bei Anzeigezähler 70; Fall 2 beginnt bei
+Anzeigezähler 71. Übernommene Reglerwerte behalten kleine Unterschiede aus
+dem Fall-1-Endzustand. Die erste Fall-2-Integration ist damit separat zu
+prüfen. [Fall-2-Eintritt](../../references/rf2-reconstruction/sport225-case2-native-entry-comparison-20261201.md).
+
 Die neue Sport225-Aufnahme zeigt erfolgreiche Rückgaben der Strukturtests 0, 1 und 2 bei den lokalen Schrittzählern 19.999, 47.999 und 29.999. Ihre aus den aufgezeichneten Kräften berechneten Fehler sind 0,00014598, 0,00013242 und 0,00016560 N, jeweils unter der nativen Schwelle von 0,00019311 N. Die Rückgaben sind damit nach diesem **numerischen** Kriterium konvergent. [Native-Zwischenstufen](../../references/rf2-reconstruction/sport225-early-structural-native-result-20261130.md).
 
 Der unabhängig aus der TGM gerechnete Sport225-Grundfall 0 verwendet den
@@ -159,6 +167,14 @@ Matrizen stimmen dann **36/36 bitgenau**. Das prüft die Beobachtung und
 Reduktion, ersetzt aber keinen unabhängig gelösten Fall 1 oder 2.
 [Observer-Vergleich](../../references/rf2-reconstruction/sport225-early-matrix-observer-replay-20261130.md),
 [CRT-Winkelbeleg](../../references/rf2-reconstruction/sport225-ring-crt-atan-matrix-parity-20261130.md).
+
+In einer zusammenhängenden Case-0/1/2-Aufnahme stimmt inzwischen auch die
+erste **eigenständig berechnete** Case-2-Integration mit dem nativen Zustand
+überein: 11.956/11.956 Knotenreihen für Kraft, Geschwindigkeit, Position,
+Masse und Kontakt bei Eintritt, Austritt und Planung; der erste Restfehler
+ist in beiden Läufen exakt 182,08096521710706 N. Eine konvergierte
+eigenständige Case-2-Matrix folgt daraus noch nicht.
+[Case-2-Erstschrittvergleich](../../references/rf2-reconstruction/sport225-case2-native-firststep-comparison-20261204.md).
 
 Aus den separat gespeicherten nativen Case-4-Endknoten ergeben sich alle
 **8/8** My/Mz-Matrixfelder bitgenau, und zwar in zwei unabhängigen
@@ -398,6 +414,17 @@ Volumen, Stoffmenge, Temperatur und Absolutdruck am Gasaustritt **4/4
 bitgenau**. Die neue Messung enthält die Tabellenwerte nicht selbst; deren
 Identität stammt aus einem separaten R1-Lauf.
 [Verbundener Gasvergleich](../../references/rf2-reconstruction/r1-first-linked-gas-source-replay-20261201.md).
+
+Ein anschließender zusammenhängender R1-Zweischrittlauf erreicht aktive Kontakte
+und einen thermischen Sektoraufruf. Mit den aktuell erfassten Zellen, Timern,
+Sektorwärmen und Regelzuständen sowie TGM-abgeleiteten Materialwerten liefert
+der Quellsektor **450/450 Temperaturen** und die geprüften Timer-, Historien-,
+Dicken- und Kopplungsfelder bitgenau. Der folgende Gasaufruf liefert Volumen,
+Stoffmenge, Temperatur und Absolutdruck ebenfalls bitgenau. Die Kollision,
+Kontaktwärme und der ankommende dynamische Zustand sind in diesem Vergleich
+noch native Eingaben; ein eigenständiger mehrschrittiger Kraft-Wärme-Verschleiß-
+Lauf ist damit nicht belegt.
+[Kontaktaktiver Sektor- und Gasvergleich](../../references/rf2-reconstruction/r1-contact-active-thermal-source-replay-20261201.md).
 
 ## 6. Wie daraus Kräfte und Momente werden
 
