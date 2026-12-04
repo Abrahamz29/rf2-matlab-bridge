@@ -48,8 +48,8 @@ node counts disagree with their payload size must not be reshaped as valid data.
 - In those two R1 steps, collision admits 41 then 43 contacts without changing
   total force. Force appears in the following contact phase, while only three
   tread-pool records enter the established two-bristle state and continue in
-  the next step. This separates active-contact count from force-bearing
-  bristles. Terrain and cache payloads are absent, so the linked force input
+  the next step. This separates active-contact count from established
+  bristle pairs. Terrain and cache payloads are absent, so the linked force input
   cannot yet be generated independently from this capture. See
   `../../references/rf2-reconstruction/r1-contact-force-link-20261204.md`.
 - Replaying that linked R1 step's gas update from the TGM and the previously
@@ -90,6 +90,11 @@ node counts disagree with their payload size must not be reshaped as valid data.
   `../../references/rf2-reconstruction/sport225-case2-native-entry-comparison-20261201.md`.
   First-step details:
   `../../references/rf2-reconstruction/sport225-case2-native-firststep-comparison-20261204.md`.
+  A resumable source-only continuation reaches local step 999 before the
+  next assumed display/getter boundary, with residual 14.298914705376008 N
+  against a 0.00019311250722447982 N threshold. Later steps have no matched
+  native Case-2 trajectory yet. See
+  `../../references/rf2-reconstruction/sport225-case2-bounded-source-20261204.md`.
 - A fresh Sport225 Case-0 native run now brackets setup, two initial UI
   convergence getters and the first integration in one invocation. Each
   getter calls the axisymmetric force assembler without rotation refresh;
