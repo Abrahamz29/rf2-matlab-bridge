@@ -13,6 +13,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from capture_r1_contact_thermal_trajectory import validate_directory
+from tyres.reconstruction.runtime_collision_prune import (UNVISITED_DEPTH,
+                                                          prune_collision_contacts)
 
 PAIRS = ((17, 18, 'pre_collision_step1'), (18, 19, 'collision_body_step1'),
          (20, 21, 'contacts_step1'), (25, 26, 'pre_collision_step2'),
@@ -49,6 +51,7 @@ def analyze(folder: Path) -> dict:
             records.append(dict(active_index=active_index, cache_index=cache_index,
                                 cell=cell, material=material, packed=packed,
                                 bristles=(packed & 3, (packed >> 2) & 3),
+                                collision_depth=struct.unpack_from('<d', row, 0xc0)[0],
                                 anchors=tuple(struct.unpack_from('<3d', row, 0x68 + j * 0x18)
                                               for j in range(2)),
                                 micro=struct.unpack_from('<2f', row, 0xb8),
@@ -87,6 +90,8 @@ def analyze(folder: Path) -> dict:
                          active_added=sorted(set(b['active']) - set(a['active'])),
                          active_removed=sorted(set(a['active']) - set(b['active'])),
                          established_before=established(a), established_after=established(b),
+                         unvisited_after=[i for i in b['active']
+                                          if b['records'][i]['collision_depth'] == UNVISITED_DEPTH],
                          force_before=a['force'], force_after=b['force'],
                          force_delta=tuple(y - x for x, y in zip(a['force'], b['force'])),
                          torque_before=a['torque'], torque_after=b['torque'],
@@ -94,9 +99,31 @@ def analyze(folder: Path) -> dict:
                          changed_pool_records=len(contact_rows),
                          changed_bristle_state_records=sum(c['packed_before'] != c['packed_after'] for c in contact_rows),
                          changed_contact_rows=contact_rows))
+    collision_persistence = []
+    for left, right, step in ((18, 19, 1), (26, 27, 2)):
+        a, b = packet(left), packet(right)
+        predicted = prune_collision_contacts(
+            a['active'], {i: a['records'][i]['collision_depth'] for i in a['active']})
+        retained = set(predicted['active_pool_indices'])
+        after = set(b['active'])
+        unvisited = [i for i in b['active']
+                     if b['records'][i]['collision_depth'] == UNVISITED_DEPTH]
+        collision_persistence.append(dict(step=step,
+            entering=len(a['active']), after_prune=len(predicted['active_pool_indices']),
+            leaving=len(b['active']), predicted_prune_removed=sorted(set(a['active']) - retained),
+            retained_indices_in_same_order=tuple(i for i in b['active'] if i in retained)
+                == predicted['active_pool_indices'],
+            newly_admitted_in_leave_order=[i for i in b['active'] if i not in retained],
+            retained_refreshed=sum(i in retained and
+                b['records'][i]['collision_depth'] != UNVISITED_DEPTH for i in b['active']),
+            unvisited_retained=[i for i in unvisited if i in retained],
+            newly_admitted_positive_depth=all(b['records'][i]['collision_depth'] > 0
+                                               for i in after - retained),
+            source_prune_sentinel_bits=struct.pack('<d', UNVISITED_DEPTH).hex()))
     return dict(capture=str(folder), source_sha256=validated['source_sha256'],
                 target_tgm_sha256=validated['target_tgm_sha256'],
                 phase_pairs=rows,
+                collision_persistence=collision_persistence,
                 limitation='Native boundary linkage only; terrain/cache allocation was not captured for source force replay')
 
 

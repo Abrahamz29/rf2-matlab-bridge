@@ -7,6 +7,9 @@ by the inventory command. File version alone is not a reproducible identity.
 
 For the complete input-to-matrix-to-runtime chain, see
 [`rf2_matrix_pipeline.md`](rf2_matrix_pipeline.md).
+For physical entities, state variables and the properties required by an
+independent implementation, see
+[`rf2_physical_model_map.md`](rf2_physical_model_map.md).
 For the exact-force boundary and the distinct meanings of native parity,
 QSA residual and physical validation, see
 [`rf2_force_exactness.md`](rf2_force_exactness.md).
@@ -95,6 +98,21 @@ node counts disagree with their payload size must not be reshaped as valid data.
   against a 0.00019311250722447982 N threshold. Later steps have no matched
   native Case-2 trajectory yet. See
   `../../references/rf2-reconstruction/sport225-case2-bounded-source-20261204.md`.
+- A new native invocation follows that same 20k/48k Case-0/1 branch through
+  genuine Case-2 convergence at 30,000 local steps, global counter 98,000
+  and display 100. Its residual is 0.00016560232559769636 N, below the
+  0.00019311250722447982 N threshold. All 29 intervening Case-2 display
+  buckets contain two getters. The first is captured before and after:
+  display 71→72 and scheduler 68,999→69,000. The packet contains solved
+  nodes but ends its QSA header before the stored compliance matrix. See
+  `../../references/rf2-reconstruction/sport225-case2-native-success-20261204.md`.
+- Source Case-2 step 1000 matches all 11,956 node force, velocity, position,
+  mass and contact rows bitwise at integration exit, plus 54,000 decoded
+  values in selected bulk cells and all scheduler fields. After the measured
+  display and two getters, forces, active states, contacts, bulk and controls
+  still match bitwise. Only 96 inactive velocity and 97 inactive position
+  rows differ, by at most 1.11e-16 m/s and 5.55e-17 m respectively. See
+  `../../references/rf2-reconstruction/sport225-case2-first-display-source-parity-20261204.md`.
 - A fresh Sport225 Case-0 native run now brackets setup, two initial UI
   convergence getters and the first integration in one invocation. Each
   getter calls the axisymmetric force assembler without rotation refresh;
