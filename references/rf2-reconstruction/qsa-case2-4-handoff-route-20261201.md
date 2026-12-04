@@ -94,5 +94,23 @@ does not validate the independent structural dynamics.
   Case-4 solved-node reductions; neither supplies a matched Case-2→4
   source trajectory.
 
+## Follow-up, 2026-12-04
+
+Case 2 now has an independent converged source trajectory from the validated
+Case-1 checkpoint. Source and the new linked native branch both succeed at
+30,000 local/global 98,000/display 100 with exactly equal residual. All
+stored forces and active position/velocity rows match bitwise. Source
+Case-0/2 observer values for C[3,0] and C[3,3] differ by 1.09e-17 and
+-1.78e-18 from the captured native matrix; their source-state contribution
+is not yet localized. See
+`sport225-case2-source-success-and-matrix-20261204.md`.
+
+A subsequent same-process capture now includes Case-2 matrix bytes and
+Case-3 setup, first full-3D integration entry/exit and the next scheduled
+entry; see `sport225-case3-linked-native-firststep-20261204.md`.
+The independent source Case-3 initializer reads only a validated converged
+Case-2 source checkpoint. These are the new handoff anchors for the full-3D
+trajectory; the original audit above records the earlier open state.
+
 All inputs and cited packets are local project artifacts. No external source
 was used for this note.

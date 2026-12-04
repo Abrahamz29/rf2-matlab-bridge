@@ -1,6 +1,6 @@
 # rFactor 2: vom Reifenquerschnitt über die Strukturmatrix zur Kontaktkraft
 
-Stand: 30.11.2026. Diese Übersicht beschreibt den im Projekt rekonstruierten Ablauf. Ein **Betriebspunkt** ist zunächst eine Kombination aus Druck, Karkassentemperatur und Drehzahlquadrat. Für jeden Betriebspunkt entstehen strukturelle Messwerte. Erst die Sammlung dieser Datensätze bildet die große Lookup-Tabelle.
+Stand: 04.12.2026. Diese Übersicht beschreibt den im Projekt rekonstruierten Ablauf. Ein **Betriebspunkt** ist zunächst eine Kombination aus Druck, Karkassentemperatur und Drehzahlquadrat. Für jeden Betriebspunkt entstehen strukturelle Messwerte. Erst die Sammlung dieser Datensätze bildet die große Lookup-Tabelle. Die physikalischen Bauteile und Zustände fasst die [Modellkarte](rf2_physical_model_map.md) zusammen.
 
 Eine wichtige Präzisierung: Es gibt hier nicht sechs unabhängige 6×6-Matrizen. Die Automatik baut **eine 6×6-Nachgiebigkeitsmatrix** auf und löst anschließend **sechs Gleichungssysteme**, um ihre sechs inversen Spalten zu berechnen. Ein12-Feld-Ausschnitt dieser Inversen wird gespeichert. Zusätzlich existieren Zwischenmatrizen nach den einzelnen Strukturtests.
 
@@ -175,6 +175,26 @@ Masse und Kontakt bei Eintritt, Austritt und Planung; der erste Restfehler
 ist in beiden Läufen exakt 182,08096521710706 N. Eine konvergierte
 eigenständige Case-2-Matrix folgt daraus noch nicht.
 [Case-2-Erstschrittvergleich](../../references/rf2-reconstruction/sport225-case2-native-firststep-comparison-20261204.md).
+
+Die unabhängige Case-2-Rechnung konvergiert inzwischen wie tTool bei
+30.000 Schritten, globalem Zähler 98.000 und exakt demselben Restfehler
+0,00016560232559769636 N. Sämtliche gespeicherten Knotenkräfte sowie die
+aktiven Positionen und Geschwindigkeiten stimmen bitgenau. Die aus den
+eigenständigen Grund-/Mx-Endzuständen berechneten Einträge C[3,0] und
+C[3,3] weichen noch um 1,09e-17 bzw. -1,78e-18 von den jetzt gemeinsam
+erfassten nativen Matrixfeldern ab. Mit nativen Grund-/Mx-Endknoten trifft
+derselbe Observer beide Felder bitgenau. Die vollständige eigenständige
+Matrix benötigt weiterhin die gelösten 3D-Fälle Fy und My.
+[Case-2-Quellabschluss und Matrixvergleich](../../references/rf2-reconstruction/sport225-case2-source-success-and-matrix-20261204.md).
+
+Der anschließende erste volle 3D-Schritt von Case3 ist ebenfalls unabhängig
+aus dem frischen Quellnetz geprüft. Bei Eintritt, Austritt und Planung
+stimmen sämtliche 11.956 Knotenreihen für Kraft, Geschwindigkeit, Position,
+Masse, Kontakt und vorherige Kraft sowie die ausgewählten Bulkwerte und
+Reglerfelder bitgenau. Der Restfehler liegt noch bei 182,08090931677563 N.
+Der Erstschritt belegt somit den 3D-Rechenpfad, noch keinen gelösten
+Fy-Matrixeintrag.
+[Case-3-Erstschrittvergleich](../../references/rf2-reconstruction/sport225-case3-source-firststep-parity-20261204.md).
 
 Aus den separat gespeicherten nativen Case-4-Endknoten ergeben sich alle
 **8/8** My/Mz-Matrixfelder bitgenau, und zwar in zwei unabhängigen

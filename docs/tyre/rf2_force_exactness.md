@@ -121,6 +121,16 @@ beschreiben damit den alten Implementierungsstand; für spätere Fy-Schritte
 und den vollständigen Konvergenzverlauf ist weiterhin ein eigener Vergleich
 nötig. [Voll-Cell-Vergleich](../../references/rf2-reconstruction/r1-fy-first-step-bulk-norm-order-20261130.md).
 
+Der spätere Sport225-Einpunktvergleich schließt inzwischen den unabhängigen
+Mx-Verlauf: Quellmodell und tTool konvergieren bei 30.000 Case2-Schritten
+mit exakt gleichem Restfehler und allen 11.956 gespeicherten Knotenkräften.
+Die aus eigenen Grund-/Mx-Endzuständen reduzierten zwei Matrixwerte
+unterscheiden sich noch um 1,09e-17 bzw. -1,78e-18. Der erste eigenständige
+volle 3D-Fy-Schritt stimmt anschließend bei allen Knoten bitgenau; dessen
+weiterer Konvergenzverlauf bleibt offen.
+[Case2-Abschluss](../../references/rf2-reconstruction/sport225-case2-source-success-and-matrix-20261204.md),
+[Case3-Erstschritt](../../references/rf2-reconstruction/sport225-case3-source-firststep-parity-20261204.md).
+
 Strenge bitweise Tests sind für **Software-Rekonstruktion** sinnvoll: Sie
 lokalisieren falsche Eingangsepochen, Vorzeichen, Zustandsübergänge und
 Rundungsreihenfolge. Physikalische Güte verlangt zusätzlich unabhängige

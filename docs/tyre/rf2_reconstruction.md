@@ -67,7 +67,7 @@ node counts disagree with their payload size must not be reshaped as valid data.
   UI getter calls and ends with global scheduler counter 68,000. Their final
   residuals differ by 4.27e-10 N; forces match bitwise in 11,662 of 11,956
   node rows, while positions differ by at most 3.75e-15 m. The force history
-  is therefore close but not bitwise identical, and independent Cases 2–4
+  is therefore close but not bitwise identical, and independent Cases 3–4
   source convergence remains open. See
   `../../references/rf2-reconstruction/sport225-case1-source-success-and-native-oracle-limit-20261201.md`.
 - A phase-aligned Case-1 bracket keeps all 11,956 stored-force rows and the
@@ -88,15 +88,15 @@ node counts disagree with their payload size must not be reshaped as valid data.
   integration reproduces all 11,956 node force, velocity, position, mass and
   contact rows bitwise at entry, exit and scheduling; 54,000 decoded values
   in 144 selected bulk cells also match at each phase. The exit residual is
-  exactly 182.08096521710706 N in both runs. Later Case-2 convergence still
-  requires source comparison. See
+  exactly 182.08096521710706 N in both runs. Later Case-2 convergence is
+  compared below. See
   `../../references/rf2-reconstruction/sport225-case2-native-entry-comparison-20261201.md`.
   First-step details:
   `../../references/rf2-reconstruction/sport225-case2-native-firststep-comparison-20261204.md`.
-  A resumable source-only continuation reaches local step 999 before the
-  next assumed display/getter boundary, with residual 14.298914705376008 N
-  against a 0.00019311250722447982 N threshold. Later steps have no matched
-  native Case-2 trajectory yet. See
+  The first bounded source continuation reached local step 999 before the
+  next display/getter boundary, with residual 14.298914705376008 N
+  against a 0.00019311250722447982 N threshold. The subsequent comparisons
+  below extend this earlier bounded result. See
   `../../references/rf2-reconstruction/sport225-case2-bounded-source-20261204.md`.
 - A new native invocation follows that same 20k/48k Case-0/1 branch through
   genuine Case-2 convergence at 30,000 local steps, global counter 98,000
@@ -113,6 +113,32 @@ node counts disagree with their payload size must not be reshaped as valid data.
   still match bitwise. Only 96 inactive velocity and 97 inactive position
   rows differ, by at most 1.11e-16 m/s and 5.55e-17 m respectively. See
   `../../references/rf2-reconstruction/sport225-case2-first-display-source-parity-20261204.md`.
+- The independent source Case-2 solve now converges at the same local
+  30,000/global 98,000/display 100 boundary and has the exact native
+  0.00016560232559769636 N residual. All 11,956 force rows, masses and
+  contacts, all active position/velocity rows, selected bulk doubles and
+  scheduler fields match bitwise. Inactive node last-bit differences remain.
+  The two compliance values formed from independent source Case-0/2 states
+  differ from the captured native values by 1.09e-17 and -1.78e-18,
+  respectively; this is close matrix agreement, not bitwise identity.
+  The same observer fed native Case-0/2 states gives both captured entries
+  bitwise; the remaining source-state contribution is not localized. See
+  `../../references/rf2-reconstruction/sport225-case2-source-success-and-matrix-20261204.md`.
+- A later same-process Case-2→3 capture includes the actual 6×6 compliance
+  bytes and confirms C[3,0]=5.262657077345896e-08 and
+  C[3,3]=7.69027226818519e-06. It records full-3D Case-3 setup and first
+  integration, with zero Case-3 getters before integration and scheduler
+  98,000→98,001. See
+  `../../references/rf2-reconstruction/sport225-case3-linked-native-firststep-20261204.md`.
+- From the independently converged Case-2 checkpoint, the fresh full-3D
+  Case-3 source initializer and first step now match native entry, integration
+  exit and scheduling bitwise in all 11,956 force, velocity, position, mass,
+  contact and previous-force rows. All 54,000 decoded selected bulk values
+  and every checked scheduler/control field match. The initial 3D residual
+  is exactly 182.08090931677563 N in both runs, still unconverged. No native
+  dynamic state was substituted. Full Case-3/4 source convergence remains
+  open. See
+  `../../references/rf2-reconstruction/sport225-case3-source-firststep-parity-20261204.md`.
 - A fresh Sport225 Case-0 native run now brackets setup, two initial UI
   convergence getters and the first integration in one invocation. Each
   getter calls the axisymmetric force assembler without rotation refresh;
