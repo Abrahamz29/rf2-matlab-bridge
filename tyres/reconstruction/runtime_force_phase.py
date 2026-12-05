@@ -16,7 +16,8 @@ from .runtime_contact_load import patch_weights,source_normal_damping_from_tgm
 
 
 def replay_force_phase(model, before_runtime_contacts, enter_runtime_contacts, *, dt,
-                       initial_force, initial_torque, rsqrtss, initial_removal_state1=None, initializer_wear_scale=1.0):
+                       initial_force, initial_torque, rsqrtss, initial_removal_state1=None,
+                       initializer_wear_scale=1.0, log_speed_table=None):
     """Overlay dynamic onEnter data on bounded stable before constants.
 
     Required onEnter keys prevent accidentally using idle-before dynamics. The
@@ -44,8 +45,12 @@ def replay_force_phase(model, before_runtime_contacts, enter_runtime_contacts, *
     source_thermal=source_thermal_materials(model)
     # tTool7dc350 passes1.0 as9ae430 argument8; other callers must override.
     source_wear=source_wear_tables(model,initializer_wear_scale=initializer_wear_scale)
+    friction_source=source_friction_inputs(model)
+    if log_speed_table is not None:
+        friction_source={**friction_source,'log_speed_kwargs':{
+            **friction_source['log_speed_kwargs'],'table':tuple(log_speed_table)}}
     context=dict(source_wear=source_wear,source_thermal=source_thermal,pre=pre,lookup={'reconstructed':pre['runtime52']},areas=source_material_areas(model),
-        spring=spring,temperature=temperature,r2=r2,friction_source=source_friction_inputs(model),pressure=pressure_from_tgm(model),
+        spring=spring,temperature=temperature,r2=r2,friction_source=friction_source,pressure=pressure_from_tgm(model),
         runtime_patch=runtime_patch,weights=weights,omega=omega,normal_inputs=normal,normal_source=source_normal_damping_from_tgm(model),
         cache=cache,runtime_friction={k.removeprefix('0x'):v for k,v in cache['runtime_fields'].items()},rsqrtss=rsqrtss,dt=dt)
     scratch_state1=initial_removal_state1

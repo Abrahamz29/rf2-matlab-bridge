@@ -32,6 +32,16 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-05
 
+- The standalone R1 engine now advances sixteen connected tyre steps without
+  opening a file after initialization. An independent native sixteen-step
+  recording validates every step's force/torque, defined contact-pool bytes,
+  active list, friction cache, thermal sides, four gas scalars and all ten
+  ring fields bitwise. Ninety-five observed removal reads use call-local
+  scratch assigned earlier in the same force invocation; previous-call
+  scratch carry is unnecessary. The engine still binds static terrain,
+  BVH topology and initial reader/control descriptors once from the fixture.
+  See `../../references/rf2-reconstruction/r1-independent-runtime-engine-20261205.md`
+  and `../../references/rf2-reconstruction/r1-runtime16-scratch-capture-20261205.md`.
 - Sport225 Patch Case0/Test0 now genuinely converges after 13,700 source
   integration steps, with residual 0.0169666478015305 N below its
   0.019311250722448 N threshold. The next-test handoff independently

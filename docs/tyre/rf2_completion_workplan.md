@@ -48,8 +48,13 @@ Aktueller Integrationsstand dieser Runde:
   Abrieb an acht Zellen und 33 weitere Änderungen im Folgeschritt samt
   daraus berechneten Massenmomenten. Nicht initialisierte Logslots bleiben
   nur bis zum ersten eigenen Schreibzugriff aus dem Bytevergleich ausgenommen.
-  Ein Rechenkern ohne Capture-Zugriff pro Zeitschritt wird gesondert aufgebaut;
-  längere Verläufe und weitere Szenen benötigen eigene Prüfungen.
+  Ein eigenständiger Rechenkern setzt diese Zustände inzwischen über
+  16 Schritte ohne Dateizugriff pro Schritt fort. Eine neue native Aufnahme
+  bestätigt alle 16 Schritte bei Kräften, Momenten, gültigen Poolbytes,
+  Aktivliste, Cache, Wärmeseiten, Gas und Ring bitgenau. 95 aufgezeichnete
+  Kontaktentfernungen lesen ihren Zwischenspeicher erst nach einer Zuweisung
+  im selben Kraftaufruf. Der Szenenaufbau bindet noch einmalig native
+  Anfangsdeskriptoren; weitere Reifen und Betriebsfälle bleiben zu prüfen.
 
 ## Bereits gesicherter Ausgangspunkt
 

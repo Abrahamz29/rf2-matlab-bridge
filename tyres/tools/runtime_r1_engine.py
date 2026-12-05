@@ -1,0 +1,485 @@
+"""Standalone R1 tyre runtime from an initialized static scene.
+
+`advance` never opens a capture or reads native phase output. The setup loader
+pins the original TGM and a flat terrain fixture once; unresolved reader
+descriptors and pointer identities are declared setup inputs.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+import json
+import math
+from pathlib import Path
+import struct
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / 'tyres/tools')]
+from analyze_r1_linked_wear_motion import load
+from compare_r1_initial_segments import _field
+from compare_r1_initial_ring_constants import source_constants
+from compare_r1_source_initial_ring import source_initial_state
+from replay_r1_initial_contact_pool import build as initial_pool, build_sides, initial_cache
+from replay_r1_linked_motion_sector import _materials, _cell_location, _double
+from runtime_r1_force_kernel import StaticForceScene, advance as force_advance, SSE
+from tyres.reconstruction.native_sse import load_rsqrtss
+from tyres.reconstruction.runtime_caller_prepare import prepare_collision_ring
+from tyres.reconstruction.runtime_collision_prune import prune_collision_contacts
+from tyres.reconstruction.runtime_collision_admission import CollisionCandidate, admit_prepared_candidates
+from tyres.reconstruction.runtime_force_feedback import force_feedback
+from tyres.reconstruction.runtime_gas_pressure import PreparedGasCp, update_gas_pressure
+from tyres.reconstruction.runtime_heat_wear import DepthState
+from tyres.reconstruction.runtime_initial_segments import initial_angle_pairs
+from tyres.reconstruction.runtime_ring_coupling import CoupledBody, ring_body_coupling
+from tyres.reconstruction.runtime_ring_frame import ring_frame_step
+from tyres.reconstruction.runtime_sector_mass import sector_removed_mass
+from tyres.reconstruction.runtime_sector_thermal import update_sector_thermal
+from tyres.reconstruction.runtime_segment_bvh_refit import refit_segment_bvh
+from tyres.reconstruction.runtime_segment_producer import produce_segments
+from tyres.reconstruction.runtime_source_gas_cp import source_gas_cp_records
+from tyres.reconstruction.runtime_source_gas_factor import source_gas_factor
+from tyres.reconstruction.runtime_thermal_schedule import thermal_sector_schedule
+from tyres.reconstruction.runtime_triangle_bvh import decode_nodes, candidates_from_bvh
+from tyres.reconstruction.lookup_runtime import evaluate_cubic
+from tyres.reconstruction.gas_state import initialize_gas
+from tyres.reconstruction.tgm_input import load_tgm
+from verify_runtime_angle_table import TWO_PI_VA, INV_72_VA, pe_double
+from capture_initial_segment_bvh import ANALYSIS_SHA
+import hashlib
+
+
+@dataclass(frozen=True)
+class Scene:
+    force: StaticForceScene
+    rsqrtss: object
+    log_speed_table: tuple
+    lookup: object
+    triangles: tuple
+    bvh_nodes: tuple
+    source_to_slot: tuple[int, ...]
+    pool_ids: tuple[int, ...]
+    angles: tuple
+    bristle_depth: float
+    materials: tuple
+    cp: PreparedGasCp
+    gas_factor: float
+    ring_spring: tuple
+    ring_damper: tuple
+    base_ring_mass: float
+    initial_header: bytes
+    candidate_vector_begin: int
+    candidate_vector_capacity: int
+    query_vector: tuple[int, int, int]
+    external_acceleration: tuple
+    hub_initial: CoupledBody
+    scene_source: str
+
+
+@dataclass(frozen=True)
+class State:
+    step: int
+    header: bytes
+    pool: bytes
+    sides: dict[str, bytes]
+    active: tuple[int, ...]
+    cache: dict
+    ring: object
+    gas: object
+    damping_power: float
+    removal_scratch_state1: int | None
+    written_log_indices: frozenset[int]
+
+
+def _pack_ring(header: bytearray, ring) -> None:
+    from replay_r1_linked_force_from_pool import _pack_ring as pack
+    pack(header, ring)
+
+
+def from_capture_setup(folder: Path) -> tuple[Scene, State]:
+    """One-time fixture binding; source state is built from TGM and scenario."""
+    folder = Path(folder)
+    force = StaticForceScene.from_capture_setup(folder)
+    manifest = json.loads((folder / 'manifest.json').read_text())
+    before = json.loads((folder / 'before.json').read_text())
+    model = force.model
+    tgm = Path(before['target_tgm'])
+    from tyres.reconstruction.runtime_table import samples_from_geometry, build_runtime_table
+    from tyres.reconstruction.lookup_query import (AXIS_ORDER, query_lookup,
+                                                   R1_BOUNDARY_POLICY)
+    from tgm_container_schema import inspect
+    from tyres.reconstruction.tgm_input import strict_numbers
+    schema = inspect(tgm)
+    geometry = [tuple(node.geometry[:2]) for node in model.nodes]
+    camber = _field(model, 'QuasiStaticAnalysis', 'RealtimeCamberLimit', 1)[0]
+    samples = samples_from_geometry(geometry, (camber * math.pi) / 180)
+    size = _field(model, 'Realtime', 'SizeMultiplier', 2)
+    inertia = _field(model, 'Realtime', 'MassInertiaMultiplier', 4)
+    overrides = [a for group in model.sections if group.name == 'Realtime'
+                 for a in group.assignments if a.key == 'TemporaryRingMassInertia']
+    if len(overrides) > 1:
+        raise ValueError('Duplicate TemporaryRingMassInertia')
+    options = dict(coordinate_scales=size, inertia_multipliers=inertia[1:])
+    if overrides:
+        override = strict_numbers(overrides[0].raw_value, 4)
+        if all(v > 0 for v in override[1:]):
+            options.update(inertia_override=override[1:],
+                           source_inertia=_field(model, 'QuasiStaticAnalysis',
+                                                 'RingInertiaStandard', 3),
+                           source_header012=_field(model, 'QuasiStaticAnalysis',
+                                                   'TotalInertiaStandard', 3))
+    table = build_runtime_table(schema['lookup']['records'], samples, **options)
+    lookup_doc = dict(schema_version=1, status='partial_reconstruction',
+                      source_sha256=model.sha256, axes=model.axes,
+                      axis_order=AXIS_ORDER, table=table)
+    def lookup(query):
+        return query_lookup(lookup_doc, query,
+                            boundary_policy=R1_BOUNDARY_POLICY)
+    from compare_r1_linked_next_collision import region
+    tree_meta = json.loads((folder / 'terrain/segment_bvh-ranges.json').read_text())
+    tree_raw = (folder / 'terrain/segment_bvh.bin').read_bytes()
+    nodes = decode_nodes(region(tree_meta, tree_raw, 'updated segment BVH nodes'),
+                         tree_meta['node_count'])
+    source_to_slot = struct.unpack('<504H', region(tree_meta, tree_raw,
+                                                  'source to slot map'))
+    pool_ids = struct.unpack('<504H', region(tree_meta, tree_raw,
+                                            'slot to source map'))
+    triangles = []
+    from capture_late_triangle import decode_epoch as decode_late
+    for ordinal in range(manifest['late']['triangle_count']):
+        sub = folder / 'late' / f'{ordinal:03d}'
+        meta = json.loads((sub / 'triangle_input-ranges.json').read_text())
+        raw = (sub / 'triangle_input.bin').read_bytes()
+        triangle = decode_late(meta, raw)
+        triangles.append((tuple(tuple(x) for x in triangle['vertices']),
+                          int(meta['primitive'], 16)))
+    pe = (ROOT / 'tyres/output/reconstruction/modmode-runtime/modmode.analysis.pe').read_bytes()
+    if hashlib.sha256(pe).hexdigest() != ANALYSIS_SHA:
+        raise ValueError('Pinned angle-table analysis PE changed')
+    angles = initial_angle_pairs(pe_double(pe, TWO_PI_VA), pe_double(pe, INV_72_VA))
+    materials, material_report = _materials(folder, model)
+    cp_data = source_gas_cp_records(model)
+    _, first = load(folder, 1, 'runtime_enter', manifest['runtime'], manifest['thread'])
+    _, first_collision = load(folder, 1, 'collision_leave', manifest['runtime'], manifest['thread'])
+    _, first_frame = load(folder, 1, 'frame_enter', manifest['runtime'], manifest['thread'])
+    _, first_coupling = load(folder, 1, 'coupling_enter',
+                             manifest['runtime'], manifest['thread'])
+    from compare_r1_linked_ring_coupling import body as decode_body
+    from tyres.reconstruction.runtime_logspeed import load_native_table
+    hub_initial = decode_body(first_coupling['coupled_body'])
+    header = bytearray(first['runtime_header'])
+    ring = source_initial_state(tgm, rotation_counter=struct.unpack_from('<I', header, 0xee8)[0])
+    _pack_ring(header, ring)
+    initial_lookup = lookup((150000.0, 298.15, 0.0))
+    gas = initialize_gas(evaluate_cubic(initial_lookup['coefficients_float64'], 0.0),
+                         150000.0, 298.15)
+    struct.pack_into('<4d', header, 0x12b0, gas.volume_m3, gas.amount_mol,
+                     gas.temperature_k, gas.absolute_pressure_pa)
+    constants = source_constants(tgm, gauge_pressure_pa=150000.0,
+                                 temperature_k=298.15)
+    first_header = first_collision['runtime_header']
+    vector_begin, _, vector_capacity = struct.unpack_from('<QQQ', first_header, 0xdb8)
+    query_vector = struct.unpack_from('<QQQ', first_header, 0xda0)
+    scene = Scene(force, load_rsqrtss(SSE), load_native_table(), lookup,
+                  tuple(triangles), tuple(nodes),
+                  source_to_slot, pool_ids, angles,
+                  _field(model, 'Realtime', 'BristleLength', 1)[0],
+                  tuple(materials), PreparedGasCp(cp_data['axis'], cp_data['values'],
+                      struct.unpack_from('<4f', header, 0x1288)),
+                  source_gas_factor(model)['factor_1268'],
+                  tuple(constants['stiffness']), tuple(constants['damping']),
+                  _field(model, 'QuasiStaticAnalysis', 'RingMass', 1)[0],
+                  bytes(header), vector_begin, vector_capacity, query_vector,
+                  tuple(struct.unpack('<3d', first_frame['external_acceleration'])),
+                  hub_initial,
+                  str(folder))
+    return scene, State(0, bytes(header), initial_pool(model), build_sides(model),
+                        (), initial_cache(), ring, gas, 0.0, None, frozenset())
+
+
+def _collision(scene: Scene, header: bytearray, pool: bytes,
+               active: tuple[int, ...], prepared, profiles, rotation_squared):
+    segments = produce_segments(profiles, prepared.position, prepared.orientation,
+                                scene.angles, scene.bristle_depth,
+                                math.sqrt(rotation_squared), scene.source_to_slot)
+    tree = refit_segment_bvh(scene.bvh_nodes, segments)
+    produced = []
+    counts = []
+    for vertices, primitive in scene.triangles:
+        candidate = candidates_from_bvh(vertices, tree, segments, scene.pool_ids)
+        counts.append(len(candidate['candidates']))
+        produced.extend(CollisionCandidate(x['pool_index'], x['depth'],
+                        tuple(x['point']), tuple(x['normal']), primitive)
+                        for x in candidate['candidates'])
+    prediction = bytearray(pool)
+    depths = {i: struct.unpack_from('<d', prediction, i * 0x108 + 0xc0)[0]
+              for i in active}
+    pruned = prune_collision_contacts(active, depths)
+    for i, index in pruned['active_indices'].items():
+        struct.pack_into('<h', prediction, i * 0x108 + 0x60, index)
+    for i, depth in pruned['depth_writes'].items():
+        struct.pack_into('<d', prediction, i * 0x108 + 0xc0, depth)
+    ids = {x.pool_index for x in produced}
+    states = {i: dict(active_index=struct.unpack_from('<h', prediction,
+                     i * 0x108 + 0x60)[0], depth=struct.unpack_from(
+                     '<d', prediction, i * 0x108 + 0xc0)[0])
+              for i in ids | set(pruned['active_pool_indices'])}
+    admitted = admit_prepared_candidates(pruned['active_pool_indices'],
+                                         states, produced)
+    for i in ids:
+        row = admitted['pool'][i]
+        at = i * 0x108
+        struct.pack_into('<h', prediction, at + 0x60, row['active_index'])
+        struct.pack_into('<d', prediction, at + 0xc0, row['depth'])
+        if 'normal' in row:
+            struct.pack_into('<3d', prediction, at + 0xc8, *row['normal'])
+            struct.pack_into('<d', prediction, at + 0xe0, row['plane_constant'])
+            struct.pack_into('<Q', prediction, at + 0xe8,
+                             row['primitive_pointer'])
+    active = admitted['active_pool_indices']
+    struct.pack_into('<I', header, 0xd68, len(active))
+    if not counts or counts[-1] > 504:
+        raise ValueError('Bounded candidate vector count exceeded')
+    capacity = struct.unpack_from('<Q', header, 0xdc8)[0]
+    capacity = max(capacity, scene.candidate_vector_capacity)
+    while scene.candidate_vector_begin + counts[-1] * 0x40 > capacity:
+        capacity = scene.candidate_vector_begin + max(
+            counts[-1], 2 * ((capacity - scene.candidate_vector_begin) // 0x40)) * 0x40
+    struct.pack_into('<QQQ', header, 0xdb8,
+                     scene.candidate_vector_begin,
+                     scene.candidate_vector_begin + counts[-1] * 0x40,
+                     capacity)
+    struct.pack_into('<QQQ', header, 0xda0, *scene.query_vector)
+    return bytes(prediction), active, dict(candidate_counts=counts,
+                                           segment_count=len(segments))
+
+
+def _sector(scene: Scene, header: bytearray, pool: bytes,
+            sides: dict[str, bytes], prior_header: bytes, gas):
+    regions = {'pool': bytearray(pool),
+               'left': bytearray(sides['left']),
+               'right': bytearray(sides['right'])}
+    cells_by_sector = tuple(struct.unpack_from('<10H', header,
+                            0x400 + i * 0x60) for i in range(8))
+    phase = struct.unpack_from('<I', prior_header, 0x3f8)[0]
+    schedule = thermal_sector_schedule(phase, scene.force.dt, cells_by_sector)
+    gas_reference = gas.temperature_k
+    cp_value = scene.cp.evaluate(gas_reference)
+    factor = scene.gas_factor / (cp_value * gas.amount_mol)
+    velocity = struct.unpack_from('<3d', prior_header, 0xef0)
+    speed = math.sqrt((velocity[0] * velocity[0] + velocity[1] * velocity[1]) +
+                      velocity[2] * velocity[2])
+    current_gas_temperature = gas_reference
+    for sector in schedule['selected_sectors']:
+        cells = cells_by_sector[sector]
+        thickness = tuple(tuple(_double(regions['pool'],
+                          (cell * 7 + material) * 0x108 + 0x30)
+                          for material in range(7)) for cell in range(72))
+        mass = sector_removed_mass(cells, scene.materials[1:8], thickness,
+                                   scene.angles)
+        offset = 0x400 + sector * 0x60
+        struct.pack_into('<7d', header, offset + 0x18, *mass.fields_18_48)
+        states, timers, histories = [], [], []
+        for cell in cells:
+            state_row, timer_row, history_row = [], [], []
+            for material in range(9):
+                label, at = _cell_location(material, cell)
+                values = struct.unpack_from('<12d', regions[label], at)
+                state_row.append(DepthState(values[:5], values[6], values[7],
+                                            values[8:12]))
+                if 1 <= material <= 7:
+                    timer_row.append(values[5])
+                    history_row.append(_double(regions[label], at + 0xf0))
+            states.append(tuple(state_row))
+            timers.append(tuple(timer_row))
+            histories.append(tuple(history_row))
+        result = update_sector_thermal(
+            tuple(states), scene.materials,
+            remaining_times_28=tuple(timers), histories_f0=tuple(histories),
+            thermal_enabled=bool(header[0x13d0]),
+            wear_enabled=bool(header[0x13d1]),
+            sector_heat_58=_double(header, offset + 0x58),
+            gas_temperature=gas_reference,
+            gas_accumulator=current_gas_temperature,
+            gas_factor=factor, angular_speed=speed,
+            radius_718=_double(header, 0x718),
+            emissivity_1250=_double(header, 0x1250),
+            history_origin_b58=_double(header, 0xb58),
+            history_rate_b60=_double(header, 0xb60))
+        current_gas_temperature = result.gas_temperature_12c0
+        struct.pack_into('<2d', header, offset + 0x50,
+                         result.weighted_temperature_50, result.sector_heat_58)
+        for row, cell in enumerate(cells):
+            for material in range(9):
+                label, at = _cell_location(material, cell)
+                prior_timer = _double(regions[label], at + 0x28)
+                value = result.states[row][material]
+                timer = (result.remaining_times_28[row][material - 1]
+                         if 1 <= material <= 7 else prior_timer)
+                struct.pack_into('<12d', regions[label], at,
+                                 *value.temperatures, timer, value.thickness_30,
+                                 value.reciprocal_38, *value.coefficients_40_58)
+                if 1 <= material <= 7:
+                    struct.pack_into('<d', regions[label], at + 0xf0,
+                                     result.histories_f0[row][material - 1])
+    struct.pack_into('<I', header, 0x3f8, schedule['final_phase'])
+    struct.pack_into('<d', header, 0x12c0, current_gas_temperature)
+    return bytes(regions['pool']), {key: bytes(regions[key])
+                                    for key in ('left', 'right')}, \
+           current_gas_temperature, schedule
+
+
+def advance(scene: Scene, state: State, prescribed_hub_motion: CoupledBody,
+            dt: float):
+    """Advance one complete tyre step; no capture file access."""
+    if dt != scene.force.dt:
+        raise ValueError('This bounded engine requires its initialized timestep')
+    header = bytearray(state.header)
+    mean = struct.unpack_from('<d', header, 0x450)[0]
+    for i in range(1, 8):
+        mean = mean + struct.unpack_from('<d', header, 0x450 + i * 0x60)[0]
+    mean = mean * struct.unpack_from('<d', header, 0x3f0)[0]
+    omega = state.ring.angular_velocity
+    rotation_squared = (omega[0] * omega[0] + omega[1] * omega[1]) + omega[2] * omega[2]
+    query = (state.gas.absolute_pressure_pa - 101325.0, mean, rotation_squared)
+    lookup = scene.lookup(query)
+    runtime52 = tuple(lookup['runtime52'])
+    sector_inertia = tuple(struct.unpack_from('<3d', header,
+                           0x438 + i * 0x60) for i in range(8))
+    sector_mass = tuple(struct.unpack_from('<d', header,
+                        0x418 + i * 0x60)[0] for i in range(8))
+    prepared = prepare_collision_ring(state.ring, runtime52,
+                old_cached_inertia=struct.unpack_from('<3d', header, 0xf70),
+                sector_inertias=sector_inertia,
+                base_mass=scene.base_ring_mass,
+                sector_removed_masses=sector_mass)
+    _pack_ring(header, prepared.state)
+    struct.pack_into('<d', header, 0xe18, prepared.mass)
+    struct.pack_into('<3d', header, 0xf70, *prepared.cached_inertia)
+    struct.pack_into('<3d', header, 0xe20, *prepared.force)
+    struct.pack_into('<3d', header, 0xf38, *prepared.torque)
+    struct.pack_into('<d', header, 0x12d0, mean)
+    struct.pack_into('<52f', header, 0x1020, *runtime52)
+    pool, active, collision_report = _collision(
+        scene, header, state.pool, state.active, prepared.state,
+        lookup['node7'], rotation_squared)
+    pool, sides, gas_temperature, schedule = _sector(
+        scene, header, pool, state.sides, state.header, state.gas)
+    force = force_advance(
+        scene.force, header=bytes(header), pool=pool, active=active,
+        permutation=state.cache['permutation'],
+        cache_allocation=state.cache['allocation'],
+        # This is call-local scratch. Native reads observed at 98cbd1 are
+        # preceded by a same-invocation j0/j1 write in the 16-step fixture;
+        # a previous Force invocation is not a valid producer boundary.
+        initial_removal_state1=0,
+        rsqrtss=scene.rsqrtss, log_speed_table=scene.log_speed_table)
+    written_logs = set(state.written_log_indices)
+    for row in force['replay']['contacts']:
+        if any('log_speed' in bristle['replay'].get('stages', {})
+               for bristle in row['result']['bristles']):
+            written_logs.add(row['pool_index'])
+    feedback = force_feedback({'replay': force['replay']},
+                              orientation=prepared.state.orientation,
+                              initial_force=prepared.force)
+    struct.pack_into('<I', header, 0xd68, len(force['active']))
+    struct.pack_into('<H', header, 0xdd2, force['cache']['active_count'])
+    struct.pack_into('<3d', header, 0xe20, *force['force'])
+    struct.pack_into('<3d', header, 0xf38, *force['torque'])
+    struct.pack_into('<I', header, 0xf88, feedback['f88'])
+    for key in ('12d8', '12e0', '12e8', '12f0'):
+        struct.pack_into('<d', header, int(key, 16), feedback[key])
+    gas_input = replace(state.gas, temperature_k=gas_temperature)
+    def coefficients(p, t, w):
+        return scene.lookup((p, t, w))['coefficients_float64']
+    gas_result = update_gas_pressure(
+        gas_input, thermal_enabled=bool(header[0x13d0]), cp=scene.cp,
+        gas_factor_1268=scene.gas_factor, carcass_temperature=mean,
+        rotation_squared=rotation_squared,
+        contact_normal_load=feedback['12d8'],
+        volume_coefficients=coefficients)
+    gas = gas_result.state
+    struct.pack_into('<4d', header, 0x12b0, gas.volume_m3, gas.amount_mol,
+                     gas.temperature_k, gas.absolute_pressure_pa)
+    body = CoupledBody(prepared.state.position, prepared.state.velocity,
+                       prepared.state.orientation, prepared.state.angular_velocity,
+                       force['force'], force['torque'])
+    heat = tuple(_double(header, 0x458 + i * 0x60) for i in range(8))
+    coupled = ring_body_coupling(
+        body, prescribed_hub_motion, dt=dt,
+        coefficients12=runtime52[12:24],
+        stiffness6=scene.ring_spring, damping6=scene.ring_damper,
+        sector_heat=heat, previous_damping_power=state.damping_power)
+    for i, value in enumerate(coupled.sector_heat):
+        struct.pack_into('<d', header, 0x458 + i * 0x60, value)
+    first_moments = tuple(struct.unpack_from('<3d', header,
+                          0x420 + i * 0x60) for i in range(8))
+    frame = ring_frame_step(
+        prepared.state, dt, coupled.ring.force, coupled.ring.torque,
+        enabled=bool(header[0x13d2]), mass=prepared.mass,
+        sector_first_moments=first_moments,
+        external_acceleration=scene.external_acceleration)
+    _pack_ring(header, frame.state)
+    struct.pack_into('<3d', header, 0xe20, *frame.force)
+    struct.pack_into('<3d', header, 0xf38, *frame.torque)
+    next_state = State(state.step + 1, bytes(header), force['pool'], sides,
+                       force['active'], force['cache'], frame.state, gas,
+                       coupled.damping_power, force['removal_scratch_state1'],
+                       frozenset(written_logs))
+    return next_state, dict(step=next_state.step, force=force['force'],
+                            torque=force['torque'], active=len(force['active']),
+                            selected_sectors=schedule['selected_sectors'],
+                            gas_pressure_pa=gas.absolute_pressure_pa,
+                            max_wear_m=max(0.0, max(
+                                struct.unpack_from('<d', state.pool, i * 0x108 + 0x30)[0] -
+                                struct.unpack_from('<d', force['pool'], i * 0x108 + 0x30)[0]
+                                for i in range(504))),
+                            collision=collision_report,
+                            written_log_slots=len(written_logs),
+                            removal_scratch_state1=force['removal_scratch_state1'])
+
+
+def straight_hub_motion(scene: Scene, step: int, dt: float) -> CoupledBody:
+    """Exogenous straight translation with constant spin around hub x-axis."""
+    if type(step) is not int or step < 1:
+        raise ValueError('Positive prescribed hub step required')
+    hub = scene.hub_initial
+    angle = hub.angular_velocity[0] * ((step - 1) * dt)
+    sine, cosine = math.sin(angle), math.cos(angle)
+    return replace(hub, orientation=(1.0, 0.0, 0.0,
+                                     0.0, cosine, -sine,
+                                     0.0, sine, cosine), position=tuple(
+        hub.position[i] + hub.velocity[i] * ((step - 1) * dt)
+        for i in range(3)))
+
+
+def run_straight(scene: Scene, state: State, steps: int) -> tuple[State, list[dict]]:
+    if type(steps) is not int or steps < 1:
+        raise ValueError('Positive step count required')
+    rows = []
+    for step in range(state.step + 1, state.step + steps + 1):
+        state, report = advance(scene, state,
+                                straight_hub_motion(scene, step, scene.force.dt),
+                                scene.force.dt)
+        rows.append(report)
+    return state, rows
+
+
+if __name__ == '__main__':
+    import argparse
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('setup', type=Path)
+    p.add_argument('--steps', type=int, default=16)
+    p.add_argument('--out', required=True, type=Path)
+    a = p.parse_args()
+    if a.out.exists():
+        p.error('Choose a fresh report path')
+    scene, state = from_capture_setup(a.setup)
+    state, rows = run_straight(scene, state, a.steps)
+    report = dict(steps=a.steps, scene_setup=str(a.setup),
+                  per_step_capture_reads=False, rows=rows,
+                  final_ring_position=state.ring.position,
+                  final_gas_pressure_pa=state.gas.absolute_pressure_pa)
+    a.out.write_text(json.dumps(report, indent=2, allow_nan=False) + '\n')
+    print(json.dumps(dict(steps=a.steps, final_ring_position=state.ring.position,
+                          final_gas_pressure_pa=state.gas.absolute_pressure_pa),
+                     indent=2))
