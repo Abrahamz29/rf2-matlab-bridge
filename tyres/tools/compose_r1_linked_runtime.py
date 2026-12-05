@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 import hashlib
 import json
 from pathlib import Path
@@ -126,6 +127,20 @@ def compose(folder: Path) -> dict:
                          for a, b in zip(source_force, native_first_gas_force)) and
                      all(struct.pack('<d', a) == struct.pack('<d', b)
                          for a, b in zip(source_torque, native_first_gas_torque)))
+    ring_composition = None
+    if 'motion' in manifest:
+        from analyze_r1_linked_wear_motion import load as load_motion
+        from compare_r1_linked_ring_coupling import body, replay_step
+        _, coupling_input = load_motion(folder, 1, 'coupling_enter',
+                                         manifest['runtime'], manifest['thread'])
+        incoming_ring = replace(body(coupling_input['ring_body']),
+                                force=source_force, torque=source_torque)
+        _, _, ring_composition = replay_step(folder, 1,
+                                              incoming_ring=incoming_ring)
+        if not force_to_ring or any(not x['bitwise_equal']
+                                    for phase in ('coupling_fields', 'frame_fields')
+                                    for x in ring_composition[phase].values()):
+            raise ValueError('Source force-fed ring coupling/frame diverges')
     return dict(capture=str(folder), collision=collision,
                 force={k: v for k, v in force.items()
                        if k != 'terrain_scenario_constants_from_force_leave'},
@@ -146,12 +161,16 @@ def compose(folder: Path) -> dict:
                     gas['caller_supplied_gas_temperature'],
                 gas_exact_fields=gas['exact_fields'],
                 source_force_to_postgas_ring_inputs_bitwise=force_to_ring,
+                source_force_coupling_frame=ring_composition,
                 ring_state_changed_after_gas=(first_gas_leave[1][0xe50:0xe68] !=
                                               first_runtime_leave[1][0xe50:0xe68]),
-                next_boundary='Full ring-frame replay needs same-call 988a30 pre/post '
-                              'and 9ac770 param7 external acceleration; second collision needs '
-                              'fresh terrain/candidate and post-prune state. Positive abrasion '
-                              'requires a sliding fixture.')
+                next_boundary=('Source force feeds coupling and ring-frame integration; '
+                               'hub state, inertia, prepared springs and coefficients remain '
+                               'captured inputs. Next collision/pruning and sector motion '
+                               'must consume the generated prior ring state.'
+                               if ring_composition is not None else
+                               'Ring integration needs same-call coupling/frame inputs; '
+                               'second collision needs terrain/candidate and post-prune state.'))
 
 
 if __name__ == '__main__':

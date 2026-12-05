@@ -25,6 +25,9 @@ Aktueller Integrationsstand dieser Runde:
   Matrixbau vorbereitet. Die neue Netzbeschleunigung ist bis Schritt 100
   samt Rotationsaktualisierung und zwei Kraftauswertungen unabhängig geprüft;
   eine Umstellung erhält die ursprünglichen Checkpoints als Elternzustände.
+  Ein neuer nativer Case3-Lauf bestätigt den ersten 100er-Block in allen
+  physikalischen Zuständen und klärt die Anzeige-/Getterfolge. Der eigene
+  Langlauf läuft mit explizit korrigiertem Anzeigezähler weiter.
 - Der Patch-Agent hat den eigenen Case0-Querschnitt bis zum ersten
   Kontaktkraftschritt verbunden. Ein fortsetzbarer Kontaktlöser und die
   PatchR/D-Weiterverarbeitung sind ausführbar. Die 110 konvergierten
@@ -33,9 +36,18 @@ Aktueller Integrationsstand dieser Runde:
 - Die gemeinsame native R1-Aufnahme ist abgeschlossen: Zwei späte Dreiecke
   erzeugen alle 42 Kontakte des ersten Schritts. Kandidaten, Aufnahme in den
   Kontaktpool, Reibungscache und erste Kraftphase lassen sich an ihren Grenzen
-  exakt nachrechnen. Die Übergabe der selbst erzeugten Zustände an Wärme/Gas
-  und die eigenständige Ringbewegung bleiben in Arbeit. Die bisherigen
+  exakt nachrechnen. Selbst erzeugte Kontaktwärme fließt jetzt direkt in die
+  Sektor- und Gasrechnung; deren geprüfte Ausgänge bleiben exakt. Die
+  erste erzeugte Kontaktkraft fließt direkt durch Ringkopplung und
+  Bewegungsintegration; die Eingänge für den folgenden Kollisionsschritt
+  bleiben in Arbeit. Die bisherigen
   Terrainkonstanten aus dem Kraft-Ausgangspaket sind als solche ausgewiesen.
+  Eine weitere Aufnahme bei 50 % Schlupf und 50 mm Einfederung enthält
+  positiven Materialabtrag samt Folgeschritt sowie Terrainparameter vor der
+  Kraftberechnung. Acht erste positive Quell-Abträge und 33 weitere im
+  Folgeschritt treffen die nativen Dicken exakt; die acht ersten Dicken
+  bleiben am nächsten Krafteingang erhalten. Die späteren dynamischen
+  Kontakt-/Sektoreingänge sind dabei noch native Vergleichseingaben.
 
 ## Bereits gesicherter Ausgangspunkt
 

@@ -49,6 +49,21 @@ node counts disagree with their payload size must not be reshaped as valid data.
   not an independent full trajectory. See
   `../../references/rf2-reconstruction/r1-linked-runtime-capture-plan-20261205.md`
   and `tyres/output/reconstruction/r1-linked-runtime-source-comparison-20261205-run3.json`.
+- The Run3 composer now passes its generated contact heat grid directly into
+  the sector solver and the resulting gas temperature into the gas solver.
+  All 7,776 thermal-grid fields, 450 sector temperatures and four gas fields
+  remain exact. A one-kelvin input perturbation changes downstream sector
+  temperatures and gas pressure, confirming the actual data flow. Motion and
+  remaining sector controls are still explicit captured inputs. See
+  `../../references/rf2-reconstruction/r1-linked-runtime-run3-20261205.md`.
+- A four-step R1 run at 50% slip contains positive wear in step 3 and the
+  following force step. Source wear reproduces all eight first positive
+  thickness changes and all 33 changes in step 4. The eight source thicknesses
+  persist bitwise into the next force entry. Ring/body coupling and caller-tail
+  integration match all 56 and 41 observed scalars at each step. The composer
+  feeds its first generated contact force directly through both ring phases;
+  later collision/sector inputs are still captured. See
+  `../../references/rf2-reconstruction/r1-source-force-ring-composition-20261205.md`.
 - The Patch producer now composes structural-grid interpolation, thirteen
   circumferential projections, ten imposed plane heights, raw contact
   reduction, area/fallback/cross-profile processing and PatchR/PatchD output.
@@ -67,9 +82,17 @@ node counts disagree with their payload size must not be reshaped as valid data.
   cell order and includes the reconstructed rotation refresh. Against the
   existing per-cell compiled path, a real Case3 state remains bitwise equal
   through step 100 and both following force getters, including all 58,560
-  tetra rotations. This validates an acceleration path, not native Case3
-  convergence or the still-unobserved Case3 display/getter policy. Reports:
+  tetra rotations. This validates the acceleration path. Reports:
   `tyres/output/reconstruction/sport225-case3-batch-verify100-20261205.json`.
+- A fresh native Case3 run converges after 12,400 local steps with residual
+  0.017985685187355695 N. At the first 100-step scheduled boundary, the
+  independent source trajectory matches all 11,956 node forces, positions,
+  velocities, masses and contact values, plus adaptive history, bitwise.
+  The native display stays 101; two force getters occur per nonterminal
+  block. An explicit checkpoint migration corrects only the source display
+  counter and preserves the physical state. Source Case3 convergence and
+  the following Case4 solve remain in progress. See
+  `../../references/rf2-reconstruction/sport225-case3-bounded-source-20261205.md`.
 
 ## Earlier verified progress, 2026-12-04
 
