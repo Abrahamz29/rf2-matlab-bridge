@@ -13,6 +13,8 @@ independent implementation, see
 For the exact-force boundary and the distinct meanings of native parity,
 QSA residual and physical validation, see
 [`rf2_force_exactness.md`](rf2_force_exactness.md).
+The current parallel work packages and acceptance criteria are recorded in
+[`rf2_completion_workplan.md`](rf2_completion_workplan.md).
 
 ## Evidence rules
 
@@ -28,7 +30,48 @@ every field's physical meaning or equivalence of Dedicated and Mod Mode.
 Keep raw offsets authoritative, including unknown fields. Files whose declared
 node counts disagree with their payload size must not be reshaped as valid data.
 
-## Verified progress, updated 2026-12-04
+## Verified progress, updated 2026-12-05
+
+- The new single-process R1 bundle captures construction, terrain, all late
+  candidates, admission, the first force boundary and the following heat/gas
+  phases. Its two late triangles each reproduce 21 candidates and all 336
+  candidate fields bitwise from the captured updated tree, 504 segments and
+  pool map. They account for all 42 admitted contacts; the six grid rows are
+  empty in this run. The whole force-exit pool equals the thermal contact
+  packet, and heat/wear fields persist for all 42 contacts to the next sector.
+  The bounded sector replay matches 450 temperatures and 70 timer/history
+  fields; the gas replay matches four state fields. The newly reconstructed
+  lazy cache initializer produces both terrain-cache records and all contact
+  associations exactly; a conditional first-force replay then matches force,
+  torque and the compared contact fields. Its static terrain descriptor was
+  only captured at force leave and remains an explicitly declared scenario
+  input. These are connected native observations and bounded source replays,
+  not an independent full trajectory. See
+  `../../references/rf2-reconstruction/r1-linked-runtime-capture-plan-20261205.md`
+  and `tyres/output/reconstruction/r1-linked-runtime-source-comparison-20261205-run3.json`.
+- The Patch producer now composes structural-grid interpolation, thirteen
+  circumferential projections, ten imposed plane heights, raw contact
+  reduction, area/fallback/cross-profile processing and PatchR/PatchD output.
+  With the retained native solved structural record, all 6,370 prepared
+  penetrations match bitwise. With ten native solved contact states, all
+  25,480 processed doubles and the complete PatchD payload match; only one
+  final PatchR field was observed. A converged source Case0 profile also feeds
+  the plane setup directly (maximum penetration drift 1.21e-13 m) and its
+  first contact force matches all 35,868 native components. The contact solver
+  has bounded, hash-bound resume, verified by a two-step split. Structural
+  cells, inherited Case4 history and 110 converged contact tests still prevent
+  an independent full Patch grid. Cases 7–10 remain explicitly gated pending
+  fixed-force/automatic-width validation. See
+  `../../references/rf2-reconstruction/sport225-unified-patch-producer-20261205.md`.
+- The optional whole-mesh C dispatcher preserves the established eight-color
+  cell order and includes the reconstructed rotation refresh. Against the
+  existing per-cell compiled path, a real Case3 state remains bitwise equal
+  through step 100 and both following force getters, including all 58,560
+  tetra rotations. This validates an acceleration path, not native Case3
+  convergence or the still-unobserved Case3 display/getter policy. Reports:
+  `tyres/output/reconstruction/sport225-case3-batch-verify100-20261205.json`.
+
+## Earlier verified progress, 2026-12-04
 
 - A fresh linked R1 capture now spans tyre construction and the first realtime
   step in one tTool process. The initial 648 thermal cells match the
