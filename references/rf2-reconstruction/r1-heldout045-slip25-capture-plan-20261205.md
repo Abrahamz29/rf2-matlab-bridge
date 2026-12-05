@@ -17,3 +17,11 @@ python tyres/tools/compare_r1_heldout16.py tyres/output/reconstruction/r1-heldou
 ```
 
 The current comparator uses observed native hub poses only as prescribed external motion in the comparison. The frozen report retains the independently calculated straight-hub prediction. Any mismatch must first be separated into external hub motion, initial fixture controls, collision/force state, and cache before changing the model.
+
+## Native result, 2026-12-05
+
+The fresh owned native run completed exactly 16 steps in `r1-heldout045-slip25-native16-20261205-run1`; the UI read back 45 mm, 20 m/s, 25% slip, 150 kPa, 25°C, and the intended physics flags. The hash-bound predeclared comparison report `r1-heldout045-slip25-source-vs-native16-20261205-run1.json` reports **16/16 physically exact steps**, including force, torque, contact pool and active list, cache payload/permutation/active count, left and right thermal regions, four gas scalars and ring state. The prediction file and its 97 loaded source modules remained frozen for this comparison.
+
+The prerecorded straight-hub forces also agree numerically with the replay using the observed native hub poses: the largest absolute component difference over all 16 steps is `1.0459189070388675e-11 N` (step 13). This is a separate comparison of two prescribed motion inputs; bitwise native parity is claimed for the comparator replay with the observed hub boundary. The R1 initial fixture still contains declared retained reader values and administrative pointer/counter bindings, so the heldout validates runtime evolution from that fixture rather than a fully independent native-free TGM reader.
+
+Before subsequent source changes, the 97 files, the comparator and the prediction were archived byte for byte as `tyres/output/reconstruction/r1-heldout045-slip25-frozen-v2-sources-20261205.zip` (SHA-256 `2433be0271be3226c92f5f883d7a94e505dc5038984fd7bd4413ff0aa74b3f7f`). The ZIP was read back and checked against the manifest. Later engine regressions have their own source manifests and do not replace this prospective record.
