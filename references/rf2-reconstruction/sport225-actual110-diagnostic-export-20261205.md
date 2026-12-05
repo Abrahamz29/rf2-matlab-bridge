@@ -135,5 +135,6 @@ Transportfixture wird dafür nicht als physikalischer Nachweis verwendet.
 Die drei Singleton-NaNs, ältere native Anfangsahnen, die getrennte R1-
 Runtime-Linie und fehlende allgemeine Messdatenvalidierung bleiben Grenzen.
 Der [Originalplan-Audit](rf2-final-plan-evidence-audit-20261205.md) ordnet
-diesen Befund den expliziten Anforderungen zu; der Git-Meilenstein ist ein
-separater operativer Abschluss.
+diesen Befund den expliziten Anforderungen zu. Der geprüfte Git-Meilenstein
+`bf1b5578d319506b54d1525febf6337f31112113` wurde erfolgreich nach `origin/rmod-k`
+gepusht und ist damit auch operativ bestätigt.

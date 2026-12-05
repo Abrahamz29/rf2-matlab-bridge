@@ -1,6 +1,8 @@
 # rFactor 2 reconstruction ledger
 
-Status: investigation in progress. The Sport225 one-point diagnostic matrix
+Status: the original four-package completion plan is verified in its stated
+scenario scope and secured by pushed milestone `bf1b5578d319506b54d1525febf6337f31112113`.
+The Sport225 one-point diagnostic matrix
 pipeline now contains 110 genuinely converged source contact tests, all eleven
 source R/D cases, and a generated 220-word Lookup. Its actual diagnostic TGM
 bundle was read and bit-checked in MATLAB R2025b. This is not a finite

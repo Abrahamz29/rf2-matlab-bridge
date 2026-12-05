@@ -88,8 +88,9 @@ sind 12/220 Lookup-Wörter bitgenau: Header0–8 **0/9** (maximal
 auf die Einheit ihres Feldes. PatchR trifft 88/176 Doubles, PatchD
 84.077/84.084 Float32-Werte (maximal `0,015625 Pa`). Der Bericht ist ein
 **Posthoc-Orakelvergleich**; er speist keine Native-Werte in die Quelle.
-Der abschließende Ledger-/Planabgleich und der geprüfte Git-Meilenstein
-bleiben offen.
+Der abschließende Ledger-/Planabgleich ist durchgeführt. Der geprüfte
+Meilenstein `bf1b5578d319506b54d1525febf6337f31112113` ist nach `origin/rmod-k`
+gepusht; damit sind die expliziten Originalplan-Gates im benannten Scope abgeschlossen.
 [Warm20 und V8-Start](../../references/rf2-reconstruction/sport225-warm20-and-actual-v8-start-20261205.md).
 
 - Alle fünf Strukturtests sind aus integrierten Quellzuständen konvergiert:
