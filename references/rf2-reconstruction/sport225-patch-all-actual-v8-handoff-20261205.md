@@ -130,3 +130,35 @@ The separate final native oracle agrees in all 7,644 PatchD float32 words
 and 8 of 16 PatchR binary64 words. This does not complete the 110-test
 objective: Cases7–10 remain genuine integrations to finish, and no final
 Actual110 Lookup or bundle has been exported.
+
+The subsequent actual tangential Case7/Test0 converged in 30,800 steps
+(residual `0.019049747` N); Test1, which uses the previous terminal
+positions, converged in 13,200 steps (residual `0.018822461` N). Separate
+posthoc observers `sport225-patch-v8-case7-test0-posthoc-fv-20261205.json`
+and `sport225-patch-v8-case7-test1-posthoc-fv-20261205.json` in the same
+reconstruction output root give load/volume errors of approximately
+`9.68e-9` N / `9.71e-17` m³ and `1.2521e-8` N / `2.359e-16` m³.
+Their report SHA-256 values are respectively
+`63c5d24c8643691bc5400f3bf28edcbfcbeef1fcf87154a12a9873a80d59b5d2`
+and `107e02efc59b4d85f6b6693562e56e89b23ca3574fcdce46ecd2f258180f1ee9`.
+These are two real endpoints in the fixed tangential-force branch and
+the continuous Case6→7 handoff. They do not yet constitute the complete
+Case7 ten-test R/D input, and native observations did not replace any
+source integration.
+
+Case7/Test0–9 subsequently converged as the first complete tangential
+group. The immutable combined80 manifest
+`tyres/output/reconstruction/sport225-patch-warm-all-actual-v8-manifest-case7full-20261205.json`
+has SHA-256 `5af382b496c58e69f75957e0b9d92383aefee245e5f9379622ea1e49f6d17ba5`.
+The Case7 frozen V3 R/D report SHA-256 is
+`2b16b63ec8da6958968ca09606831ec7b1c88fb6c9c2803ee833a2b825dd7e3d`;
+the actual V8 wrapper report SHA-256 is
+`abdfc8f9b124dc3d3d7ef6df9e5cdc2a6e380c40221f651e8cb09d18345528c9`.
+The separate final native oracle has 8/16 exact R binary64 words and
+7,642/7,644 exact D float32 words. The two D differences are
+`+2.86102294921875e-6` Pa at `(node23,depth0,circ7)` and
+`-0.0009765625` Pa at `(node33,depth5,circ2)`; max absolute difference is
+`0.0009765625` Pa and RMS difference `1.11697015205843e-5` Pa.
+This remains a postproduction comparison, not a native input. The R15
+witness is nonzero (`-0.138102055159433`), so the index witness producer
+needed no adjustment. Cases8–10 remain for the full 110-test objective.
