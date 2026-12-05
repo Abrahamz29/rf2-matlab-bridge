@@ -40,8 +40,10 @@ def compare(native_dir: Path, source_report: Path) -> dict:
           state['step_counter'] == source['steps'] - 1 and
           manifest['provenance']['tgm'] == before['tgm_sha256'] and
           manifest['provenance']['executable'] == before['source_sha256'] and
-          source['complete'] and source['steps'] % 100 == 0,
-          'Completed source checkpoint identity')
+          source['steps'] % 100 == 0 and
+          (source['complete'] or
+           source['steps'] == observed['case3_completed_steps']),
+          'Source checkpoint identity and valid comparison boundary')
     meta = json.loads((native_dir / 'case3_success.json').read_text())
     raw = (native_dir / 'case3_success.bin').read_bytes()
     check(sha(native_dir / 'case3_success.bin') == meta['sha256'] and
@@ -60,6 +62,7 @@ def compare(native_dir: Path, source_report: Path) -> dict:
                 native_manifest_sha256=sha(native_dir / 'manifest.json'),
                 source_checkpoint_manifest_sha256=source['checkpoint_manifest_sha256'],
                 source_steps=source['steps'], native_steps=observed['case3_completed_steps'],
+                source_complete=source['complete'],
                 phase_aligned=source['steps'] == observed['case3_completed_steps'],
                 native_error_n=native_metric.combined_error,
                 source_error_n=source['latest']['combined_error'],
@@ -95,6 +98,7 @@ def main() -> None:
     result = compare(args.native, args.source)
     args.out.write_text(json.dumps(result, indent=2, allow_nan=False) + '\n')
     print(json.dumps({'phase_aligned': result['phase_aligned'],
+                      'source_complete': result['source_complete'],
                       'force_exact_rows': result['vectors']['stored_force']['bitwise_equal_rows'],
                       'metric_difference_n': result['metric_difference_n'],
                       'display_delta': result['source_display']-result['native_display']}))

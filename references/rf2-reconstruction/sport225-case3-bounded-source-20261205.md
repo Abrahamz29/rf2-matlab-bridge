@@ -73,11 +73,30 @@ The total count supports the repeated cadence; individual intermediate
 getter phases were not separately packeted.
 No matrix row is emitted by a partial trajectory.
 
+The corrected independent source trajectory completed at local step 12,400,
+global scheduler 110,400 and display 101, with residual
+`0.017985685187355695 N`. This is the same step, controller state and
+residual as the fresh linked native invocation. The reproducible terminal
+comparison in `sport225-case3-success-source-comparison-20261205.json`
+finds all 11,956 forces, positions, velocities, masses and contact values
+bitwise equal, with exactly equal ramp, damping and adaptive history.
+
+`tyres/tools/compare_sport_case3_matrix.py` reconstructs the compliance
+prefix through Case 3 from independent source0–3 ring observations, using
+the observed native CRT angle/trigonometric behavior. Its report
+`sport225-case3-matrix-prefix-comparison-20261205.json` matches 32 of 36
+native C doubles bitwise. All eight Fy/Case-3 entries match exactly. The
+only differences are the previously documented Fx/Mx words at indices
+0, 3, 18 and 21; maximum absolute difference is
+`1.0938709212295143e-17`.
+
 Case 4 has separate new source entry, first-step, checkpoint and bounded
 solver files. Its entry rejects partial Case-3 reports before creating any
 output. A test with the 1,821-step Case-3 checkpoint raised the expected
 `Case-3 source checkpoint is not a validated completion` error and left no
-Case-4 output directory. Case 4 has not yet been started.
+Case-4 output directory. After the genuine Case-3 completion, Case 4 was
+started; its separate setup/first-step/backend evidence is recorded in
+`sport225-case4-source-setup-20261205.md`.
 
 Sources are the pinned local Sport225 TGM, retained ModMode phase packets,
 local source solver and hashed local compiled kernels. No external source

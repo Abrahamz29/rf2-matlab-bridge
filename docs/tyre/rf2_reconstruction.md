@@ -99,8 +99,12 @@ node counts disagree with their payload size must not be reshaped as valid data.
   velocities, masses and contact values, plus adaptive history, bitwise.
   The native display stays 101; two force getters occur per nonterminal
   block. An explicit checkpoint migration corrects only the source display
-  counter and preserves the physical state. Source Case3 convergence and
-  the following Case4 solve remain in progress. See
+  counter and preserves the physical state. The independent source now also
+  converges at step 12,400 with the same residual; all 11,956 final force,
+  position, velocity, mass and contact rows and the full adaptive controller
+  match bitwise. Its eight new Fy compliance entries are exact; four older
+  Fx/Mx words differ by at most 1.09e-17. Case4 is the remaining structural
+  solve. See
   `../../references/rf2-reconstruction/sport225-case3-bounded-source-20261205.md`.
 
 ## Earlier verified progress, 2026-12-04

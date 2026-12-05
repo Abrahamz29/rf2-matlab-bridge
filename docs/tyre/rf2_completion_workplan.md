@@ -21,13 +21,15 @@ koordiniert ausschließlich der Hauptagent.
 
 Aktueller Integrationsstand dieser Runde:
 
-- Der Strukturagent führt Case3 fort und hat Case4 sowie den gemeinsamen
-  Matrixbau vorbereitet. Die neue Netzbeschleunigung ist bis Schritt 100
+- Der Strukturagent hat Case3 bis zum nativen Abschluss bei Schritt 12.400
+  selbst konvergiert; alle geprüften Knotenzustände und der Controller sind
+  bitgenau. Case4 läuft aus einem eigenen frischen Zustand; der gemeinsame
+  Matrixbau ist vorbereitet. Die neue Netzbeschleunigung ist bis Schritt 100
   samt Rotationsaktualisierung und zwei Kraftauswertungen unabhängig geprüft;
   eine Umstellung erhält die ursprünglichen Checkpoints als Elternzustände.
-  Ein neuer nativer Case3-Lauf bestätigt den ersten 100er-Block in allen
-  physikalischen Zuständen und klärt die Anzeige-/Getterfolge. Der eigene
-  Langlauf läuft mit explizit korrigiertem Anzeigezähler weiter.
+  Ein neuer nativer Case3-Lauf bestätigt den ersten 100er-Block und den
+  Abschluss in allen geprüften physikalischen Zuständen und klärt die
+  Anzeige-/Getterfolge.
 - Der Patch-Agent hat den eigenen Case0-Querschnitt bis zum ersten
   Kontaktkraftschritt verbunden. Ein fortsetzbarer Kontaktlöser und die
   PatchR/D-Weiterverarbeitung sind ausführbar. Die 110 konvergierten
@@ -57,7 +59,7 @@ Aktueller Integrationsstand dieser Runde:
   Matrixfelder besitzen noch sehr kleine Quellzustandsabweichungen.
 - Die erste unabhängige volle Case3/Fy-Integration trifft alle 11.956
   Knotenzustände an den geprüften Grenzen bitgenau. Case3- und
-  Case4-Gesamtkonvergenz sind noch offen.
+  Case4-Gesamtkonvergenz ist noch offen; Case3 ist abgeschlossen.
 - Patch- und Lookup-Weiterverarbeitung sowie viele Runtime-Teilphasen sind
   isoliert geprüft. Native Zwischenzustände in diesen Teilvergleichen
   gelten weiterhin als Orakeleingaben, bis ihr Producer selbst verbunden ist.
