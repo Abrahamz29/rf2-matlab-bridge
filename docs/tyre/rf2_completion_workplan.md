@@ -24,6 +24,18 @@ koordiniert ausschließlich der Hauptagent.
 
 Aktueller Integrationsstand dieser Runde:
 
+**Korrektur des Patch-Ablaufs:** Die unten erhaltenen vollständigen
+Case0/1- und Äquivalenzbefunde beschreiben die frühere Kaltstartlinie.
+Ein nativer Codeaudit belegt inzwischen frische Test0, Positionsübernahme
+bei Test1 und `2·latest−previous` bei Test2–9. Zwei isolierte Source-Läufe
+mit dieser Regel treffen die native Endlast bis auf etwa 1,3e−8 N und
+das Volumen bis auf 5e−16 m³. Die V6-Kaltserie wurde nach Case7/Test4
+angehalten; eine additive V7-Warmserie mit eigenem Herkunfts- und
+Zyklusnachweis ersetzt sie für die noch offene Ablaufabnahme.
+Der unveränderte C4-Rechenkern ist für Null- und Tangentiallasten geprüft.
+[Nativer Reset/Cache](../../references/rf2-reconstruction/sport225-patch-native-test-reset-audit-20261205.md),
+[Kausaltest](../../references/rf2-reconstruction/sport225-patch-case7-warm-start-causal-probe-20261205.md).
+
 - Alle fünf Strukturtests sind aus integrierten Quellzuständen konvergiert:
   20.000 / 48.000 / 30.000 / 12.400 / 12.400 Schritte.
   Der vollständige 6×6-Matrixbau ergibt 32/36 bitgenaue Compliancewerte;

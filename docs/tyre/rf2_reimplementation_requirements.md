@@ -69,6 +69,19 @@ lastabhängigen Volumenpolynoms in Normalkraft `F`:
 Elf Lastfälle liefern getrennte R-Metadaten und örtliche D-Felder.
 Je Fall sind zehn echte Prüftests für das Last-/Volumenpolynom nötig;
 PatchR/D sind weder die Ring-6×6-Matrix noch fertige Reibkräfte.
+Der Testübergang gehört zur reproduzierbaren Gleichgewichtssuche:
+Test0 baut das Netz frisch auf, Test1 übernimmt die Endpositionen von
+Test0, Test2–9 starten bei gültigem sequentiellem Cache mit
+`2·Endposition(Vorgänger)−Endposition(Vorvorgänger)`. Massen und
+Referenzzellen werden neu aufgebaut, Kräfte und Geschwindigkeiten genullt;
+Reglerhistorie, Ramp und Damping werden getrennt weitergetragen. Ein
+Kaltstart jedes Tests kann dasselbe Abbruchkriterium mit einer etwas
+anderen Endkraft erreichen. Bei Sport225-Case7/Test1 und Test2 beseitigt
+die native Positionsregel die zuvor beobachteten Abweichungen von
+1,63 beziehungsweise 3,40 N bis auf etwa 1,3e−8 N. Das ist ein belegter
+numerischer Ablauf, kein zusätzliches Materialgesetz.
+[Reset-/Cachebeleg](../../references/rf2-reconstruction/sport225-patch-native-test-reset-audit-20261205.md),
+[kontrollierter Kausaltest](../../references/rf2-reconstruction/sport225-patch-case7-warm-start-causal-probe-20261205.md).
 Die Eingangsflächen haben zwei verschiedene Quellen: Die
 **Lastdichtefläche** wird aus dem ursprünglichen TGM-Profil gebildet;
 Ebenenhöhen und Kontaktkoordinaten des Prüfsweeps benötigen dagegen das
@@ -136,8 +149,11 @@ Einpunktgitter allgemein abgedeckt. Diese Zweige brauchen eigene
 Eingangsdefinitionen und gezielte Gegenproben; Parameterfit an eine
 einzige Kraftkurve ersetzt sie nicht.
 
-**Offene Verifikation bei gleichem Aufbau:** Case0/1 sind integriert;
-Cases2–6 sind für das Einpunktgitter aus einem geprüften Zyklus abgeleitet.
+**Offene Verifikation bei gleichem Aufbau:** Case0/1 sind als frühere
+Kaltstartserien integriert; Cases2–6 sind für diese Linie aus einem
+geprüften Zyklus abgeleitet. Nach dem Cachebefund benötigt die native
+Warmstartfolge einen eigenen Serien- und Zyklusnachweis; die alten
+Checkpoints und ihre Herkunft bleiben erhalten.
 Die physikalisch anderen Patch-Cases7–10, vollständige endliche
 Produktionsgitter sowie längere und vielfältigere Runtime-Trajektorien
 bleiben getrennte Akzeptanzstufen. Ein warmer R1-256-Schritt-Vergleich hat

@@ -33,6 +33,16 @@ stehen im [Ledger](rf2_reconstruction.md). Die nachfolgenden Abschnitte
 bewahren den früheren Diagnoseweg vom 04.12.; dort als offen bezeichnete
 Grenzen sind anhand des aktuellen Ledgers zu lesen.
 
+Eine konkrete Ursache kleiner Patch-Endkraftabweichungen ist inzwischen
+isoliert: Das Original startet Test1 aus den vorherigen Endpositionen
+und Test2–9 bei gültigem Cache mit einer Positionsvorhersage. Die ältere
+Quellserie baute jeden Test kalt auf. Mit allein dieser Korrektur sinkt
+bei Sport225-Case7/Test1 die Lastabweichung von 1,63 N auf 1,25e−8 N,
+bei Test2 von 3,40 N auf 1,28e−8 N. Die vollständige neue Warmserie ist
+noch zu prüfen. Der [Kausalbeleg](../../references/rf2-reconstruction/sport225-patch-case7-warm-start-causal-probe-20261205.md)
+zeigt, warum strengere Vergleiche hier eine fehlende Ablaufregel gefunden
+haben; die Abbruchtoleranz musste dafür nicht verschärft werden.
+
 „Exakt“ braucht einen definierten Eingang und eine
 Ausgangsgrenze. Die rekonstruierte Kontaktkraftphase `989870` stimmt für einen
 früheren R1-Zustand mit 54 Kontakten und für einen zusammenhängend erfassten,

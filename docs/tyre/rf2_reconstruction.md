@@ -34,6 +34,18 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-05
 
+- A native Patch transition audit found a real workflow difference: Test0
+  resets its mesh, Test1 restores terminal positions, and Tests2..9 use
+  `2*latest-previous` when the sequential cache is valid. Two controlled
+  source-only computations with retained native-seeded input ancestry reduce
+  Case7/Test1 and Test2 final-load differences from 1.63/3.40 N to about
+  1.3e-8 N, and volume differences below 5e-16 m³. The V6 cold series is
+  preserved and stopped after Case7/Test4. Additive V7 entry/handoff/solver
+  code keeps the same C4 kernel, and passes zero/nonzero-force parity plus
+  an independently checked direct-200 vs resumed-100+100 full-state test.
+  The new native-order full series and its own equivalence certificate are
+  still required. See the [reset audit](../../references/rf2-reconstruction/sport225-patch-native-test-reset-audit-20261205.md)
+  and [causal comparison](../../references/rf2-reconstruction/sport225-patch-case7-warm-start-causal-probe-20261205.md).
 - Source fixed-force Patch Case7/Test0 now genuinely converges at step
   30,800. The original V5 resource ceiling at 30,000 remains preserved as
   an incomplete parent. An additive V6 counter adapter reuses the unchanged

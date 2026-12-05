@@ -33,6 +33,16 @@ contains the genuine Case7/Test0 completion at 30800 steps, missing Tests1–9,
 and zero R/D entries. Native final Patch R/D remains a separate downstream
 oracle.
 
+At the subsequent deliberate pause after Case7/Test4, the fresh
+`sport225-patch-v6-rd-manifest-partial5-20261205.json` independently validates
+all five actual V6 `completed[]` rows. It lists Tests5–9 as missing and still
+releases zero R/D entries. The current cold-position handoff is an independent
+source equilibrium trajectory; retained `99f260.c:2433–2493` shows the native
+automated caller reuses the preceding solved positions for Test1 and computes
+`2 * previous_end - previous_previous_end` for Test2–9 when its sequential
+cache is valid. This difference is under separate Source-handoff review; it
+does not authorize partial R/D or native state substitution.
+
 Independent downstream endpoint check by the root agent:
 `sport225-case7-test0-source-native-fv-root-review-20261205.json` reports
 Source load 412.5383141011543 N versus native 412.53831409147773 N
