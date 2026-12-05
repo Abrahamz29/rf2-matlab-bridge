@@ -1,0 +1,190 @@
+/* Additive persistent workspace. The legacy block entry point is retained
+   unchanged through this include. Build with the same strict scalar flags. */
+#include "rf2_qsa_fast_block_v4.c"
+#include "rf2_qsa_patch_workspace.h"
+#include <limits.h>
+
+struct rf2_patch_workspace {
+ rf2_patch_config config;
+ rf2_patch_initial current;
+ int count,error,complete;
+ double *storage,*records;
+ double *p,*v,*old,*next_p,*next_v,*next_f,*contact;
+ double metric[5];
+ int status[6];
+};
+
+static int patch_finite(const double *p,size_t n){
+ if(!p)return 0;
+ for(size_t i=0;i<n;i++)if(!isfinite(p[i]))return 0;
+ return 1;
+}
+
+RF2_PATCH_API void rf2_patch_destroy(rf2_patch_workspace *w){
+ if(w){free(w->storage);free(w->records);free(w);}
+}
+
+RF2_PATCH_API int rf2_patch_create(const rf2_patch_config *c,
+ const rf2_patch_initial *s,const double *p,const double *v,const double *f,
+ const double *contact,const double *records,rf2_patch_workspace **out){
+ if(!out)return -301;
+ *out=NULL;
+ if(!c||!s||c->N<2||c->L<2||c->S<4||(c->S&1)||
+    c->N>INT_MAX/c->L||c->N*c->L>INT_MAX/c->S)return -301;
+ int count=c->N*c->L*c->S;
+ if(count>INT_MAX/3||(size_t)count>SIZE_MAX/(19*sizeof(double))||
+    !c->cell_count||(size_t)c->cell_count>SIZE_MAX/(230*sizeof(double))||
+    c->stagnant_limit<0||(c->getters_per_block!=0&&c->getters_per_block!=2)||
+    s->steps<0||!isfinite(c->cutoff)||!isfinite(c->fraction)||
+    !isfinite(c->plane_offset)||!isfinite(c->inner_pressure)||
+    !isfinite(c->outer_pressure)||!isfinite(c->step_factor)||
+    !isfinite(c->time_scale)||!isfinite(c->threshold)||
+    c->step_factor<0.||c->time_scale<0.||c->threshold<0.||
+    !isfinite(s->ramp)||s->ramp<0.||s->ramp>1.||!isfinite(s->damping)||
+    !isfinite(s->previous_mean)||!isfinite(s->previous_previous_mean)||
+    !isfinite(s->reference_mean)||!c->indices||!c->ends)return -301;
+ size_t cells=c->cell_count,length=(size_t)count*3;
+ if(!patch_finite(c->m,count)||!patch_finite(c->g,c->N)||
+    !patch_finite(c->loads,10)||!patch_finite(c->reference,cells*24)||
+    !patch_finite(c->scales,cells)||!patch_finite(c->maps,cells*120)||
+    !patch_finite(c->links,(size_t)c->N*32)||
+    !patch_finite(c->anchor_targets,length)||!patch_finite(c->anchor_k,c->N)||
+    !patch_finite(c->plane_k,c->N)||!patch_finite(c->normal,3)||
+    !patch_finite(p,length)||!patch_finite(v,length)||!patch_finite(f,length)||
+    !patch_finite(contact,count)||!patch_finite(records,cells*230))return -301;
+ for(int i=0;i<count;i++)if(c->m[i]<=0.)return -301;
+ for(size_t i=0;i<cells*8;i++)if(c->indices[i]>=(uint32_t)count)return -301;
+ for(int i=0;i<8;i++)if(c->ends[i]>c->cell_count||
+       (i&&c->ends[i]<c->ends[i-1]))return -301;
+ if(c->ends[0]==0||c->ends[7]!=c->cell_count)return -301;
+ rf2_patch_workspace *w=(rf2_patch_workspace*)calloc(1,sizeof(*w));
+ if(!w)return -302;
+ w->storage=(double*)malloc((size_t)count*19*sizeof(double));
+ w->records=(double*)malloc(cells*230*sizeof(double));
+ if(!w->storage||!w->records){rf2_patch_destroy(w);return -302;}
+ w->config=*c;w->current=*s;w->count=count;
+ w->p=w->storage;w->v=w->p+length;w->old=w->v+length;
+ w->next_p=w->old+length;w->next_v=w->next_p+length;
+ w->next_f=w->next_v+length;w->contact=w->next_f+length;
+ memcpy(w->p,p,length*sizeof(double));memcpy(w->v,v,length*sizeof(double));
+ memcpy(w->old,f,length*sizeof(double));memcpy(w->contact,contact,(size_t)count*sizeof(double));
+ memcpy(w->records,records,cells*230*sizeof(double));
+ w->status[0]=s->steps;w->status[4]=(int)s->step_counter;
+ *out=w;return 0;
+}
+
+RF2_PATCH_API int rf2_patch_advance(rf2_patch_workspace *w,int max_steps){
+ if(!w||max_steps<1||max_steps>100||w->current.steps>INT_MAX-max_steps)return -303;
+ if(w->error)return w->error;
+ if(w->complete)return -304;
+ const rf2_patch_config *c=&w->config;
+ int N=c->N,L=c->L,S=c->S,count=w->count,steps=w->current.steps;
+ const double *m=c->m,*g=c->g,*loads=c->loads,*reference=c->reference;
+ const double *scales=c->scales,*maps=c->maps,*links=c->links;
+ const double *anchor_targets=c->anchor_targets,*anchor_k=c->anchor_k,*plane_k=c->plane_k;
+ const double *normal=c->normal;
+ const uint32_t *indices=c->indices,*ends=c->ends;
+ uint32_t edge=c->edge,cell_count=c->cell_count;
+ double cutoff=c->cutoff,fraction=c->fraction,plane_offset=c->plane_offset;
+ double inner_pressure=c->inner_pressure,outer_pressure=c->outer_pressure;
+ double step_factor=c->step_factor,time_scale=c->time_scale,threshold=c->threshold;
+ int stagnant_limit=c->stagnant_limit,getters_per_block=c->getters_per_block;
+ double *p=w->p,*v=w->v,*old=w->old,*next_p=w->next_p,*next_v=w->next_v;
+ double *next_f=w->next_f,*contact=w->contact,*records=w->records;
+ double ramp=w->current.ramp,damping=w->current.damping,controls[3],reciprocals[8];
+ uint32_t history_counter=w->current.history_counter,stagnant_samples=w->current.stagnant_samples;
+ double previous_mean=w->current.previous_mean,previous_previous_mean=w->current.previous_previous_mean;
+ double reference_mean=w->current.reference_mean;
+ double summed=0.,maximum=0.,mean=0.,error=0.,progress=0.;
+ double boundary_summed=0.,boundary_maximum=0.,boundary_mean=0.;
+ double boundary_error=0.,boundary_progress=0.;
+ int complete=0,metric_valid=0,getters=0,refreshes=0,code=0;
+ uint32_t step_counter=w->current.step_counter;
+ for(int iteration=0;iteration<max_steps;iteration++){
+  step_counter=(step_counter+1)&0xffffffffu;
+  int refresh=(step_counter&31u)==0u;
+  code=rf2_qsa_fast_force(N,L,S,p,v,m,g,cutoff,edge,fraction,loads,
+       cell_count,indices,reference,scales,records,maps,ends,links,
+       anchor_targets,anchor_k,plane_k,normal,plane_offset,
+       inner_pressure,outer_pressure,refresh,next_f,contact,reciprocals);
+  if(code)break;
+  refreshes+=refresh;
+  code=rf2_qsa_fast_relax(count,p,v,old,next_f,m,step_factor,time_scale,
+       ramp,damping,1,next_p,next_v,controls);
+  if(code)break;
+  ramp=controls[0];damping=controls[2];
+  double *swap=p;p=next_p;next_p=swap;
+  swap=v;v=next_v;next_v=swap;
+  swap=old;old=next_f;next_f=swap;
+  steps++;
+  summed=0.;maximum=0.;
+  for(int i=0;i<count;i++){
+   int j=3*i;double x=old[j],y=old[j+1],z=old[j+2];
+   double norm=sqrt((x*x+y*y)+z*z);
+   if(!isfinite(norm)){code=-203;break;}
+   if(maximum<=norm)maximum=norm;
+   summed=summed+norm;
+  }
+  if(code)break;
+  mean=summed/(double)count;
+  error=maximum+mean;
+  history_counter=(history_counter+1)&0xffffffffu;
+  if((history_counter&3u)==0u){
+   int reset=mean>1000.&&previous_mean<mean&&
+             previous_previous_mean<previous_mean;
+   if(reset)ramp=.5;
+   double ratio=reference_mean<=0.?0.:mean/reference_mean;
+   if(reference_mean<=0.||ratio<=.995||1.005<=ratio){
+    stagnant_samples=0;reference_mean=mean;
+   }else{
+    stagnant_samples=(stagnant_samples+1)&0xffffffffu;
+    uint32_t limit=((uint32_t)stagnant_limit+25u)&0xffffffffu;
+    if(limit<=stagnant_samples&&ramp>.75)ramp=.75;
+   }
+   previous_previous_mean=previous_mean;previous_mean=mean;
+  }
+  if(steps%100==0){
+   metric_valid=1;complete=error<=threshold;
+   progress=complete?100.:sqrt(threshold/error)*100.;
+   boundary_summed=summed;boundary_maximum=maximum;
+   boundary_mean=mean;boundary_error=error;
+   boundary_progress=progress;
+   if(complete)break;
+   for(int getter=0;getter<getters_per_block;getter++){
+    code=rf2_qsa_fast_force(N,L,S,p,v,m,g,cutoff,edge,fraction,loads,
+         cell_count,indices,reference,scales,records,maps,ends,links,
+         anchor_targets,anchor_k,plane_k,normal,plane_offset,
+         inner_pressure,outer_pressure,0,next_f,contact,reciprocals);
+    if(code)break;
+    swap=old;old=next_f;next_f=swap;getters++;
+   }
+   if(code)break;
+  }
+ }
+
+ w->p=p;w->v=v;w->old=old;w->next_p=next_p;w->next_v=next_v;w->next_f=next_f;
+ w->current.steps=steps;w->current.step_counter=step_counter;
+ w->current.history_counter=history_counter;w->current.stagnant_samples=stagnant_samples;
+ w->current.previous_mean=previous_mean;w->current.previous_previous_mean=previous_previous_mean;
+ w->current.reference_mean=reference_mean;w->current.ramp=ramp;w->current.damping=damping;
+ w->metric[0]=boundary_summed;w->metric[1]=boundary_maximum;w->metric[2]=boundary_mean;
+ w->metric[3]=boundary_error;w->metric[4]=boundary_progress;
+ w->status[0]=steps;w->status[1]=complete;w->status[2]=metric_valid;
+ w->status[3]=getters;w->status[4]=(int)step_counter;w->status[5]=refreshes;
+ w->error=code;w->complete=complete;
+ return code;
+}
+
+RF2_PATCH_API int rf2_patch_get_view(const rf2_patch_workspace *w,rf2_patch_view *out){
+ if(!w||!out)return -303;
+ out->count=w->count;out->cell_count=w->config.cell_count;
+ out->positions=w->p;out->velocities=w->v;out->forces=w->old;
+ out->contact=w->contact;out->records=w->records;
+ out->control[0]=w->current.ramp;out->control[1]=w->current.damping;
+ out->history[0]=(double)w->current.history_counter;out->history[1]=w->current.previous_mean;
+ out->history[2]=w->current.previous_previous_mean;out->history[3]=w->current.reference_mean;
+ out->history[4]=(double)w->current.stagnant_samples;
+ for(int i=0;i<5;i++)out->metric[i]=w->metric[i];
+ for(int i=0;i<6;i++)out->status[i]=w->status[i];
+ out->error=w->error;return 0;
+}
