@@ -45,3 +45,29 @@ profile contains no invented LookupV2 header; it can feed Case0 test setup
 directly. Cases 7-10 are guarded until nonzero patch-force width initialization
 is validated. No C batch or established full-3D source module was edited for
 this continuation.
+
+## Completed Case0/Test0 and Test1 handoff, 2026-12-05
+
+The bounded continuation reached a genuine `converged_block` at step 13700:
+`sport225-patch-case0-batch-seg18-20261205.json` and its checkpoint. The
+stored residual was `0.0169666478015305 N`, below
+`0.019311250722448 N`. The terminal block did not run the two optional
+force getters. `prepare_sport_patch_next_test.py` independently recomputed
+the convergence metric from checkpoint forces and masses, checked exact
+agreement with the report, and produced
+`sport225-patch-case0-test1-entry-20261205/`. Test1 starts from fresh TGM
+geometry with zero force/velocity and inherits ramp `1.0`, damping
+`0.9993911436767606`, and global adaptive counter `136500`.
+
+`compare_sport_patch_source_test0_final.py` compared the completed source
+state with the earlier native raw Test5 record (report
+`sport225-patch-case0-test0-source-vs-native-final-20261205.json`). Across
+637 captured outer nodes, the maximum position difference is
+`4.135580766728708e-14 m`. Contact load is bitwise exact for 602/637
+nodes; the maximum remaining difference is `5.53542545134178e-10 N`.
+Both have 35 positive contact nodes. The plane heights differ by
+`4.44644321362375e-14 m`. The native raw packet does not contain its exact
+solver step count or full inner mesh, so this is a final outer-state
+comparison, not a same-step full-state proof. The source run remains
+`source_only=false`: its Case0 structural profile and Patch controller
+history have native ancestry. Test1 has begun from the validated handoff.

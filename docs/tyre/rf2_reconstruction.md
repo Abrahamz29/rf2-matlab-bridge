@@ -32,6 +32,17 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-05
 
+- Sport225 Patch Case0/Test0 now genuinely converges after 13,700 source
+  integration steps, with residual 0.0169666478015305 N below its
+  0.019311250722448 N threshold. The next-test handoff independently
+  recomputes this metric from checkpoint forces and masses. The retained
+  native final record supplies 637 outer nodes: maximum position difference
+  is 4.14e-14 m and maximum contact-load difference is 5.54e-10 N.
+  Source geometry also produces the record's first sixteen doubles,
+  summed contact load and air volume. Exact native terminal step/full inner
+  mesh are unavailable, and initial control/history ancestry remains native.
+  See `../../references/rf2-reconstruction/sport225-patch-batch-contact-20261205.md`
+  and `../../references/rf2-reconstruction/sport225-patch-source-record-summary-20261205.md`.
 - The R1 single-loop composer now carries its actual generated contact force
   through coupling and ring integration into the next prefix, together with
   its contact pool, active list, cache, thermal sides, gas and force feedback.

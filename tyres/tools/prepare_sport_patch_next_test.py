@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tyres/tools')]
 
 from solve_patch_contact_bounded import _records, _provenance  # noqa: E402
+from tyres.reconstruction.qsa_convergence import completion_metric, native_total_mass  # noqa: E402
 from tyres.reconstruction.qsa_patch_source_setup import prepare_patch_source_test  # noqa: E402
 from tyres.reconstruction.tgm_input import load_tgm  # noqa: E402
 from tyres.tools.patch_contact_checkpoint import load  # noqa: E402
@@ -65,6 +66,13 @@ def prepare(*, previous_report: Path, previous_checkpoint: Path,
         previous_checkpoint, prepared.state, expected_provenance=expected)
     if steps != report['steps'] or state.step_counter != steps - 1:
         raise ValueError('Prior successful checkpoint step differs')
+    metric = completion_metric(
+        state.forces, total_mass=native_total_mass(state.masses),
+        full_state_count=len(state.positions), axisymmetric=False)
+    if (not metric.complete or
+            metric.combined_error != report['combined_error_n'] or
+            metric.threshold != report['threshold_n']):
+        raise ValueError('Prior checkpoint fails its reported convergence metric')
     new_controls = {**base, 'ramp': state.ramp, 'damping': state.damping}
     # Native 99f260 sets fixed-pressure flag +0x40=1 for Patch tests.
     # Its post-solve moles update is guarded by flag==0, so gas bookkeeping

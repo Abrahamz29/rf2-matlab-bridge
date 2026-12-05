@@ -30,10 +30,14 @@ Aktueller Integrationsstand dieser Runde:
   Ein neuer nativer Case3-Lauf bestätigt den ersten 100er-Block und den
   Abschluss in allen geprüften physikalischen Zuständen und klärt die
   Anzeige-/Getterfolge.
-- Der Patch-Agent hat den eigenen Case0-Querschnitt bis zum ersten
-  Kontaktkraftschritt verbunden. Ein fortsetzbarer Kontaktlöser und die
-  PatchR/D-Weiterverarbeitung sind ausführbar. Die 110 konvergierten
-  Kontaktlastfälle fehlen; Fälle 7–10 bleiben bis zur Prüfung ihrer
+- Der Patch-Agent hat Case0/Test0 nach 13.700 eigenen Integrationsschritten
+  bis zum Konvergenzkriterium gelöst. Ein Vergleich der 637 erfassten
+  äußeren Knoten trifft die native Endgeometrie bis auf 4,14e-14 m.
+  Der Quellzustand erzeugt außerdem den Record-Vorläufer mit Kontaktlast
+  und Luftvolumen; Test1 läuft aus dem geprüften Test0-Handoff.
+  Die erste Trajektorie hat noch native Controller-Anfangsbedingungen.
+  Die übrigen 109 konvergierten Kontaktlastfälle fehlen;
+  Fälle 7–10 bleiben bis zur Prüfung ihrer
   Kraftvorgabe und automatischen Lastverteilungsbreite gesperrt.
 - Eine R1-Aufnahme bei 50 % Schlupf und 50 mm Einfederung ist jetzt über
   vier Quellschritte verbunden: Ringzustand, Kontaktpool, aktive Liste,
