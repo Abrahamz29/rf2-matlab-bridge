@@ -417,6 +417,17 @@ unabhängigen Laufvergleich.
 [Kandidatenvergleich](../../references/rf2-reconstruction/sport225-patch-r-candidate-crossrun-20261130.md).
 [Finaler Orakelvergleich](../../references/rf2-reconstruction/sport225-final-patch-case0-crossrun-20261205.md).
 
+Für Case0 liegen inzwischen auch zehn **eigene konvergierte** Kontaktzustände
+vor. Daraus erzeugt der neue Producer R16 und sämtliche D-Felder. Er muss zwei
+Profile auseinanderhalten: Das ursprüngliche TGM-Profil liefert die Fläche
+für `Kontaktlast / Fläche` in Pa; das aufgepumpte Strukturprofil liefert die
+vorbereiteten Ebenenhöhen und Kontaktkoordinaten. Die anfängliche Verwechslung
+erzeugte rund 1,02 % relativen D-RMS-Fehler. Die korrigierte V3 liegt bei
+0,03387 % beziehungsweise 97,44 Pa RMS und maximal 577,14 Pa. Root hat die
+Ausgaben unabhängig identisch reproduziert. R ist in 8/16 Feldern exakt;
+die Herkunft der Anfangscontrols bleibt ausdrücklich nativ vorgeprägt.
+[Flächenkorrektur und Source-Vergleich](../../references/rf2-reconstruction/sport225-source-patch-rd-area-correction-v3-20261205.md).
+
 Aus diesem Quellkandidaten und dem nativen unbelasteten Volumen liegt für
 den Sport225-MID-Punkt auch ein rechnerischer Kandidat für LookupV2-Header
 9..11 vor. Dieser ältere MID-Kandidat ist kein Nachweis für den abschließenden

@@ -3,7 +3,8 @@
 Stand: 05.12.2026. Auftrag: den rekonstruierten Modellaufbau zu einer
 eigenständig ausführbaren Struktur- und Echtzeitrechnung vervollständigen.
 Aktuelle Belege stehen im [Ledger](rf2_reconstruction.md), die physikalischen
-Bauteile in der [Modellkarte](rf2_physical_model_map.md).
+Bauteile in der [Modellkarte](rf2_physical_model_map.md). Eine bebilderte
+[Modellerklärung](rf2_model_explained.html) führt durch beide Rechenphasen.
 
 | Arbeitspaket | Zuständigkeit in dieser Arbeitsrunde | Konkreter Abschluss |
 |---|---|---|
@@ -46,8 +47,10 @@ Aktueller Integrationsstand dieser Runde:
   äußeren Knoten trifft die native Endgeometrie bis auf 4,14e-14 m.
   Der Quellzustand erzeugt außerdem den Record-Vorläufer mit Kontaktlast
   und Luftvolumen. Test1 ist nach 13.400 Schritten ebenfalls konvergiert;
-  Test2–6 sind inzwischen ebenfalls konvergiert; Test7–9 laufen
-  als begrenzte Serie mit Checkpoints und geprüften Übergaben. Gegen die erfassten äußeren
+  Test2–9 sind inzwischen ebenfalls konvergiert. Damit sind alle zehn
+  Kontaktlasttests von Case0 abgeschlossen. Eine beschleunigte, gegen das
+  bisherige Backend bitgenau geprüfte Blockrechnung setzt die übrigen Fälle
+  mit erhaltenen Checkpoints und Übergaben fort. Gegen die erfassten äußeren
   nativen Knoten liegt Test1 maximal 1,215 µm daneben, die Lastsumme um
   0,396 N bei etwa 1759 N. Das ist keine bitgleiche native Trajektorie.
   Das Profil stammt bereits aus dem eigenen strukturellen Case0;
@@ -55,7 +58,15 @@ Aktueller Integrationsstand dieser Runde:
   Ein neuer Adapter erzeugt diese Anfangscontrols aus dem eigenen Case4:
   alle 26 verbrauchten Felder und fünf Historyfelder sind bitgleich.
   Bestehende Checkpoints behalten trotzdem ihre ursprüngliche Provenienz.
-  Die übrigen 103 konvergierten Kontaktlastfälle fehlen derzeit.
+  Die vollständigen Zehnergruppen der übrigen zehn Fälle stehen noch aus.
+  Aus den zehn eigenen Case0-Endzuständen werden jetzt die R16- und
+  D49×12×13-Felder erzeugt. Eine falsche Zuordnung der Referenzfläche wurde
+  dabei korrigiert: Die Lastdichte benutzt das originale TGM-Profil, die
+  vorbereiteten Kontaktkoordinaten das aufgepumpte Strukturprofil. Root
+  wiederholte den korrigierten Producer unabhängig mit identischen Ausgaben.
+  Der D-RMS-Fehler gegen den separaten nativen Lauf beträgt 97,44 Pa
+  beziehungsweise 0,03387 % des nativen D-RMS; R ist in 8/16 Feldern exakt.
+  Das ist ein quantifizierter Kontaktfall, keine vollständige Byteparität.
   Der native Case7-Start bestätigt inzwischen feste −2500 N und die
   automatische Lastverteilungsbreite mit sämtlichen Kraftkomponenten exakt.
   Die getrennte Setup-Version für Fälle 7–10 ist damit freigegeben;
@@ -103,6 +114,14 @@ Aktueller Integrationsstand dieser Runde:
   bei 12/256, weil ein im Original uninitialisierter Stackslot die
   Kontaktverwaltung beeinflusst; die lokale Temperaturabweichung am Ende
   beträgt höchstens 1,94e−12 K. Die Szene umfasst 0,107 s bei 2400 Hz.
+  Deflection und Slip sind dabei tTool-UI-Vorgaben: 45 mm setzen bei
+  0,325 m Nominalradius eine Nabenhöhe von 0,280 m. Sie belegen keine
+  tatsächliche Kompression von 45 mm; ebenso bezeichnet UI-25 % keinen
+  gemessenen lokalen Kontaktschlupf. Die
+  [Szenenprüfung](../../references/rf2-reconstruction/r1-deflection-nominal-radius-slip-20261205.md)
+  erklärt Radius und Vorzeichen; die
+  [Featureabdeckung](../../references/rf2-reconstruction/r1-source-v4-input-feature-coverage-20261205.md)
+  nennt die Grenzen für andere Reifen und Umgebungen.
 - Ein Quell-Lookup-Vorläufer erzeugt 217 der 220 Werte aus eigenem
   Case0 und der vollständigen Quellmatrix. Header 9–11 bleiben offen.
   Der Producer für sie berechnet Kontaktlast und Luftvolumen aus echten

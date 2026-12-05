@@ -18,6 +18,14 @@ Implementierungsgrenze dokumentiert. Sie liefert keinen zusätzlichen
 physikalischen Reifenparameter.
 [V4-Nachweis](../../references/rf2-reconstruction/r1-warm256-v4-source-result-20261205.md).
 
+Die beschriebenen Millimeter und Prozent sind tTool-UI-Vorgaben. Beim
+R1-Test setzt 45 mm Deflection die Nabenhöhe auf 0,280 m, ausgehend von
+0,325 m Nominalradius. Der warme freie Profilradius liegt dagegen bei rund
+0,2898 m. Weder 45 mm tatsächliche Reifenkompression noch 25 % lokaler
+Kontaktschlupf folgen daraus. Der
+[Szenenbeleg](../../references/rf2-reconstruction/r1-deflection-nominal-radius-slip-20261205.md)
+trennt diese Größen und die bewegliche Ringpose.
+
 Bei der Struktur sind inzwischen alle fünf Störungsfälle eines Sport225-
 Betriebspunkts konvergiert und die komplette Compliance-/Inversmatrix
 gebildet. Der aktuelle Stand und die noch fehlenden Kontaktlastreihen

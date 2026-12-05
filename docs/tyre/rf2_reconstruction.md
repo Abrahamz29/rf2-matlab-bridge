@@ -15,6 +15,8 @@ QSA residual and physical validation, see
 [`rf2_force_exactness.md`](rf2_force_exactness.md).
 The current parallel work packages and acceptance criteria are recorded in
 [`rf2_completion_workplan.md`](rf2_completion_workplan.md).
+A German illustrated walkthrough is available in
+[`rf2_model_explained.html`](rf2_model_explained.html).
 
 ## Evidence rules
 
@@ -32,6 +34,17 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-05
 
+- Source Patch Case0 has completed all ten contact equilibria. Its R16 and
+  49×12×13 D payload are now generated from verified source checkpoints;
+  the initial structural/controller ancestry remains native-seeded.
+  An input-boundary error was found and preserved: D load density needs
+  the original TGM profile area, while plane preparation needs the inflated
+  structural profile. The corrected V3 producer reduces the D RMS error
+  from 2929.08 Pa to 97.44 Pa (0.03387% of native RMS); 8/16 R fields match
+  bitwise. Root independently reproduced all four output payloads, the
+  report and all 81 loaded source digests. Other cases continue in the
+  provenance-preserving C block series. See
+  `../../references/rf2-reconstruction/sport225-source-patch-rd-area-correction-v3-20261205.md`.
 - A prospectively frozen warm R1 run now extends the evidence to 256 steps
   at 90 °C. It exposes a missing constructor degradation-history update:
   the unchanged v3 fails full-state parity from step 1 (0/256). The direct
@@ -90,8 +103,8 @@ node counts disagree with their payload size must not be reshaped as valid data.
   independently integrated Case0 and complete source compliance matrix.
   Header 9..11 remain absent. A separate provenance-checked producer
   derives their contact-load/air-volume samples and cubic fit from completed
-  source Patch tests. Its current partial input contains only two of the
-  seventy required tests. The singleton-axis validation TGM has a native
+  source Patch tests. Case0 now supplies ten of the seventy required tests;
+  the remaining complete case groups are being integrated. The singleton-axis validation TGM has a native
   volume-blend 0/0 branch when a selected side's constant coefficient is
   positive; the completed native run now confirms NaN in all three words,
   as documented above. See
