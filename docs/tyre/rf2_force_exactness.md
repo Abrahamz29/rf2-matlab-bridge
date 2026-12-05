@@ -43,6 +43,13 @@ noch zu prüfen. Der [Kausalbeleg](../../references/rf2-reconstruction/sport225-
 zeigt, warum strengere Vergleiche hier eine fehlende Ablaufregel gefunden
 haben; die Abbruchtoleranz musste dafür nicht verschärft werden.
 
+Die inzwischen vollständige warme Case0-Serie bestätigt dies räumlich:
+7.643/7.644 PatchD-Werte stimmen bitgenau, ein Wert unterscheidet sich um
+0,015625 Pa. Der D-RMS-Fehler sinkt von etwa 97,44 Pa in der alten Kaltlinie
+auf 0,000178714 Pa. Das ist ein belegter Zwischenrechenpfad dieses Reifens;
+die Einzelabweichung liefert keinen Anlass für weiteres ULP-Tuning.
+[Warmer Case0-R/D-Nachweis](../../references/rf2-reconstruction/sport225-case0-warm-source-patch-rd-20261205.md).
+
 „Exakt“ braucht einen definierten Eingang und eine
 Ausgangsgrenze. Die rekonstruierte Kontaktkraftphase `989870` stimmt für einen
 früheren R1-Zustand mit 54 Kontakten und für einen zusammenhängend erfassten,

@@ -407,6 +407,28 @@ ein endlicher Produktions-Lookup werden nicht behauptet. Der komplette
 
 Die Fallreihenfolge lautet `MID,LGP,HGP,LCT,HCT,LRS,HRS,NFX,PFX,NFZ,PFZ`. Jeder Fall besitzt einen eigenenR-Block mit 128 Bytes, entsprechend 16 doubles bzw. 32 Transportwörtern. Der aktuelle Arbeits-D-Block hat `N*156` float32-Werte (`N*12*13`). Auch mit Version1.103 kann diese volle Länge gespeichert werden. Ältere R1-Daten enthalten `N*12*7`; der native Lader erweitert jede 7er-Reihe auf 13 Werte, während der Schreiber die tatsächliche Vektorlänge ausgibt. [Formatbeleg](../../references/rf2-reconstruction/patch-v1103-load-expansion-and-write-shape.md). R undD sind keine gemeinsame6×6-Matrix.
 
+**Zwischen den zehn Tests eines Falls:** Der native Controller setzt
+Test0 frisch auf. Bei Test1 werden nach frischem Mesh-/Massen-/Referenzbau
+die Endpositionen des vorigen Tests eingesetzt; bei Test2–9 ergibt ein
+gültiger sequentieller Positionscache `2·latest−previous`. Kräfte und
+Geschwindigkeiten werden nicht übernommen. Ramp, Damping und globale
+Reglerhistorie werden getrennt weitergetragen. Die äußere ID ist
+`Anzahl Strukturtests + case·10 + test`; die interne Millionerkennung ist
+keine Cache-ID. Die ältere Source-Kaltlinie unten bleibt als Diagnose
+erhalten. Für die native Ablaufabnahme läuft eine additive V7-Warmserie:
+Schon die isolierten Case7-Tests1/2 treffen die native Endlast bis auf
+etwa 1,3e−8 N. [Reset-/Cacheaudit](../../references/rf2-reconstruction/sport225-patch-native-test-reset-audit-20261205.md),
+[V7-Implementierung und Anfangsprüfung](../../references/rf2-reconstruction/sport225-patch-v7-warm-start-solver-20261205.md).
+
+Die erste vollständige warme Quellserie ist inzwischen Case0: zehn echte
+Abschlüsse ergeben mit demselben V3-R/D-Producer **7.643/7.644 bitgleiche
+D-Werte**, maximal 0,015625 Pa und 0,000178714 Pa RMS Abweichung. R bleibt
+in 8/16 Feldern bitgleich; die kleinen übrigen Differenzen sind im
+[warmen R/D-Nachweis](../../references/rf2-reconstruction/sport225-case0-warm-source-patch-rd-20261205.md)
+einzeln quantifiziert. Die folgenden älteren Kaltbefunde bleiben erhalten;
+der native Warmablauf benötigt weiterhin seinen eigenen vollständigen
+Case1-Zyklus und die vier Tangentiallastserien.
+
 Ein frischer Sport225-Einpunktlauf schloss die zehn Kontakttests des ersten
 Patch-Falls ab. Aus den im selben nativen Abschluss erfassten aufbereiteten
 Testdatensätzen erzeugt der rekonstruierte D-Pfad alle 7.644 float32-Werte

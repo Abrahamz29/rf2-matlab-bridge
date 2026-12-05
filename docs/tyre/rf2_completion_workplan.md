@@ -36,6 +36,12 @@ Der unveränderte C4-Rechenkern ist für Null- und Tangentiallasten geprüft.
 [Nativer Reset/Cache](../../references/rf2-reconstruction/sport225-patch-native-test-reset-audit-20261205.md),
 [Kausaltest](../../references/rf2-reconstruction/sport225-patch-case7-warm-start-causal-probe-20261205.md).
 
+Die neue warme Case0-Serie ist jetzt vollständig. Aus allen zehn echten
+Endzuständen erzeugt der unveränderte V3-Pfad D mit 7.643/7.644 bitgleichen
+Werten; der verbleibende Unterschied beträgt 0,015625 Pa, RMS 0,000178714 Pa.
+Der [Case0-Warmnachweis](../../references/rf2-reconstruction/sport225-case0-warm-source-patch-rd-20261205.md)
+trennt diese neue Linie von den unten erhaltenen Kaltbefunden.
+
 - Alle fünf Strukturtests sind aus integrierten Quellzuständen konvergiert:
   20.000 / 48.000 / 30.000 / 12.400 / 12.400 Schritte.
   Der vollständige 6×6-Matrixbau ergibt 32/36 bitgenaue Compliancewerte;

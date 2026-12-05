@@ -34,6 +34,14 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-05
 
+- The first complete native-order warm Patch case is now Case0: the genuine
+  legacy Test0 plus nine V7 successors supply all ten equilibria. Unchanged
+  V3 processing gives 7,643/7,644 bit-identical D values, maximum error
+  0.015625 Pa and RMS error 0.000178714 Pa; R is exact in 8/16 fields.
+  Root independently reproduced the report and all four payloads byte for
+  byte. Case1 has entered its fresh Test0 and continues separately; its
+  cycle proof and the four tangential series remain open. See the
+  [warm Case0 result](../../references/rf2-reconstruction/sport225-case0-warm-source-patch-rd-20261205.md).
 - A native Patch transition audit found a real workflow difference: Test0
   resets its mesh, Test1 restores terminal positions, and Tests2..9 use
   `2*latest-previous` when the sequential cache is valid. Two controlled
@@ -46,15 +54,16 @@ node counts disagree with their payload size must not be reshaped as valid data.
   The new native-order full series and its own equivalence certificate are
   still required. See the [reset audit](../../references/rf2-reconstruction/sport225-patch-native-test-reset-audit-20261205.md)
   and [causal comparison](../../references/rf2-reconstruction/sport225-patch-case7-warm-start-causal-probe-20261205.md).
-- Source fixed-force Patch Case7/Test0 now genuinely converges at step
+- The preserved cold-source fixed-force Patch Case7/Test0 converges at step
   30,800. The original V5 resource ceiling at 30,000 remains preserved as
   an incomplete parent. An additive V6 counter adapter reuses the unchanged
   C4 DLL, with independent full-state/reference comparisons across aligned
   and unaligned boundaries. Root and the journaled series reproduce the
   same completed state. Final native contact-load/volume errors are
-  9.68e-9 N and 9.72e-17 m³; the remaining Cases7..10 tests continue.
+  9.68e-9 N and 9.72e-17 m³. V6 is stopped after Test4; the remaining
+  Cases7..10 require the new warm workflow.
   See `../../references/rf2-reconstruction/sport225-patch-v6-60k-boundary-20261205.md`.
-- The singleton source Lookup now contains all 220 diagnostic words. Twenty
+- The historical cold singleton source Lookup contains all 220 diagnostic words. Twenty
   genuinely integrated Case0/1 contact tests and a certified deterministic
   equivalence supply the seven volume cases. A genuine Case2/Test0 run
   confirms the representative physical state. Cases2..6 are labelled

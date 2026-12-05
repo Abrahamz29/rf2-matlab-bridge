@@ -151,9 +151,10 @@ einzige Kraftkurve ersetzt sie nicht.
 
 **Offene Verifikation bei gleichem Aufbau:** Case0/1 sind als frühere
 Kaltstartserien integriert; Cases2–6 sind für diese Linie aus einem
-geprüften Zyklus abgeleitet. Nach dem Cachebefund benötigt die native
-Warmstartfolge einen eigenen Serien- und Zyklusnachweis; die alten
-Checkpoints und ihre Herkunft bleiben erhalten.
+geprüften Zyklus abgeleitet. Die neue native Warmstartfolge besitzt jetzt
+einen vollständigen Case0-R/D-Nachweis mit 7.643/7.644 bitgleichen D-Werten.
+Case1 und der neue Zyklusnachweis sind noch offen; die alten Checkpoints
+und ihre Herkunft bleiben erhalten.
 Die physikalisch anderen Patch-Cases7–10, vollständige endliche
 Produktionsgitter sowie längere und vielfältigere Runtime-Trajektorien
 bleiben getrennte Akzeptanzstufen. Ein warmer R1-256-Schritt-Vergleich hat

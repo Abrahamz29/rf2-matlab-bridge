@@ -64,6 +64,14 @@ Der Last-Volumen-Verlauf und die lokale Patchform kommen aus zusätzlichen
 Kontaktlasttests. Eine 6×6-Matrix allein beschreibt daher weder die gesamte
 Aufstandsfläche noch die spätere Reibung.
 
+Die Kontaktlasttests besitzen zusätzlich einen numerischen Positionscache:
+Test0 startet frisch, Test1 mit den vorherigen Endpositionen, Test2–9
+bei gültiger Folge mit `2·latest−previous`. Kräfte und Geschwindigkeiten
+starten wieder bei null, die Reglerhistorie wird separat weitergeführt.
+Dieser Ablauf verändert die endliche Gleichgewichtssuche und muss für
+vergleichbare Tabellen reproduziert werden. Er ist kein weiterer
+physikalischer Ring. [Quellen- und Kausalbelege](../../references/rf2-reconstruction/sport225-patch-v7-warm-start-solver-20261205.md).
+
 ## Echtzeit: Was der bewegliche Ring bedeutet
 
 Der Runtime-Ring besitzt Masse, Trägheit, Position, Orientierung,
