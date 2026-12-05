@@ -40,6 +40,17 @@ node counts disagree with their payload size must not be reshaped as valid data.
   The failure and exact frozen sources are preserved; diagnosis and repair
   remain separate. See
   `../../references/rf2-reconstruction/r1-v3-warm256-prospective-capture-20261205.md`.
+- The separate post-capture R1 v4 supplies the constructor history tick and
+  TGM degradation table. Root independently repeated both the native-hub
+  comparison and the source-only straight-hub 256-step scene. The latter
+  differs by at most 1.09e-9 N and 2.83e-10 Nm. Strict full-state parity is
+  12/256 because a native uninitialized removal scratch slot changes contact
+  administration from step 13. Defined source initialization is retained;
+  active contact sets differ by up to three contacts. Step256 local
+  temperature/thickness/history maxima are 1.94e-12 K, 8.68e-19 m and
+  3.26e-19. This 0.107-s transient check leaves the archived prospective
+  failure intact. See
+  `../../references/rf2-reconstruction/r1-warm256-v4-source-result-20261205.md`.
 - The first native fixed-force Patch Case7 step confirms −2500 N, automatic
   width −1→−2 and all 35,868 force components against source-built reference
   geometry. A separate setup version enables Cases7–10 without changing

@@ -46,7 +46,7 @@ Aktueller Integrationsstand dieser Runde:
   äußeren Knoten trifft die native Endgeometrie bis auf 4,14e-14 m.
   Der Quellzustand erzeugt außerdem den Record-Vorläufer mit Kontaktlast
   und Luftvolumen. Test1 ist nach 13.400 Schritten ebenfalls konvergiert;
-  Test2–5 sind inzwischen ebenfalls konvergiert; Test6–9 laufen
+  Test2–6 sind inzwischen ebenfalls konvergiert; Test7–9 laufen
   als begrenzte Serie mit Checkpoints und geprüften Übergaben. Gegen die erfassten äußeren
   nativen Knoten liegt Test1 maximal 1,215 µm daneben, die Lastsumme um
   0,396 N bei etwa 1759 N. Das ist keine bitgleiche native Trajektorie.
@@ -55,7 +55,7 @@ Aktueller Integrationsstand dieser Runde:
   Ein neuer Adapter erzeugt diese Anfangscontrols aus dem eigenen Case4:
   alle 26 verbrauchten Felder und fünf Historyfelder sind bitgleich.
   Bestehende Checkpoints behalten trotzdem ihre ursprüngliche Provenienz.
-  Die übrigen 104 konvergierten Kontaktlastfälle fehlen derzeit.
+  Die übrigen 103 konvergierten Kontaktlastfälle fehlen derzeit.
   Der native Case7-Start bestätigt inzwischen feste −2500 N und die
   automatische Lastverteilungsbreite mit sämtlichen Kraftkomponenten exakt.
   Die getrennte Setup-Version für Fälle 7–10 ist damit freigegeben;
@@ -97,6 +97,12 @@ Aktueller Integrationsstand dieser Runde:
   Kraftabweichung beträgt 0,588 N. Die Reparatur wird getrennt untersucht,
   der prospektive Fehlbefund bleibt erhalten. Der native 8-Bit-Cachezähler
   läuft nachweislich bei Schritt 256 von 255 auf 0 über.
+  Die getrennte V4 ergänzt History-Starttick und TGM-Degradationstabelle.
+  Root wiederholte deren eigenständige 256-Schritt-Szene: maximale Kraft-
+  und Momentabweichung 1,09e−9 N bzw. 2,83e−10 Nm. Strikte Parität bleibt
+  bei 12/256, weil ein im Original uninitialisierter Stackslot die
+  Kontaktverwaltung beeinflusst; die lokale Temperaturabweichung am Ende
+  beträgt höchstens 1,94e−12 K. Die Szene umfasst 0,107 s bei 2400 Hz.
 - Ein Quell-Lookup-Vorläufer erzeugt 217 der 220 Werte aus eigenem
   Case0 und der vollständigen Quellmatrix. Header 9–11 bleiben offen.
   Der Producer für sie berechnet Kontaktlast und Luftvolumen aus echten

@@ -1,6 +1,31 @@
 # Was bei der rFactor-2-Reifenkraft bereits exakt ist
 
-Stand 04.12.2026. „Exakt“ braucht einen definierten Eingang und eine
+Aktualisierung 05.12.2026: Die aktuelle R1-Rekonstruktion startet aus TGM
+und erklärter ebener Szene. Drei kalte Vergleichsläufe bestehen jeweils
+16/16 Schritte bei Kräften, Momenten und den definierten Zustandsfeldern.
+Der warme, vollständig eigenständig vorgegebene 256-Schritt-Verlauf von V4
+weicht bei der Gesamtkraft maximal um 1.09e−9 N und beim Moment um
+2.83e−10 Nm ab. 256 Schritte bei 2400 Hz entsprechen etwa 0.107 s.
+
+Der strenge Gesamtzustandsvergleich ist dort nur in 12/256 Schritten
+bitgleich: Das Original liest bei einer Kontaktentfernung einen zuvor im
+Aufrufpfad nicht gesetzten Stackslot. Dessen nicht festgelegter Inhalt beeinflusst
+die Kontaktverwaltung. V4 verwendet einen erklärten Anfangswert von null.
+Lokale Temperatur-, Dicken- und Historienabweichungen wurden zusätzlich
+quantifiziert; ihre Maxima am Schritt256 betragen 1.94e−12 K,
+8.68e−19 m und 3.26e−19. Die konkrete Stackzahl wird als
+Implementierungsgrenze dokumentiert. Sie liefert keinen zusätzlichen
+physikalischen Reifenparameter.
+[V4-Nachweis](../../references/rf2-reconstruction/r1-warm256-v4-source-result-20261205.md).
+
+Bei der Struktur sind inzwischen alle fünf Störungsfälle eines Sport225-
+Betriebspunkts konvergiert und die komplette Compliance-/Inversmatrix
+gebildet. Der aktuelle Stand und die noch fehlenden Kontaktlastreihen
+stehen im [Ledger](rf2_reconstruction.md). Die nachfolgenden Abschnitte
+bewahren den früheren Diagnoseweg vom 04.12.; dort als offen bezeichnete
+Grenzen sind anhand des aktuellen Ledgers zu lesen.
+
+„Exakt“ braucht einen definierten Eingang und eine
 Ausgangsgrenze. Die rekonstruierte Kontaktkraftphase `989870` stimmt für einen
 früheren R1-Zustand mit 54 Kontakten und für einen zusammenhängend erfassten,
 krafttragenden R1-Schritt mit 40 Kontakten überein. Im zweiten Fall sind alle

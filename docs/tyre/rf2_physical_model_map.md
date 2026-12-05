@@ -146,6 +146,19 @@ diese Werte; die folgende Ringvorbereitung übernimmt die geänderte Masse und
 Trägheit. Im Vier-Schritt-Lauf sind positiver Materialabtrag und die daraus
 berechneten Sektormassen und Massenmomente geprüft.
 
+Die Hitzehistorie besitzt zusätzlich einen eigenen skalaren Index je
+Kontaktzelle. Im geprüften R1-Aufbau erhöht ein Sektortick ihn um
+`max(0, T − 345.15 K) × 1.3333333333333332e−6` und begrenzt ihn auf
+30.999999. Die TGM-Tabelle `DegradationPerUnitHistory` mit 32 Stützstellen
+übersetzt diesen Index in einen Reibungsfaktor. Schon der Konstruktor führt
+acht Sektorupdates für insgesamt 504 Zellen aus: Bei 90 °C entsteht dadurch
+vor dem ersten Kraftschritt ein Index von 0.000024. Starttemperatur,
+Historienindex und zugehörige Materialkurve gehören daher gemeinsam zum
+Anfangszustand. Der warme 256-Schritt-Versuch hat genau diese zwei zuvor
+fehlenden Initialisierungsanteile aufgedeckt; seine ursprüngliche Vorhersage
+bleibt als Fehlbefund erhalten. Siehe
+[den warmen Versuch](../../references/rf2-reconstruction/r1-v3-warm256-prospective-capture-20261205.md).
+
 Diese Teilmodelle verbinden mechanische Zustände mit parametrisierten
 Reibungs-, Temperatur- und Verschleißgesetzen. Sie lösen keine vollständige
 Gummi-Mikrophysik auf; ihre Materialfunktionen und Parameter gehören zum
@@ -158,13 +171,17 @@ nachzubildenden Modell.
    Betriebspunkte müssen daraus noch vollständige Lookup/Patch-Daten bilden;
    der Quell-Lookup umfasst bisher 217 von 220 Werten.
 2. Die verbundene Zeitintegration für Ring, Kontakte, Kraft, Wärme, Gas und
-   Verschleiß läuft sechzehn Schritte. Für den geprüften R1-Reifen erzeugt
-   Runtime v3 die Anfangsszene und alle neun Materialblöcke aus TGM und
+   Verschleiß ist für kalte 16-Schritt-Szenen sowie einen warmen
+   256-Schritt-Kurztransienten geprüft. Für den geprüften R1-Reifen erzeugt
+   Runtime v4 die Anfangsszene und alle neun Materialblöcke aus TGM und
    erklärten Bodeneingaben; native Anfangssnapshots sind nicht mehr nötig.
    Ein zweiter Betriebspunkt deckte einen fehlenden
    positiven Patch-Achsenfaktor und die Cache-Abschlussphase auf; die
    Reparatur ist an den vorhandenen Daten geprüft. Eine weitere vorab
    eingefrorene Betriebspunktvorhersage hat den nativen Vergleich bestanden.
+   Die warme Initialisierung ist inzwischen korrigiert; ein uninitialisierter
+   nativer Stackslot begrenzt die strikte Kontaktlistenparität. Die selbst
+   vorgegebene warme Szene liefert bis 1,09e−9 N gleiche Gesamtkraft.
    Andere Reifen, Geländearten und längere Zeitverläufe benötigen weitere
    Prüfungen. Die künstliche Einpunkt-QSA liefert im nativen Volumen-Blend
    NaN; ein vollständiger endlicher Lookup benötigt ein geeignetes Gitter.
