@@ -153,11 +153,17 @@ nachzubildenden Modell.
 
 ## Die verbleibenden Aufgaben für denselben Modellaufbau
 
-1. Alle strukturellen Störungen und Kontaktlasttests aus eigenen
-   Ausgangszuständen bis zum Abschluss lösen und daraus Lookup/Patch bilden.
-2. Den vollständigen Gelände→Segment→Kontakt-Pfad mit korrekter Persistenz
-   mit Ringbewegung, Borstenkraft, Wärme und Gas zu einer eigenständigen
-   Zeitintegration verbinden.
+1. Die fünf strukturellen Störungen sind für einen Betriebspunkt aus eigenen
+   integrierten Zuständen abgeschlossen. Kontaktlastreihen und weitere
+   Betriebspunkte müssen daraus noch vollständige Lookup/Patch-Daten bilden;
+   der Quell-Lookup umfasst bisher 217 von 220 Werten.
+2. Die verbundene Zeitintegration für Ring, Kontakte, Kraft, Wärme, Gas und
+   Verschleiß läuft sechzehn Schritte. Verbliebene einmalige
+   Initialdeskriptoren sind noch durch vollständig erklärte TGM-/Szenen-
+   Producer abzulösen. Ein zweiter Betriebspunkt deckte einen fehlenden
+   positiven Patch-Achsenfaktor und die Cache-Abschlussphase auf; die
+   Reparatur ist an den vorhandenen Daten geprüft. Eine neue vorab
+   eingefrorene Betriebspunktvorhersage wartet auf den nativen Vergleich.
 3. Diese Kette an weiteren Reifen und Zuständen prüfen. Für Aussagen über
    reale Reifengüte sind zusätzlich unabhängige Messdaten nötig.
 

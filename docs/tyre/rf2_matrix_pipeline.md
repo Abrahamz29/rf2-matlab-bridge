@@ -1,6 +1,6 @@
 # rFactor 2: vom Reifenquerschnitt über die Strukturmatrix zur Kontaktkraft
 
-Stand: 04.12.2026. Diese Übersicht beschreibt den im Projekt rekonstruierten Ablauf. Ein **Betriebspunkt** ist zunächst eine Kombination aus Druck, Karkassentemperatur und Drehzahlquadrat. Für jeden Betriebspunkt entstehen strukturelle Messwerte. Erst die Sammlung dieser Datensätze bildet die große Lookup-Tabelle. Die physikalischen Bauteile und Zustände fasst die [Modellkarte](rf2_physical_model_map.md) zusammen.
+Stand: 05.12.2026. Diese Übersicht beschreibt den im Projekt rekonstruierten Ablauf. Ein **Betriebspunkt** ist zunächst eine Kombination aus Druck, Karkassentemperatur und Drehzahlquadrat. Für jeden Betriebspunkt entstehen strukturelle Messwerte. Erst die Sammlung dieser Datensätze bildet die große Lookup-Tabelle. Die physikalischen Bauteile und Zustände fasst die [Modellkarte](rf2_physical_model_map.md) zusammen.
 
 Eine wichtige Präzisierung: Es gibt hier nicht sechs unabhängige 6×6-Matrizen. Die Automatik baut **eine 6×6-Nachgiebigkeitsmatrix** auf und löst anschließend **sechs Gleichungssysteme**, um ihre sechs inversen Spalten zu berechnen. Ein12-Feld-Ausschnitt dieser Inversen wird gespeichert. Zusätzlich existieren Zwischenmatrizen nach den einzelnen Strukturtests.
 
@@ -379,6 +379,17 @@ nativ gelöstem Case0-Zustand, nativer Case4-Compliance-Matrix und den drei
 explizit übernommenen Patch-Volumenwerten einen bytegleichen 1.760-Byte-
 Datensatz: 217 Werte werden nachgerechnet, Header 9..11 bleiben native
 Eingaben. [Writer-Beleg](../../references/rf2-reconstruction/lookupv2-typed-record-writer-20261130.md).
+
+Dieser ältere Writer-Nachweis verwendet native gelöste Eingänge. Der neue
+[Quell-Vorläufer vom 05.12.](../../references/rf2-reconstruction/sport225-source-lookup-precursor217-20261205.md)
+berechnet dieselben 217 Indizes jetzt aus eigenem konvergiertem Case0 und
+allen fünf eigenen Strukturtests. Er schreibt keinen vollständigen Record:
+Header 9–11 fehlen ausdrücklich. Ihre
+[Source-Volumenpipeline](../../references/rf2-reconstruction/sport225-source-patch-volume-header9-11-20261205.md)
+benötigt weitere abgeschlossene Patch-Tests. Bei der künstlich auf je einen
+Achsenwert reduzierten TGM kann der native Seitenfall-Blend außerdem
+[tatsächlich durch 0/0 laufen](../../references/rf2-reconstruction/sport225-onepoint-volume-zero-division-branch-20261205.md).
+Ein endlicher vollständiger Export wird damit noch nicht behauptet.
 
 ### PatchV1: elf bedingte Kontaktfelder
 

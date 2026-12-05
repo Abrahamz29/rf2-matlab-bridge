@@ -40,9 +40,16 @@ Aktueller Integrationsstand dieser Runde:
   bis zum Konvergenzkriterium gelöst. Ein Vergleich der 637 erfassten
   äußeren Knoten trifft die native Endgeometrie bis auf 4,14e-14 m.
   Der Quellzustand erzeugt außerdem den Record-Vorläufer mit Kontaktlast
-  und Luftvolumen; Test1 läuft aus dem geprüften Test0-Handoff.
-  Die erste Trajektorie hat noch native Controller-Anfangsbedingungen.
-  Die übrigen 109 konvergierten Kontaktlastfälle fehlen;
+  und Luftvolumen. Test1 ist nach 13.400 Schritten ebenfalls konvergiert;
+  Test2 läuft aus dem geprüften Handoff. Gegen die erfassten äußeren
+  nativen Knoten liegt Test1 maximal 1,215 µm daneben, die Lastsumme um
+  0,396 N bei etwa 1759 N. Das ist keine bitgleiche native Trajektorie.
+  Das Profil stammt bereits aus dem eigenen strukturellen Case0;
+  die ursprünglichen Controller/History haben native Anfangsahnen.
+  Ein neuer Adapter erzeugt diese Anfangscontrols aus dem eigenen Case4:
+  alle 26 verbrauchten Felder und fünf Historyfelder sind bitgleich.
+  Bestehende Checkpoints behalten trotzdem ihre ursprüngliche Provenienz.
+  Die übrigen 108 konvergierten Kontaktlastfälle fehlen derzeit;
   Fälle 7–10 bleiben bis zur Prüfung ihrer
   Kraftvorgabe und automatischen Lastverteilungsbreite gesperrt.
 - Eine R1-Aufnahme bei 50 % Schlupf und 50 mm Einfederung ist jetzt über
@@ -59,8 +66,25 @@ Aktueller Integrationsstand dieser Runde:
   bestätigt alle 16 Schritte bei Kräften, Momenten, gültigen Poolbytes,
   Aktivliste, Cache, Wärmeseiten, Gas und Ring bitgenau. 95 aufgezeichnete
   Kontaktentfernungen lesen ihren Zwischenspeicher erst nach einer Zuweisung
-  im selben Kraftaufruf. Der Szenenaufbau bindet noch einmalig native
-  Anfangsdeskriptoren; weitere Reifen und Betriebsfälle bleiben zu prüfen.
+  im selben Kraftaufruf. Der Szenenaufbau erzeugt jetzt auch 504
+  Initialsegmente, den 495-Knoten-Suchbaum und beide Slotmaps aus TGM
+  und erklärtem Betriebspunkt. Ein vorab eingefrorener zweiter
+  Betriebspunkt bei 40 mm/0 % Schlupf schlug mit 1/16 vollständigen
+  Schritten fehl. Der Codebeleg klärte einen fehlenden positiven
+  Patch-Achsenfaktor und eine Cache-Abschlussphase; die nachträgliche
+  Reparatur trifft beide vorhandenen 16-Schritt-Läufe. Dieser Nachvergleich
+  ersetzt keine unabhängige Bestätigung. Der dritte Betriebspunkt bei
+  45 mm/25 % Schlupf ist mit allen 97 geladenen Quelldateien vor der
+  nativen Aufnahme eingefroren. Einmalige Reader-/Materialdeskriptoren
+  bleiben deklarierte Eingaben.
+- Ein Quell-Lookup-Vorläufer erzeugt 217 der 220 Werte aus eigenem
+  Case0 und der vollständigen Quellmatrix. Header 9–11 bleiben offen.
+  Der Producer für sie berechnet Kontaktlast und Luftvolumen aus echten
+  Patch-Endzuständen; die kubische Anpassung und die sieben Fallmischungen
+  sind hergeleitet. Die künstliche Einpunkt-QSA besitzt außerdem eine
+  belegte mögliche 0/0-Grenze im nativen Volumen-Blend. Ein Produktionsgitter
+  mit mehreren Achsenwerten ist davon getrennt aufzubauen; die 217 Werte
+  sind kein vollständiger TGM-Lookup-Export.
 
 ## Bereits gesicherter Ausgangspunkt
 

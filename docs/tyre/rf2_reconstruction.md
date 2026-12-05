@@ -32,6 +32,27 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-05
 
+- The source LookupV2 precursor now derives 217 indexed words from the
+  independently integrated Case0 and complete source compliance matrix.
+  Header 9..11 remain absent. A separate provenance-checked producer
+  derives their contact-load/air-volume samples and cubic fit from completed
+  source Patch tests. Its current partial input contains only two of the
+  seventy required tests. The singleton-axis validation TGM has a native
+  volume-blend 0/0 branch when a selected side's constant coefficient is
+  positive; no final post-Patch oracle has yet established which result
+  this run writes. See
+  `../../references/rf2-reconstruction/sport225-source-lookup-precursor217-20261205.md`
+  and `../../references/rf2-reconstruction/sport225-onepoint-volume-zero-division-branch-20261205.md`.
+- A genuinely prospective R1 operating point at 40 mm deflection and zero
+  prescribed slip failed at 1/16 full-state steps. It exposed a missing
+  positive PatchV1 axis scale and a native post-force cache sweep. Both
+  were reconstructed from retained code; the repaired version now matches
+  all sixteen steps on both existing native runs. The frozen failure is
+  preserved and is not relabelled as a heldout success. A third prediction,
+  45 mm/25% slip, binds all 97 loaded source files and its comparator before
+  native capture. See
+  `../../references/rf2-reconstruction/r1-heldout04-branch-and-cache-repair-20261205.md`
+  and `../../references/rf2-reconstruction/r1-heldout045-slip25-capture-plan-20261205.md`.
 - All five Sport225 one-point structural source tests now converge. Case4
   completes at step 12,400 with residual 0.014251043798718815 N, enabling
   the complete 6×6 compliance and compact inverse from five computed states.
@@ -50,8 +71,10 @@ node counts disagree with their payload size must not be reshaped as valid data.
   active list, friction cache, thermal sides, four gas scalars and all ten
   ring fields bitwise. Ninety-five observed removal reads use call-local
   scratch assigned earlier in the same force invocation; previous-call
-  scratch carry is unnecessary. The engine still binds static terrain,
-  BVH topology and initial reader/control descriptors once from the fixture.
+  scratch carry is unnecessary. Explicit scene geometry and the TGM now
+  generate initial segments, BVH topology/maps, sector layout and thirteen
+  Patch-axis controls. Unresolved reader/material descriptors and sparse
+  initial controls remain one-time fixture inputs.
   See `../../references/rf2-reconstruction/r1-independent-runtime-engine-20261205.md`
   and `../../references/rf2-reconstruction/r1-runtime16-scratch-capture-20261205.md`.
 - Sport225 Patch Case0/Test0 now genuinely converges after 13,700 source
@@ -65,6 +88,14 @@ node counts disagree with their payload size must not be reshaped as valid data.
   mesh are unavailable, and initial control/history ancestry remains native.
   See `../../references/rf2-reconstruction/sport225-patch-batch-contact-20261205.md`
   and `../../references/rf2-reconstruction/sport225-patch-source-record-summary-20261205.md`.
+- Patch Case0/Test1 also converges, at step 13,400. Against the 637 observed
+  native outer nodes, maximum position error is 1.215 µm and summed-load
+  difference is 0.396 N at approximately 1759 N. The source Case0 structural
+  profile already supplies the Patch grid. A separate source Case4 terminal
+  adapter reproduces all 26 consumed Patch-T0 control fields and five history
+  fields bitwise; existing native-seeded checkpoints retain their lineage.
+  See `../../references/rf2-reconstruction/sport225-patch-test1-fast-source-20261205.md`
+  and `../../references/rf2-reconstruction/sport225-case4-patch-controller-handoff-20261205.md`.
 - The R1 single-loop composer now carries its actual generated contact force
   through coupling and ring integration into the next prefix, together with
   its contact pool, active list, cache, thermal sides, gas and force feedback.
