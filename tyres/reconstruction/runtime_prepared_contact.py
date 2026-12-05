@@ -1,7 +1,8 @@
 """Replay a prepared force-phase contact from source constants and captured inputs."""
 from tyres.reconstruction.runtime_bristle_inputs import prepare_spring_damping
 from tyres.reconstruction.runtime_source_friction import source_adhesion_material
-from tyres.reconstruction.runtime_contact_geometry import profile_from_runtime52
+from tyres.reconstruction.runtime_contact_geometry import (profile_from_runtime52,
+                                                          prepare_contact_geometry)
 from tyres.reconstruction.runtime_bristle_dispatch import BristleState
 from tyres.reconstruction.runtime_heat_wear import DepthState
 from tyres.reconstruction.runtime_two_bristles import replay_two_bristles
@@ -12,6 +13,27 @@ def replay_prepared_contact(contact, *, pre, lookup, areas, spring, temperature,
                             normal_inputs, normal_source, cache, runtime_friction,
                             rsqrtss, dt, removal_prior_state1=None, source_thermal=None, source_wear=None):
     m=contact['material_index'];pool=contact['pool_index'];thermal=pre['thermal_inputs']
+    geometry=dict(axis_a=pre['axis_a'],axis_b=pre['axis_b'],axis_c=pre['axis_c'],ring_center=pre['ring_center'],normal=contact['normal'],
+        plane_constant=contact['plane_constant'],geometry_cell=contact['geometry_cell'],profile_float4=profile_from_runtime52(lookup['reconstructed'],m),
+        material_thickness_68=contact['material_thickness_68'],remaining_thickness_30=contact['remaining_thickness_30'])
+    prepared_geometry=prepare_contact_geometry(**geometry)
+    # Native 989870 checks the packed state and all three projected depths
+    # before it searches or creates a terrain cache record. A virgin contact
+    # outside the plane leaves both bristles and its unresolved cache alone.
+    if contact['packed_states']==0 and prepared_geometry.positive_depth_count==0:
+        states=tuple(BristleState(0,tuple(contact['anchors'][j]),
+            tuple(contact['history_velocity'][j]),contact['micro_history_b8'][j])
+            for j in range(2))
+        ti=contact['thermal_state']
+        return dict(status='two_bristles_complete',
+            bristles=[dict(bristle=j,replay=dict(status='whole_contact_gate_noop',
+                                                dispatch=None),post_thermal=None)
+                      for j in range(2)],
+            states=states,packed_states=0,
+            thermal_state=DepthState(tuple(ti['temperatures']),ti['thickness_30'],
+                                     ti['reciprocal_38'],tuple(ti['coefficients_40_58'])),
+            remaining_time_28=ti['remaining_time_28'],wear_grip=contact['wear_grip_f8'],
+            removed=False,geometry=prepared_geometry)
     association={r['pool_index']:r for r in cache['contact_associations']}
     assoc=association[pool]
     if assoc['resolved_cache_index'] is None:
@@ -22,9 +44,6 @@ def replay_prepared_contact(contact, *, pre, lookup, areas, spring, temperature,
         static_diffusive_adhesion=friction_source['source']['StaticDiffusiveAdhesion'],
         sliding_diffusive_adhesion=friction_source['source']['SlidingDiffusiveAdhesion'])['fields'])
     material['50']=1./material_trace['trace']['area']
-    geometry=dict(axis_a=pre['axis_a'],axis_b=pre['axis_b'],axis_c=pre['axis_c'],ring_center=pre['ring_center'],normal=contact['normal'],
-        plane_constant=contact['plane_constant'],geometry_cell=contact['geometry_cell'],profile_float4=profile_from_runtime52(lookup['reconstructed'],m),
-        material_thickness_68=contact['material_thickness_68'],remaining_thickness_30=contact['remaining_thickness_30'])
     state=BristleState(contact['packed_states']&3,tuple(contact['anchors'][0]),tuple(contact['history_velocity'][0]),contact['micro_history_b8'][0])
     replay_inputs=dict(state=state,packed_states=contact['packed_states'],dt=dt,geometry_inputs=geometry,patch_inputs=dict(runtime=runtime_patch,
         table=pre['patch_lookup']['material_tables'][m],weights=weights['weights']),velocity_inputs=dict(angular_velocity=omega,

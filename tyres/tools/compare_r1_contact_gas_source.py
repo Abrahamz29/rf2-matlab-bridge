@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import struct
 import sys
@@ -25,7 +26,13 @@ TABLE_SHA = '5d67224e44ae3380a66e39876ebee5646e3d008f01aa671c243ec0ba548b3518'
 AXIS_NAMES = ('GaugePressure', 'CarcassTemperature', 'RotationSquared')
 
 
-def compare(folder: Path, source: Path = R1, source_table: Path = SOURCE_TABLE) -> dict:
+def compare(folder: Path, source: Path = R1, source_table: Path = SOURCE_TABLE,
+            *, incoming_gas_temperature_k: float | None = None) -> dict:
+    """Replay gas with an optional temperature produced by the source sector.
+
+    Captured pressure, amount, volume and motion are still explicit boundary
+    inputs. The supplied temperature replaces the native sector result.
+    """
     folder, source, source_table = map(Path, (folder, source, source_table))
     before = json.loads((folder / 'before.json').read_text(encoding='utf-8'))
     manifest = validate_directory(folder, before, before['target_tgm_sha256'])
@@ -44,6 +51,13 @@ def compare(folder: Path, source: Path = R1, source_table: Path = SOURCE_TABLE) 
     gas_meta, raw, ranges = entry
     if (gas_meta['phase'], gas_meta['edge'], gas_meta['step']) != ('runtime_gas', 'enter', 2):
         raise ValueError('Target gas phase')
+    if incoming_gas_temperature_k is not None:
+        if (not math.isfinite(incoming_gas_temperature_k) or
+                incoming_gas_temperature_k <= 0.0):
+            raise ValueError('Positive finite incoming gas temperature required')
+        replacement = bytearray(raw)
+        struct.pack_into('<d', replacement, 0x12c0, incoming_gas_temperature_k)
+        raw = bytes(replacement)
     double = lambda offset: struct.unpack_from('<d', raw, offset)[0]
     source_cp = source_gas_cp_records(model)
     axis_raw = raw[ranges['cp_axis']['offset']:ranges['cp_axis']['offset'] + ranges['cp_axis']['size']]
@@ -111,6 +125,7 @@ def compare(folder: Path, source: Path = R1, source_table: Path = SOURCE_TABLE) 
             'native_source_table_sha256': TABLE_SHA,
             'source_cp_scalars_exact': len(source_cp['axis']) * 3,
             'source_factor_exact': True, 'old_rotation_squared': old_squared,
+            'caller_supplied_gas_temperature': incoming_gas_temperature_k is not None,
             'incoming_state': old_state.__dict__,
             'incoming_contact_load_n': double(0x12d8),
             'volume_queries': len(queries), 'fields': comparisons,

@@ -23,7 +23,13 @@ from tyres.reconstruction.tgm_input import load_tgm
 R1 = Path(__file__).resolve().parents[2] / 'tyres/cache/tgm/BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm'
 
 
-def compare(folder: Path) -> dict:
+def compare(folder: Path, *, input_regions: dict[str, bytes] | None = None) -> dict:
+    """Replay with native dynamic inputs or explicit caller-supplied regions.
+
+    Native packets remain the comparison target. Overrides are accepted only
+    for the complete pool/left/right thermal allocations; other motion and
+    sector-control inputs retain their captured provenance.
+    """
     folder = Path(folder)
     before = json.loads((folder / 'before.json').read_text(encoding='utf-8'))
     manifest = validate_directory(folder, before, before['target_tgm_sha256'])
@@ -38,6 +44,19 @@ def compare(folder: Path) -> dict:
 
     initial, entry, native = packet(25), packet(28), packet(29)
     meta, raw, ranges = entry
+    supplied_regions = []
+    if input_regions is not None:
+        if set(input_regions) != {'pool', 'left', 'right'}:
+            raise ValueError('Complete pool/left/right thermal inputs required')
+        replacement = bytearray(raw)
+        for label, payload in input_regions.items():
+            target = ranges[label]
+            if not isinstance(payload, bytes) or len(payload) != target['size']:
+                raise ValueError(f'Thermal region size/type mismatch: {label}')
+            replacement[target['offset']:target['offset'] + target['size']] = payload
+        raw = bytes(replacement)
+        entry = meta, raw, ranges
+        supplied_regions = sorted(input_regions)
     runtime = int(meta['runtime'], 16)
     sector = (int(meta['args'][1], 16) - runtime - 0x400) // 0x60
     if not 0 <= sector < 8:
@@ -184,6 +203,7 @@ def compare(folder: Path) -> dict:
             'material_keys_remaining_native': sorted(native_only_keys),
             'source_cp_scalars_exact': len(source_cp['axis']) * 3,
             'source_factor_exact': True,
+            'caller_supplied_thermal_regions': supplied_regions,
             'gas_specific_heat': specific_heat, 'gas_factor': gas_factor,
             'candidates': candidates,
             'scope': 'one native sector with TGM-derived matching material fields except 0x98, Cp vectors and gas factor; dynamic state, Cp boundary policy and preceding contact/collision remain native inputs'}
