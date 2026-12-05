@@ -46,7 +46,7 @@ Aktueller Integrationsstand dieser Runde:
   äußeren Knoten trifft die native Endgeometrie bis auf 4,14e-14 m.
   Der Quellzustand erzeugt außerdem den Record-Vorläufer mit Kontaktlast
   und Luftvolumen. Test1 ist nach 13.400 Schritten ebenfalls konvergiert;
-  Test2 und Test3 sind inzwischen ebenfalls konvergiert; Test4–9 laufen
+  Test2–5 sind inzwischen ebenfalls konvergiert; Test6–9 laufen
   als begrenzte Serie mit Checkpoints und geprüften Übergaben. Gegen die erfassten äußeren
   nativen Knoten liegt Test1 maximal 1,215 µm daneben, die Lastsumme um
   0,396 N bei etwa 1759 N. Das ist keine bitgleiche native Trajektorie.
@@ -55,9 +55,11 @@ Aktueller Integrationsstand dieser Runde:
   Ein neuer Adapter erzeugt diese Anfangscontrols aus dem eigenen Case4:
   alle 26 verbrauchten Felder und fünf Historyfelder sind bitgleich.
   Bestehende Checkpoints behalten trotzdem ihre ursprüngliche Provenienz.
-  Die übrigen 106 konvergierten Kontaktlastfälle fehlen derzeit;
-  Fälle 7–10 bleiben bis zur Prüfung ihrer
-  Kraftvorgabe und automatischen Lastverteilungsbreite gesperrt.
+  Die übrigen 104 konvergierten Kontaktlastfälle fehlen derzeit.
+  Der native Case7-Start bestätigt inzwischen feste −2500 N und die
+  automatische Lastverteilungsbreite mit sämtlichen Kraftkomponenten exakt.
+  Die getrennte Setup-Version für Fälle 7–10 ist damit freigegeben;
+  deren vollständige Kontaktgleichgewichte stehen weiterhin aus.
 - Eine R1-Aufnahme bei 50 % Schlupf und 50 mm Einfederung ist jetzt über
   vier Quellschritte verbunden: Ringzustand, Kontaktpool, aktive Liste,
   Reibungscache, Thermalseiten und Gaszustand werden direkt weitergegeben.
@@ -88,6 +90,13 @@ Aktueller Integrationsstand dieser Runde:
   Sie startet ohne Native-Capture-Setup und besteht alle drei vorhandenen
   16-Schritt-Vergleiche. Weitere Reifen und andere Geländefälle sind noch
   außerhalb dieses engen Nachweises.
+  Ein anschließend vorab eingefrorener 256-Schritt-Lauf bei 90 °C deckt
+  eine warme Initialisierungslücke auf: Das Original aktualisiert die
+  Degradationshistorie bereits im Konstruktor. Der unveränderte vollständige
+  Zustandsvergleich besteht derzeit 0/256 Schritte; die maximale direkte
+  Kraftabweichung beträgt 0,588 N. Die Reparatur wird getrennt untersucht,
+  der prospektive Fehlbefund bleibt erhalten. Der native 8-Bit-Cachezähler
+  läuft nachweislich bei Schritt 256 von 255 auf 0 über.
 - Ein Quell-Lookup-Vorläufer erzeugt 217 der 220 Werte aus eigenem
   Case0 und der vollständigen Quellmatrix. Header 9–11 bleiben offen.
   Der Producer für sie berechnet Kontaktlast und Luftvolumen aus echten

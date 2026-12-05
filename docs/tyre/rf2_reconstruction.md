@@ -32,6 +32,20 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-05
 
+- A prospectively frozen warm R1 run now extends the evidence to 256 steps
+  at 90 °C. It exposes a missing constructor degradation-history update:
+  the unchanged v3 fails full-state parity from step 1 (0/256). The direct
+  frozen force error reaches 0.588 N; Root's independent comparison report
+  is byte-identical. The native cache generation wraps 255→0 at step 256.
+  The failure and exact frozen sources are preserved; diagnosis and repair
+  remain separate. See
+  `../../references/rf2-reconstruction/r1-v3-warm256-prospective-capture-20261205.md`.
+- The first native fixed-force Patch Case7 step confirms −2500 N, automatic
+  width −1→−2 and all 35,868 force components against source-built reference
+  geometry. A separate setup version enables Cases7–10 without changing
+  hashed Case0–6 checkpoints. This isolates the first force/setup boundary;
+  full fixed-force contact trajectories are still required. See
+  `../../references/rf2-reconstruction/sport225-case7-fixed-force-native-capture-plan-20261205.md`.
 - R1 runtime v3 now initializes from the pinned TGM and an explicit flat
   scene without a native capture setup. All nine material records,
   including both sidewall Patch tables, are generated from source
