@@ -20,6 +20,7 @@ from tyres.reconstruction.qsa_compliance import initial_compliance, compliance_f
 from tyres.reconstruction.qsa_native_crt_atan import load_atan_table
 from tyres.reconstruction.qsa_native_crt_atan_small import atan2_observed
 from tyres.reconstruction.qsa_native_crt_trig import sin_cos
+from tyres.reconstruction.qsa_geometry import geometry_from_tgm
 from tyres.reconstruction.qsa_observers import observe_ring
 from tyres.reconstruction.qsa_preparation import _field
 from tyres.reconstruction.tgm_input import load_tgm
@@ -42,8 +43,9 @@ def compare(reports: tuple[Path, ...], native_dir: Path, tgm_path: Path) -> dict
                             before['source_sha256'], before['total_mass'], reports[0])
                             for index, path in enumerate(reports)))
     factors = tuple(_field(node, 'RingAndRim')[0] for node in model.nodes)
-    inner = tuple(tuple(row['inner']) for row in before['profile'])
-    outer = tuple(tuple(row['outer'][:2]) for row in before['profile'])
+    geometry = geometry_from_tgm(model)
+    inner = tuple(g.inner for g in geometry)
+    outer = tuple(g.outer for g in geometry)
     table = load_atan_table(Path(before['source']))
     with ExitStack() as stack:
         stack.enter_context(patch.object(math, 'atan2',
@@ -54,6 +56,19 @@ def compare(reports: tuple[Path, ...], native_dir: Path, tgm_path: Path) -> dict
                                    factors, inner, outer,
                                    section_count=122, layer_count=2)
                       for state in states)
+    native_inner = tuple(tuple(row['inner']) for row in before['profile'])
+    native_outer = tuple(tuple(row['outer'][:2]) for row in before['profile'])
+    if len(inner) != len(native_inner) or len(outer) != len(native_outer):
+        raise ValueError('Source/native authoring profile length')
+    geometry_comparison = {
+        'inner_exact_pairs': sum(a == b for a, b in zip(inner, native_inner)),
+        'outer_exact_pairs': sum(a == b for a, b in zip(outer, native_outer)),
+        'inner_max_abs_error': max(abs(x-y) for a, b in zip(inner, native_inner)
+                                   for x, y in zip(a, b)),
+        'outer_max_abs_error': max(abs(x-y) for a, b in zip(outer, native_outer)
+                                   for x, y in zip(a, b)),
+        'node_count': len(inner),
+    }
     # The API requires a fifth observation even when stage 4 is skipped.
     source = compliance_from_tests(initial_compliance(), before['total_mass'],
                                    *rings, rings[3], through_test=3)
@@ -64,6 +79,8 @@ def compare(reports: tuple[Path, ...], native_dir: Path, tgm_path: Path) -> dict
                 source_lineage=list(lineage),
                 native_manifest_sha256=sha(native_dir / 'manifest.json'),
                 native_case3_matrix_sha256=sha(native_dir / 'case3_matrix.bin'),
+                profile_source='geometry_from_tgm(model) with source libm authoring geometry; pinned native CRT atan/trig only in ring observer',
+                geometry_comparison=geometry_comparison,
                 source_rings=[dict(case=i, center=r.center, rotation=r.rotation)
                               for i, r in enumerate(rings)],
                 source_compliance=source['matrix'],

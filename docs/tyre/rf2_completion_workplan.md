@@ -21,10 +21,16 @@ koordiniert ausschließlich der Hauptagent.
 
 Aktueller Integrationsstand dieser Runde:
 
-- Der Strukturagent hat Case3 bis zum nativen Abschluss bei Schritt 12.400
-  selbst konvergiert; alle geprüften Knotenzustände und der Controller sind
-  bitgenau. Case4 läuft aus einem eigenen frischen Zustand; der gemeinsame
-  Matrixbau ist vorbereitet. Die neue Netzbeschleunigung ist bis Schritt 100
+- Alle fünf Strukturtests sind aus integrierten Quellzuständen konvergiert:
+  20.000 / 48.000 / 30.000 / 12.400 / 12.400 Schritte.
+  Der vollständige 6×6-Matrixbau ergibt 32/36 bitgenaue Compliancewerte;
+  vier ältere Fx/Mx-Felder weichen maximal 1,09e-17 ab. Alle neuen Fy/My-Felder
+  sind exakt. Die Inversion nativer C reproduziert alle zwölf gespeicherten
+  nativen Inverswerte; aus Quell-C entstehen entsprechend kleine Abweichungen.
+  MATLAB reproduziert die zwölf Quell-Inverswerte exakt und erhält sie im
+  MAT-Roundtrip. Case3 besitzt zusätzlich einen vollständigen nativen
+  Endzustandsvergleich; Case4 einen Setup- und Matrixvergleich.
+  Die neue Netzbeschleunigung ist bis Schritt 100
   samt Rotationsaktualisierung und zwei Kraftauswertungen unabhängig geprüft;
   eine Umstellung erhält die ursprünglichen Checkpoints als Elternzustände.
   Ein neuer nativer Case3-Lauf bestätigt den ersten 100er-Block und den
@@ -64,7 +70,8 @@ Aktueller Integrationsstand dieser Runde:
   Matrixfelder besitzen noch sehr kleine Quellzustandsabweichungen.
 - Die erste unabhängige volle Case3/Fy-Integration trifft alle 11.956
   Knotenzustände an den geprüften Grenzen bitgenau. Case3 ist abgeschlossen;
-  die Case4-Gesamtkonvergenz ist noch offen.
+  Case4 ist ebenfalls abgeschlossen; seine native Knotentrajektorie ist
+  bisher nicht direkt aufgezeichnet.
 - Patch- und Lookup-Weiterverarbeitung sowie viele Runtime-Teilphasen sind
   isoliert geprüft. Native Zwischenzustände in diesen Teilvergleichen
   gelten weiterhin als Orakeleingaben, bis ihr Producer selbst verbunden ist.

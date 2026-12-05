@@ -108,3 +108,29 @@ Quellhashes und Ergebnis stehen in
 `references/rf2-reconstruction/matlab-compliance-inverse-20261122.json`.
 Herleitung: `rf2_qsa_compliance_matrix.md`; Python-Referenz:
 `tyres/reconstruction/gaussian_solver.py` und `qsa_compliance.py`.
+
+## Vollständige Matrix aus fünf Quell-Strukturtests
+
+Am 05.12.2026 wurde die aus fünf konvergierten Sport225-Quellzuständen
+berechnete 6×6-Compliance mit `rf2SourceStructuralMatrixSmoke` in MATLAB
+R2025b Update 5 verwendet. Alle zwölf kompakten Inverswerte stimmen bitgenau
+mit der Python-Inversion dieser Quellmatrix überein. Compliance, vollständige
+Inverse, Rechentraces und Herkunftsbericht bleiben beim MAT-Roundtrip erhalten.
+Der unabhängig per MATLAB-Matrixprodukt gemessene Identitätsrest ist
+`2.220446049250313e-16`. Der Quellenlauf besitzt weiterhin die im
+Rekonstruktionsbericht dokumentierten nativen Anfangskontroll-Vorfahren.
+
+```matlab
+addpath('tyres/matlab/functions');
+rf2SourceStructuralMatrixSmoke( ...
+    'tyres/output/reconstruction/sport225-source-full6x6-matrix-20261205-v3.json', ...
+    'tyres/output/reconstruction/sport225-source-matrix-export.mat');
+```
+
+Der Export verlangt einen frischen MAT-Ausgabepfad. Der Quellenbericht muss
+fünf erfolgreich konvergierte Fälle enthalten; eine singuläre Matrix oder
+abweichende kompakte Inverswerte werden abgelehnt. Nachweis der ausgeführten
+Prüfung: `tyres/output/reconstruction/sport225-source-full6x6-matlab-review-20261205.json`.
+Auch der bestehende R1-Lookup-Smokecheck wurde am selben Datum mit frisch
+erzeugter 60×52-Tabelle und sieben Profilstützstellen erfolgreich wiederholt;
+MAT-Daten und JSON-Bytes bleiben unverändert.

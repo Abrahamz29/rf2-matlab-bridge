@@ -84,11 +84,15 @@ bitwise equal, with exactly equal ramp, damping and adaptive history.
 `tyres/tools/compare_sport_case3_matrix.py` reconstructs the compliance
 prefix through Case 3 from independent source0–3 ring observations, using
 the observed native CRT angle/trigonometric behavior. Its report
-`sport225-case3-matrix-prefix-comparison-20261205.json` matches 32 of 36
+`sport225-case3-matrix-prefix-comparison-20261205-v2.json` matches 32 of 36
 native C doubles bitwise. All eight Fy/Case-3 entries match exactly. The
 only differences are the previously documented Fx/Mx words at indices
 0, 3, 18 and 21; maximum absolute difference is
 `1.0938709212295143e-17`.
+The v2 comparison constructs the 49 inner/outer authoring profile pairs
+directly from the TGM with `geometry_from_tgm(model)`; all 49 pairs match
+the native profile bitwise. Native profile data is used only to compare,
+not as an observer input.
 
 Case 4 has separate new source entry, first-step, checkpoint and bounded
 solver files. Its entry rejects partial Case-3 reports before creating any

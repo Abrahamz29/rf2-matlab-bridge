@@ -32,6 +32,18 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-05
 
+- All five Sport225 one-point structural source tests now converge. Case4
+  completes at step 12,400 with residual 0.014251043798718815 N, enabling
+  the complete 6×6 compliance and compact inverse from five computed states.
+  Compliance matches 32/36 native words; all new Fy/My fields are exact.
+  Four prior Fx/Mx differences are at most 1.09e-17. Inverting native C
+  reproduces all twelve stored native inverse words exactly, isolating the
+  source inverse differences to those four C inputs. MATLAB independently
+  reproduces all twelve source compact inverse values and their MAT roundtrip.
+  Native idle initialization ancestry and the missing direct Case4 node
+  trajectory comparison remain declared. See
+  `../../references/rf2-reconstruction/sport225-case4-source-setup-20261205.md`
+  and [the MATLAB interface](rf2_reconstruction_matlab.md).
 - The standalone R1 engine now advances sixteen connected tyre steps without
   opening a file after initialization. An independent native sixteen-step
   recording validates every step's force/torque, defined contact-pool bytes,
