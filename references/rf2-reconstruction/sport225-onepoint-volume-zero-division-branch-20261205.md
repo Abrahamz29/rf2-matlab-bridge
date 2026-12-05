@@ -1,5 +1,18 @@
 # Sport225-Einpunkt: tatsächlicher nativer Volumen-Blend-Zweig
 
+**Nachtrag nach Abschluss der 115 Tests am 2026-12-05:** Der finale reine
+Speicher-Snapshot `tyres/output/reconstruction/sport225-final-idle-lookup-patch-20261205-run1/report.json`
+enthält alle 110 Testpaare, 11 PatchR-Blöcke und den geschriebenen Lookup-Record.
+Case 0 und die tatsächlich gewählten Seitenfälle 2/4/6 haben jeweils positives
+R[10]; alle sieben Case-Koordinaten sind identisch mit der Einpunkt-Query.
+Der unten hergeleitete `DIVSD 0/0`-Zweig wurde damit in dieser Folge tatsächlich
+genommen. Header9–11 sind jeweils NaN mit Rohbitmuster
+`0xfff8000000000000`. Die Source-Kubikinterpolation reproduziert alle 44
+gespeicherten R[10..13]-Wörter der elf Fälle bitgenau; Bericht und Rechenweg:
+`tyres/output/reconstruction/sport225-final-patch-volume-fit-20261205.json`
+und `tyres/tools/compare_sport225_final_patch_volume.py`. Die unten stehende
+Beschreibung fehlender finaler Orakel dokumentiert den früheren Kenntnisstand.
+
 Stand: 2026-12-05. Read-only-Prüfung der lokalen ModMode-Decompilation `tyres/output/reconstruction/modmode-runtime/0x14099f260.c` (SHA-256 `428849b4c1896996d6bdd6a348f3b82fc0e8e1f817ce3c22b923895029a688fb`) und der zugehörigen ASM (SHA-256 `de3f2458490af5b8f0672bf9c5d6bf287ccf7653da316733283978058a7b2fd9`). Installiertes ModMode-Image und Sport225-TGM sind in `sport225-onepoint-legacy-build-20261130.md` identifiziert. Kein neuer Targetlauf und kein Targetwrite.
 
 ## Tatsächliche Koordinaten und Verzweigungen
