@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "kind": "sport225_explicit_idle_scenario",
+  "initial_gauge_pressure_pa": 150000.0,
+  "initial_gas_temperature_k": 298.15,
+  "initial_carcass_temperature_k": 298.15,
+  "ambient_pressure_pa": 101325.0,
+  "time_scale_s": 7e-07,
+  "step_factor": 1.0,
+  "initial_ramp": 1.0,
+  "initial_damping": 0.99,
+  "provenance": {
+    "initial_gauge_pressure_pa": "ModMode constructor 0x1409ac190.c QSA+0x48 minus QSA+0x38",
+    "initial_gas_temperature_k": "ModMode constructor 0x1409ac190.c QSA+0x58",
+    "initial_carcass_temperature_k": "ModMode constructor 0x1409ac190.c QSA+0x60",
+    "ambient_pressure_pa": "ModMode constructor 0x1409ac190.c QSA+0x38",
+    "time_scale_s": "ModMode constructor 0x1409ac190.c QSA+0x8 pre-calibration value; calibrated source report replaces it",
+    "step_factor": "ModMode constructor 0x1409ac190.c QSA+0x10",
+    "initial_ramp": "ModMode constructor 0x1409ac190.c QSA+0x18",
+    "initial_damping": "ModMode constructor 0x1409ac190.c QSA+0x28"
+  }
+}
