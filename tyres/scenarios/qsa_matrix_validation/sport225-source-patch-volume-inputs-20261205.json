@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "kind": "sport225_source_patch_volume_input",
+  "entries": [
+    {
+      "case": 0,
+      "test": 0,
+      "report": "tyres/output/reconstruction/sport225-patch-case0-batch-seg18-20261205.json"
+    },
+    {
+      "case": 0,
+      "test": 1,
+      "report": "tyres/output/reconstruction/sport225-patch-case0-test1-fast-seg17-20261205.json"
+    }
+  ]
+}
