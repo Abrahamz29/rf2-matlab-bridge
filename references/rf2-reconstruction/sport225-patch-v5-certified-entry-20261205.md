@@ -59,3 +59,13 @@ gestartet. Der erste Case7/Test0-Abschnitt erreicht 2000 Schritte und
 Nur echte Abschlüsse dürfen in die R/D-Produktion eingehen. Frühere V5-Probeoutputs mit dem
 Vorzertifikat `...complete-20261205.json` bleiben isolierte, nicht
 autoritative Implementierungsprüfungen.
+
+Die V5-Serie erreichte für Case7/Test0 die feste Ressourcengrenze
+`30000` Schritte mit `0.022295987120185323 N` Restkraft gegenüber
+`0.019311250722447982 N` Schwelle. Der Test ist **nicht konvergiert**.
+Report und `case7-test0-v5-seg15.checkpoint` bleiben als unveränderte,
+hashgebundene offene Migrationsgrenze erhalten; kein späterer Test wurde
+gestartet. Die Restkraft sank zwischen 20000 und 30000 Schritten von
+`0.137124` auf `0.022296 N`. Eine getrennte V6-Fortsetzung wird aus
+diesem Zustand aufgebaut; der V5-Kern und sein 30000er-Limit bleiben
+eingefroren.

@@ -34,6 +34,14 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-05
 
+- Source fixed-force Patch Case7/Test0 now genuinely converges at step
+  30,800. The original V5 resource ceiling at 30,000 remains preserved as
+  an incomplete parent. An additive V6 counter adapter reuses the unchanged
+  C4 DLL, with independent full-state/reference comparisons across aligned
+  and unaligned boundaries. Root and the journaled series reproduce the
+  same completed state. Final native contact-load/volume errors are
+  9.68e-9 N and 9.72e-17 m³; the remaining Cases7..10 tests continue.
+  See `../../references/rf2-reconstruction/sport225-patch-v6-60k-boundary-20261205.md`.
 - The singleton source Lookup now contains all 220 diagnostic words. Twenty
   genuinely integrated Case0/1 contact tests and a certified deterministic
   equivalence supply the seven volume cases. A genuine Case2/Test0 run

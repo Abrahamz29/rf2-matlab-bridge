@@ -80,10 +80,14 @@ Aktueller Integrationsstand dieser Runde:
   automatische Lastverteilungsbreite mit sämtlichen Kraftkomponenten exakt.
   Die getrennte Setup-Version für Fälle 7–10 ist damit freigegeben;
   deren vollständige Kontaktgleichgewichte stehen weiterhin aus.
-  Die separate V5-Serie Cases7–10 läuft inzwischen aus dem zertifizierten
-  Einpunkt-Übergang. Root hat Entry und Zwei-Schritt-Start unabhängig
-  reproduziert; der V4-Physikkern bleibt unverändert. Jeder folgende Test
-  verlangt wieder einen tatsächlich konvergierten V5-Vorgänger.
+  Die separate Tangentialkraftserie startet aus dem zertifizierten
+  Einpunkt-Übergang. V5 erreichte zuerst seine 30.000er-Ressourcengrenze;
+  eine geprüfte additive V6-Hülle setzt denselben Zustand mit derselben
+  C4-DLL fort. Root und die autoritative Serie erreichen für Case7/Test0
+  dieselbe echte Konvergenz bei 30.800 Schritten. Der abschließende
+  Nativevergleich trifft Kontaktlast und Volumen bis auf 9,68e−9 N und
+  9,72e−17 m³. Jeder Folgetest braucht einen wirklich konvergierten
+  V6-Vorgänger; die vollständigen vier Zehnergruppen stehen noch aus.
 - Eine R1-Aufnahme bei 50 % Schlupf und 50 mm Einfederung ist jetzt über
   vier Quellschritte verbunden: Ringzustand, Kontaktpool, aktive Liste,
   Reibungscache, Thermalseiten und Gaszustand werden direkt weitergegeben.
