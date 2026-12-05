@@ -32,6 +32,35 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-05
 
+- R1 runtime v3 now initializes from the pinned TGM and an explicit flat
+  scene without a native capture setup. All nine material records,
+  including both sidewall Patch tables, are generated from source
+  (66,744/66,744 compared bytes exact). Root independently rechecked all
+  three 16-step trajectories at 50%, 0% and 25% slip, plus a TGM-only run
+  and zero file opens after initialization. Native hub poses are external
+  prescribed motion in the bitwise comparisons; the independently
+  prescribed straight-hub force series differs by at most 1.05e-11 N.
+  The scope remains this R1 TGM, flat material-zero terrain and 2400 Hz.
+  See `../../references/rf2-reconstruction/r1-tgm-scene-runtime-v3-20261205.md`.
+- The complete native Sport225 singleton-axis run has now finished all
+  115 tests. A twice-checked idle snapshot preserves eleven final PatchR
+  and PatchD blocks, all 110 test headers and the 220-word Lookup record.
+  Header 9..11 are actually NaN (0xfff8000000000000), confirming the
+  predicted zero-over-zero blend branch. Native F/V samples reproduce all
+  44 final volume-fit coefficients bitwise. This is formula parity with
+  native samples, separate from completing the source contact trajectories.
+  The singleton dataset is not a finite production lookup export. See
+  `../../references/rf2-reconstruction/sport225-final-patch-volume-oracle-20261205.md`.
+- The Sport225 initial QSA controls no longer require a native idle seed
+  in the new source branch. Thirteen source calibration trials reproduce
+  the native relaxation time exactly; Root also independently recomputed
+  it. A fresh source-only 100-step Case0 run matches the established first
+  four-step state/controller checks and the available step-100 metrics.
+  Its bounded continuation genuinely converges at step 22,000 with residual
+  0.000125183 N below 0.000193113 N. Root rechecked all 24 parent hash links,
+  the terminal metric and an independent four-step continuation. This remains
+  separate from the older converged lineage; no mixed-lineage C is claimed.
+  See `../../references/rf2-reconstruction/sport225-case0-source-idle-terminal-20261205.md`.
 - The source LookupV2 precursor now derives 217 indexed words from the
   independently integrated Case0 and complete source compliance matrix.
   Header 9..11 remain absent. A separate provenance-checked producer
@@ -39,8 +68,8 @@ node counts disagree with their payload size must not be reshaped as valid data.
   source Patch tests. Its current partial input contains only two of the
   seventy required tests. The singleton-axis validation TGM has a native
   volume-blend 0/0 branch when a selected side's constant coefficient is
-  positive; no final post-Patch oracle has yet established which result
-  this run writes. See
+  positive; the completed native run now confirms NaN in all three words,
+  as documented above. See
   `../../references/rf2-reconstruction/sport225-source-lookup-precursor217-20261205.md`
   and `../../references/rf2-reconstruction/sport225-onepoint-volume-zero-division-branch-20261205.md`.
 - A genuinely prospective R1 operating point at 40 mm deflection and zero
@@ -50,7 +79,8 @@ node counts disagree with their payload size must not be reshaped as valid data.
   all sixteen steps on both existing native runs. The frozen failure is
   preserved and is not relabelled as a heldout success. A third prediction,
   45 mm/25% slip, binds all 97 loaded source files and its comparator before
-  native capture. See
+  native capture. That prospective 25% run subsequently passed all sixteen
+  full-state steps; its exact frozen sources are archived separately. See
   `../../references/rf2-reconstruction/r1-heldout04-branch-and-cache-repair-20261205.md`
   and `../../references/rf2-reconstruction/r1-heldout045-slip25-capture-plan-20261205.md`.
 - All five Sport225 one-point structural source tests now converge. Case4
@@ -65,7 +95,7 @@ node counts disagree with their payload size must not be reshaped as valid data.
   trajectory comparison remain declared. See
   `../../references/rf2-reconstruction/sport225-case4-source-setup-20261205.md`
   and [the MATLAB interface](rf2_reconstruction_matlab.md).
-- The standalone R1 engine now advances sixteen connected tyre steps without
+- The earlier standalone R1 engine advances sixteen connected tyre steps without
   opening a file after initialization. An independent native sixteen-step
   recording validates every step's force/torque, defined contact-pool bytes,
   active list, friction cache, thermal sides, four gas scalars and all ten
@@ -74,7 +104,8 @@ node counts disagree with their payload size must not be reshaped as valid data.
   scratch carry is unnecessary. Explicit scene geometry and the TGM now
   generate initial segments, BVH topology/maps, sector layout and thirteen
   Patch-axis controls. Unresolved reader/material descriptors and sparse
-  initial controls remain one-time fixture inputs.
+  initial controls were one-time fixture inputs in that version. The TGM-only
+  v3 initializer above closes that initialization boundary for the stated scene.
   See `../../references/rf2-reconstruction/r1-independent-runtime-engine-20261205.md`
   and `../../references/rf2-reconstruction/r1-runtime16-scratch-capture-20261205.md`.
 - Sport225 Patch Case0/Test0 now genuinely converges after 13,700 source

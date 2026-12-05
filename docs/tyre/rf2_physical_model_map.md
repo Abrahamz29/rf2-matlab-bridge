@@ -158,12 +158,16 @@ nachzubildenden Modell.
    Betriebspunkte müssen daraus noch vollständige Lookup/Patch-Daten bilden;
    der Quell-Lookup umfasst bisher 217 von 220 Werten.
 2. Die verbundene Zeitintegration für Ring, Kontakte, Kraft, Wärme, Gas und
-   Verschleiß läuft sechzehn Schritte. Verbliebene einmalige
-   Initialdeskriptoren sind noch durch vollständig erklärte TGM-/Szenen-
-   Producer abzulösen. Ein zweiter Betriebspunkt deckte einen fehlenden
+   Verschleiß läuft sechzehn Schritte. Für den geprüften R1-Reifen erzeugt
+   Runtime v3 die Anfangsszene und alle neun Materialblöcke aus TGM und
+   erklärten Bodeneingaben; native Anfangssnapshots sind nicht mehr nötig.
+   Ein zweiter Betriebspunkt deckte einen fehlenden
    positiven Patch-Achsenfaktor und die Cache-Abschlussphase auf; die
-   Reparatur ist an den vorhandenen Daten geprüft. Eine neue vorab
-   eingefrorene Betriebspunktvorhersage wartet auf den nativen Vergleich.
+   Reparatur ist an den vorhandenen Daten geprüft. Eine weitere vorab
+   eingefrorene Betriebspunktvorhersage hat den nativen Vergleich bestanden.
+   Andere Reifen, Geländearten und längere Zeitverläufe benötigen weitere
+   Prüfungen. Die künstliche Einpunkt-QSA liefert im nativen Volumen-Blend
+   NaN; ein vollständiger endlicher Lookup benötigt ein geeignetes Gitter.
 3. Diese Kette an weiteren Reifen und Zuständen prüfen. Für Aussagen über
    reale Reifengüte sind zusätzlich unabhängige Messdaten nötig.
 

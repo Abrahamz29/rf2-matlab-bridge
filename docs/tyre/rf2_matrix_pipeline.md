@@ -389,7 +389,9 @@ Header 9–11 fehlen ausdrücklich. Ihre
 benötigt weitere abgeschlossene Patch-Tests. Bei der künstlich auf je einen
 Achsenwert reduzierten TGM kann der native Seitenfall-Blend außerdem
 [tatsächlich durch 0/0 laufen](../../references/rf2-reconstruction/sport225-onepoint-volume-zero-division-branch-20261205.md).
-Ein endlicher vollständiger Export wird damit noch nicht behauptet.
+Der abgeschlossene native 115-Test-Lauf bestätigt jetzt NaN in Header 9–11
+mit jeweils den Bits `0xfff8000000000000`. Für einen endlichen vollständigen
+Export wird ein geeignetes mehrpunktiges Gitter benötigt.
 
 ### PatchV1: elf bedingte Kontaktfelder
 
@@ -403,21 +405,26 @@ Glättungsschritt auf null begrenzt wird. Die vorgelagerte Erzeugung der zehn
 Kontakttests aus TGM und Strukturzustand ist damit noch nicht reproduziert.
 [Native Patch-Messung](../../references/rf2-reconstruction/sport225-patch-case0-capture-route-20261130.md).
 
-Im vorhandenen Abschluss-Paket liegt bereits das erste finale `PatchR`-Double.
+Im älteren Abschluss-Paket lag zunächst nur das erste finale `PatchR`-Double.
 Aus denselben zehn nativen Testdatensätzen ergibt die Quellrechnung für diesen
-Wert ein bitgenaues Ergebnis (**1/16**); die übrigen 15 finalen Werte wurden
-noch nicht erfasst. Für 49 Profilknoten wählen beide nativen Mittelpunkt-Indizes
+Wert ein bitgenaues Ergebnis (**1/16**); die übrigen 15 finalen Werte waren
+damals noch nicht erfasst. Für 49 Profilknoten wählen beide nativen Mittelpunkt-Indizes
 Knoten 24. [Retained-R-Beleg](../../references/rf2-reconstruction/sport225-retained-final-patch-r0-20261130.md).
 Die aus zwei getrennten nativen Testserien berechneten 16-Werte-Kandidaten
-sind ebenfalls bitgenau gleich; für `R[1..15]` fehlt aber weiterhin ein
-nativer Endblock zum Vergleich.
+sind ebenfalls bitgenau gleich. Der am 05.12. gesicherte native Endblock
+bestätigt inzwischen sämtliche 16 Werte sowie alle 30.576 D-Bytes im
+unabhängigen Laufvergleich.
 [Kandidatenvergleich](../../references/rf2-reconstruction/sport225-patch-r-candidate-crossrun-20261130.md).
+[Finaler Orakelvergleich](../../references/rf2-reconstruction/sport225-final-patch-case0-crossrun-20261205.md).
 
 Aus diesem Quellkandidaten und dem nativen unbelasteten Volumen liegt für
 den Sport225-MID-Punkt auch ein rechnerischer Kandidat für LookupV2-Header
-9..11 vor. Die drei Werte sind mangels finaler nativer PatchR- und
-Lookup-Aufnahme ausdrücklich **nicht** als bitgenau validiert.
+9..11 vor. Dieser ältere MID-Kandidat ist kein Nachweis für den abschließenden
+Seitenfall-Blend; die finale Aufnahme zeigt dessen NaN-Grenzfall. Dagegen
+reproduziert der Quellfit aus den nativen F/V-Stützwerten sämtliche 44
+finalen Volumenkoeffizienten aller elf PatchR-Fälle bitgenau.
 [MID-Volumenkandidat](../../references/rf2-reconstruction/sport225-mid-volume-header-candidate-20261130.md).
+[Finaler Volumenfit](../../references/rf2-reconstruction/sport225-final-patch-volume-oracle-20261205.md).
 
 In der vorbereiteten Runtime hat jedes der sieben Laufstreifenmaterialien ein Feld mit `12 Tiefen * 13 Winkelpositionen * 11 Kanälen =1716 float32`. Kanal0 ist der Grundwert, die weiteren Kanäle sind bedingte Differenzbeiträge. Druck-/Temperatur-/Rotationsdifferenzen wählen jeweils einen der beiden entsprechenden Kanäle. Zwei weitere Kanälepaare verwenden native Kraft-Rückkopplungsgrößen.
 

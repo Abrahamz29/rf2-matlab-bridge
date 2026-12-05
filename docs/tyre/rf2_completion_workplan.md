@@ -36,12 +36,18 @@ Aktueller Integrationsstand dieser Runde:
   Ein neuer nativer Case3-Lauf bestätigt den ersten 100er-Block und den
   Abschluss in allen geprüften physikalischen Zuständen und klärt die
   Anzeige-/Getterfolge.
+  Eine zusätzliche Case0-Linie startet jetzt vollständig aus TGM, erklärtem
+  Szenario und eigener Kalibrierung ohne NativeIdle und konvergiert nach
+  22.000 Schritten. Root prüfte Endkriterium, alle 24 Hashübergänge und eine
+  unabhängige kurze Fortsetzung. Die bestehende vollständige Matrix behält
+  ihre ältere Anfangsprovenienz; Linien werden nicht gemischt.
 - Der Patch-Agent hat Case0/Test0 nach 13.700 eigenen Integrationsschritten
   bis zum Konvergenzkriterium gelöst. Ein Vergleich der 637 erfassten
   äußeren Knoten trifft die native Endgeometrie bis auf 4,14e-14 m.
   Der Quellzustand erzeugt außerdem den Record-Vorläufer mit Kontaktlast
   und Luftvolumen. Test1 ist nach 13.400 Schritten ebenfalls konvergiert;
-  Test2 läuft aus dem geprüften Handoff. Gegen die erfassten äußeren
+  Test2 und Test3 sind inzwischen ebenfalls konvergiert; Test4–9 laufen
+  als begrenzte Serie mit Checkpoints und geprüften Übergaben. Gegen die erfassten äußeren
   nativen Knoten liegt Test1 maximal 1,215 µm daneben, die Lastsumme um
   0,396 N bei etwa 1759 N. Das ist keine bitgleiche native Trajektorie.
   Das Profil stammt bereits aus dem eigenen strukturellen Case0;
@@ -49,7 +55,7 @@ Aktueller Integrationsstand dieser Runde:
   Ein neuer Adapter erzeugt diese Anfangscontrols aus dem eigenen Case4:
   alle 26 verbrauchten Felder und fünf Historyfelder sind bitgleich.
   Bestehende Checkpoints behalten trotzdem ihre ursprüngliche Provenienz.
-  Die übrigen 108 konvergierten Kontaktlastfälle fehlen derzeit;
+  Die übrigen 106 konvergierten Kontaktlastfälle fehlen derzeit;
   Fälle 7–10 bleiben bis zur Prüfung ihrer
   Kraftvorgabe und automatischen Lastverteilungsbreite gesperrt.
 - Eine R1-Aufnahme bei 50 % Schlupf und 50 mm Einfederung ist jetzt über
@@ -75,14 +81,21 @@ Aktueller Integrationsstand dieser Runde:
   Reparatur trifft beide vorhandenen 16-Schritt-Läufe. Dieser Nachvergleich
   ersetzt keine unabhängige Bestätigung. Der dritte Betriebspunkt bei
   45 mm/25 % Schlupf ist mit allen 97 geladenen Quelldateien vor der
-  nativen Aufnahme eingefroren. Einmalige Reader-/Materialdeskriptoren
-  bleiben deklarierte Eingaben.
+  nativen Aufnahme eingefroren und hat anschließend 16/16 Schritte ohne
+  Nachanpassung bestanden. Seine exakten Quelldateien sind archiviert.
+  Die nachfolgende Runtime v3 erzeugt auch den gesamten neunfachen
+  Materialblock und die erklärten Bodendeskriptoren aus TGM und Szene.
+  Sie startet ohne Native-Capture-Setup und besteht alle drei vorhandenen
+  16-Schritt-Vergleiche. Weitere Reifen und andere Geländefälle sind noch
+  außerhalb dieses engen Nachweises.
 - Ein Quell-Lookup-Vorläufer erzeugt 217 der 220 Werte aus eigenem
   Case0 und der vollständigen Quellmatrix. Header 9–11 bleiben offen.
   Der Producer für sie berechnet Kontaktlast und Luftvolumen aus echten
   Patch-Endzuständen; die kubische Anpassung und die sieben Fallmischungen
   sind hergeleitet. Die künstliche Einpunkt-QSA besitzt außerdem eine
-  belegte mögliche 0/0-Grenze im nativen Volumen-Blend. Ein Produktionsgitter
+  nun direkt beobachtete 0/0-Grenze im nativen Volumen-Blend: Ein vollständiger
+  nativer 115-Test-Lauf schreibt tatsächlich NaN in Header9–11. Alle elf
+  finalen Patch-Blöcke und 110 Testheader sind gesichert. Ein Produktionsgitter
   mit mehreren Achsenwerten ist davon getrennt aufzubauen; die 217 Werte
   sind kein vollständiger TGM-Lookup-Export.
 
