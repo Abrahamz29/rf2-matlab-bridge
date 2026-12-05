@@ -24,14 +24,22 @@ koordiniert ausschließlich der Hauptagent.
 
 Aktueller Integrationsstand dieser Runde:
 
+**Wörtliche Abschlussanforderung:** Die erste Planfassung (`7feff7e`)
+nennt 110 fehlende konvergierte Kontaktlastfälle. Der abschließende Pfad
+rechnet deshalb alle 110 Tests tatsächlich: V7 für Cases0/1 und eine
+additive V8-Journalfortsetzung für Cases2–10, bei unverändertem
+V7-Solver/C4-Rechenkern. Die vorhandenen Äquivalenzbelege für identische
+Singleton-Fälle bleiben eigenständige Analyseergebnisse; sie werden für
+diesen Vollnachweis nicht als weitere eigene Integrationen gezählt.
+
 **Korrektur des Patch-Ablaufs:** Die unten erhaltenen vollständigen
 Case0/1- und Äquivalenzbefunde beschreiben die frühere Kaltstartlinie.
 Ein nativer Codeaudit belegt inzwischen frische Test0, Positionsübernahme
 bei Test1 und `2·latest−previous` bei Test2–9. Zwei isolierte Source-Läufe
 mit dieser Regel treffen die native Endlast bis auf etwa 1,3e−8 N und
 das Volumen bis auf 5e−16 m³. Die V6-Kaltserie wurde nach Case7/Test4
-angehalten; eine additive V7-Warmserie mit eigenem Herkunfts- und
-Zyklusnachweis ersetzt sie für die noch offene Ablaufabnahme.
+angehalten; die reale V7-/V8-Warmfolge ersetzt sie für die noch offene
+110er-Ablaufabnahme.
 Der unveränderte C4-Rechenkern ist für Null- und Tangentiallasten geprüft.
 [Nativer Reset/Cache](../../references/rf2-reconstruction/sport225-patch-native-test-reset-audit-20261205.md),
 [Kausaltest](../../references/rf2-reconstruction/sport225-patch-case7-warm-start-causal-probe-20261205.md).

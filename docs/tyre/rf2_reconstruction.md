@@ -34,6 +34,13 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-05
 
+- Completion-scope audit against the first workplan (`7feff7e`) confirms
+  110 explicitly named contact-load cases. The final dataset will contain
+  110 actual integrations: ongoing V7 Cases0/1, then additive V8 Cases2..10
+  with the unchanged V7/C4 solver. The five singleton-equivalent cases will
+  also be genuinely computed. The earlier equivalence results remain
+  separate diagnostics and are not counted as additional integrations.
+
 - The first complete native-order warm Patch case is now Case0: the genuine
   legacy Test0 plus nine V7 successors supply all ten equilibria. Unchanged
   V3 processing gives 7,643/7,644 bit-identical D values, maximum error

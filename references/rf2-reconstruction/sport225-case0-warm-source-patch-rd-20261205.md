@@ -85,7 +85,9 @@ Der einzige abweichende Wert liegt in Umfangsspalte10. Der globale
 Maximalort steht im gehashten Plotbericht
 `sport225-case0-patchd-warm-plot-20261205.json`.
 
-Noch offen sind der eigene warme Case1-Zyklus und dessen echte Case2/Test0-
-Gegenprobe, die vier Tangentiallastserien7–10 und der vollständige
-Lookup-/Export-/MATLAB-Abschluss. Der einzelne vollständige Case0 ersetzt
-keinen dieser Nachweise.
+Noch offen sind der warme Case1-Abschluss und die tatsächlichen
+Cases2–10 bis Test9, insgesamt 110 echte Fit-Testabschlüsse gemäß erster
+Planfassung, sowie der Lookup-/Export-/MATLAB-Abschluss. Die reale
+Case2/Test0-Rechnung kann zugleich den Zyklusvergleich liefern; ein
+Äquivalenzbeleg wird im 110er-Enddatensatz nicht als Integration gezählt.
+Der einzelne vollständige Case0 ersetzt keinen dieser Nachweise.
