@@ -83,3 +83,25 @@ def replay_lazy_cache(runtime_contacts: dict, primitives: dict[int, dict], *,
                 permutation=permutation, allocation=bytes(records),
                 contact_cache_indices=updated_indices, stages=stages,
                 generation=generation)
+
+
+def finalize_cache(cache: dict) -> dict:
+    """Apply 989870's post-force generation sweep to dd2 and dd8.
+
+    Retained 0x140989870.c:1533-1546 compares record ordinal +0x10,
+    decrements dd2 for a stale ordinal, and swaps the permutation positions.
+    It does not erase the allocated record or a contact's stored +0x62 index.
+    """
+    count = cache['active_count']
+    permutation = list(cache['permutation'])
+    records = cache['allocation']
+    position = 0
+    while position < count:
+        if records[position * 0x60 + 0x10] != cache['generation']:
+            count -= 1
+            permutation[position], permutation[count] = (
+                permutation[count], permutation[position])
+        else:
+            position += 1
+    return {**cache, 'active_count': count,
+            'permutation': tuple(permutation)}

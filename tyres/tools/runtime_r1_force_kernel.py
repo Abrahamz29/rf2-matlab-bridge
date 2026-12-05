@@ -18,7 +18,9 @@ from compose_r1_linked_force_pool import pack_force_pool
 from tyres.reconstruction.native_sse import load_rsqrtss
 from tyres.reconstruction.runtime_contact_torque_tail import apply_contact_torque_tail
 from tyres.reconstruction.runtime_force_phase import replay_force_phase
-from tyres.reconstruction.runtime_lazy_friction_cache import replay_lazy_cache
+from tyres.reconstruction.runtime_lazy_friction_cache import (
+    replay_lazy_cache, finalize_cache)
+from tyres.reconstruction.runtime_r1_scenario import R1FlatTerrain
 from tyres.reconstruction.tgm_input import load_tgm
 
 SSE = ROOT / 'tyres/output/reconstruction/native/rf2_rsqrtss.dll'
@@ -39,9 +41,10 @@ class StaticForceScene:
     dt: float
 
     @classmethod
-    def from_capture_setup(cls, folder: Path):
+    def from_capture_setup(cls, folder: Path, *, terrain: R1FlatTerrain | None = None):
         """One-time static reader setup; never used during `advance`."""
         folder = Path(folder)
+        terrain = R1FlatTerrain() if terrain is None else terrain
         manifest = json.loads((folder / 'manifest.json').read_text())
         before = json.loads((folder / 'before.json').read_text())
         model = load_tgm(Path(before['target_tgm'])).require_valid()
@@ -63,15 +66,11 @@ class StaticForceScene:
             static.append((label, int(row['address'], 16),
                            value if key == 'default_rgba' else value[:0x5c]))
         terrain_meta = json.loads((folder / 'terrain/terrain_input-ranges.json').read_text())
-        terrain_raw = (folder / 'terrain/terrain_input.bin').read_bytes()
-        primitive_row, = [r for r in terrain_meta['ranges']
-                          if r['label'] == 'terrain primitives']
-        primitive_raw = terrain_raw[primitive_row['offset']:
-                                    primitive_row['offset'] + primitive_row['size']]
+        if terrain_meta['primitives'] != len(terrain.triangles):
+            raise ValueError('Declared terrain primitive count differs from setup')
         primitives = {int(terrain_meta['primitiveBase'], 16) + i * 24:
-                      dict(flags=primitive_raw[i * 24 + 12],
-                           material_id=primitive_raw[i * 24 + 19])
-                      for i in range(terrain_meta['primitives'])}
+                      dict(flags=terrain.flags[i], material_id=terrain.material_ids[i])
+                      for i in range(len(terrain.triangles))}
         return cls(model, int(manifest['runtime'], 16),
                    int(ranges['pool']['address'], 16),
                    int(ranges['active']['address'], 16),
@@ -85,9 +84,13 @@ class StaticForceScene:
 
 def _decode(scene: StaticForceScene, header: bytes, pool: bytes,
             active: tuple[int, ...], permutation: tuple[int, ...],
-            cache_allocation: bytes):
+            cache_allocation: bytes, *, cache_decode_count: int | None = None):
     if len(header) != 0x1408 or len(pool) != 504 * 0x108:
         raise ValueError('Full source runtime header and pool required')
+    if cache_decode_count is not None:
+        header = bytearray(header)
+        struct.pack_into('<H', header, 0xdd2, cache_decode_count)
+        header = bytes(header)
     rows = [('runtime', scene.runtime_address, header),
             ('whole contact pool', scene.pool_address, pool),
             ('active list', scene.active_address, struct.pack(
@@ -126,8 +129,18 @@ def advance(scene: StaticForceScene, *, header: bytes, pool: bytes,
     patched_pool = bytearray(pool)
     for index, cache_index in cache['contact_cache_indices'].items():
         struct.pack_into('<H', patched_pool, index * 0x108 + 0x62, cache_index)
+    # The offline reader only exposes dd2's active permutation prefix. Native
+    # 989870 first accepts a contact's stored +0x62 index by direct primitive
+    # identity, even after the post-call sweep set dd2=0. Decode all initialized
+    # cache records to preserve this direct-address path for the source replay.
+    decode_count = 0
+    for index in permutation:
+        if struct.unpack_from('<Q', cache['allocation'], index * 0x60)[0] == 0:
+            break
+        decode_count += 1
     prepared = _decode(scene, bytes(patched_header), bytes(patched_pool), active,
-                       permutation, cache['allocation'])
+                       permutation, cache['allocation'],
+                       cache_decode_count=max(cache['active_count'], decode_count))
     source = replay_force_phase(
         scene.model, prepared['runtime_contacts'], prepared['runtime_contacts'],
         dt=scene.dt, initial_force=prepared['force'],
@@ -145,6 +158,7 @@ def advance(scene: StaticForceScene, *, header: bytes, pool: bytes,
         ring_center=prepared['runtime_contacts']['ring_center'])
     predicted, next_active = pack_force_pool(
         pool, {'replay': source}, cache['contact_cache_indices'])
+    cache = finalize_cache(cache)
     return dict(pool=predicted, active=next_active, cache=cache,
                 force=source['force_before_tail'],
                 torque=torque['torque_after_tail'], replay=source,

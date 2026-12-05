@@ -30,8 +30,14 @@ from tyres.reconstruction.runtime_force_feedback import force_feedback
 from tyres.reconstruction.runtime_gas_pressure import PreparedGasCp, update_gas_pressure
 from tyres.reconstruction.runtime_heat_wear import DepthState
 from tyres.reconstruction.runtime_initial_segments import initial_angle_pairs
+from tyres.reconstruction.runtime_r1_initial_control_layout import (
+    neutral_header, observed_control_lanes,
+    initial_sector_weighted_temperature)
+from tyres.reconstruction.runtime_r1_scenario import R1OperatingPoint
 from tyres.reconstruction.runtime_ring_coupling import CoupledBody, ring_body_coupling
 from tyres.reconstruction.runtime_ring_frame import ring_frame_step
+from tyres.reconstruction.runtime_r1_source_scene import initial_contact_tree
+from tyres.reconstruction.runtime_patch_axis_controls import patch_axis_controls
 from tyres.reconstruction.runtime_sector_mass import sector_removed_mass
 from tyres.reconstruction.runtime_sector_thermal import update_sector_thermal
 from tyres.reconstruction.runtime_segment_bvh_refit import refit_segment_bvh
@@ -39,7 +45,7 @@ from tyres.reconstruction.runtime_segment_producer import produce_segments
 from tyres.reconstruction.runtime_source_gas_cp import source_gas_cp_records
 from tyres.reconstruction.runtime_source_gas_factor import source_gas_factor
 from tyres.reconstruction.runtime_thermal_schedule import thermal_sector_schedule
-from tyres.reconstruction.runtime_triangle_bvh import decode_nodes, candidates_from_bvh
+from tyres.reconstruction.runtime_triangle_bvh import candidates_from_bvh
 from tyres.reconstruction.lookup_runtime import evaluate_cubic
 from tyres.reconstruction.gas_state import initialize_gas
 from tyres.reconstruction.tgm_input import load_tgm
@@ -50,6 +56,7 @@ import hashlib
 
 @dataclass(frozen=True)
 class Scene:
+    scenario: R1OperatingPoint
     force: StaticForceScene
     rsqrtss: object
     log_speed_table: tuple
@@ -95,10 +102,15 @@ def _pack_ring(header: bytearray, ring) -> None:
     pack(header, ring)
 
 
-def from_capture_setup(folder: Path) -> tuple[Scene, State]:
+def from_capture_setup(folder: Path, *, scenario: R1OperatingPoint | None = None
+                       ) -> tuple[Scene, State]:
     """One-time fixture binding; source state is built from TGM and scenario."""
     folder = Path(folder)
-    force = StaticForceScene.from_capture_setup(folder)
+    scenario = R1OperatingPoint() if scenario is None else scenario
+    if not isinstance(scenario, R1OperatingPoint):
+        raise TypeError('Explicit R1 operating point required')
+    force = StaticForceScene.from_capture_setup(folder,
+                                               terrain=scenario.terrain)
     manifest = json.loads((folder / 'manifest.json').read_text())
     before = json.loads((folder / 'before.json').read_text())
     model = force.model
@@ -134,28 +146,28 @@ def from_capture_setup(folder: Path) -> tuple[Scene, State]:
     def lookup(query):
         return query_lookup(lookup_doc, query,
                             boundary_policy=R1_BOUNDARY_POLICY)
-    from compare_r1_linked_next_collision import region
-    tree_meta = json.loads((folder / 'terrain/segment_bvh-ranges.json').read_text())
-    tree_raw = (folder / 'terrain/segment_bvh.bin').read_bytes()
-    nodes = decode_nodes(region(tree_meta, tree_raw, 'updated segment BVH nodes'),
-                         tree_meta['node_count'])
-    source_to_slot = struct.unpack('<504H', region(tree_meta, tree_raw,
-                                                  'source to slot map'))
-    pool_ids = struct.unpack('<504H', region(tree_meta, tree_raw,
-                                            'slot to source map'))
+    if manifest['late']['triangle_count'] != len(scenario.terrain.triangles):
+        raise ValueError('Declared terrain triangle count differs from setup')
     triangles = []
-    from capture_late_triangle import decode_epoch as decode_late
-    for ordinal in range(manifest['late']['triangle_count']):
+    for ordinal, vertices in enumerate(scenario.terrain.triangles):
         sub = folder / 'late' / f'{ordinal:03d}'
         meta = json.loads((sub / 'triangle_input-ranges.json').read_text())
-        raw = (sub / 'triangle_input.bin').read_bytes()
-        triangle = decode_late(meta, raw)
-        triangles.append((tuple(tuple(x) for x in triangle['vertices']),
-                          int(meta['primitive'], 16)))
+        primitive = int(meta['primitive'], 16)
+        if primitive not in force.primitives:
+            raise ValueError('Declared terrain primitive identity mismatch')
+        triangles.append((vertices, primitive))
     pe = (ROOT / 'tyres/output/reconstruction/modmode-runtime/modmode.analysis.pe').read_bytes()
     if hashlib.sha256(pe).hexdigest() != ANALYSIS_SHA:
         raise ValueError('Pinned angle-table analysis PE changed')
     angles = initial_angle_pairs(pe_double(pe, TWO_PI_VA), pe_double(pe, INV_72_VA))
+    initial_lookup = lookup((scenario.gauge_pressure_pa,
+                             scenario.gas_temperature_k, 0.0))
+    bristle_depth = _field(model, 'Realtime', 'BristleLength', 1)[0]
+    initial_tree = initial_contact_tree(initial_lookup['node7'],
+                                        bristle_depth, angles)
+    nodes = initial_tree['nodes']
+    source_to_slot = initial_tree['source_to_slot']
+    pool_ids = initial_tree['slot_to_source']
     materials, material_report = _materials(folder, model)
     cp_data = source_gas_cp_records(model)
     _, first = load(folder, 1, 'runtime_enter', manifest['runtime'], manifest['thread'])
@@ -165,24 +177,72 @@ def from_capture_setup(folder: Path) -> tuple[Scene, State]:
                              manifest['runtime'], manifest['thread'])
     from compare_r1_linked_ring_coupling import body as decode_body
     from tyres.reconstruction.runtime_logspeed import load_native_table
-    hub_initial = decode_body(first_coupling['coupled_body'])
-    header = bytearray(first['runtime_header'])
-    ring = source_initial_state(tgm, rotation_counter=struct.unpack_from('<I', header, 0xee8)[0])
+    native_hub = decode_body(first_coupling['coupled_body'])
+    header = bytearray(neutral_header(observed_control_lanes(
+        first['runtime_header'])))
+    for offset, value in patch_axis_controls(schema['patch_cases']).items():
+        struct.pack_into('<d', header, int(offset, 16), value)
+    struct.pack_into('<d', header, 0x3f0,
+                     material_report['source_temperature_normalizer'])
+    initial_sector_temperature = initial_sector_weighted_temperature(
+        [material['98'] for material in materials],
+        scenario.gas_temperature_k)
+    for sector in range(8):
+        struct.pack_into('<d', header, 0x450 + sector * 0x60,
+                         initial_sector_temperature)
+    struct.pack_into('<I', header, 0x700, 504)
+    struct.pack_into('<d', header, 0x718, scenario.thermal_reference_radius_m)
+    struct.pack_into('<d', header, 0x818,
+                     _field(model, 'Realtime', 'StaticRoughnessEffect', 1)[0])
+    struct.pack_into('<d', header, 0xb68,
+                     _field(model, 'Realtime', 'DegradationPerUnitHistory', 32)[0])
+    struct.pack_into('<d', header, 0xb58,
+                     _field(model, 'Realtime', 'DegradationCurveParameters', 2)[0])
+    struct.pack_into('<d', header, 0xb60,
+                     scenario.degradation_history_rate)
+    struct.pack_into('<H', header, 0xdd0, 4)
+    struct.pack_into('<d', header, 0x1250,
+                     _field(model, 'Realtime', 'TireRadiationEmissivity', 1)[0])
+    struct.pack_into('<d', header, 0x1268,
+                     source_gas_factor(model)['factor_1268'])
+    struct.pack_into('<4f', header, 0x1288,
+                     *scenario.cp_boundary_policy)
+    header[0x13d0:0x13d3] = bytes((scenario.thermal_enabled,
+                                  scenario.wear_enabled,
+                                  scenario.rigid_ring_enabled))
+    # Rotation repair counter is an administrative fixture phase, supplied
+    # separately from the sparse physical control header.
+    ring = source_initial_state(tgm, rotation_counter=struct.unpack_from(
+        '<I', first['runtime_header'], 0xee8)[0],
+        nominal_radius_m=scenario.nominal_radius_m,
+        deflection_m=scenario.deflection_m,
+        longitudinal_velocity_m_s=scenario.longitudinal_velocity_m_s,
+        slip_ratio=scenario.slip_ratio,
+        gauge_pressure_pa=scenario.gauge_pressure_pa,
+        temperature_k=scenario.gas_temperature_k)
+    hub_initial = CoupledBody(ring.position, ring.velocity,
+                              ring.orientation, ring.angular_velocity,
+                              (0.0, 0.0, 0.0), (0.0, 0.0, 0.0))
+    if scenario == R1OperatingPoint() and any(
+            getattr(hub_initial, key) != getattr(native_hub, key)
+            for key in ('position', 'velocity', 'orientation',
+                        'angular_velocity', 'force', 'torque')):
+        raise ValueError('Declared source hub differs from fixture entry')
     _pack_ring(header, ring)
-    initial_lookup = lookup((150000.0, 298.15, 0.0))
     gas = initialize_gas(evaluate_cubic(initial_lookup['coefficients_float64'], 0.0),
-                         150000.0, 298.15)
+                         scenario.gauge_pressure_pa, scenario.gas_temperature_k)
     struct.pack_into('<4d', header, 0x12b0, gas.volume_m3, gas.amount_mol,
                      gas.temperature_k, gas.absolute_pressure_pa)
-    constants = source_constants(tgm, gauge_pressure_pa=150000.0,
-                                 temperature_k=298.15)
+    constants = source_constants(tgm,
+                                 gauge_pressure_pa=scenario.gauge_pressure_pa,
+                                 temperature_k=scenario.gas_temperature_k)
     first_header = first_collision['runtime_header']
     vector_begin, _, vector_capacity = struct.unpack_from('<QQQ', first_header, 0xdb8)
     query_vector = struct.unpack_from('<QQQ', first_header, 0xda0)
-    scene = Scene(force, load_rsqrtss(SSE), load_native_table(), lookup,
+    scene = Scene(scenario, force, load_rsqrtss(SSE), load_native_table(), lookup,
                   tuple(triangles), tuple(nodes),
                   source_to_slot, pool_ids, angles,
-                  _field(model, 'Realtime', 'BristleLength', 1)[0],
+                  bristle_depth,
                   tuple(materials), PreparedGasCp(cp_data['axis'], cp_data['values'],
                       struct.unpack_from('<4f', header, 0x1288)),
                   source_gas_factor(model)['factor_1268'],
@@ -192,7 +252,9 @@ def from_capture_setup(folder: Path) -> tuple[Scene, State]:
                   tuple(struct.unpack('<3d', first_frame['external_acceleration'])),
                   hub_initial,
                   str(folder))
-    return scene, State(0, bytes(header), initial_pool(model), build_sides(model),
+    return scene, State(0, bytes(header), initial_pool(
+                            model, temperature_k=scenario.gas_temperature_k),
+                        build_sides(model, temperature_k=scenario.gas_temperature_k),
                         (), initial_cache(), ring, gas, 0.0, None, frozenset())
 
 
