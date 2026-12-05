@@ -5,6 +5,8 @@ eigenständig ausführbaren Struktur- und Echtzeitrechnung vervollständigen.
 Aktuelle Belege stehen im [Ledger](rf2_reconstruction.md), die physikalischen
 Bauteile in der [Modellkarte](rf2_physical_model_map.md). Eine bebilderte
 [Modellerklärung](rf2_model_explained.html) führt durch beide Rechenphasen.
+Die [Nachbau-Spezifikation](rf2_reimplementation_requirements.md) beschreibt
+die benötigten Zustände und Schnittstellen unabhängig vom Testverlauf.
 
 | Arbeitspaket | Zuständigkeit in dieser Arbeitsrunde | Konkreter Abschluss |
 |---|---|---|
@@ -132,6 +134,14 @@ Aktueller Integrationsstand dieser Runde:
   finalen Patch-Blöcke und 110 Testheader sind gesichert. Ein Produktionsgitter
   mit mehreren Achsenwerten ist davon getrennt aufzubauen; die 217 Werte
   sind kein vollständiger TGM-Lookup-Export.
+  Ein neuer geprüfter Assembler hält diese Grenze ein: Er übernimmt Header
+  9–11 erst aus sieben vollständigen Source-Fits, bindet das Profil bytegenau
+  an den strukturellen Vorläufer und schreibt vorher keine Binärdatei.
+  Eine additive IEEE-Version reproduziert den nativen Einpunkt-NaN-Zweig,
+  ohne die bisherige endliche Funktion oder laufende Checkpoints zu ändern.
+  Die [Assemblerprüfung](../../references/rf2-reconstruction/sport225-lookup-v2-assembler-review-20261205.md)
+  trennt den echten Teilstand von der isolierten Serialisierung mit
+  nativen Vergleichsstützwerten.
 
 ## Bereits gesicherter Ausgangspunkt
 
