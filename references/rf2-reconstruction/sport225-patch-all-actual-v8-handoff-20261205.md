@@ -83,3 +83,50 @@ the actual V8 wrapper report SHA-256 is
 The separate final native oracle agrees in all 7,644 PatchD float32 words
 and 8 of 16 PatchR binary64 words. Cases5–10 and the 70-fit Lookup remain
 open.
+
+Case5/Test0–9 subsequently converged. The immutable combined60 snapshot
+`tyres/output/reconstruction/sport225-patch-warm-all-actual-v8-manifest-case5full-20261205.json`
+has SHA-256 `78cb9a8e3bd737db8ec6d6a116f177f8efec078ac2cf47268a6c6d81f40e9902`.
+Its 60 entries are six complete groups; no Case6 partial result enters R/D.
+The Case5 frozen V3 R/D report SHA-256 is
+`dbeaeaca3301d0de7e16f090dd6e4757525397de284ed40a518d54dcfdf6725f`;
+the actual V8 wrapper report SHA-256 is
+`8e00ab87975a39d8a1d5f0b7ccc34b2096e883af39a082d2d1c0dad389922565`.
+The separate final native oracle agrees in all 7,644 PatchD float32 words
+and 8 of 16 PatchR binary64 words. Cases6–10 and the 70-fit Lookup remain
+open.
+
+A root posthoc interpretation of Case5's nonidentical R words is retained in
+`tyres/output/reconstruction/sport225-case5-warm-actual-r-physical-delta-20261205.json`.
+It pins the source R/report and native R11 hashes. The largest relative
+per-field difference is `2.050781103559684e-9`; the eight different fields
+are the corrected intercepts/slopes and volume-fit coefficients. Evaluating
+both volume polynomials at the same ten actual source loads
+(`434.1529456583731` to `14804.059844691381` N) gives at most
+`2.643718577388654e-15` m³ difference. This measures the numerical effect
+behind the 8/16 bit count for this case; it is not a new integration or a
+bound between samples. No native coefficient was fed back into the source
+producer.
+
+For this check, Case5's `crt_executable_sha256` and the final native
+manifest/report `source_sha256` both identify
+`0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460`.
+Thus the supplied CRT tables and this native oracle refer to the same
+executable bytes; this is a version identity check, not an extra fit test.
+
+Case6/Test0–9 subsequently converged, completing the seventy real fit tests
+used by the one-point Lookup volume producer. The immutable combined70
+manifest `tyres/output/reconstruction/sport225-patch-warm-all-actual-v8-manifest-case6full-20261205.json`
+has SHA-256 `1841fafe7cba8078de5b54a069088109ffae89597ab408364e95147f8b448127`.
+The separate 0–6 Lookup input
+`tyres/output/reconstruction/sport225-patch-warm-all-actual-v8-lookup-subset70-20261205.json`
+has SHA-256 `983ac0788208f04cf0e02ab630dd119c108c30b94b06ff7b40133b594af407d8`;
+its ordered seventy entries equal the parent entries and it binds the parent
+SHA. `derived_cases=[]` in both. The Case6 frozen V3 R/D report SHA-256 is
+`29e7cd26c41b942aae769a221b64ca4e62bb7f5345b77a877a84b37e8d078651`;
+the actual V8 wrapper report SHA-256 is
+`bf559ad234762fec0949de0a48a49e14e52808973029c6dee7875f8f494f34bf`.
+The separate final native oracle agrees in all 7,644 PatchD float32 words
+and 8 of 16 PatchR binary64 words. This does not complete the 110-test
+objective: Cases7–10 remain genuine integrations to finish, and no final
+Actual110 Lookup or bundle has been exported.

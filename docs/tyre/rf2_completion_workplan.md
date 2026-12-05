@@ -51,7 +51,15 @@ Der [Case0-Warmnachweis](../../references/rf2-reconstruction/sport225-case0-warm
 trennt diese neue Linie von den unten erhaltenen Kaltbefunden.
 Case1 ist inzwischen ebenfalls echt vollständig: Alle 7.644 D-Werte sind
 bitgleich zum Original. Die V8-Serie ist aus seinem tatsächlichen Test9
-bei Case2/Test0 gestartet; sie integriert alle übrigen Fälle ohne Sprung.
+bei Case2/Test0 gestartet. Sie hat inzwischen **Case2 bis Case6 mit je zehn
+wirklich konvergierten Tests** abgeschlossen: zusammen mit den zwanzig echten
+V7-/Legacy-Testabschlüssen von Case0/1 sind das **70/110**. Der letzte V8-Report
+für Case6/Test9 meldet 14.700 Schritte, `complete=true` und ein Residuum von
+`0,019158760922046512 N`; Report- und Checkpoint-SHA stimmen mit dem
+[V8-Journal](../../tyres/output/reconstruction/sport225-patch-cases2to10-warm-all-actual-v8-20261205/journal.json)
+überein. Beim hier gesicherten 70er-Meilenstein ging das Journal zu Case7/Test0 über. **Die vier Tangentialgruppen Cases7–10 mit 40 echten
+Tests sind anschließend vollständig zu lösen.** Der endgültige V5-Lookup, der elf-Fall-Export und
+sein MATLAB-Verbrauch bleiben an den vollständigen 110er-Nachweis gebunden.
 [Warm20 und V8-Start](../../references/rf2-reconstruction/sport225-warm20-and-actual-v8-start-20261205.md).
 
 - Alle fünf Strukturtests sind aus integrierten Quellzuständen konvergiert:
