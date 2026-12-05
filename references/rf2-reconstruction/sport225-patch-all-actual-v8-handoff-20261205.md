@@ -60,3 +60,26 @@ The independent final native oracle agrees in all 7,644 PatchD float32 words
 and 8 of 16 PatchR binary64 words. This validates the first V8 manifest and
 wrapper against a real completed group; Cases3–10 and the 70-fit Lookup remain
 open.
+
+Case3/Test0–9 also converged. The immutable 40-test snapshot
+`tyres/output/reconstruction/sport225-patch-warm-all-actual-v8-manifest-case3full-20261205.json`
+has SHA-256 `ccd9bc3f1dbd48b185abd81576847eec3aea861a65352a830756ca4aad2cd96e`.
+Its frozen V3 R/D report SHA-256 is
+`a56400c0f425e9e4411cefaa3ba4f3d79b6c5da5aaf986e7463968f559ce34cd`;
+the actual V8 wrapper report SHA-256 is
+`b0100aabd1f21ecf6bb74181a7e544f6568561a08caf7b0acde1a32aec4a25db`.
+The posthoc native oracle again agrees in all 7,644 PatchD float32 words
+and 8 of 16 PatchR binary64 words. This raises the retained actual count to
+40; Cases4–10 and the 70-fit Lookup remain open.
+
+Case4/Test0–9 subsequently converged. The immutable combined50 snapshot
+`tyres/output/reconstruction/sport225-patch-warm-all-actual-v8-manifest-case4full-20261205.json`
+has SHA-256 `455c70f89900e7a99cd074f1693c5be047b6cc9194c4fee98e919c328a489b2f`.
+It has 50 eligible actual R/D test records; an already completed Case5/Test0
+appears only in the partial inventory. The Case4 frozen V3 R/D report SHA-256
+is `4e87381ccd648b0068fce07350485f053d88c4d72774259f24765f3724c088f6`;
+the actual V8 wrapper report SHA-256 is
+`1da2317d657bf90eb0deaa6f37f6380bc4a49c4612c15dbbdb8208d834527bcd`.
+The separate final native oracle agrees in all 7,644 PatchD float32 words
+and 8 of 16 PatchR binary64 words. Cases5–10 and the 70-fit Lookup remain
+open.

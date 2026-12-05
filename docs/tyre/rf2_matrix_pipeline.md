@@ -538,8 +538,8 @@ Aktuelle Belege: [Kraftphase](../../references/rf2-reconstruction/r1-native-forc
 | Stufe | Was belegt/geprüft ist | Was daraus noch nicht folgt |
 |---|---|---|
 | TGM→Strukturinitialisierung | Reader/ASM, strikter Parser, gezielte native Geometrie-/Material-/Kraftvergleiche | Vollständige Materialidentifikation eines realen Reifens |
-| Fünf Strukturtests→C | Native Anregungen, Beobachter, 20 Zuweisungen und Vorzeichen; analytische Tests; zwei bitgleiche native Sport225-Einpunktmatrizen; erster R1-Fy-Kraftschritt bitgenau | Vollständige unabhängig berechnete Fünf-Test-Matrix mit nativer Endvergleichsserie |
-| C→K→12Headerfelder | Sechs native Löserpfade und exakte Auswahl implementiert | Gute Konditionierung beliebiger Eingaben |
+| Fünf Strukturtests→C | Für einen Sport225-Betriebspunkt fünf eigene konvergierte Quellzustände und vollständige [6×6-Quellmatrix](../../tyres/output/reconstruction/sport225-source-full6x6-matrix-20261205-v3.json); 32/36 Compliance-Doubles gegen Native bitgenau, Rest höchstens 1,0938709212295143e−17 abweichend. [Belegaudit](../../references/rf2-reconstruction/rf2-core-evidence-audit-20261205.md) | Ein mehrpunktiges Produktionsgitter oder eine identische Strukturtrajektorie für andere Reifen |
+| C→K→12Headerfelder | Sechs native Löserpfade und Auswahl; **native C→Native 12/12** bitgenau, **eigene Quell-C→Native 8/12** bitgenau (maximal 8,298666216433048e−7 Abweichung), **Quellrecord→MATLAB 12/12** exakt | Gute Konditionierung beliebiger Eingaben oder bitgleiche eigene Quellinverse 12/12 |
 | LookupV2/PatchV1 | Längen, Datentypen, Reihenfolge, Kodierung/Prüfsummen rekonstruiert | Selbst erzeugte vollständige Lookup-/Patch-Daten physikalisch validiert |
 | Lookup→Runtime52 | Siebenpunktreduktion für alle 60 R1-Gitterpunkte mit 3.120/3.120 float32-Werten; Interpolation 52/52 an innerem Testpunkt | Andere Reifen und Extrapolationen getestet |
 | Vorbereitete Kontaktphase | Reales 54-Kontakt-Paar mit Kräften/Momenten/Zuständen exakt | Vollständige unabhängige Kollisionsneuanlage und langzeitstabile Gesamtsimulation |

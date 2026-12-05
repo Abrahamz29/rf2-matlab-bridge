@@ -73,8 +73,10 @@ Das Grundprofil hat `x_0=9,876542536343862e-6 m` und
 `rx_0=8,742740175191248e-9 rad`; nur im X-Block werden diese Werte vor
 der Division abgezogen. Alle Zahlen stammen aus dem **nativen gelösten**
 Datensatz `tyres/output/reconstruction/sport225-onepoint-native-matrix-20261130/observation.json`.
-Das Beispiel erklärt die Matrixbildung, belegt aber noch keine unabhängig
-aus der TGM berechneten Fall-1-/Fall-2-Endzustände.
+Dieses **historische Zahlenbeispiel** erklärt die Matrixbildung allein aus
+nativen Endzuständen; es war damals noch kein Beleg für unabhängig gelöste
+Fall-1-/Fall-2-Endzustände. Der spätere Quellabschluss ist unten getrennt
+ausgewiesen.
 
 ## Inversion und Lookup
 
@@ -106,15 +108,34 @@ Fall-4-Matrix und ihren Lookup-Datensatz. Die unabhängige Inversion der
 **nativen** Matrix trifft alle zwölf Headerfelder bitgenau. Der Quell-Observer
 rekonstruiert aus den aufgezeichneten nativen Endknoten die Case-1- und
 Case-2-Matrizen mit je 36/36 sowie die acht My-/Mz-Felder aus Case 4 mit
-8/8 bitgenauen Werten. Das prüft Reduktion und Algebra; der eigenständige
-Strukturlöser erreicht diese Endknoten noch nicht durchgängig bitgenau.
+8/8 bitgenauen Werten. Das waren historische, isolierte Prüfungen der
+Reduktion und Algebra mit nativen Knotenzuständen als Eingabe.
 Aus dem nativen gelösten Case-0-Knotenzustand sind außerdem die acht
 Baseline-Headerfelder 0..3 und 5..8 bitgenau rekonstruiert; Feld 4 hat einen
-separaten Ringrotationsnachweis. Diese Beobachterprüfungen ersetzen keine
-eigenständige Lösung der Gleichgewichtszustände.
-Die erste beobachtete Case-5-Abweichung liegt nun in den Integrationsschritten
-98–111: Schritt 97 stimmt im Quell-Replay bitgenau, bei Schritt 112 sind
-bereits die vorherigen Kräfte verschieden. Dieser Schluss ist bedingt durch
+separaten Ringrotationsnachweis.
+
+**Neuer Fünf-Test-Quellabschluss für den Sport225-Einpunkt:** Die fünf
+Strukturtests sind nun aus eigenen Zuständen konvergiert und ergeben die
+vollständige [Quellmatrix](../../tyres/output/reconstruction/sport225-source-full6x6-matrix-20261205-v3.json).
+Gegen die getrennte native Fall-4-Aufnahme stimmen **32/36**
+Compliance-Doubles bitgenau überein; die größte absolute Abweichung der vier
+anderen beträgt `1,0938709212295143e−17`. Die aus dieser **Quellmatrix**
+berechneten zwölf kompakten Inverswerte stimmen **8/12** bitgenau mit Native
+überein, bei höchstens `8,298666216433048e−7` absoluter Abweichung. Davon
+zu unterscheiden sind die **12/12** bitgenauen Werte bei der Inversion der
+**nativen** Matrix und die **12/12** exakt übertragenen Quellwerte im
+[MATLAB-Verbrauch](../../tyres/output/reconstruction/sport225-source-full6x6-matlab-review-20261205.json)
+(Quellrecord gegen MATLAB, nicht gegen Native). Der
+[Belegaudit](../../references/rf2-reconstruction/rf2-core-evidence-audit-20261205.md)
+prüft Report- und Checkpoint-Bindungen. Der Matrixlinie liegt ein älterer
+nativer Idle-Kontrollvorfahr zugrunde; die fünf strukturellen Integrationen
+sind Quellrechnungen. Dies belegt einen Betriebspunkt, kein mehrpunktiges
+Produktionsgitter.
+
+Eine frühere Untersuchung lokalisierte die erste beobachtete Case-5-Abweichung
+in den Integrationsschritten 98–111: Schritt 97 stimmte im Quell-Replay
+bitgenau, bei Schritt 112 waren bereits die vorherigen Kräfte verschieden.
+Dieser historische Schluss ist bedingt durch
 zwei separat dokumentierte laufabhängige Headerwerte. Die Zellrotationen
 bleiben bei Schritt 112 und 127 gleich und weichen erst bei 128 ab. Details
-stehen in [der neuen Native-Aufnahme](../../references/rf2-reconstruction/sport225-case5-counter127-conditional-parity-20261130.md).
+stehen in [der damaligen Native-Aufnahme](../../references/rf2-reconstruction/sport225-case5-counter127-conditional-parity-20261130.md).
