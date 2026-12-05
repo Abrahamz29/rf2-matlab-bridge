@@ -47,3 +47,16 @@ Case2/Test0. Root independently built the combined manifest snapshot:
 two full ten-test groups eligible for R/D. Attempting to wrap the partial
 Case2 group was correctly rejected without writing output. The remaining
 Case2–10 tests and the final all-110 validation are still required.
+
+Case2/Test0–9 subsequently converged as ten genuine V8 integrations. The
+immutable 30-test snapshot is
+`tyres/output/reconstruction/sport225-patch-warm-all-actual-v8-manifest-case2full-20261205.json`
+(SHA-256 `6338d18b70bee3b1c754857bf10f3b4697b03e24199a23f7e4a4d8553318c872`).
+The frozen V3 Case2 R/D report SHA-256 is
+`e0fc17d27c323f35a80899221747a0fb0aa5814f3dd7ecd7a0cd554b4d54468f`;
+the actual V8 wrapper report SHA-256 is
+`5af34db942e35dff450a6d834786e91ce9f91ee7f5399196a2d151960fb31992`.
+The independent final native oracle agrees in all 7,644 PatchD float32 words
+and 8 of 16 PatchR binary64 words. This validates the first V8 manifest and
+wrapper against a real completed group; Cases3–10 and the 70-fit Lookup remain
+open.
