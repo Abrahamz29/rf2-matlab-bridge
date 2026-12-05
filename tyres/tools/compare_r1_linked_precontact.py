@@ -12,7 +12,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tyres/tools')]
 from analyze_r1_linked_wear_motion import load
-from compare_r1_initial_segments import _source_query
+from compare_r1_initial_segments import _source_query, _field
 from compare_r1_linked_ring_frame import state, triples
 from compare_r1_linked_ring_coupling import fields
 from tyres.reconstruction.runtime_caller_prepare import prepare_collision_ring
@@ -40,12 +40,15 @@ def replay_step(folder: Path, step: int, *, incoming_state=None):
     x, y, z = prior.angular_velocity
     omega_squared = (x * x + y * y) + z * z
     query = (triples(entry, 0x12c8, 1)[0] - 101325.0, mean, omega_squared)
-    lookup, _ = _source_query(tgm, query)
+    lookup, model = _source_query(tgm, query)
+    if _field(model, 'Realtime', 'MassInertiaMultiplier', 4) != (1.0, 1.0, 1.0, 1.0):
+        raise NotImplementedError('This R1 preparation admits unit multipliers only')
+    source_base_mass = _field(model, 'QuasiStaticAnalysis', 'RingMass', 1)[0]
     source52 = tuple(lookup['runtime52'])
     result = prepare_collision_ring(
         prior, source52, old_cached_inertia=triples(entry, 0xf70),
         sector_inertias=tuple(triples(entry, 0x438 + i * 0x60) for i in range(8)),
-        base_mass=triples(entry, 0xf68, 1)[0],
+        base_mass=source_base_mass,
         sector_removed_masses=tuple(triples(entry, 0x418 + i * 0x60, 1)[0]
                                     for i in range(8)))
     comparisons = fields(dict(state=asdict(result.state),
@@ -66,6 +69,7 @@ def replay_step(folder: Path, step: int, *, incoming_state=None):
                                 total_scalars=len(comparisons),
                                 source_runtime52_exact=exact52,
                                 query=query,
+                                source_base_ring_mass=source_base_mass,
                                 incoming_source_ring=incoming_state is not None,
                                 max_abs_error=max(abs(v['error'])
                                                   for v in comparisons.values()))

@@ -60,7 +60,8 @@ def fields(actual, expected, path='') -> dict:
 
 def replay_step(folder: Path, step: int, *, incoming_ring=None,
                 incoming_sector_heat=None, incoming_rigid_state=None,
-                incoming_coefficients=None):
+                incoming_coefficients=None, incoming_stiffness=None,
+                incoming_damping=None):
     """Return source coupling and source frame results without native reloading.
 
     Optional upstream force/pose and sector-heat outputs are consumed by the
@@ -102,7 +103,10 @@ def replay_step(folder: Path, step: int, *, incoming_ring=None,
                       if 'damping_power' in a else 0.0)
     replay = ring_body_coupling(
         ring, hub, dt=dt, coefficients12=coefficients,
-        stiffness6=spring_damper[:6], damping6=spring_damper[6:],
+        stiffness6=(spring_damper[:6] if incoming_stiffness is None
+                    else tuple(incoming_stiffness)),
+        damping6=(spring_damper[6:] if incoming_damping is None
+                  else tuple(incoming_damping)),
         sector_heat=sector_heat,
         previous_damping_power=previous_power)
     expected = dict(ring=asdict(body(b['ring_body'])),
@@ -147,7 +151,9 @@ def replay_step(folder: Path, step: int, *, incoming_ring=None,
                                incoming_ring_override=incoming_ring is not None,
                                incoming_heat_override=incoming_sector_heat is not None,
                                incoming_rigid_override=incoming_rigid_state is not None,
-                               incoming_coefficients_override=incoming_coefficients is not None)
+                               incoming_coefficients_override=incoming_coefficients is not None,
+                               incoming_stiffness_override=incoming_stiffness is not None,
+                               incoming_damping_override=incoming_damping is not None)
 
 
 def compare(folder: Path) -> dict:
