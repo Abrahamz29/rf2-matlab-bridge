@@ -162,3 +162,31 @@ The separate final native oracle has 8/16 exact R binary64 words and
 This remains a postproduction comparison, not a native input. The R15
 witness is nonzero (`-0.138102055159433`), so the index witness producer
 needed no adjustment. Cases8–10 remain for the full 110-test objective.
+
+Case8/Test0–9 subsequently converged. The immutable combined90 manifest
+`tyres/output/reconstruction/sport225-patch-warm-all-actual-v8-manifest-case8full-20261205.json`
+has SHA-256 `48a1cbe275202472b5abce7cbbde4568e992484fdeaba6cff0c8e768d969e63e`.
+The Case8 frozen V3 R/D report SHA-256 is
+`88391942b11343aac36b18a88f75f42939bae96353b69061693cf9233fc3cd17`;
+the actual V8 wrapper report SHA-256 is
+`512d7ac27cc5b94349493021029316ec3983ed2b150431ee0e6ad5ff8318cf0a`.
+The separate final native oracle has 8/16 exact R binary64 words and
+7,643/7,644 exact D float32 words. The single D difference is
+`+0.001953125` Pa at `(node24,depth5,circ12)`; RMS difference is
+`2.23393071714686e-5` Pa. Fixed R witness indices 0, 10 and 15 are all
+finite and nonzero in the source Case8 payload. Cases9–10 remain for the
+full 110-test objective.
+
+Case9/Test0–9 subsequently converged. The immutable combined100 manifest
+`tyres/output/reconstruction/sport225-patch-warm-all-actual-v8-manifest-case9full-20261205.json`
+has SHA-256 `84e3c2f9f39c70072edb2986659092cce5b0a175e9aae68abcc9fa6f38919956`.
+The Case9 frozen V3 R/D report SHA-256 is
+`98f82bd6e441cccd709368e8c72418d635ae854c7963687c2744ab208a5cf59d`;
+the actual V8 wrapper report SHA-256 is
+`c9dfc8e775fd220e7f0ce8155729a65b765b15495dd1f2c68b3c98edf1103cf1`.
+The separate final native oracle has 8/16 exact R binary64 words and
+7,642/7,644 exact D float32 words. The two D differences are
+`-0.015625` Pa at `(node34,depth2,circ11)` and `-6.103515625e-5` Pa at
+`(node35,depth3,circ7)`; RMS difference is `0.000178715820849652` Pa.
+Fixed R witness indices 0, 10 and 15 remain finite and nonzero. Case10
+and the final 110-parent Lookup subset remain open.
