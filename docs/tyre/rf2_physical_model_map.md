@@ -172,15 +172,26 @@ Reibungs-, Temperatur- und Verschleißgesetzen. Sie lösen keine vollständige
 Gummi-Mikrophysik auf; ihre Materialfunktionen und Parameter gehören zum
 nachzubildenden Modell.
 
-## Die verbleibenden Aufgaben für denselben Modellaufbau
+## Nachweisstand und zusätzliche Modellbreite
 
 1. Die fünf strukturellen Störungen sind für einen Betriebspunkt aus eigenen
-   integrierten Zuständen abgeschlossen. Kontaktlastreihen und weitere
-   Betriebspunkte müssen daraus noch vollständige Lookup/Patch-Daten bilden;
-   der Quell-Lookup enthält inzwischen alle 220 diagnostischen Werte.
-   Zwanzig tatsächlich integrierte Kontaktlasttests und der belegte
-   Einpunkt-Zyklus für Cases2–6 erzeugen dabei drei native IEEE-NaNs.
-   Dieser vollständige Diagnosepuffer ersetzt kein endliches Produktionsgitter.
+   integrierten Zuständen abgeschlossen. Für Sport225 liegen außerdem alle
+   **110 Kontaktlasttests** der elf Patchfälle als echte konvergierte
+   Integrationen vor: ein belegter früherer Case0/Test0, die warme
+   Case0/Test1–Case1/Test9-Folge und die echte
+   [Case2–10-Folge](../../tyres/output/reconstruction/sport225-patch-cases2to10-warm-all-actual-v8-20261205/journal.json)
+   mit terminalen 90/90 Abschlüssen. Frühere Kaltstarttests und die
+   abgeleiteten Singletonfälle sind separate historische Linien. Die
+   110er-Quelllinie übernimmt an ihrem Anfang belegte native Regler- und
+   Gridvorfahren; sie ist kein reiner TGM-Start. Alle elf PatchR/D-Fälle
+   und der Lookup sind aus den echten Endzuständen erzeugt. Das tatsächliche
+   Diagnosebundle ist exportiert; MATLAB R2025b erhält alle Wortbits im
+   MAT-Roundtrip und bestätigt 44 R- und 44 D-Indexproben aus Einzeldateien.
+   Der [Actual110-Nachweis](../../references/rf2-reconstruction/sport225-actual110-diagnostic-export-20261205.md)
+   hält die SHA-Bindungen fest; der separate native Bundle-Gesamtvergleich
+   ist bestanden. Weitere Betriebspunkte bleiben offen. Der Einpunkt-Lookup enthält 220
+   diagnostische Werte mit drei nativen IEEE-NaNs. Das folgt aus dem
+   Singleton-P/T/ω²-Gitter und ist kein endliches Produktionsgitter.
 2. Die verbundene Zeitintegration für Ring, Kontakte, Kraft, Wärme, Gas und
    Verschleiß ist für kalte 16-Schritt-Szenen sowie einen warmen
    256-Schritt-Kurztransienten geprüft. Für den geprüften R1-Reifen erzeugt

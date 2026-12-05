@@ -190,3 +190,24 @@ The separate final native oracle has 8/16 exact R binary64 words and
 `(node35,depth3,circ7)`; RMS difference is `0.000178715820849652` Pa.
 Fixed R witness indices 0, 10 and 15 remain finite and nonzero. Case10
 and the final 110-parent Lookup subset remain open.
+
+Case10/Test0–9 subsequently converged, completing **110 genuine contact
+fit tests**. The immutable full manifest
+`tyres/output/reconstruction/sport225-patch-warm-all-actual-v8-manifest-full110-20261205.json`
+has SHA-256 `dee9a6e33eb4c93d8f5f5926d81492db1c69056169f1bac6ad806a2ac476316e`.
+It holds eleven complete ten-test groups and no derived cases. The new
+0–6 Lookup subset, explicitly derived from this final 110-test parent,
+`tyres/output/reconstruction/sport225-patch-warm-all-actual-v8-lookup-subset70-from-full110-20261205.json`
+has SHA-256 `17461ae5facc00d7bab75a459b14e7284261759adf510d2cdc516c33a6df6456`;
+its `subset_of_sha256` equals the full-manifest digest. The Case10 frozen
+V3 R/D report SHA-256 is
+`50e4229b803dcbab8f24da0362ec954bcbde84dcc4791aa713633b23fd920aa4`;
+the actual V8 wrapper report SHA-256 is
+`c37dcf571cb213a0570271ea3a5cf3e2480218000a6177d50606cbd85b290894`.
+The separate final native oracle has 8/16 exact R binary64 words and
+7,643/7,644 exact D float32 words. The single D difference is
+`+0.00390625` Pa at `(node24,depth5,circ12)`; RMS difference is
+`4.46786143429373e-5` Pa. Fixed R witness indices 0, 10 and 15 remain
+finite and nonzero. The full actual source-test condition is now met;
+final Lookup, diagnostic container, MATLAB layout and aggregate native
+comparison are separate downstream checks.

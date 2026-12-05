@@ -149,18 +149,30 @@ Einpunktgitter allgemein abgedeckt. Diese Zweige brauchen eigene
 Eingangsdefinitionen und gezielte Gegenproben; Parameterfit an eine
 einzige Kraftkurve ersetzt sie nicht.
 
-**Offene Verifikation bei gleichem Aufbau:** Case0/1 sind als frühere
-Kaltstartserien integriert; Cases2–6 sind für diese Linie aus einem
-geprüften Zyklus abgeleitet. Die neue native Warmstartfolge besitzt jetzt
-einen vollständigen Case0-R/D-Nachweis mit 7.643/7.644 bitgleichen D-Werten.
-Case1 ist ebenfalls vollständig mit bitgleichem D-Feld belegt. Für den
-ursprünglichen 110er-Plan werden jetzt Cases2–10
-wirklich integriert. Ein mathematischer Äquivalenzbeleg ersetzt in dieser
-Abnahme keine der benannten Integrationen. Die alten Checkpoints und ihre
-Herkunft bleiben erhalten.
-Die physikalisch anderen Patch-Cases7–10, vollständige endliche
+**Verifikation der Kontaktlasttests:** Für Sport225 sind nun alle elf
+Patchfälle mit je zehn Lasttests tatsächlich bis zum Konvergenzkriterium
+integriert: Case0/Test0 stammt aus der belegten früheren Batch-Linie,
+Case0/Test1 bis Case1/Test9 aus der echten Warmstart-V7-Folge und
+Case2/Test0 bis Case10/Test9 aus der anschließenden V8-Folge. Deren
+[terminales Journal](../../tyres/output/reconstruction/sport225-patch-cases2to10-warm-all-actual-v8-20261205/journal.json)
+meldet 90/90 V8-Abschlüsse, `next=(11,0)` und keinen aktiven Test; zusammen
+sind das **110/110 echte Integrationen**. Der letzte V8-Prozess endete mit
+Exit 0. Alte Kaltstart- und Äquivalenzlinien bleiben getrennte historische
+Nachweise; ihre abgeleiteten Cases2–6 werden nicht als zusätzliche
+Integrationen gezählt. Die Quelllinie enthält weiterhin native Ahnen für
+einige anfängliche Regler- und Gridzustände; „110 echt integriert“ bedeutet
+keine reine TGM-zu-Patch-Initialisierung.
+
+Alle elf PatchR/D-Fälle und der endgültige Lookup sind aus diesen echten
+Endzuständen erzeugt. Das tatsächliche Diagnosebundle ist exportiert;
+MATLAB R2025b erhält im MAT-Roundtrip alle Wortbits und bestätigt 44 R-
+sowie 44 D-Werte an unabhängig aus Einzeldateien festgelegten Indizes.
+Der [Actual110-Exportnachweis](../../references/rf2-reconstruction/sport225-actual110-diagnostic-export-20261205.md)
+bindet Manifest, Subset, Lookup, Bundle und MATLAB-Bericht mit SHA-256.
+Der separate native Gesamtvergleich des Bundles ist bestanden; Lookup- und Patch-Container sind wort- und CRC-getreu zum Quell-Payload.
+Vollständige endliche
 Produktionsgitter sowie längere und vielfältigere Runtime-Trajektorien
-bleiben getrennte Akzeptanzstufen. Ein warmer R1-256-Schritt-Vergleich hat
+bleiben weitere Nachweise. Ein warmer R1-256-Schritt-Vergleich hat
 sehr kleine Gesamtkraftfehler, aber keine durchgehende bitgleiche
 Kontakt-/Vollzustandsfolge. Das ist eine Grenze des bisherigen Nachweises,
 nicht ein Beweis, dass die oben beschriebene Physik fehlt.

@@ -1,7 +1,10 @@
 # rFactor 2 reconstruction ledger
 
-Status: investigation in progress. Individual native solver phases are now
-validated; a complete independent QSA/runtime tyre model is not. Target:
+Status: investigation in progress. The Sport225 one-point diagnostic matrix
+pipeline now contains 110 genuinely converged source contact tests, all eleven
+source R/D cases, and a generated 220-word Lookup. Its actual diagnostic TGM
+bundle was read and bit-checked in MATLAB R2025b. This is not a finite
+production-grid Lookup or a complete independent QSA/runtime tyre model. Target:
 installed 1.1.3.4, with exact executable identity recorded
 by the inventory command. File version alone is not a reproducible identity.
 
@@ -33,6 +36,44 @@ Keep raw offsets authoritative, including unknown fields. Files whose declared
 node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-05
+
+- **Current Sport225 Actual110 checkpoint:** The frozen warm V7 and actual V8
+  series completed all 110 distinct contact-load integrations (eleven cases,
+  ten tests each). The immutable [full110 manifest](../../tyres/output/reconstruction/sport225-patch-warm-all-actual-v8-manifest-full110-20261205.json)
+  has SHA-256 `dee9a6e33eb4c93d8f5f5926d81492db1c69056169f1bac6ad806a2ac476316e`.
+  Eleven source R/D wrappers were produced from the corresponding actual case
+  states. The posthoc per-case native oracle totals are R88/176 and
+  D84,077/84,084 bit-identical words, with maximum D difference 0.015625 Pa;
+  no native R/D result was fed into source production. The fresh 70-test
+  Lookup input is derived from and SHA-bound to the full110 manifest.
+- **Current diagnostic export:** The final source Lookup V5 contains 220
+  binary64 words (payload SHA-256
+  `a726ec21af9ff94fc59c642a70842525671594e51643803d221c33a3c45d61b7`).
+  The Actual110 bundle manifest has SHA-256
+  `94743433c425f649cd8bd9eec18994547d1174202669801ef5d4339c9f68a276`.
+  MATLAB R2025b verified Lookup1×220, R11×16 and D11×49×12×13, exact MAT
+  word-bit roundtrip, and 44 R plus 44 D index witnesses read from individual
+  source case files before concatenation. Its [review report](../../tyres/output/reconstruction/sport225-actual110-matlab-review-20261205.json)
+  has SHA-256 `54b14a131329b8c892a6a85d76e3db54641a2c630a9d885b890d0f57ea82c5f2`.
+  The three singleton volume headers remain NaNs; the TGM is diagnostic only.
+  The separate [aggregate native Bundle observer](../../tyres/output/reconstruction/sport225-actual110-bundle-vs-native-20261205.json)
+  subsequently passed its provenance, payload, Lookup CRC and all eleven
+  Patch CRC gates (report SHA-256
+  `a9ced5ca0d6ab0bc705bf912e5781471a40d48a4c4821c54e1421be418d16c49`).
+  Its native word comparison is Lookup12/220, R88/176 and D84,077/84,084,
+  with maximum D difference 0.015625 Pa. The complete Actual110 diagnostic
+  data pipeline is thus checked, while native-seeded initial controls/grid,
+  three nonfinite singleton Lookup words, lack of a general R1 QSA solver and
+  lack of physical tyre measurements remain explicit limits. End audit and
+  repository integration are separate. See the [Actual110 evidence](../../references/rf2-reconstruction/sport225-actual110-diagnostic-export-20261205.md)
+  and [MATLAB interface](rf2_reconstruction_matlab.md).
+
+### Earlier evidence and historical work-in-progress states
+
+The following entries retain their original observation-time status. The
+earlier Warm20, cold singleton-equivalence and synthetic transport-fixture
+results remain useful lineage and method checks; their then-open 110-test
+statements are superseded by the Actual110 checkpoint above.
 
 - Warm20 is complete: all actual Case0/1 fits and their R/D records are
   retained. Case1 D is byte-identical to the native result (7,644/7,644
@@ -1047,8 +1088,10 @@ node counts disagree with their payload size must not be reshaped as valid data.
   between declared nodes and generated lookup/patch data. R1 is the first
   measured reference; historical GY tables remain codec evidence only.
 
-No full model, generated replacement lookup, or MATLAB end-to-end integration
-is complete. The remaining milestones below retain their original scope.
+No general finite production-grid lookup or MATLAB end-to-end tyre solver is
+complete. The generated Sport225 one-point Lookup above is a diagnostic
+replacement record with three NaN volume headers. The remaining milestones
+below retain their original scope.
 
 ## Required milestones
 

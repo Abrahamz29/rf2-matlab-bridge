@@ -26,7 +26,7 @@ Aktueller Integrationsstand dieser Runde:
 
 **Wörtliche Abschlussanforderung:** Die erste Planfassung (`7feff7e`)
 nennt 110 fehlende konvergierte Kontaktlastfälle. Der abschließende Pfad
-rechnet deshalb alle 110 Tests tatsächlich: V7 für Cases0/1 und eine
+hat deshalb alle 110 Tests tatsächlich gerechnet: V7 für Cases0/1 und eine
 additive V8-Journalfortsetzung für Cases2–10, bei unverändertem
 V7-Solver/C4-Rechenkern. Die vorhandenen Äquivalenzbelege für identische
 Singleton-Fälle bleiben eigenständige Analyseergebnisse; sie werden für
@@ -38,7 +38,7 @@ Ein nativer Codeaudit belegt inzwischen frische Test0, Positionsübernahme
 bei Test1 und `2·latest−previous` bei Test2–9. Zwei isolierte Source-Läufe
 mit dieser Regel treffen die native Endlast bis auf etwa 1,3e−8 N und
 das Volumen bis auf 5e−16 m³. Die V6-Kaltserie wurde nach Case7/Test4
-angehalten; die reale V7-/V8-Warmfolge ersetzt sie für die noch offene
+angehalten; die reale V7-/V8-Warmfolge ersetzt sie für die abgeschlossene
 110er-Ablaufabnahme.
 Der unveränderte C4-Rechenkern ist für Null- und Tangentiallasten geprüft.
 [Nativer Reset/Cache](../../references/rf2-reconstruction/sport225-patch-native-test-reset-audit-20261205.md),
@@ -51,15 +51,45 @@ Der [Case0-Warmnachweis](../../references/rf2-reconstruction/sport225-case0-warm
 trennt diese neue Linie von den unten erhaltenen Kaltbefunden.
 Case1 ist inzwischen ebenfalls echt vollständig: Alle 7.644 D-Werte sind
 bitgleich zum Original. Die V8-Serie ist aus seinem tatsächlichen Test9
-bei Case2/Test0 gestartet. Sie hat inzwischen **Case2 bis Case6 mit je zehn
-wirklich konvergierten Tests** abgeschlossen: zusammen mit den zwanzig echten
-V7-/Legacy-Testabschlüssen von Case0/1 sind das **70/110**. Der letzte V8-Report
-für Case6/Test9 meldet 14.700 Schritte, `complete=true` und ein Residuum von
-`0,019158760922046512 N`; Report- und Checkpoint-SHA stimmen mit dem
+bei Case2/Test0 gestartet und hat **Cases2–10 mit je zehn wirklichen
+Konvergenzen** abgeschlossen. Zusammen mit den zwanzig echten
+V7-/Legacy-Testabschlüssen von Case0/1 sind das **110/110**. Das
+[vollständige Manifest](../../tyres/output/reconstruction/sport225-patch-warm-all-actual-v8-manifest-full110-20261205.json)
+(SHA-256 `dee9a6e33eb4c93d8f5f5926d81492db1c69056169f1bac6ad806a2ac476316e`)
+listet Cases0–10, je zehn Reports, und `derived_cases=[]`. Der letzte
+Case10/Test9-Report und sein Checkpoint stimmen mit dem terminalen
 [V8-Journal](../../tyres/output/reconstruction/sport225-patch-cases2to10-warm-all-actual-v8-20261205/journal.json)
-überein. Beim hier gesicherten 70er-Meilenstein ging das Journal zu Case7/Test0 über. **Die vier Tangentialgruppen Cases7–10 mit 40 echten
-Tests sind anschließend vollständig zu lösen.** Der endgültige V5-Lookup, der elf-Fall-Export und
-sein MATLAB-Verbrauch bleiben an den vollständigen 110er-Nachweis gebunden.
+überein; dessen Zähler steht nach 90 V8-Abschlüssen auf Case11/Test0.
+Das separate [70er-Lookup-Subset](../../tyres/output/reconstruction/sport225-patch-warm-all-actual-v8-lookup-subset70-from-full110-20261205.json)
+bindet genau Cases0–6 an dieses 110er-Elternmanifest.
+Alle elf Source-R/D-Fälle wurden aus den jeweiligen zehn realen Tests
+erzeugt und anschließend nur **posthoc** gegen Native geprüft: zusammen
+88/176 R-Doubles und 84.077/84.084 D-Float32-Werte bitgenau, größter
+D-Abstand 0,015625 Pa. [Gehashte Elf-Fall-Übersicht](../../tyres/output/reconstruction/sport225-patch-all-actual-v8-rd-oracle-summary-20261205.json).
+Der [V5-Diagnose-Lookup](../../tyres/output/reconstruction/sport225-source-actual110-lookup-v5-20261205/report.json)
+(SHA-256 `e0f1f582553c04594779fbcaa363536d5b92f7acc96a27d5252b2b99ed5fd0f2`)
+erzeugt 220 Wörter aus dem 70er-Subset mit dem vollständigen 110er-Manifest
+als Elternnachweis. Die drei Volumenfelder 9–11 sind im Einpunktgitter
+negative IEEE-NaNs; der Record ist ausdrücklich **nicht laufzeittauglich**.
+Der echte [elf-Fall-Diagnoseexport](../../tyres/output/reconstruction/sport225-source-actual110-diagnostic-bundle-20261205/manifest.json)
+(SHA-256 `94743433c425f649cd8bd9eec18994547d1174202669801ef5d4339c9f68a276`)
+ist kein Transportfixture und bindet alle 110 realen Tests. MATLAB R2025b
+hat diesen Export tatsächlich gelesen: [Ergebnis](../../tyres/output/reconstruction/sport225-actual110-matlab-review-20261205.json)
+und [Provenienz](../../tyres/output/reconstruction/sport225-actual110-matlab-review-provenance-20261205.json)
+bestätigen exakten MAT-Wortroundtrip sowie 44/44 R- und 44/44
+D-Indexzeugen. Der unabhängige [native Gesamtvergleich des Bundles](../../tyres/output/reconstruction/sport225-actual110-bundle-vs-native-20261205.json)
+(SHA-256 `a9ced5ca0d6ab0bc705bf912e5781471a40d48a4c4821c54e1421be418d16c49`)
+ist jetzt bestanden: Der separate TGM-Leser findet Lookup-Payload und
+Lookup-CRC exakt sowie passende CRCs aller elf Patch-Fälle. Gegen Native
+sind 12/220 Lookup-Wörter bitgenau: Header0–8 **0/9** (maximal
+`1,4652723479002816e−12`), NaNs9–11 **3/3**, Inverse12–23 **8/12**
+(maximal `8,298666216433048e−7`) und Profil24–219 **1/196**
+(maximal `2,656347364293765e−12`). Diese Maxima beziehen sich jeweils
+auf die Einheit ihres Feldes. PatchR trifft 88/176 Doubles, PatchD
+84.077/84.084 Float32-Werte (maximal `0,015625 Pa`). Der Bericht ist ein
+**Posthoc-Orakelvergleich**; er speist keine Native-Werte in die Quelle.
+Der abschließende Ledger-/Planabgleich und der geprüfte Git-Meilenstein
+bleiben offen.
 [Warm20 und V8-Start](../../references/rf2-reconstruction/sport225-warm20-and-actual-v8-start-20261205.md).
 
 - Alle fünf Strukturtests sind aus integrierten Quellzuständen konvergiert:

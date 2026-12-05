@@ -184,7 +184,8 @@ eigenständigen Grund-/Mx-Endzuständen berechneten Einträge C[3,0] und
 C[3,3] weichen noch um 1,09e-17 bzw. -1,78e-18 von den jetzt gemeinsam
 erfassten nativen Matrixfeldern ab. Mit nativen Grund-/Mx-Endknoten trifft
 derselbe Observer beide Felder bitgenau. Die vollständige eigenständige
-Matrix benötigt weiterhin die gelösten 3D-Fälle Fy und My.
+Matrix benötigte zu diesem damaligen Zeitpunkt noch die gelösten 3D-Fälle
+Fy und My; der spätere vollständige Abschluss steht unten in der Evidenztabelle.
 [Case-2-Quellabschluss und Matrixvergleich](../../references/rf2-reconstruction/sport225-case2-source-success-and-matrix-20261204.md).
 
 Der anschließende erste volle 3D-Schritt von Case3 ist ebenfalls unabhängig
@@ -380,28 +381,41 @@ explizit übernommenen Patch-Volumenwerten einen bytegleichen 1.760-Byte-
 Datensatz: 217 Werte werden nachgerechnet, Header 9..11 bleiben native
 Eingaben. [Writer-Beleg](../../references/rf2-reconstruction/lookupv2-typed-record-writer-20261130.md).
 
-Dieser ältere Writer-Nachweis verwendet native gelöste Eingänge. Der neue
+Dieser ältere Writer-Nachweis verwendet native gelöste Eingänge. Der spätere
 [Quell-Vorläufer vom 05.12.](../../references/rf2-reconstruction/sport225-source-lookup-precursor217-20261205.md)
 berechnet dieselben 217 Indizes jetzt aus eigenem konvergiertem Case0 und
 allen fünf eigenen Strukturtests. Er schreibt keinen vollständigen Record:
-Header 9–11 fehlen ausdrücklich. Ihre
+Header 9–11 fehlen in diesem Vorläufer ausdrücklich. Ihre
 [Source-Volumenpipeline](../../references/rf2-reconstruction/sport225-source-patch-volume-header9-11-20261205.md)
-benötigt weitere abgeschlossene Patch-Tests. Bei der künstlich auf je einen
+benötigt konvergierte Patch-Tests. Diese 110 Tests liegen inzwischen vor;
+der finale Lookup-/Export-/MATLAB-Nachweis daraus wird getrennt geprüft.
+Bei der künstlich auf je einen
 Achsenwert reduzierten TGM kann der native Seitenfall-Blend außerdem
 [tatsächlich durch 0/0 laufen](../../references/rf2-reconstruction/sport225-onepoint-volume-zero-division-branch-20261205.md).
 Der abgeschlossene native 115-Test-Lauf bestätigt jetzt NaN in Header 9–11
 mit jeweils den Bits `0xfff8000000000000`. Für einen endlichen vollständigen
 Export wird ein geeignetes mehrpunktiges Gitter benötigt.
 
-Inzwischen erzeugt ein eigener diagnostischer Assembler alle 220 Werte,
-einschließlich genau dieser drei NaNs. Cases0/1 liefern zwanzig echte
-Kontaktlasttests; Cases2–6 sind für die Einpunktachsen aus Case1
-deterministisch abgeleitet. Ein zusätzlicher echter Case2/Test0-Lauf und
-der vollständige History-/Controller-Übergabebeweis sichern diese Reduktion.
-Die Herkunft bleibt nativ vorgeprägt; fünf neue Integrationsserien oder
-ein endlicher Produktions-Lookup werden nicht behauptet. Der komplette
-1760-Byte-Puffer wurde unabhängig identisch erzeugt.
+Der frühere diagnostische Assembler erzeugte alle 220 Werte einschließlich
+dieser drei NaNs. Seine damalige Linie nutzte zwanzig echte Tests für
+Cases0/1 und leitete Cases2–6 unter einer Einpunkt-Äquivalenzannahme ab;
+das ist ein erhaltener Zwischenbefund, nicht der heutige 110er-Nachweis.
+Der komplette 1760-Byte-Puffer wurde damals unabhängig identisch erzeugt.
 [Diagnostischer Source-Lookup](../../references/rf2-reconstruction/sport225-source-singleton-lookup-record-v3-20261205.md).
+Die neue warme Folge hat dagegen alle elf Patchfälle mit je zehn Tests
+tatsächlich bis zum Abschlusskriterium integriert. Ihr
+[terminales V8-Journal](../../tyres/output/reconstruction/sport225-patch-cases2to10-warm-all-actual-v8-20261205/journal.json)
+belegt die letzten 90/90, das
+[vollständige Eingangsmanifest](../../tyres/output/reconstruction/sport225-patch-warm-all-actual-v8-manifest-full110-20261205.json)
+alle 110. Die anfänglichen Regler-/Gridzustände dieser Linie haben noch
+belegte native Vorfahren; sie ist keine reine TGM-Initialisierung.
+Der [Actual110-LookupV5-Bericht](../../tyres/output/reconstruction/sport225-source-actual110-lookup-v5-20261205/report.json)
+bindet das echte 70er-Subset der Cases0–6 an dieses 110er-Manifest und
+erzeugt alle 220 diagnostischen Recordwerte, ohne abgeleitete Patchfälle.
+Sein binärer Record hat SHA-256
+`a726ec21af9ff94fc59c642a70842525671594e51643803d221c33a3c45d61b7`;
+Header 9–11 bewahren die drei nativen NaN-Bitmuster. Der Record ist
+ausdrücklich weder endlich noch für die Runtime geeignet.
 
 ### PatchV1: elf bedingte Kontaktfelder
 
@@ -415,26 +429,53 @@ Geschwindigkeiten werden nicht übernommen. Ramp, Damping und globale
 Reglerhistorie werden getrennt weitergetragen. Die äußere ID ist
 `Anzahl Strukturtests + case·10 + test`; die interne Millionerkennung ist
 keine Cache-ID. Die ältere Source-Kaltlinie unten bleibt als Diagnose
-erhalten. Für die native Ablaufabnahme läuft eine additive V7-Warmserie:
-Schon die isolierten Case7-Tests1/2 treffen die native Endlast bis auf
+erhalten. Die additive V7/V8-Warmserie ist inzwischen abgeschlossen:
+Schon die isolierten Case7-Tests1/2 trafen die native Endlast bis auf
 etwa 1,3e−8 N. [Reset-/Cacheaudit](../../references/rf2-reconstruction/sport225-patch-native-test-reset-audit-20261205.md),
 [V7-Implementierung und Anfangsprüfung](../../references/rf2-reconstruction/sport225-patch-v7-warm-start-solver-20261205.md).
 
-Die erste vollständige warme Quellserie ist inzwischen Case0: zehn echte
+Die erste vollständige warme Quellserie war Case0: zehn echte
 Abschlüsse ergeben mit demselben V3-R/D-Producer **7.643/7.644 bitgleiche
 D-Werte**, maximal 0,015625 Pa und 0,000178714 Pa RMS Abweichung. R bleibt
 in 8/16 Feldern bitgleich; die kleinen übrigen Differenzen sind im
 [warmen R/D-Nachweis](../../references/rf2-reconstruction/sport225-case0-warm-source-patch-rd-20261205.md)
-einzeln quantifiziert. Die folgenden älteren Kaltbefunde bleiben erhalten;
-der native Warmablauf benötigt weiterhin seinen eigenen vollständigen
-Case1-Zyklus und die vier Tangentiallastserien.
+einzeln quantifiziert. Die folgenden älteren Kaltbefunde bleiben erhalten.
+Case1 und sämtliche Tangentiallastserien wurden danach in der echten
+110er-Folge abgeschlossen. Der nachgelagerte
+[R/D-Orakelüberblick](../../tyres/output/reconstruction/sport225-patch-all-actual-v8-rd-oracle-summary-20261205.json)
+zählt über alle elf Fälle 88/176 bitgleiche R-Doubles und
+84.077/84.084 bitgleiche D-Werte; die sieben übrigen D-Werte weichen um
+höchstens 0,015625 Pa ab. Das
+[diagnostische Bundle](../../tyres/output/reconstruction/sport225-source-actual110-diagnostic-bundle-20261205/manifest.json)
+transportiert Lookup und elf R/D-Fälle mit exaktem Container-Roundtrip,
+ohne Fixture-Eingaben. In MATLAB R2025b sind der MAT-Bit-Roundtrip und je
+44 R-/D-Indexzeugen exakt geprüft
+([Bericht](../../tyres/output/reconstruction/sport225-actual110-matlab-review-20261205.json),
+[Provenienz](../../tyres/output/reconstruction/sport225-actual110-matlab-review-provenance-20261205.json)).
+Bundle und MATLAB-Transport sind diagnostisch; eine endliche Runtime-Tabelle
+folgt daraus nicht. Der gesonderte
+[Native-Gesamtvergleich](../../tyres/output/reconstruction/sport225-actual110-bundle-vs-native-20261205.json)
+hat inzwischen auch den Exportcontainer mit einem unabhängigen TGM-Leser
+bestätigt: Lookup-Nutzlast und -CRC sowie alle elf Patch-CRCs stimmen.
+Beim Vergleich der selbst berechneten Werte mit dem nativen Gegenstück
+sind **12/220 Lookup-Doubles bitgleich**: 0/9 in Header 0–8
+(maximale absolute Differenz `1,4652723479002816e−12`), 3/3 NaNs mit
+gleichen Bits in Header 9–11, 8/12 inverse Matrixfelder in Header 12–23
+(maximal `8,298666216433048e−7`) und 1/196 Profilwerte in Header
+24–219 (maximal `2,656347364293765e−12`). Diese absoluten Abstände
+gehören zu Feldern mit unterschiedlichen Einheiten; sie sind keine
+gemeinsame Fehlernorm. PatchR/D bleiben bei 88/176 beziehungsweise
+84.077/84.084 bitgleichen Werten. Der native Vergleich ist ein
+nachgelagertes Orakel, kein Input des Quellsolvers. Das Bundle bleibt wegen
+der drei NaNs ausdrücklich diagnostisch und ungeeignet für die Runtime.
 
 Ein frischer Sport225-Einpunktlauf schloss die zehn Kontakttests des ersten
 Patch-Falls ab. Aus den im selben nativen Abschluss erfassten aufbereiteten
 Testdatensätzen erzeugt der rekonstruierte D-Pfad alle 7.644 float32-Werte
 bitgenau. Entscheidend ist, dass nur der erste Tiefenwert nach jedem
 Glättungsschritt auf null begrenzt wird. Die vorgelagerte Erzeugung der zehn
-Kontakttests aus TGM und Strukturzustand ist damit noch nicht reproduziert.
+Kontakttests aus TGM und Strukturzustand war durch diesen damaligen
+Einzelvergleich allein noch nicht reproduziert.
 [Native Patch-Messung](../../references/rf2-reconstruction/sport225-patch-case0-capture-route-20261130.md).
 
 Im älteren Abschluss-Paket lag zunächst nur das erste finale `PatchR`-Double.
@@ -540,7 +581,8 @@ Aktuelle Belege: [Kraftphase](../../references/rf2-reconstruction/r1-native-forc
 | TGM→Strukturinitialisierung | Reader/ASM, strikter Parser, gezielte native Geometrie-/Material-/Kraftvergleiche | Vollständige Materialidentifikation eines realen Reifens |
 | Fünf Strukturtests→C | Für einen Sport225-Betriebspunkt fünf eigene konvergierte Quellzustände und vollständige [6×6-Quellmatrix](../../tyres/output/reconstruction/sport225-source-full6x6-matrix-20261205-v3.json); 32/36 Compliance-Doubles gegen Native bitgenau, Rest höchstens 1,0938709212295143e−17 abweichend. [Belegaudit](../../references/rf2-reconstruction/rf2-core-evidence-audit-20261205.md) | Ein mehrpunktiges Produktionsgitter oder eine identische Strukturtrajektorie für andere Reifen |
 | C→K→12Headerfelder | Sechs native Löserpfade und Auswahl; **native C→Native 12/12** bitgenau, **eigene Quell-C→Native 8/12** bitgenau (maximal 8,298666216433048e−7 Abweichung), **Quellrecord→MATLAB 12/12** exakt | Gute Konditionierung beliebiger Eingaben oder bitgleiche eigene Quellinverse 12/12 |
-| LookupV2/PatchV1 | Längen, Datentypen, Reihenfolge, Kodierung/Prüfsummen rekonstruiert | Selbst erzeugte vollständige Lookup-/Patch-Daten physikalisch validiert |
+| PatchV1-Kontaktlasten und R/D | [110er-Manifest](../../tyres/output/reconstruction/sport225-patch-warm-all-actual-v8-manifest-full110-20261205.json) mit elf mal zehn echten konvergierten Tests; [R/D-Orakelüberblick](../../tyres/output/reconstruction/sport225-patch-all-actual-v8-rd-oracle-summary-20261205.json): 88/176 R-Doubles und 84.077/84.084 D-Werte bitgleich, maximale D-Abweichung 0,015625 Pa | Reine TGM-Initialisierung ohne native Regler-/Gridvorfahren oder beliebige andere Reifen |
+| LookupV2/Export/MATLAB | [Actual110-LookupV5](../../tyres/output/reconstruction/sport225-source-actual110-lookup-v5-20261205/report.json): 220/220 diagnostische Werte aus echten 70 Lookup-relevanten Kontaktlasttests, bei insgesamt 110 echten Patchtests; drei IEEE-NaNs bleiben erhalten. [Bundle](../../tyres/output/reconstruction/sport225-source-actual110-diagnostic-bundle-20261205/manifest.json) mit exaktem Container-Roundtrip ohne Fixtures; [MATLAB R2025b](../../tyres/output/reconstruction/sport225-actual110-matlab-review-20261205.json) mit bitgenauem MAT-Roundtrip und je 44 R-/D-Indexzeugen. [Native-Gesamtvergleich](../../tyres/output/reconstruction/sport225-actual110-bundle-vs-native-20261205.json): unabhängiger TGM-Leser bestätigt Lookup-Payload/-CRC und elf Patch-CRCs; 12/220 Lookup-Werte bitgleich, R88/176 und D84.077/84.084 bitgleich | Runtime-Eignung des nichtendlichen Einpunktrecords, ein endliches Produktionsgitter oder eine entsprechende Source-zu-Runtime-Kette für den anderen R1-Reifen |
 | Lookup→Runtime52 | Siebenpunktreduktion für alle 60 R1-Gitterpunkte mit 3.120/3.120 float32-Werten; Interpolation 52/52 an innerem Testpunkt | Andere Reifen und Extrapolationen getestet |
 | Verbundene R1-Kontakt-/Ringphase | [Runtime V3](../../references/rf2-reconstruction/r1-tgm-scene-runtime-v3-20261205.md) baut 504 Segmente, Suchbaum und Kontaktpool aus gepinnter TGM und erklärter Flachbodenszene; in drei kalten 16-Schritt-Läufen je 16/16 vollständige physikalische Zustände exakt gegen Native, einschließlich Kollision, Borstenkraft und Ring | Bitgleichheit nutzt die beobachtete Nabenpose als externe Bewegungsrandbedingung; keine allgemeine Gelände-/Reifenabdeckung oder langzeitstabile Gesamtsimulation |
 | Source-Thermik, Gas und Abrieb | [R1 V4 Warm256](../../references/rf2-reconstruction/r1-warm256-v4-source-result-20261205.md): beide thermischen Seiten und Cache 256/256 exakt; größter Kraftfehler 1,1212580764583514e−9 N, Gasdruckfehler 6,402842700481415e−10 Pa. Separater Source-only-Lauf mit 253 positiven Abriebschritten. [Coreaudit](../../references/rf2-reconstruction/rf2-core-evidence-audit-20261205.md) | Volle physikalische Byteparität nur 12/256 wegen nativer uninitialisierter Stackslot-/Kontaktlisten-Grenze; nachträgliche V4-Korrektur, nur geprüfte R1-Flachbodenszene und kurzer Warmtransient |

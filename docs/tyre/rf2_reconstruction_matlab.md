@@ -1,8 +1,10 @@
 # MATLAB-Anbindung der rekonstruierten Lookup-Tabelle
 
 Die Funktionen liegen im vorhandenen `tyres/matlab/functions`-Pfad; Apps
-werden nicht geändert. MATLAB R2025b wurde am 2026-11-22 tatsächlich im
-Batchmodus geprüft.
+werden nicht geändert. MATLAB R2025b wurde am 2026-11-22 und für das
+vollständige Sport225-Diagnosebundle am 2026-12-05 tatsächlich im Batchmodus
+geprüft. Der aktuelle Sport225-Export umfasst 110 echte Quell-Kontakttests;
+der frühere 60×52-R1-Import unten bleibt eine eigene, partielle Schnittstelle.
 
 ```matlab
 setup_rf2_matlab();
@@ -134,3 +136,50 @@ Prüfung: `tyres/output/reconstruction/sport225-source-full6x6-matlab-review-202
 Auch der bestehende R1-Lookup-Smokecheck wurde am selben Datum mit frisch
 erzeugter 60×52-Tabelle und sieben Profilstützstellen erfolgreich wiederholt;
 MAT-Daten und JSON-Bytes bleiben unverändert.
+
+## Sport225 Actual110: diagnostisches Lookup und Patch R/D in MATLAB
+
+Die V7/V8-Quellserie hat elf Patch-Fälle mit je zehn echten konvergierten
+Kontaktlasttests abgeschlossen. Der finale LookupV5 verwendet siebzig
+tatsächliche Cases0–6-Fits und bindet deren Subset an den vollständigen
+110-Test-Manifeststand. Das erzeugte Diagnosebundle liegt unter
+`tyres/output/reconstruction/sport225-source-actual110-diagnostic-bundle-20261205`;
+sein Manifest hat SHA-256
+`94743433c425f649cd8bd9eec18994547d1174202669801ef5d4339c9f68a276`.
+Es ist `fixture_only=false`, `diagnostic_only=true` und
+`suitable_for_runtime=false`.
+
+`rf2SourceDiagnosticBundleRead` prüft Datei-SHA, Größen, Case-Reihenfolge
+und die drei negativen Quiet-NaN-Wortbits in Lookup-Header9–11. Es gibt
+Lookup1×220, PatchR11×16 und PatchD11×49×12×13 zurück. Der ausgeführte
+R2025b-Smokecheck bewahrte sämtliche Wortbits im MAT-v7-Speicher/Rückleseweg.
+`rf2SourceDiagnosticBundleIndexWitnessSmoke` prüfte zusätzlich 44 R- und
+44 D-Wörter an expliziten Case-, Node-, Tiefen- und Umfangsindizes gegen
+einen vor dem Bundle-Join aus den elf einzelnen Quell-R/D-Dateien erzeugten
+[Indexzeugen](../../tyres/output/reconstruction/sport225-source-actual110-index-witness-20261205.json).
+Alle 88 externen Indexvergleiche waren bitgenau. Nullbasierte Quellindizes
+werden beim MATLAB-Arrayzugriff um eins erhöht.
+
+Die tatsächliche Abnahme steht im
+[MATLAB-Bericht](../../tyres/output/reconstruction/sport225-actual110-matlab-review-20261205.json)
+(SHA-256 `54b14a131329b8c892a6a85d76e3db54641a2c630a9d885b890d0f57ea82c5f2`)
+und im [Provenienzbericht](../../tyres/output/reconstruction/sport225-actual110-matlab-review-provenance-20261205.json)
+(SHA-256 `12d684cf49cfd5e7b29d94b6c4c4be3b6aad23698960cad0a71e49ccd2d67db1`).
+Details zu Eingangs-SHAs, Lookup und Container stehen in der
+[Actual110-Referenz](../../references/rf2-reconstruction/sport225-actual110-diagnostic-export-20261205.md).
+Der ältere synthetische Transportfixture-Test belegt nur das Serialisierungsformat;
+die obige Abnahme benutzte die tatsächlichen elf Quellfälle. MATLAB liest und
+prüft hier die berechneten Daten, löst die 110 Kontaktfälle aber nicht selbst.
+Der separate [native Gesamt-Bundlevergleich](../../tyres/output/reconstruction/sport225-actual110-bundle-vs-native-20261205.json)
+ist anschließend mit Bericht-SHA-256
+`a9ced5ca0d6ab0bc705bf912e5781471a40d48a4c4821c54e1421be418d16c49`
+positiv abgeschlossen. Der unabhängige TGM-Containerleser bestätigte den
+Lookup-Payload samt CRC und alle elf Patch-CRCs; die nativen Wortvergleiche
+ergaben Lookup12/220, R88/176 und D84.077/84.084 bitgenau, mit maximaler
+D-Abweichung 0,015625 Pa. Damit sind die Actual110-Datengates einschließlich
+MATLAB-Anordnung und nachgelagertem Native-Orakel bestanden. Die drei
+Singleton-NaNs verbieten eine Runtime-Nutzung dieses Diagnose-Lookups.
+Native-seeded Anfangsregler und Grid sind kein Source-only-Nachweis; MATLAB
+führt weiterhin keinen eigenen R1-QSA-Solver aus, und eine Validierung an
+physikalischen Reifenmessungen ist separat nötig. Endaudit und Git-Abgleich
+sind noch Root-Aufgaben.
