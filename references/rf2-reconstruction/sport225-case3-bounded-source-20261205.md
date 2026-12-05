@@ -21,24 +21,57 @@ adaptive controls versus the pure Python backend. Both backends gave
 92 seconds. These are backend parity checks, not native long-trajectory
 validation.
 
-The first long compiled segment reached local step 931, cumulative scheduler
-98,931, residual `7.45319309348244 N`; the second reached step 1,821,
-scheduler 99,821, residual `2.420586838200245 N`. The unchanged full-state
-completion threshold is `0.019311250722447982 N`; both are partial.
+The compiled source trajectory reached step 3,586 with residual
+`1.039760521123044 N`. A wholemesh batch kernel was independently checked
+against that per-cell compiled backend at steps 2, 32, 33, 99 and 100:
+all 11,956 node forces, positions, velocities, contacts, controls and 58,560
+tetrahedral rotations were bitwise equal, including both force getters.
+The source trajectory was explicitly migrated at step 3,586 and continued
+to step 5,232 with residual `0.36836330123314587 N`.
+The unchanged full-state completion threshold is
+`0.019311250722447982 N`; these states are partial.
 The long-run output is under
 `tyres/output/reconstruction/sport225-case3-bounded-segNN-20261205`.
-The separate native Case-3 success packet completed at 12,400 local steps
-with residual `0.017985685187355695 N`, but came from a different Case-2
-handoff and is a convergence-scale reference, not a phase-matched end state.
+The fresh same-invocation native packet under
+`tyres/output/reconstruction/sport225-case3-boundary-success-20261205-run1`
+completed Case 3 at 12,400 local steps / global scheduler 110,400, with
+residual `0.017985685187355695 N`. It contains the Case-3 same-callback
+matrix tail and the following Case-4 setup. The capture was validated offline
+with `tyres/tools/validate_rf2_sport_case3_boundary_success.py`; the original
+recorder finished before its Python postvalidator hit a missing-import bug.
+No second capture was needed.
+The Case-4 setup-exit packet still carries the prior test ID 3 with step
+`0xffffffff` and display 101; the new test ID is assigned at the next outer
+call. The source Case-4 entry checks this observed transition.
 
-The native Case-3 controller integrates 100 steps per call. This source
-driver carries the observed post-Case-2 display counter 101, then, after
-each nonterminal 100-step block, advances the display counter and performs
-two force-only getter observations. Case-1 and Case-2 display/getter phases
-and a Case-5 100-step force refresh support that model, but a matched
-native intermediate Case-3 boundary has not been captured. The report
-labels the policy as a hypothesis. No matrix row is emitted by a partial
-trajectory.
+The fresh native Case-3 controller integrates 100 steps per call. At the
+first boundary, the exit packet has step 99 / scheduler 98,099 and the
+scheduled packet has step 99 / scheduler 98,100 after exactly two force-only
+getters. `tyres/tools/compare_sport_case3_firstdisplay.py` independently
+advanced the source first step to 100 and compared it with both packets.
+At the scheduled phase, every force, position, velocity, mass and contact
+of all 11,956 nodes is bitwise identical, as are ramp, damping, adaptive
+history and residual `97.34978696990719 N`. The integration-exit packet
+holds the expected pre-getter force and controller state.
+
+That comparison disproved the old source driver's display-counter update:
+native Case-3 display stays 101 through success, whereas old source step 100
+reported 102 and step 5,232 reported 153. Display was the only identified
+boundary discrepancy; the physical state and controller were exact.
+The old source and batch checkpoints remain intact. A new explicit migration
+at step 5,232 changed only display 153 to 101, with physical state and
+adaptive controller exactly preserved. The new checkpoint is
+`sport225-case3-batch-displayfixed-migrated-5232-20261205.checkpoint` and is
+bound in checkpoint provenance to the old checkpoint and native manifest
+hashes. The migration result separately records the boundary comparison
+hash and confirms unchanged physical state and controller.
+`solve_sport_case3_batch_displayfixed.py` resumes this lineage, keeping
+display 101 and the two getter calls at each nonterminal block. The native
+getter count grows from 198 at the first Case-3 step to 444 at success:
+246 calls, exactly two for each of the 123 nonterminal 100-step blocks.
+The total count supports the repeated cadence; individual intermediate
+getter phases were not separately packeted.
+No matrix row is emitted by a partial trajectory.
 
 Case 4 has separate new source entry, first-step, checkpoint and bounded
 solver files. Its entry rejects partial Case-3 reports before creating any
