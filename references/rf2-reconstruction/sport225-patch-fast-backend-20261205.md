@@ -54,3 +54,17 @@ and ramp clipping. All six complete step comparisons are exact
 checks establish backend arithmetic parity; they do not supply a native
 Case7–10 trajectory. The source fixture retains its documented native
 controller/history ancestry. Timing depends on concurrent machine load.
+
+`solve_patch_contact_fast_bounded.py` makes migration explicit. It first
+reconstructs the complete prior Batch provenance from the original TGM, grid,
+controls, history, implementation and binary hashes, then validates the
+parent checkpoint's payload digests. New checkpoints bind the old parent
+manifest and the Fast implementation/build. The strict subsequent-resume
+path checks the same provenance again; it does not relabel an old checkpoint.
+An independent main-agent Test1/4800→4801 run matches every serialized state
+field except the intentionally different settings digest, with byte-identical
+contact/history controls (`sport225-patch-fast-cli-root-review-20261205.json`).
+The worker also checked direct 4000→4002 versus split 4000→4001→4002 resumes;
+physical state, control bytes and new provenance agree exactly. Test1 was
+then migrated from its retained Batch step-4800 checkpoint to a new Fast
+continuation. The previous checkpoint remains available unchanged.
