@@ -34,6 +34,17 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-05
 
+- The singleton source Lookup now contains all 220 diagnostic words. Twenty
+  genuinely integrated Case0/1 contact tests and a certified deterministic
+  equivalence supply the seven volume cases. A genuine Case2/Test0 run
+  confirms the representative physical state. Cases2..6 are labelled
+  derived; their global counter advances correctly without invented solver
+  checkpoints. The hardened certificate binds complete history, ramp,
+  damping and predecessor hashes at every handoff. Root and an independent
+  agent reproduce the full 1760-byte record exactly. Header9..11 have the
+  same three IEEE NaN bit patterns as native; this remains a nonfinite
+  diagnostic record, not a production lookup. See
+  `../../references/rf2-reconstruction/sport225-source-singleton-lookup-record-v3-20261205.md`.
 - Source Patch Case0 has completed all ten contact equilibria. Its R16 and
   49×12×13 D payload are now generated from verified source checkpoints;
   the initial structural/controller ancestry remains native-seeded.
@@ -103,8 +114,10 @@ node counts disagree with their payload size must not be reshaped as valid data.
   independently integrated Case0 and complete source compliance matrix.
   Header 9..11 remain absent. A separate provenance-checked producer
   derives their contact-load/air-volume samples and cubic fit from completed
-  source Patch tests. Case0 now supplies ten of the seventy required tests;
-  the remaining complete case groups are being integrated. The singleton-axis validation TGM has a native
+  source Patch tests. Cases0/1 supply twenty actual tests. The original
+  strict producer still requires seventy; a separate certified-equivalence
+  assembler now closes the singleton diagnostic record without presenting
+  derived cases as additional integrations. The singleton-axis validation TGM has a native
   volume-blend 0/0 branch when a selected side's constant coefficient is
   positive; the completed native run now confirms NaN in all three words,
   as documented above. See

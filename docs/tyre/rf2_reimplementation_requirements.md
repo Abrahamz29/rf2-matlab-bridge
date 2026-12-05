@@ -136,8 +136,9 @@ Einpunktgitter allgemein abgedeckt. Diese Zweige brauchen eigene
 Eingangsdefinitionen und gezielte Gegenproben; Parameterfit an eine
 einzige Kraftkurve ersetzt sie nicht.
 
-**Offene Verifikation bei gleichem Aufbau:** Die sourceintegrierten
-Patch-Cases1–6 und anschließende 7–10, vollständige endliche
+**Offene Verifikation bei gleichem Aufbau:** Case0/1 sind integriert;
+Cases2–6 sind für das Einpunktgitter aus einem geprüften Zyklus abgeleitet.
+Die physikalisch anderen Patch-Cases7–10, vollständige endliche
 Produktionsgitter sowie längere und vielfältigere Runtime-Trajektorien
 bleiben getrennte Akzeptanzstufen. Ein warmer R1-256-Schritt-Vergleich hat
 sehr kleine Gesamtkraftfehler, aber keine durchgehende bitgleiche

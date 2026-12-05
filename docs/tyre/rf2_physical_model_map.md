@@ -169,7 +169,10 @@ nachzubildenden Modell.
 1. Die fünf strukturellen Störungen sind für einen Betriebspunkt aus eigenen
    integrierten Zuständen abgeschlossen. Kontaktlastreihen und weitere
    Betriebspunkte müssen daraus noch vollständige Lookup/Patch-Daten bilden;
-   der Quell-Lookup umfasst bisher 217 von 220 Werten.
+   der Quell-Lookup enthält inzwischen alle 220 diagnostischen Werte.
+   Zwanzig tatsächlich integrierte Kontaktlasttests und der belegte
+   Einpunkt-Zyklus für Cases2–6 erzeugen dabei drei native IEEE-NaNs.
+   Dieser vollständige Diagnosepuffer ersetzt kein endliches Produktionsgitter.
 2. Die verbundene Zeitintegration für Ring, Kontakte, Kraft, Wärme, Gas und
    Verschleiß ist für kalte 16-Schritt-Szenen sowie einen warmen
    256-Schritt-Kurztransienten geprüft. Für den geprüften R1-Reifen erzeugt

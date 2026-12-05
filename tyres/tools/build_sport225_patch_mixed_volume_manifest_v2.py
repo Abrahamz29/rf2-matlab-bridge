@@ -8,6 +8,7 @@ Lookup volume fit and can never be inferred by this producer.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -54,8 +55,10 @@ def _verified_entry(row: dict, *, case: int, test: int,
 
 
 def build(case0_path: Path = CASE0, journal_path: Path = BLOCK_JOURNAL) -> dict:
-    case0 = json.loads(case0_path.read_text())
-    journal = json.loads(journal_path.read_text())
+    case0_raw = case0_path.read_bytes()
+    journal_raw = journal_path.read_bytes()
+    case0 = json.loads(case0_raw)
+    journal = json.loads(journal_raw)
     if (case0.get("schema") != 1 or
             case0.get("kind") != "sport225_source_patch_volume_input" or
             case0.get("case0_complete") is not True or
@@ -104,8 +107,8 @@ def build(case0_path: Path = CASE0, journal_path: Path = BLOCK_JOURNAL) -> dict:
             "structural_grid_sha256": case0["structural_grid_sha256"],
             "source_only": False,
             "lineage": "Mixed Fast/Block V3 Case0; serial Block V3 Cases1..6",
-            "case0_manifest_sha256": sha(case0_path),
-            "block_journal_sha256": sha(journal_path),
+            "case0_manifest_sha256": hashlib.sha256(case0_raw).hexdigest(),
+            "block_journal_sha256": hashlib.sha256(journal_raw).hexdigest(),
             "limitation": "Source-computed profile with native-seeded controller ancestry"}
 
 

@@ -393,6 +393,16 @@ Der abgeschlossene native 115-Test-Lauf bestätigt jetzt NaN in Header 9–11
 mit jeweils den Bits `0xfff8000000000000`. Für einen endlichen vollständigen
 Export wird ein geeignetes mehrpunktiges Gitter benötigt.
 
+Inzwischen erzeugt ein eigener diagnostischer Assembler alle 220 Werte,
+einschließlich genau dieser drei NaNs. Cases0/1 liefern zwanzig echte
+Kontaktlasttests; Cases2–6 sind für die Einpunktachsen aus Case1
+deterministisch abgeleitet. Ein zusätzlicher echter Case2/Test0-Lauf und
+der vollständige History-/Controller-Übergabebeweis sichern diese Reduktion.
+Die Herkunft bleibt nativ vorgeprägt; fünf neue Integrationsserien oder
+ein endlicher Produktions-Lookup werden nicht behauptet. Der komplette
+1760-Byte-Puffer wurde unabhängig identisch erzeugt.
+[Diagnostischer Source-Lookup](../../references/rf2-reconstruction/sport225-source-singleton-lookup-record-v3-20261205.md).
+
 ### PatchV1: elf bedingte Kontaktfelder
 
 Die Fallreihenfolge lautet `MID,LGP,HGP,LCT,HCT,LRS,HRS,NFX,PFX,NFZ,PFZ`. Jeder Fall besitzt einen eigenenR-Block mit 128 Bytes, entsprechend 16 doubles bzw. 32 Transportwörtern. Der aktuelle Arbeits-D-Block hat `N*156` float32-Werte (`N*12*13`). Auch mit Version1.103 kann diese volle Länge gespeichert werden. Ältere R1-Daten enthalten `N*12*7`; der native Lader erweitert jede 7er-Reihe auf 13 Werte, während der Schreiber die tatsächliche Vektorlänge ausgibt. [Formatbeleg](../../references/rf2-reconstruction/patch-v1103-load-expansion-and-write-shape.md). R undD sind keine gemeinsame6×6-Matrix.

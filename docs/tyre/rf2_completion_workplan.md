@@ -60,7 +60,14 @@ Aktueller Integrationsstand dieser Runde:
   Ein neuer Adapter erzeugt diese Anfangscontrols aus dem eigenen Case4:
   alle 26 verbrauchten Felder und fünf Historyfelder sind bitgleich.
   Bestehende Checkpoints behalten trotzdem ihre ursprüngliche Provenienz.
-  Die vollständigen Zehnergruppen der übrigen zehn Fälle stehen noch aus.
+  Case1 ist ebenfalls vollständig integriert. Eine zusätzliche echte
+  Case2/Test0-Integration bestätigt denselben numerischen Endzustand.
+  Für das Einpunktgitter sind Cases2–6 als deterministisch äquivalent zu
+  Case1 belegt: dieselben physikalischen Eingänge, dieselbe Viererphase
+  der Adaptivregelung und ein korrekt fortgetragener absoluter Counter.
+  Ihre R/D-Felder sind als Ableitungen gekennzeichnet; es werden keine
+  weiteren fünf Integrationsserien behauptet. Die vier Fälle7–10 mit
+  festen Tangentialkräften benötigen weiterhin eigene Zehnergruppen.
   Aus den zehn eigenen Case0-Endzuständen werden jetzt die R16- und
   D49×12×13-Felder erzeugt. Eine falsche Zuordnung der Referenzfläche wurde
   dabei korrigiert: Die Lastdichte benutzt das originale TGM-Profil, die
@@ -73,6 +80,10 @@ Aktueller Integrationsstand dieser Runde:
   automatische Lastverteilungsbreite mit sämtlichen Kraftkomponenten exakt.
   Die getrennte Setup-Version für Fälle 7–10 ist damit freigegeben;
   deren vollständige Kontaktgleichgewichte stehen weiterhin aus.
+  Die separate V5-Serie Cases7–10 läuft inzwischen aus dem zertifizierten
+  Einpunkt-Übergang. Root hat Entry und Zwei-Schritt-Start unabhängig
+  reproduziert; der V4-Physikkern bleibt unverändert. Jeder folgende Test
+  verlangt wieder einen tatsächlich konvergierten V5-Vorgänger.
 - Eine R1-Aufnahme bei 50 % Schlupf und 50 mm Einfederung ist jetzt über
   vier Quellschritte verbunden: Ringzustand, Kontaktpool, aktive Liste,
   Reibungscache, Thermalseiten und Gaszustand werden direkt weitergegeben.
@@ -125,7 +136,10 @@ Aktueller Integrationsstand dieser Runde:
   [Featureabdeckung](../../references/rf2-reconstruction/r1-source-v4-input-feature-coverage-20261205.md)
   nennt die Grenzen für andere Reifen und Umgebungen.
 - Ein Quell-Lookup-Vorläufer erzeugt 217 der 220 Werte aus eigenem
-  Case0 und der vollständigen Quellmatrix. Header 9–11 bleiben offen.
+  Case0 und der vollständigen Quellmatrix. Ein neuer diagnostischer
+  Assembler ergänzt jetzt Header9–11 aus zwanzig echten Kontaktlasttests
+  und den ausdrücklich zertifizierten Einpunkt-Fallableitungen.
+  Der vollständige 220-Wörter-Puffer wurde unabhängig identisch erzeugt.
   Der Producer für sie berechnet Kontaktlast und Luftvolumen aus echten
   Patch-Endzuständen; die kubische Anpassung und die sieben Fallmischungen
   sind hergeleitet. Die künstliche Einpunkt-QSA besitzt außerdem eine
@@ -134,7 +148,7 @@ Aktueller Integrationsstand dieser Runde:
   finalen Patch-Blöcke und 110 Testheader sind gesichert. Ein Produktionsgitter
   mit mehreren Achsenwerten ist davon getrennt aufzubauen; die 217 Werte
   sind kein vollständiger TGM-Lookup-Export.
-  Ein neuer geprüfter Assembler hält diese Grenze ein: Er übernimmt Header
+  Der ältere streng auf siebzig Tests begrenzte Assembler hält seine Grenze ein: Er übernimmt Header
   9–11 erst aus sieben vollständigen Source-Fits, bindet das Profil bytegenau
   an den strukturellen Vorläufer und schreibt vorher keine Binärdatei.
   Eine additive IEEE-Version reproduziert den nativen Einpunkt-NaN-Zweig,
@@ -142,6 +156,11 @@ Aktueller Integrationsstand dieser Runde:
   Die [Assemblerprüfung](../../references/rf2-reconstruction/sport225-lookup-v2-assembler-review-20261205.md)
   trennt den echten Teilstand von der isolierten Serialisierung mit
   nativen Vergleichsstützwerten.
+  Der separate [Äquivalenz-Assembler](../../references/rf2-reconstruction/sport225-source-singleton-lookup-record-v3-20261205.md)
+  verwendet stattdessen den geprüften Zyklusbeweis und kennzeichnet genau,
+  welche Fälle integriert beziehungsweise abgeleitet sind. Er erzeugt
+  keinen fiktiven Case6-Checkpoint. Beide Pfade bleiben diagnostische
+  Einpunktdaten und sind kein endliches Produktionsgitter.
 
 ## Bereits gesicherter Ausgangspunkt
 
