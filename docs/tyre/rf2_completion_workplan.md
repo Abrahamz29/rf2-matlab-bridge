@@ -49,6 +49,10 @@ Endzuständen erzeugt der unveränderte V3-Pfad D mit 7.643/7.644 bitgleichen
 Werten; der verbleibende Unterschied beträgt 0,015625 Pa, RMS 0,000178714 Pa.
 Der [Case0-Warmnachweis](../../references/rf2-reconstruction/sport225-case0-warm-source-patch-rd-20261205.md)
 trennt diese neue Linie von den unten erhaltenen Kaltbefunden.
+Case1 ist inzwischen ebenfalls echt vollständig: Alle 7.644 D-Werte sind
+bitgleich zum Original. Die V8-Serie ist aus seinem tatsächlichen Test9
+bei Case2/Test0 gestartet; sie integriert alle übrigen Fälle ohne Sprung.
+[Warm20 und V8-Start](../../references/rf2-reconstruction/sport225-warm20-and-actual-v8-start-20261205.md).
 
 - Alle fünf Strukturtests sind aus integrierten Quellzuständen konvergiert:
   20.000 / 48.000 / 30.000 / 12.400 / 12.400 Schritte.

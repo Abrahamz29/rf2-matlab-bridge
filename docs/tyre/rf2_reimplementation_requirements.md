@@ -153,7 +153,8 @@ einzige Kraftkurve ersetzt sie nicht.
 Kaltstartserien integriert; Cases2–6 sind für diese Linie aus einem
 geprüften Zyklus abgeleitet. Die neue native Warmstartfolge besitzt jetzt
 einen vollständigen Case0-R/D-Nachweis mit 7.643/7.644 bitgleichen D-Werten.
-Case1 läuft; für den ursprünglichen 110er-Plan werden danach Cases2–10
+Case1 ist ebenfalls vollständig mit bitgleichem D-Feld belegt. Für den
+ursprünglichen 110er-Plan werden jetzt Cases2–10
 wirklich integriert. Ein mathematischer Äquivalenzbeleg ersetzt in dieser
 Abnahme keine der benannten Integrationen. Die alten Checkpoints und ihre
 Herkunft bleiben erhalten.

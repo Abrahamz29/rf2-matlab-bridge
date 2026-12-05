@@ -34,9 +34,16 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-05
 
+- Warm20 is complete: all actual Case0/1 fits and their R/D records are
+  retained. Case1 D is byte-identical to the native result (7,644/7,644
+  words); Root checked all 30,576 bytes directly. The additive actual V8
+  series has already converged its genuine Case2/Test0 at 12,800 steps;
+  its remaining Cases2..10 are integrated individually. See the
+  [Warm20 and V8-start evidence](../../references/rf2-reconstruction/sport225-warm20-and-actual-v8-start-20261205.md).
+
 - Completion-scope audit against the first workplan (`7feff7e`) confirms
   110 explicitly named contact-load cases. The final dataset will contain
-  110 actual integrations: ongoing V7 Cases0/1, then additive V8 Cases2..10
+  110 actual integrations: completed V7 Cases0/1, then ongoing additive V8 Cases2..10
   with the unchanged V7/C4 solver. The five singleton-equivalent cases will
   also be genuinely computed. The earlier equivalence results remain
   separate diagnostics and are not counted as additional integrations.
