@@ -29,7 +29,7 @@ MAP = {'runtime_header': 'runtime', 'pool': 'whole contact pool',
        'cache_records': 'bounded cache allocation'}
 
 
-def compare(folder: Path, sse: Path = SSE) -> dict:
+def compare(folder: Path, sse: Path = SSE, *, return_replays: bool = False):
     folder = Path(folder)
     manifest = json.loads((folder / 'manifest.json').read_text())
     before = json.loads((folder / 'before.json').read_text())
@@ -40,8 +40,8 @@ def compare(folder: Path, sse: Path = SSE) -> dict:
     collision, source_pool = collision_source(folder, return_pool=True)
     if collision['status'] != 'exact':
         raise ValueError('First source collision pool differs')
-    first_force = first_force_source(folder,
-        source_collision=(collision, source_pool))
+    first_force, first_replay, first_source_enter = first_force_source(
+        folder, source_collision=(collision, source_pool), return_replay=True)
     if (any(first_force['force_errors']) or any(first_force['torque_errors']) or
             first_force['max_abs_contact_field_error'] != 0.0):
         raise ValueError('Collision-fed first force differs')
@@ -96,6 +96,11 @@ def compare(folder: Path, sse: Path = SSE) -> dict:
 
     dt = before['realtime_controller']['single_step_dt']
     reports = []
+    replays = {1: dict(replay=first_replay,
+                       source_enter=first_source_enter,
+                       force=first_replay['replay']['force_before_tail'],
+                       torque=first_replay['torque_comparison']['tail'][
+                           'torque_after_tail'])}
     source_thermal = {}
     native_force_pools = {}
     # First force has an empty lazy cache and is covered by the dedicated
@@ -108,6 +113,10 @@ def compare(folder: Path, sse: Path = SSE) -> dict:
             enter['active_pool_indices']]
         replay = compare_force_phase(model, enter['runtime_contacts'], enter, leave,
                                      dt=dt, rsqrtss=load_rsqrtss(sse))
+        replays[step] = dict(replay=replay, source_enter=enter,
+                             force=replay['replay']['force_before_tail'],
+                             torque=replay['torque_comparison']['tail'][
+                                 'torque_after_tail'])
         errors = [abs(e) for row in replay['contacts'] for key in (
             'anchor_errors', 'history_velocity_errors',
             'micro_history_errors', 'temperature_errors',
@@ -152,7 +161,7 @@ def compare(folder: Path, sse: Path = SSE) -> dict:
                                 struct.pack('<d', next_value),
                           source_thickness_m=thickness,
                           next_force_entry_thickness_m=next_value))
-    return dict(capture=str(folder), source_sha256=model.sha256,
+    report = dict(capture=str(folder), source_sha256=model.sha256,
                 first_source_collision_pool_exact_bytes=
                     collision['collision_pool_exact_bytes'],
                 first_source_collision_admissions=collision['source_admitted_count'],
@@ -166,6 +175,7 @@ def compare(folder: Path, sse: Path = SSE) -> dict:
                 reports=reports, source_wear_to_next_force_entry=carry,
                 exact_wear_carryover=sum(x['exact'] for x in carry),
                 total_wear_carryover=len(carry))
+    return (report, replays) if return_replays else report
 
 
 if __name__ == '__main__':

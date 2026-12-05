@@ -59,7 +59,8 @@ def fields(actual, expected, path='') -> dict:
 
 
 def replay_step(folder: Path, step: int, *, incoming_ring=None,
-                incoming_sector_heat=None):
+                incoming_sector_heat=None, incoming_rigid_state=None,
+                incoming_coefficients=None):
     """Return source coupling and source frame results without native reloading.
 
     Optional upstream force/pose and sector-heat outputs are consumed by the
@@ -90,7 +91,8 @@ def replay_step(folder: Path, step: int, *, incoming_ring=None,
     sector_heat = (tuple(triples(a['sector_moments'], 0x58 + i * 0x60, 1)[0]
                          for i in range(8)) if incoming_sector_heat is None
                    else tuple(incoming_sector_heat))
-    coefficients = struct.unpack('<12f', a['ring_coefficients'])
+    coefficients = (struct.unpack('<12f', a['ring_coefficients'])
+                    if incoming_coefficients is None else tuple(incoming_coefficients))
     spring_damper = struct.unpack('<12d', a['coupling_coefficients'])
     if hub is None and 'damping_power' not in a:
         raise ValueError('Null-body no-op needs captured previous damping power')
@@ -119,7 +121,8 @@ def replay_step(folder: Path, step: int, *, incoming_ring=None,
     tail = gas_out['runtime_header'][0xf60:0xf68]
     if len(tail) != 8 or tail != runtime_out['runtime_header'][0xf60:0xf68]:
         raise ValueError('Principal inertia tail changed during frame phase')
-    prepared = state(frame_in['ring_body'] + tail)
+    prepared = (state(frame_in['ring_body'] + tail) if incoming_rigid_state is None
+                else incoming_rigid_state)
     # Coupling preserves kinematics but its force/torque are generated here.
     # Keep unrelated momentum and inertia explicitly captured at this boundary.
     prepared = replace(prepared, position=replay.ring.position,
@@ -142,7 +145,9 @@ def replay_step(folder: Path, step: int, *, incoming_ring=None,
                                frame_fields=frame_fields,
                                damping_power_observed='damping_power' in b,
                                incoming_ring_override=incoming_ring is not None,
-                               incoming_heat_override=incoming_sector_heat is not None)
+                               incoming_heat_override=incoming_sector_heat is not None,
+                               incoming_rigid_override=incoming_rigid_state is not None,
+                               incoming_coefficients_override=incoming_coefficients is not None)
 
 
 def compare(folder: Path) -> dict:

@@ -19,16 +19,27 @@ from compare_r1_contact_gas_source import compare as gas_source
 
 def compose(folder: Path) -> dict:
     folder = Path(folder)
+    manifest = json.loads((folder / 'manifest.json').read_text(encoding='utf-8'))
+    prepared_ring = source_lookup = preparation = collision_composition = None
     collision, source_pool = collision_source(folder, return_pool=True)
     if collision['status'] != 'exact':
         raise ValueError('Collision source pool diverges')
+    if 'motion' in manifest:
+        from compare_r1_linked_precontact import replay_step as prepare_ring
+        from compare_r1_linked_next_collision import replay_step as collide
+        prepared_ring, source_lookup, preparation = prepare_ring(folder, 1)
+        collision_composition, produced_pool, _, _ = collide(
+            folder, 1, prepared_ring=prepared_ring.state,
+            node7=source_lookup['node7'], rotation_squared=preparation['query'][2])
+        if produced_pool != source_pool:
+            raise ValueError('Source prefix/segment/BVH collision differs from admission')
+        source_pool = produced_pool
     force, replay, source_entry = force_source(folder,
         source_collision=(collision, source_pool), return_replay=True)
     if (force['force_errors'] != (0.0, 0.0, 0.0) or
             force['torque_errors'] != (0.0, 0.0, 0.0) or
             force['max_abs_contact_field_error'] != 0.0):
         raise ValueError('Source collision-fed force phase diverges')
-    manifest = json.loads((folder / 'manifest.json').read_text(encoding='utf-8'))
     def packet(phase: str, edge: str, step: int):
         found = []
         for path in sorted((folder / 'thermal').glob('[0-9][0-9][0-9].json')):
@@ -131,17 +142,26 @@ def compose(folder: Path) -> dict:
     if 'motion' in manifest:
         from analyze_r1_linked_wear_motion import load as load_motion
         from compare_r1_linked_ring_coupling import body, replay_step
+        if preparation['exact_scalars'] != preparation['total_scalars']:
+            raise ValueError('Source pre-collision ring preparation diverges')
         _, coupling_input = load_motion(folder, 1, 'coupling_enter',
                                          manifest['runtime'], manifest['thread'])
         incoming_ring = replace(body(coupling_input['ring_body']),
+                                position=prepared_ring.state.position,
+                                velocity=prepared_ring.state.velocity,
+                                orientation=prepared_ring.state.orientation,
+                                angular_velocity=prepared_ring.state.angular_velocity,
                                 force=source_force, torque=source_torque)
         _, _, ring_composition = replay_step(folder, 1,
-                                              incoming_ring=incoming_ring)
+            incoming_ring=incoming_ring, incoming_rigid_state=prepared_ring.state,
+            incoming_coefficients=source_lookup['runtime52'][12:24])
+        ring_composition['source_precontact'] = preparation
         if not force_to_ring or any(not x['bitwise_equal']
                                     for phase in ('coupling_fields', 'frame_fields')
                                     for x in ring_composition[phase].values()):
             raise ValueError('Source force-fed ring coupling/frame diverges')
     return dict(capture=str(folder), collision=collision,
+                source_prefix_segment_bvh_collision=collision_composition,
                 force={k: v for k, v in force.items()
                        if k != 'terrain_scenario_constants_from_force_leave'},
                 terrain_scenario_constants_from_force_leave=

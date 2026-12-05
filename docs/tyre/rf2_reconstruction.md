@@ -64,6 +64,15 @@ node counts disagree with their payload size must not be reshaped as valid data.
   feeds its first generated contact force directly through both ring phases;
   later collision/sector inputs are still captured. See
   `../../references/rf2-reconstruction/r1-source-force-ring-composition-20261205.md`.
+- Source caller preparation now reproduces all 208 lookup floats and 184
+  prefix scalars across those four R1 steps. Generated profiles and ring
+  frames produce all 12,096 moving-segment doubles; BVH refit and persistent
+  prune/admission reproduce all pool bytes and active lists. The first-step
+  composer passes these generated collision results into force and ring
+  integration. A separate four-step composition carries each generated ring
+  state into the next prefix; later contact/sector inputs remain explicit
+  native inputs. See
+  `../../references/rf2-reconstruction/r1-source-caller-next-step-20261205.md`.
 - The Patch producer now composes structural-grid interpolation, thirteen
   circumferential projections, ten imposed plane heights, raw contact
   reduction, area/fallback/cross-profile processing and PatchR/PatchD output.
