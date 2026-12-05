@@ -35,21 +35,17 @@ Aktueller Integrationsstand dieser Runde:
   PatchR/D-Weiterverarbeitung sind ausführbar. Die 110 konvergierten
   Kontaktlastfälle fehlen; Fälle 7–10 bleiben bis zur Prüfung ihrer
   Kraftvorgabe und automatischen Lastverteilungsbreite gesperrt.
-- Die gemeinsame native R1-Aufnahme ist abgeschlossen: Zwei späte Dreiecke
-  erzeugen alle 42 Kontakte des ersten Schritts. Kandidaten, Aufnahme in den
-  Kontaktpool, Reibungscache und erste Kraftphase lassen sich an ihren Grenzen
-  exakt nachrechnen. Selbst erzeugte Kontaktwärme fließt jetzt direkt in die
-  Sektor- und Gasrechnung; deren geprüfte Ausgänge bleiben exakt. Die
-  erste erzeugte Kontaktkraft fließt direkt durch Ringkopplung und
-  Bewegungsintegration; die Eingänge für den folgenden Kollisionsschritt
-  bleiben in Arbeit. Die bisherigen
-  Terrainkonstanten aus dem Kraft-Ausgangspaket sind als solche ausgewiesen.
-  Eine weitere Aufnahme bei 50 % Schlupf und 50 mm Einfederung enthält
-  positiven Materialabtrag samt Folgeschritt sowie Terrainparameter vor der
-  Kraftberechnung. Acht erste positive Quell-Abträge und 33 weitere im
-  Folgeschritt treffen die nativen Dicken exakt; die acht ersten Dicken
-  bleiben am nächsten Krafteingang erhalten. Die späteren dynamischen
-  Kontakt-/Sektoreingänge sind dabei noch native Vergleichseingaben.
+- Eine R1-Aufnahme bei 50 % Schlupf und 50 mm Einfederung ist jetzt über
+  vier Quellschritte verbunden: Ringzustand, Kontaktpool, aktive Liste,
+  Reibungscache, Thermalseiten und Gaszustand werden direkt weitergegeben.
+  Anfangspool, Ring und Cache sind aus TGM und erklärten Anfangsvorgaben
+  erzeugt. Alle definierten Poolbytes, Kräfte und Momente sowie die geprüften
+  Gas-, Kopplungs- und Ringzustände stimmen exakt. Der Lauf enthält positiven
+  Abrieb an acht Zellen und 33 weitere Änderungen im Folgeschritt samt
+  daraus berechneten Massenmomenten. Nicht initialisierte Logslots bleiben
+  nur bis zum ersten eigenen Schreibzugriff aus dem Bytevergleich ausgenommen.
+  Ein Rechenkern ohne Capture-Zugriff pro Zeitschritt wird gesondert aufgebaut;
+  längere Verläufe und weitere Szenen benötigen eigene Prüfungen.
 
 ## Bereits gesicherter Ausgangspunkt
 
@@ -58,8 +54,8 @@ Aktueller Integrationsstand dieser Runde:
   samt sämtlichen Knotenkräften und Restfehler exakt. Zwei daraus gebildete
   Matrixfelder besitzen noch sehr kleine Quellzustandsabweichungen.
 - Die erste unabhängige volle Case3/Fy-Integration trifft alle 11.956
-  Knotenzustände an den geprüften Grenzen bitgenau. Case3- und
-  Case4-Gesamtkonvergenz ist noch offen; Case3 ist abgeschlossen.
+  Knotenzustände an den geprüften Grenzen bitgenau. Case3 ist abgeschlossen;
+  die Case4-Gesamtkonvergenz ist noch offen.
 - Patch- und Lookup-Weiterverarbeitung sowie viele Runtime-Teilphasen sind
   isoliert geprüft. Native Zwischenzustände in diesen Teilvergleichen
   gelten weiterhin als Orakeleingaben, bis ihr Producer selbst verbunden ist.

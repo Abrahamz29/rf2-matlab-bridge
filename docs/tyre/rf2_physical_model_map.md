@@ -1,6 +1,6 @@
 # Welche Physik das rFactor-2-Reifenmodell abbildet
 
-Stand: 04.12.2026. Diese Karte verbindet die rekonstruierten Gleichungen mit
+Stand: 05.12.2026. Diese Karte verbindet die rekonstruierten Gleichungen mit
 den Bauteilen und Zuständen, die ein eigener Nachbau benötigt. Die genaue
 TGM→Matrix→Lookup-Rechnung steht in [rf2_matrix_pipeline.md](rf2_matrix_pipeline.md);
 die Grenzen der bisherigen Nachweise stehen im
@@ -74,8 +74,15 @@ aus dieser Relativbewegung die rückstellenden Kräfte und Momente und
 Lookup-Koeffizienten sind ausgewählte Einträge der invertierten Compliance
 K. Die Runtime setzt daraus unter ihren Achsen- und Vorzeichenkonventionen
 die reduzierte 6×6-Kopplung zusammen. Das ist keine beliebige symmetrische
-6×6-Matrix. Sechs Feder- und sechs Dämpfungsmultiplikatoren kommen als
-vorbereitete Eingaben hinzu.
+6×6-Matrix. Sechs Federmultiplikatoren und sechs vorbereitete Dämpfer kommen
+hinzu. Die TGM-Werte `TemporaryRingDamper` sind Dämpfungsgrade: Aus ihnen
+entstehen bei der Initialisierung translatorische Dämpfer nach
+`2 ζ sqrt(m Kdiag)` und rotatorische Dämpfer nach `2 ζ sqrt(I Krot_diag)`.
+Die genaue Rechenreihenfolge steht in
+[runtime_ring_damping.py](../../tyres/reconstruction/runtime_ring_damping.py).
+Im geprüften R1-Fall verwendet diese Vorbereitung die Start-Lookup bei
+Drehzahl null. Die laufende Lookup wird später mit der aktuellen Drehzahl
+abgefragt; die vorbereiteten Dämpfer werden dabei nicht jeweils neu berechnet.
 
 In Kurzform ist diese Rechnung eine gekoppelte Feder-Dämpfer-Beziehung
 zwischen drei Verschiebungen und drei Rotationen. Die Codefassung erhält
@@ -116,14 +123,28 @@ Die thermische Rechnung führt örtliche Temperaturen über fünf Tiefen,
 Timer und Materialzustände. Sektoraufrufe und Kontaktaufrufe aktualisieren
 diese Daten an unterschiedlichen Stellen im Zeitschritt. Oberflächenkontakt,
 Gummiverformung und Ringdämpfung liefern unterschiedliche Wärmebeiträge.
+Die neun Materialregionen einschließlich der Seitenwände besitzen dabei
+Bulk-Massengewichte je Winkelzelle. Aus diesen Gewichten entsteht die
+mittlere Karkassentemperatur für die strukturelle Lookup-Abfrage; sie ist
+ein anderer Zustand als die Gastemperatur.
 Der Gasaufruf verwendet das lastabhängige Volumenmodell und den aktuellen
 thermischen Zustand zur Fortschreibung von Volumen, Stoffmenge,
-Temperatur und Absolutdruck.
+Temperatur und Absolutdruck. Er führt vier feste Druckkorrekturschritte aus.
+Die TGM liefert die spezifische Wärmekapazität bei konstantem Volumen und
+die molare Gasmasse. Daraus entsteht der Exponent über
+`γ = (Cv + R/M) / Cv`; die historischen Python-Namen mit `Cp` bezeichnen
+hier diese eingelesene Cv-Tabelle.
+Sein Lastargument summiert die nichtnegativen elastischen Patch-Halblasten
+vor der Normalkraftdämpfung; es wird nicht durch die gesamte vertikale
+Ringkraft ersetzt.
 
 Abrasion und Degradation sind eigene Zustandsänderungen. Verbleibende Dicke,
 Temperaturgeschichte und Wear-Grip-Felder können Geometrie und Reibung
-später verändern. Ein aktivierter Wear-Schalter belegt noch keinen positiven
-Materialabtrag in einem konkreten Schritt.
+später verändern. Entfernte Profiltiefe ergibt außerdem entfernte Masse,
+erste Massenmomente und diagonale Trägheitsbeiträge. Die Sektoren aktualisieren
+diese Werte; die folgende Ringvorbereitung übernimmt die geänderte Masse und
+Trägheit. Im Vier-Schritt-Lauf sind positiver Materialabtrag und die daraus
+berechneten Sektormassen und Massenmomente geprüft.
 
 Diese Teilmodelle verbinden mechanische Zustände mit parametrisierten
 Reibungs-, Temperatur- und Verschleißgesetzen. Sie lösen keine vollständige

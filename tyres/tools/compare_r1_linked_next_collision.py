@@ -31,7 +31,9 @@ from tyres.reconstruction.runtime_triangle_bvh import (
 def replay_step(folder: Path, step: int, *, pool_bytes: bytes | None = None,
                 active_pool_indices: tuple[int, ...] | None = None,
                 prepared_ring=None, node7=None,
-                rotation_squared: float | None = None):
+                rotation_squared: float | None = None,
+                incoming_runtime_header: bytes | None = None,
+                return_header: bool = False):
     """Return (report, source pool bytes, source active list, source segments).
 
     The supplied inputs are used directly. Native collision entry/leave are
@@ -168,7 +170,45 @@ def replay_step(folder: Path, step: int, *, pool_bytes: bytes | None = None,
         pool_exact_bytes=len(prediction) - len(diff),
         pool_total_bytes=len(prediction),
         first_pool_byte_difference=diff[0] if diff else None)
-    return report, bytes(prediction), admitted['active_pool_indices'], segments
+    if not return_header:
+        return report, bytes(prediction), admitted['active_pool_indices'], segments
+    source_header = bytearray(header if incoming_runtime_header is None
+                              else incoming_runtime_header)
+    if len(source_header) != 0x1408:
+        raise ValueError('Full source collision-entry header required')
+    _, first_leave = load(folder, 1, 'collision_leave',
+                          manifest['runtime'], manifest['thread'])
+    first_header = first_leave['runtime_header']
+    first_query_vector = struct.unpack_from('<QQQ', first_header, 0xda0)
+    if (first_query_vector[0] == 0 or first_query_vector[1] -
+            first_query_vector[0] != 0x10 or
+            first_query_vector[2] != first_query_vector[1]):
+        raise ValueError('Bounded first query vector allocation')
+    if struct.unpack_from('<QQQ', source_header, 0xda0) == (0, 0, 0):
+        struct.pack_into('<QQQ', source_header, 0xda0, *first_query_vector)
+    vector_begin, _, vector_capacity = struct.unpack_from('<QQQ',
+                                                            first_header, 0xdb8)
+    if (vector_begin == 0 or vector_capacity < vector_begin or
+            (vector_capacity - vector_begin) % 0x40):
+        raise ValueError('Bounded first candidate vector allocation')
+    last_triangle_count = counts[-1]
+    if vector_begin + last_triangle_count * 0x40 > vector_capacity:
+        raise ValueError('Source candidate count exceeds first allocation')
+    struct.pack_into('<I', source_header, 0xd68,
+                     len(admitted['active_pool_indices']))
+    struct.pack_into('<QQQ', source_header, 0xdb8,
+                     vector_begin, vector_begin + last_triangle_count * 0x40,
+                     vector_capacity)
+    header_exact = sum(a == b for a, b in zip(source_header,
+                                               native_leave['runtime_header']))
+    report['source_header_exact_bytes'] = header_exact
+    report['source_header_total_bytes'] = len(source_header)
+    report['candidate_vector_last_count'] = last_triangle_count
+    report['candidate_vector_initial_binding'] = hex(vector_begin)
+    report['query_vector_initial_binding'] = hex(first_query_vector[0])
+    report['supplied_runtime_header'] = incoming_runtime_header is not None
+    return (report, bytes(prediction), admitted['active_pool_indices'],
+            segments, bytes(source_header))
 
 
 def region(meta: dict, raw: bytes, label: str) -> bytes:

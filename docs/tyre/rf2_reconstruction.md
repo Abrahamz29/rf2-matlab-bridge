@@ -32,6 +32,17 @@ node counts disagree with their payload size must not be reshaped as valid data.
 
 ## Verified progress, updated 2026-12-05
 
+- The R1 single-loop composer now carries its actual generated contact force
+  through coupling and ring integration into the next prefix, together with
+  its contact pool, active list, cache, thermal sides, gas and force feedback.
+  TGM/scenario initializers generate the defined contact bytes, initial ring
+  and empty cache. Neutral uninitialized log slots do not affect the four
+  checked steps; their comparison mask ends on each slot's first source write.
+  All valid pool bytes, forces/moments, gas and compared rigid states match.
+  Sector weights and wear mass/moment coefficients also come from the TGM.
+  Full header parity and an arbitrary capture-independent trajectory are not
+  implied. See
+  `../../references/rf2-reconstruction/r1-linked-four-step-contact-thermal-gas-source-20261205.md`.
 - The new single-process R1 bundle captures construction, terrain, all late
   candidates, admission, the first force boundary and the following heat/gas
   phases. Its two late triangles each reproduce 21 candidates and all 336

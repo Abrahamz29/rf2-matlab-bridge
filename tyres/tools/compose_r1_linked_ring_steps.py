@@ -31,7 +31,8 @@ def compose(folder: Path, *, return_prepared: bool = False):
     prepared_inputs = {}
     for step, force in sorted(forces.items()):
         prepared, lookup, prefix = prepare_step(folder, step, incoming_state=prior)
-        prepared_inputs[step] = (prepared.state, lookup['node7'], prefix['query'][2])
+        prepared_inputs[step] = (prepared.state, lookup['node7'], prefix['query'][2],
+                                 lookup['runtime52'], prefix['query'][1])
         ring = CoupledBody(position=prepared.state.position,
                            velocity=prepared.state.velocity,
                            orientation=prepared.state.orientation,
@@ -70,8 +71,8 @@ def compose(folder: Path, *, return_prepared: bool = False):
                                                 for r in rows),
                 force_report=force_report,
                 remaining_inputs='First ring state; per-step native contact/sector/gas/'
-                                 'cache inputs for source force; hub, sector mass moments '
-                                 'and sector mass moments. Ring mass and initial '
+                                 'cache inputs for source force; hub and sector mass moments. '
+                                 'Ring mass and initial '
                                  'spring/damper values are source-produced. Generated ring state '
                                  'is carried through prefix/coupling/frame, but force '
                                  'entries are not yet replaced with a generated full scene.',

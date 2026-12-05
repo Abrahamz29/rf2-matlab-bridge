@@ -18,7 +18,8 @@ from compare_r1_linked_ring_coupling import fields
 from tyres.reconstruction.runtime_caller_prepare import prepare_collision_ring
 
 
-def replay_step(folder: Path, step: int, *, incoming_state=None):
+def replay_step(folder: Path, step: int, *, incoming_state=None,
+                incoming_header: bytes | None = None, return_header: bool = False):
     folder = Path(folder)
     manifest = json.loads((folder / 'manifest.json').read_text())
     before = json.loads((folder / 'before.json').read_text())
@@ -28,7 +29,8 @@ def replay_step(folder: Path, step: int, *, incoming_state=None):
     runtime, thread = manifest['runtime'], manifest['thread']
     _, a = load(folder, step, 'runtime_enter', runtime, thread)
     _, b = load(folder, step, 'collision_enter', runtime, thread)
-    entry, native = a['runtime_header'], b['runtime_header']
+    entry = a['runtime_header'] if incoming_header is None else incoming_header
+    native = b['runtime_header']
     if len(entry) != 0x1408 or len(native) != 0x1408 or entry[0x13d2] != 1:
         raise ValueError('Full header and enabled ring preparation required')
     prior = state(entry[0xe10:0xf68]) if incoming_state is None else incoming_state
@@ -63,7 +65,23 @@ def replay_step(folder: Path, step: int, *, incoming_state=None):
     native52 = struct.unpack_from('<52f', native, 0x1020)
     exact52 = sum(struct.pack('<f', x) == struct.pack('<f', y)
                   for x, y in zip(source52, native52))
-    return result, lookup, dict(step=step, fields=comparisons,
+    header = bytearray(entry)
+    for offset, key, count in ((0xe50, 'position', 3), (0xe38, 'velocity', 3),
+            (0xea0, 'orientation', 9), (0xf20, 'momentum', 3),
+            (0xef0, 'angular_velocity', 3), (0xe68, 'inverse_mass', 1),
+            (0xf50, 'principal_inertia', 3), (0xf08, 'inverse_principal_inertia', 3),
+            (0xe70, 'inverse_world_inertia', 6)):
+        value = getattr(result.state, key)
+        struct.pack_into('<' + str(count) + 'd', header, offset,
+                         *((value,) if count == 1 else value))
+    struct.pack_into('<I', header, 0xee8, result.state.rotation_counter)
+    struct.pack_into('<d', header, 0xe18, result.mass)
+    struct.pack_into('<3d', header, 0xf70, *result.cached_inertia)
+    struct.pack_into('<3d', header, 0xe20, *result.force)
+    struct.pack_into('<3d', header, 0xf38, *result.torque)
+    struct.pack_into('<d', header, 0x12d0, mean)
+    struct.pack_into('<52f', header, 0x1020, *source52)
+    report = dict(step=step, fields=comparisons,
                                 exact_scalars=sum(v['bitwise_equal']
                                                   for v in comparisons.values()),
                                 total_scalars=len(comparisons),
@@ -71,8 +89,12 @@ def replay_step(folder: Path, step: int, *, incoming_state=None):
                                 query=query,
                                 source_base_ring_mass=source_base_mass,
                                 incoming_source_ring=incoming_state is not None,
+                                incoming_source_header=incoming_header is not None,
+                                header_exact_bytes=sum(x == y for x, y in zip(header, native)),
+                                header_total_bytes=len(native),
                                 max_abs_error=max(abs(v['error'])
                                                   for v in comparisons.values()))
+    return (result, lookup, report, bytes(header)) if return_header else (result, lookup, report)
 
 
 def compare(folder: Path):

@@ -61,7 +61,8 @@ def fields(actual, expected, path='') -> dict:
 def replay_step(folder: Path, step: int, *, incoming_ring=None,
                 incoming_sector_heat=None, incoming_rigid_state=None,
                 incoming_coefficients=None, incoming_stiffness=None,
-                incoming_damping=None):
+                incoming_damping=None, incoming_sector_first_moments=None,
+                incoming_mass=None):
     """Return source coupling and source frame results without native reloading.
 
     Optional upstream force/pose and sector-heat outputs are consumed by the
@@ -136,9 +137,12 @@ def replay_step(folder: Path, step: int, *, incoming_ring=None,
     frame = ring_frame_step(
         prepared, dt, replay.ring.force, replay.ring.torque,
         enabled=bool(frame_in['ring_flags'][2]),
-        mass=triples(frame_in['ring_body'], 8, 1)[0],
-        sector_first_moments=tuple(triples(frame_in['sector_moments'],
-                                          i * 0x60 + 0x20) for i in range(8)),
+        mass=(triples(frame_in['ring_body'], 8, 1)[0]
+              if incoming_mass is None else incoming_mass),
+        sector_first_moments=(tuple(triples(frame_in['sector_moments'],
+                                           i * 0x60 + 0x20) for i in range(8))
+                              if incoming_sector_first_moments is None
+                              else tuple(incoming_sector_first_moments)),
         external_acceleration=triples(frame_in['external_acceleration'], 0))
     frame_fields = fields(dict(state=asdict(frame.state), force=frame.force,
                                torque=frame.torque),
@@ -153,7 +157,10 @@ def replay_step(folder: Path, step: int, *, incoming_ring=None,
                                incoming_rigid_override=incoming_rigid_state is not None,
                                incoming_coefficients_override=incoming_coefficients is not None,
                                incoming_stiffness_override=incoming_stiffness is not None,
-                               incoming_damping_override=incoming_damping is not None)
+                               incoming_damping_override=incoming_damping is not None,
+                               incoming_sector_first_moments_override=
+                                   incoming_sector_first_moments is not None,
+                               incoming_mass_override=incoming_mass is not None)
 
 
 def compare(folder: Path) -> dict:
