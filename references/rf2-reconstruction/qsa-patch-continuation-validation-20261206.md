@@ -1,0 +1,20 @@
+# Vollvergleich der experimentellen Patch-Fortsetzung
+
+Am einzelnen Sport225 übernahm der Versuch die regulär berechnete Struktur und startete die Patchfolge bei Test 0. Alle 110 Fälle durchliefen die normale Reihenfolge der Lasten. Jeder Kandidat konvergierte innerhalb von 100 regulären C-Schritten. Der Prüfer berechnete die Endrestkraft aus den Kraftvektoren jedes V6-Checkpoints erneut. Der Versuch benötigte 11.000 C-Schritte gegenüber 1.543.900 in der regulären Referenz. Die Patchphase einschließlich beider Exporte dauerte **362,32 s**. Die separat gemessene reguläre Strukturphase benötigte **214,99 s**. Der Versuchsaufruf selbst führte keine Strukturschritte aus. Beide Laufzeiten wurden auf einem Rechner mit zeitweise parallelen Messungen erfasst. [Patch-Lauf](../../tyres/output/qsa-continuation-live-e18fe97/result.json) · [Reguläre Struktur](../../tyres/output/target43-current-3e3534b/jobs/tpb85b911c_3c57_4fd1_ad93_3a49b844920f/structure.json)
+
+Der Kandidat bildet Tangenten und Kraftresiduen aus dem Netz, dem Materialzustand und der Last des angeforderten Tests. Geometrie und Tangente früherer bestätigter Fälle dienen als Startwert und Vorkonditionierung. Der anschließende C-Lauf berechnet den aktuellen Fall mit seinem eigenen Regler. Die sparsame Faktorisierung ist auf periodische zweilagige Netze mit einem geschätzten Speicherbedarf von höchstens 512 MiB begrenzt. Das größere R1-Netz und S7H überschreiten diese Grenze mit 824 und 535 MiB. Bei einer nicht unterstützten Konstruktion, einer fehlenden Bibliothek oder einem verworfenen Kandidaten übernimmt die reguläre CPU-Rechnung ab dem unveränderten Eingangszustand. [Kandidatenlöser](../../tyres/tools/tyre_build_patch_continuation.py) · [Netz- und Speichergrenzen](../../tyres/tools/tyre_build_patch_equilibrium.py)
+
+## Physikalischer Vergleich
+
+Die Struktur-Compliance stimmte komponentenweise bitgleich überein. Alle Patch-Kontaktmasken waren identisch. Die größte Abweichung der Patch-Normalkraft betrug **3,30 N** und die des Luftvolumens **7,25×10⁻⁷ m³**. Der kleine PatchR-Koeffizient PFZ[14] wich absolut um 0,002073 ab. Sein maximaler Referenzbetrag lag bei 0,001302. In den 21 Fahrprogrammen mit insgesamt 2.688 Schritten pro Reifen lagen die maximalen komponentenweisen Kontaktabweichungen bei **30,18 N** und **9,43 Nm**, an der Nabe bei **9,42 N** und **2,43 Nm**. Jeweils drei Runtime52-Wörter pro Gitterpunkt wichen ab. Ein unabhängiger Export aus den verifizierten Beobachtungen reproduzierte für beide Varianten deren jeweilige TGM- und Runtime52-Datei bytegenau. [Paarvergleich](../../tyres/output/qsa-continuation-live-e18fe97/full-pair-with-drive.json) · [Fahrprogramme](../../tyres/scenarios/qsa_matrix_validation/sport225_full_build_drive_comparison_21.json)
+
+Diese Messung belegt weder das 43,222-s-Ziel noch die für alle Konstruktionen erforderliche physikalische Übereinstimmung. Der getrennte Strukturversuch dauerte 33,96 s und änderte trotz bestandener nativer Konvergenzkontrollen die gemessene Drehmoment-Nachgiebigkeit C30 um bis zu 64,11 %. Der öffentliche MATLAB-Aufruf verwendet in beiden Modi die reguläre C-Integration. [Strukturvergleich über acht Arbeitspunkte](qsa-finite-vs-equilibrium-grid-20261206.md)
+
+## Reproduktion
+
+Der Laboraufruf startet aus einer TGM ohne berechnete Lookup-Daten. `--resume` kann einen geprüften, vollständigen Strukturbericht desselben TGM- und C-Stands laden, um die Patchphase einzeln zu messen. Python, optionales NumPy/SciPy sowie die quellengebundene native Bibliothek werden aus derselben Prüfumgebung bereitgestellt.
+
+```powershell
+python -B -m tyres.tools.run_qsa_continuation_experiment --tgm $sourceTgm --dll $nativeDll --out $freshJob --workers 6 --structure-workers 6
+python -B -m tyres.tools.verify_qsa_full_pair --reference $regularReport --candidate (Join-Path $freshJob 'result.json') --library $nativeDll --expected-source $sourceTgm --drive-suite tyres/scenarios/qsa_matrix_validation/sport225_full_build_drive_comparison_21.json --out $comparison
+```

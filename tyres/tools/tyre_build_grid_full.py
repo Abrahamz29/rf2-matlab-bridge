@@ -9,7 +9,7 @@ from tyres.tools.tyre_build_backend import admit_source_model, sha
 from tyres.tools.tyre_build_cli import live_grid_progress, write_report
 from tyres.tools.tyre_build_full import _read_reference, _reference
 from tyres.tools.tyre_build_grid import source_grid, run_grid
-from tyres.tools.tyre_build_grid_patch import export_grid_patch, run_grid_patch
+from tyres.tools.tyre_build_grid_patch import STEPS_PER_TEST, TOTAL, export_grid_patch, run_grid_patch
 from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
 
 
@@ -22,7 +22,7 @@ def _fast_structure(library):
     return preparation, "" if preparation is not None else "fast_native_preparation_unavailable"
 
 
-def build_grid_full(request, *, job):
+def build_grid_full(request, *, job, experimental_continuation=False, experimental_structure=False):
     started = monotonic()
     extra = set(request) - {"kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds",
                             "resumeFull", "patchWorkers", "structureWorkers", "solveMode"}
@@ -37,6 +37,13 @@ def build_grid_full(request, *, job):
     requested_mode = request.get("solveMode", "reference")
     if requested_mode not in ("reference", "fast"):
         raise ValueError("solveMode must be reference or fast")
+    if experimental_structure and not experimental_continuation:
+        raise ValueError("Equilibrium structure is confined to the continuation experiment")
+    accelerator = None
+    if experimental_structure:
+        from tyres.tools.tyre_build_structure_equilibrium import StructureEquilibrium
+        accelerator = StructureEquilibrium()
+    patch_policy = "continuation" if experimental_continuation else "reference"
     total_budget = request.get("maxSeconds", 21600)
     if (type(total_budget) not in (int, float) or not math.isfinite(total_budget)
             or not 1 <= total_budget <= 86400):
@@ -52,9 +59,14 @@ def build_grid_full(request, *, job):
     patch_timing = dict(admissionSeconds=0., setupSeconds=0., solverSeconds=0.,
                         checkpointSeconds=0., observationSeconds=0., reductionSeconds=0.)
     patch_invocation_steps = 0
+    patch_native_work_steps = 0
     patch_workspace = {}
-    source_preparation, mode_fallback = _fast_structure(native_library) if requested_mode == "fast" else (None, "")
+    source_preparation, mode_fallback = (
+        _fast_structure(native_library) if requested_mode == "fast" and accelerator is None else (None, "")
+    )
     mode = "fast" if source_preparation is not None else "reference"
+    if experimental_continuation:
+        requested_mode = mode = "experimental_continuation"
 
     def time_left():
         return total_budget - (monotonic() - started)
@@ -82,8 +94,8 @@ def build_grid_full(request, *, job):
             raise ValueError("Expected a bounded full grid build or a verified grid structure report")
 
         provenance = structure["provenance"]
-        if "structuralEquilibrium" in provenance:
-            raise ValueError("The archived equilibrium mode needs its original tools. Start a fresh build for the current fast mode.")
+        if ("structuralEquilibrium" in provenance) != experimental_structure:
+            raise ValueError("Resume requires the same regular or experimental structural solver")
         if "structuralSourcePreparation" in provenance and source_preparation is None:
             raise ValueError("Fast grid resume requires the original native source preparation library")
         if "structuralSourcePreparation" not in provenance:
@@ -94,6 +106,8 @@ def build_grid_full(request, *, job):
 
     complete_path, complete_test = last_patch(previous_ref)
     partial_path, partial_test = last_patch(partial_ref)
+    initial_completed = complete_test["ordinal"] + 1 if complete_test else 0
+    initial_partial = partial_ref
 
     def result(status, output=None):
         elapsed = monotonic() - started
@@ -109,6 +123,10 @@ def build_grid_full(request, *, job):
             patchProgress=dict(completed=previous_ref, partial=partial_ref),
             limitations=["The full build uses the TGM source mesh, materials and declared QSA axes.",
                          "The coupled tyreTest engine currently admits its verified R1 construction."])
+        if experimental_continuation:
+            value.update(patchStartPolicy=patch_policy, patchNativeWorkSteps=patch_native_work_steps,
+                         patchInitialCompletedTestCount=initial_completed, patchInitialPartial=initial_partial)
+            value["limitations"].append("Experimental continuation requires independent endpoint comparison.")
         if output:
             value.update(lookupReady=output["lookupReady"], calculatedTgm=output["calculatedTgm"],
                          calculatedTgmSha256=output["files"]["calculated.tgm"],
@@ -126,7 +144,8 @@ def build_grid_full(request, *, job):
             options["resumeCheckpoint"] = structure["checkpointDirectory"]
         path = job / "structure.json"
         structure = run_grid(options, checkpoint_dir=job / "structure.checkpoint",
-            progress=lambda report: live_grid_progress(path, report), source_preparation=source_preparation)
+            progress=lambda report: live_grid_progress(path, report), accelerator=accelerator,
+            source_preparation=source_preparation)
         structure_invocation_steps = structure["invocationSteps"]
         write_report(path, structure)
         structure_ref = _reference(path)
@@ -136,23 +155,26 @@ def build_grid_full(request, *, job):
     if len(structure["completedTests"]) != 5 * len(conditions):
         raise ValueError("Structural result does not cover the complete grid")
 
-    completed = complete_test["ordinal"] + 1 if complete_test else 0
-    if not 0 <= completed <= 110 or (partial_test and partial_test["ordinal"] != completed):
+    completed = initial_completed
+    if not 0 <= completed <= TOTAL or (partial_test and partial_test["ordinal"] != completed):
         raise ValueError("Patch resume position differs from its completed predecessor")
     segment = 0
-    if completed < 110 and time_left() >= 1:
+    if completed < TOTAL and time_left() >= 1:
         patch_start = monotonic()
-        with ResidentGridPatch(structure_ref["path"], native_library, workers=workers) as session:
+        with ResidentGridPatch(structure_ref["path"], native_library, workers=workers,
+                               start_policy=patch_policy) as session:
             patch_timing["admissionSeconds"] = monotonic() - patch_start
-            while completed < 110 and time_left() >= 1:
+            while completed < TOTAL and time_left() >= 1:
                 run_path = job / "patch" / f"segment-{segment:04d}"
                 patch = run_grid_patch(structural_result=structure_ref["path"], out=run_path,
                     library=native_library, previous_report=complete_path, resume=partial_path,
-                    max_steps=60000, max_seconds=max(1., min(7200., time_left())), session=session)
+                    max_steps=STEPS_PER_TEST, max_seconds=max(1., min(7200., time_left())), session=session)
                 path = run_path / "result.json"
                 if patch["ordinal"] != completed:
                     raise ValueError("Patch solver returned an unexpected ordinal")
                 patch_invocation_steps += patch["invocationSteps"]
+                if experimental_continuation:
+                    patch_native_work_steps += patch["nativeWorkSteps"]
                 for key, seconds in patch["timing"].items():
                     patch_timing[key] += seconds
                 patch_workspace = dict(session.stats)
@@ -166,10 +188,10 @@ def build_grid_full(request, *, job):
                     return result("patch_unconverged")
                 live_grid_progress(job / "full.json", result("patch_partial"))
                 segment += 1
-    if completed < 110 or time_left() < 1:
+    if completed < TOTAL or time_left() < 1:
         return result("patch_partial")
     reduction_start = monotonic()
     output = export_grid_patch(structural_result=structure_ref["path"], latest=complete_path,
-                               out=job / "calculated", library=native_library)
+                               out=job / "calculated", library=native_library, start_policy=patch_policy)
     patch_timing["reductionSeconds"] = monotonic() - reduction_start
     return result("grid_lookup_complete", output)

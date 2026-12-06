@@ -205,6 +205,14 @@ C30 by 55.88% relative to the regular controller. Equilibrium proposals now
 run only in the verification tools. Archived equilibrium exports require
 their corresponding tool workflow.
 
+The separate `python -m tyres.tools.run_qsa_continuation_experiment`
+command times a candidate Patch build for independent validation. The
+candidate uses the admitted mesh and loads, confirms every proposed
+endpoint with the regular C controller, and uses regular integration
+after a rejected proposal or when the sparse solver is unavailable.
+The experimental report counts spent native steps and records the
+requested policy. [Experimental comparison](../../references/rf2-reconstruction/qsa-patch-continuation-validation-20261206.md)
+
 A cold MATLAB R1 comparison through the first 1,000 integration steps took
 69.53 s with reference preparation and 7.09 s with native preparation. All
 13 calibration trials and the position, velocity, force and adaptive-state

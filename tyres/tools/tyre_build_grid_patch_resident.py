@@ -91,6 +91,11 @@ class ResidentGridPatch:
         if start_policy == "equilibrium":
             from tyres.tools.tyre_build_patch_equilibrium import PatchEquilibriumSolver
             self.equilibrium = PatchEquilibriumSolver(include_tangential=True)
+        elif start_policy == "continuation":
+            solver_libraries = self.source.identity["patchSolverLibraries"]
+            if solver_libraries["numpy"] is not None and solver_libraries["scipy"] is not None:
+                from tyres.tools.tyre_build_patch_continuation import PatchContinuationSolver
+                self.equilibrium = PatchContinuationSolver(include_tangential=True)
         self._preparation = PatchPreparationCache(self.source.grid.model, self.source.grid.profiles)
         self._workers = workers
         self._identity = json.dumps(self.source.identity, sort_keys=True)

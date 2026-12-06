@@ -43,13 +43,27 @@ from tyres.tools.tyre_build_patch_terminal import ConfirmedState, FastPatchIO
 TOTAL = PATCH_CASES * TESTS_PER_CASE
 STEPS_PER_TEST = 60000
 KIND = "qsa_grid_patch"
-PATCH_START_POLICIES = ("reference", "equilibrium")
+PATCH_START_POLICIES = ("reference", "equilibrium", "continuation")
 PACKING_SOURCE = "tyres/tools/tyre_build_grid_patch_packing.py"
 REPORT_SOURCE = "tyres/tools/tyre_build_cli.py"
 _INVENTORY_SOURCE = "tyres/reconstruction/qsa_native_inventory.py"
 _IO_MODULES = ("tyres/tools/tyre_build_native_sidecar.py", "tyres/tools/tyre_build_patch_terminal.py",
                _INVENTORY_SOURCE)
 _FAST_MODULES = (*_IO_MODULES, "tyres/tools/tyre_build_patch_static.py", "tyres/tools/tyre_build_patch_reuse.py")
+_CONTINUATION_SOURCE = "tyres/tools/tyre_build_patch_continuation.py"
+
+# The former adapters only differ in policy dispatch and reporting. Keep
+# their native, V6 and source identities bound when reading previous jobs.
+_PRE_CONTINUATION_ADAPTERS = {
+    "tyres/tools/tyre_build_grid_patch.py": {
+        "f303bc5d4c8458341c6ea257d7524662654acafce628ab375626c96e37613ff2",
+        "866f6f7226e0fca611928189f4a83d6c86fde62207cec6728b28318582429dab",
+    },
+    "tyres/tools/tyre_build_grid_patch_resident.py": {
+        "802a5b8952614a95a21bd49f137eab918eec3e552d6a5c9a5168a06f49ed63a6",
+        "8838db2e0fbc514b371d565893b1c5c7622978010a564a0269eb7837fec8b0e0",
+    },
+}
 
 # Native terminal output at 3e2bc9e used the same V6 schema and physical
 # state. Accept those Python revisions only with all other identity fields
@@ -181,8 +195,8 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
     model, conditions = tyre_build_grid.source_grid(report["sourceTgm"])
     provenance = report["provenance"]
     if "structuralEquilibrium" in provenance:
-        if start_policy != "equilibrium":
-            raise ValueError("An accelerated structure requires an explicit fast build")
+        if start_policy == "reference":
+            raise ValueError("An equilibrium structure requires an explicit candidate Patch policy")
         from tyres.tools.tyre_build_structure_equilibrium import StructureEquilibrium
         expected = tyre_build_grid.grid_solver_identity(model, workspace, StructureEquilibrium())
         if (report.get("engine") != "native_verified_equilibrium_structure" or
@@ -251,12 +265,14 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
     if workspace.fast_io is not None:
         identity["fastPatchIo"] = workspace.fast_io.identity
         identity["sources"].update({path: sha(ROOT / path) for path in _IO_MODULES})
-    if start_policy == "equilibrium":
+    if start_policy != "reference":
         from tyres.tools.tyre_build_patch_equilibrium import library_versions
         name = "tyres/tools/tyre_build_patch_equilibrium.py"
         identity["patchStartPolicy"] = start_policy
         identity["patchSolverLibraries"] = library_versions(workspace=workspace)
         identity["sources"].update({path: sha(ROOT / path) for path in (name, *_FAST_MODULES)})
+        if start_policy == "continuation":
+            identity["sources"][_CONTINUATION_SOURCE] = sha(ROOT / _CONTINUATION_SOURCE)
     base.update(time_scale_s=controls["calibration"]["timeScaleSeconds"], ramp=final["ramp"], damping=final["damping"])
     return GridSource(grid, workspace, base, AdaptiveHistory(**controls["adaptiveHistory"]), identity, angles)
 
@@ -264,10 +280,20 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
 def _matches_grid(identity, expected):
     if identity == expected:
         return True
+    if expected.get("patchStartPolicy") == "continuation":
+        return False
     sources = identity.get("sources") if isinstance(identity, dict) else None
     if not isinstance(sources, dict):
         return False
     own_path = "tyres/tools/tyre_build_grid_patch.py"
+    own_sha = sources.get(own_path)
+    if isinstance(own_sha, str) and own_sha in _PRE_CONTINUATION_ADAPTERS[own_path]:
+        previous_sources = dict(expected["sources"])
+        for path, hashes in _PRE_CONTINUATION_ADAPTERS.items():
+            if not isinstance(sources.get(path), str) or sources[path] not in hashes:
+                return False
+            previous_sources[path] = sources[path]
+        return identity == {**expected, "sources": previous_sources}
     if isinstance(sources.get(own_path), str) and sources[own_path] in _PRE_OUTPUT_REDUCTIONS[own_path]:
         previous_sources = dict(expected["sources"])
         for path, hashes in _PRE_OUTPUT_REDUCTIONS.items():
@@ -478,6 +504,7 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
     solver_start = monotonic()
     progress = None
     diagnostics = None
+    trial_seconds = 0.
     reference_budget = max_seconds
     if (session.equilibrium is not None and not admitted.steps
             and max_steps >= 100 and max_seconds > 2.):
@@ -493,9 +520,10 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
                               selectedPositionsSha256=seed_digest)
             position_selection = dict(position_selection, branch="certified_patch_equilibrium",
                                       selected_sha256=seed_digest)
+    accepted_candidate = progress is not None
     if progress is None:
         session.open_test(admitted)
-        solver_start = monotonic()
+        solver_start = monotonic() - trial_seconds
         try:
             progress = session.advance(max_steps=max_steps, max_seconds=reference_budget, for_publication=True)
             total_getters = session.total_getter_calls
@@ -526,6 +554,12 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
         nominalDeflectionStepM=sweep["nominal_deflection_step_m"], runtimeReady=False)
     if diagnostics is not None:
         report["equilibrium"] = diagnostics
+    if session.start_policy == "continuation":
+        pilot_steps = diagnostics.get("pilotSteps", 0) if diagnostics is not None else 0
+        if (type(pilot_steps) is not int or pilot_steps < 0 or
+                (accepted_candidate and pilot_steps < report["invocationSteps"])):
+            raise ValueError("Continuation candidate returned inconsistent native step accounting")
+        report["nativeWorkSteps"] = pilot_steps + (0 if accepted_candidate else report["invocationSteps"])
     observation_start = monotonic()
     if complete:
         angles = session.source.angles or load_atan_table(PE)

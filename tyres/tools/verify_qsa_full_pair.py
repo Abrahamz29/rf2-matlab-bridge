@@ -57,6 +57,211 @@ def bound(link):
     return path, read(path)
 
 
+def _sha256(value):
+    return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+
+def _continuation_policy(report, identity):
+    mode = "experimental_continuation"
+    labels = (
+        report.get("solveModeRequested") == mode,
+        report.get("solveModeEffective") == mode,
+        report.get("patchStartPolicy") == "continuation",
+        identity.get("patchStartPolicy") == "continuation",
+    )
+    if any(labels) and not all(labels):
+        raise ValueError("Continuation mode differs between full result and Patch identity")
+    if all(labels):
+        required = ("tyre_build_patch_continuation", "tyre_build_patch_equilibrium",
+                    "tyre_build_patch_reuse", "tyre_build_patch_static")
+        if not all(_sha256(identity["sources"].get(f"tyres/tools/{name}.py")) for name in required):
+            raise ValueError("Missing or invalid continuation source identity")
+    return all(labels)
+
+
+def _continuation_steps(entry, accepted_ancestors):
+    """Audit the diagnostic against the position selection bound into the V6 manifest."""
+    prov, proof = entry["provenance"], entry["positionSelection"]
+    ordinal, case, test = entry["ordinal"], entry["case"], entry["test"]
+    invocation, steps = entry["invocationSteps"], entry["patchSteps"]
+    resumed = entry["resumedFromManifestSha256"]
+    if (type(invocation) is not int or type(steps) is not int or not 0 < invocation <= steps
+            or ((resumed is None) != (steps == invocation)) or (resumed is not None and not _sha256(resumed))):
+        raise ValueError(f"Invalid fresh/resumed Patch step counts at {ordinal}")
+    branch = prov["positionBranch"]
+    if (branch != proof["branch"] or not _sha256(proof["selected_sha256"])
+            or prov["selectedPositionsSha256"] != proof["selected_sha256"]
+            or (proof["case"], proof["test"]) != (case, test)
+            or proof["structural_test_count"] != prov["grid"]["structuralTests"]
+            or proof["requested_auto_id"] != prov["grid"]["structuralTests"] + ordinal):
+        raise ValueError(f"Patch position proof differs from its V6 identity at {ordinal}")
+    diag = entry.get("equilibrium")
+    pilot = 0
+    selected = "unattempted"
+    if diag is not None:
+        selected, pilot = diag["selected"], diag["pilotSteps"]
+        if (resumed is not None or diag.get("method") != "fixed_control_patch_continuation_v1"
+                or selected not in ("reference", "equilibrium") or type(pilot) is not int
+                or pilot < 0 or pilot % 100):
+            raise ValueError(f"Invalid continuation attempt at {ordinal}")
+        if diag.get("positionSource") == "published" or "positionSourceOrdinal" in diag or "positionSourceReportSha256" in diag:
+            index = diag.get("positionSourceOrdinal")
+            if (diag.get("positionSource") != "published" or type(index) is not int
+                    or index not in accepted_ancestors or index >= ordinal
+                    or diag.get("positionSourceReportSha256") != accepted_ancestors[index]):
+                raise ValueError(f"Unverified continuation position ancestor at {ordinal}")
+        if "factorSourceOrdinal" in diag:
+            index = diag["factorSourceOrdinal"]
+            if type(index) is not int or index not in accepted_ancestors or index >= ordinal:
+                raise ValueError(f"Unverified continuation factor ancestor at {ordinal}")
+    accepted = selected == "equilibrium"
+    if accepted:
+        completion = entry["completion"]
+        if (branch != "certified_patch_equilibrium" or not entry["complete"] or steps != 100
+                or pilot < steps or diag.get("nativeResidualN") != completion["combined_error"]
+                or diag.get("nativeThresholdN") != completion["threshold"]
+                or not math.isfinite(completion["combined_error"])
+                or completion["combined_error"] > completion["threshold"]):
+            raise ValueError(f"Continuation selection lacks its native completion at {ordinal}")
+    elif branch not in (
+        ("fresh_test0",) if test == 0 else
+        ("restored_latest_test1",) if test == 1 else
+        ("extrapolated_two_terminal", "restored_latest_cache_fallback")
+    ):
+        raise ValueError(f"Fallback did not select the original Patch position branch at {ordinal}")
+    expected_work = pilot + (0 if accepted else invocation)
+    if type(entry.get("nativeWorkSteps")) is not int or entry["nativeWorkSteps"] != expected_work:
+        raise ValueError(f"Native Patch work differs from accepted and discarded steps at {ordinal}")
+    return selected, invocation, expected_work
+
+
+def _continuation_work(path, report, source, terminals, accepted, links):
+    """Replay the current invocation's ledger up to the report's last published segment."""
+    initial_count = report["patchInitialCompletedTestCount"]
+    count_done = report["completedPatchTestCount"]
+    if (type(initial_count) is not int or type(count_done) is not int
+            or not 0 <= initial_count <= count_done <= patch.TOTAL or len(links) != count_done):
+        raise ValueError("Invalid initial or terminal Patch prefix length")
+    previous = links[initial_count - 1] if initial_count else None
+    tip, partial_tip = (report["patchProgress"][name] for name in ("completed", "partial"))
+    expected_tip = {"path": links[-1]["report"], "sha256": links[-1]["reportSha256"]} if links else None
+    if tip != expected_tip:
+        raise ValueError("Phase progress differs from its last terminal")
+    base = path.parent / "patch"
+    endpoint = partial_tip or tip
+    segment_paths = []
+    if endpoint and Path(endpoint["path"]).resolve().parent.parent == base:
+        end_path = Path(endpoint["path"]).resolve()
+        segment_index = int(end_path.parent.name.removeprefix("segment-"))
+        if not 0 <= segment_index or end_path != base / f"segment-{segment_index:04d}" / "result.json":
+            raise ValueError("Unexpected segment path in Patch phase progress")
+        segment_paths = sorted(p for p in base.glob("segment-*/result.json")
+                               if int(p.parent.name.removeprefix("segment-")) <= segment_index)
+        if len(segment_paths) != segment_index + 1 or any(
+                p != base / f"segment-{i:04d}" / "result.json" for i, p in enumerate(segment_paths)):
+            raise ValueError("Gap in Patch phase segments")
+    partial = None
+    initial_partial = report.get("patchInitialPartial")
+    if initial_partial:
+        partial_path, _ = bound(initial_partial)
+        _, partial, _, _ = patch._read_test(partial_path, source, terminal=False)
+        if partial["ordinal"] != initial_count or partial["provenance"]["previous"] != previous:
+            raise ValueError("Initial partial comes from a different Patch phase")
+    committed = work = 0
+    completed = initial_count
+    for p in segment_paths:
+        cached = terminals.get(p)
+        if cached is None:
+            _, entry, _, _ = patch._read_test(p, source, terminal=False)
+            _, count, actual = _continuation_steps(entry, accepted)
+        else:
+            entry, count, actual = cached
+        if partial is not None and (
+            entry["resumedFromManifestSha256"] != partial["checkpointManifestSha256"]
+            or entry["ordinal"] != partial["ordinal"]
+            or entry["patchSteps"] != partial["patchSteps"] + count
+        ):
+            raise ValueError("Resumed segment differs from its preceding partial checkpoint")
+        if entry["ordinal"] != completed or entry["provenance"]["previous"] != previous:
+            raise ValueError("Segment predecessor differs from the last published terminal")
+        if partial is None and entry["resumedFromManifestSha256"] is not None:
+            raise ValueError("Unexpected partial checkpoint after a terminal")
+        partial = None if entry["complete"] else entry
+        if entry["complete"]:
+            previous = patch._link(p, entry)
+            if completed >= len(links) or previous != links[completed]:
+                raise ValueError("Local invocation terminal missing from the exported prefix")
+            completed += 1
+        committed += count
+        work += actual
+    if partial is not None and partial_tip is not None:
+        partial_path, partial_report = bound(partial_tip)
+        if partial != partial_report or (segment_paths and segment_paths[-1] != partial_path):
+            raise ValueError("Progress does not name its actual partial checkpoint")
+    if ((partial is None) != (partial_tip is None) or completed != count_done
+            or type(report.get("patchInvocationSteps")) is not int
+            or type(report.get("patchNativeWorkSteps")) is not int
+            or committed != report["patchInvocationSteps"] or work != report["patchNativeWorkSteps"]):
+        raise ValueError("Full report differs from the Patch invocation step ledger")
+    return dict(initialCompletedTests=initial_count, completedTests=count_done, segments=len(segment_paths),
+                committedSteps=committed, nativeWorkSteps=work, discardedPilotSteps=work - committed)
+
+
+def verify_continuation_phase(path, expected_source):
+    """Audit the published Patch prefix of a bounded job without claiming an exported endpoint."""
+    path = Path(path).resolve(strict=True)
+    report = read(path)
+    if (report.get("kind") != "qsa_full" or report.get("status") not in ("patch_partial", "patch_unconverged")
+            or report.get("lookupReady") is not False or report.get("calculatedTgm") is not None
+            or report.get("gridWorkflow") is not True or report.get("nativeSolvedInputUsed") is not False):
+        raise ValueError("Expected bounded, unexported Patch phase")
+    _, st = bound(report["structuralResult"])
+    model, conditions = structure.source_grid(report["sourceTgm"])
+    if (digest(expected_source) != model.sha256 or report["sourceSha256"] != model.sha256
+            or st["sourceSha256"] != model.sha256 or st["conditions"] != list(conditions)
+            or st["status"] != "grid_structure_complete" or st["provenance"] != report["provenance"]):
+        raise ValueError("Phase structure or expected source differs")
+    tip, partial = (report["patchProgress"][name] for name in ("completed", "partial"))
+    if not (tip or partial):
+        raise ValueError("No published Patch checkpoint to audit")
+    _, last = bound(partial or tip)
+    cid = last["provenance"]["grid"]
+    if (not _continuation_policy(report, cid) or cid["tgm_sha256"] != model.sha256
+            or cid["structuralTests"] != len(conditions) * 5
+            or cid["structuralResultSha256"] != report["structuralResult"]["sha256"]
+            or cid["nativeLibrarySha256"] != report["nativeLibrarySha256"]
+            or cid["nativeLibrarySha256"] != st["provenance"]["nativeLibrarySha256"]):
+        raise ValueError("Phase checkpoint solver, source or structural binding differs")
+    source = SimpleNamespace(identity=cid, grid=SimpleNamespace(model=model))
+    count = report["completedPatchTestCount"]
+    if type(count) is not int or not 0 <= count <= patch.TOTAL:
+        raise ValueError("Invalid completed Patch prefix")
+    entries = []
+    link = {"report": tip["path"], "reportSha256": tip["sha256"]} if tip else None
+    for ordinal in range(count - 1, -1, -1):
+        if not link:
+            raise ValueError("Missing terminal in Patch phase")
+        p, entry, _, _ = patch._read_test(link["report"], source, terminal=True)
+        actual = patch._link(p, entry)
+        if (entry["ordinal"] != ordinal or any(actual[k] != v for k, v in link.items())
+                or digest(p.with_name("observation.json")) != entry["observationSha256"]):
+            raise ValueError("Invalid terminal in Patch phase")
+        entries.append((p, entry, actual))
+        link = entry["provenance"]["previous"]
+    if link is not None:
+        raise ValueError("Unexpected predecessor before first Patch phase")
+    accepted, terminals, links = {}, {}, []
+    for p, entry, link in reversed(entries):
+        selected, steps, work = _continuation_steps(entry, accepted)
+        if selected == "equilibrium":
+            accepted[entry["ordinal"]] = link["reportSha256"]
+        terminals[p] = entry, steps, work
+        links.append(link)
+    return dict(sourceSha256=model.sha256, status=report["status"], lookupReady=False,
+                acceptedTerminals=len(accepted), invocation=_continuation_work(
+                    path, report, source, terminals, accepted, links))
+
+
 def metric(reference, candidate, code="d"):
     """Scale each channel by its own reference peak. Keep zero baselines explicit."""
     ref, new = tuple(reference), tuple(candidate)
@@ -118,6 +323,7 @@ def verify_build(path, report, model, conditions, library):
     structure_path, st = bound(report["structuralResult"])
     export_path, export = bound(report["calculatedOutput"])
     cid = export["structuralIdentity"]
+    continuation = _continuation_policy(report, cid)
     if (
         st["kind"] != "qsa_grid_structure"
         or st["status"] != "grid_structure_complete"
@@ -199,6 +405,8 @@ def verify_build(path, report, model, conditions, library):
         )
     grid = MultipointQsaGrid(model, points)
     source = SimpleNamespace(identity=cid, grid=grid)
+    terminals, accepted = {}, {}
+    selections = dict(equilibrium=0, reference=0, unattempted=0)
     cases, observations, completions = [], [], []
     links = export["patchAncestry"]
     if len(links) != patch.TOTAL:
@@ -206,7 +414,8 @@ def verify_build(path, report, model, conditions, library):
     previous = None
     for ordinal, link in enumerate(links):
         case, test = divmod(ordinal, patch.TESTS_PER_CASE)
-        p, entry, _, _ = patch._read_test(link["report"], source, terminal=True)
+        row = patch._read_test(link["report"], source, terminal=True)
+        p, entry = row[:2]
         observation_path = p.with_name("observation.json")
         observed = read(observation_path)
         done = Completed(**observed["completion"])
@@ -224,6 +433,15 @@ def verify_build(path, report, model, conditions, library):
             )
         ):
             raise ValueError(f"Patch observation, ordinal or predecessor differs at {ordinal}")
+        if continuation:
+            selected, count, actual = _continuation_steps(entry, accepted)
+            # Independently reproduce the native completion from the forces in
+            # each experimental V6, including ordinary integration fallbacks.
+            patch._terminal_positions(row, source)
+            if selected == "equilibrium":
+                accepted[ordinal] = link["reportSha256"]
+            terminals[p] = entry, count, actual
+            selections[selected] += 1
         observations.append(SolvedPatchTest(**observed["record"]))
         completions.append(done)
         if test == patch.TESTS_PER_CASE - 1:
@@ -271,6 +489,18 @@ def verify_build(path, report, model, conditions, library):
         structuralSteps=st["structuralSteps"],
         patchSteps=sum(c.steps for row in cases for c in row.completion),
     )
+    if continuation:
+        local_structure = structure_path == path.parent / "structure.json"
+        structure_work = st["invocationSteps"] if local_structure else 0
+        if type(report["invocationSteps"]) is not int or report["invocationSteps"] != structure_work:
+            raise ValueError("Full report differs from the structure invocation step ledger")
+        identity["patchContinuation"] = dict(
+            invocation=_continuation_work(path, report, source, terminals, accepted, links),
+            terminalSelections=selections, verifiedTerminalResiduals=len(links),
+            structureInvocationSteps=structure_work, structureComputedInInvocation=local_structure,
+            structuralSourcePreparation=st["provenance"].get("structuralSourcePreparation"),
+            structuralEquilibrium=st["provenance"].get("structuralEquilibrium"),
+        )
     return Verified(report, grid, cases, output, identity)
 
 
