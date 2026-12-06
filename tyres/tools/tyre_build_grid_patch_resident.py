@@ -203,6 +203,9 @@ class ResidentGridPatch:
         self.close_test(release=True)
         if self._fast_binding is not None:
             self._fast_binding.clear()
+        pool = getattr(self, "_normal_prediction_pool", None)
+        if pool is not None:
+            pool.close()
 
     def _check_source(self):
         if (json.dumps(self.source.identity, sort_keys=True) != self._identity or

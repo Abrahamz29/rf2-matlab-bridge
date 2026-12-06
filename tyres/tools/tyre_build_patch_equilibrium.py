@@ -733,6 +733,8 @@ def _confirm(session, entry, bulk, arguments, force, x, f, diag):
 
 def _predict_normal_conditions(session, entry, force, graph, factor, positions, diagnostics):
     """Apply one available factor to the other normal equations at this depth."""
+    from tyres.tools.tyre_build_patch_static_pool import NormalPredictionPool, pool_library
+
     np = force.np
     depth = entry.provenance["ordinal"]
     conditions = session.source.grid.patch_conditions
@@ -740,6 +742,11 @@ def _predict_normal_conditions(session, entry, force, graph, factor, positions, 
     started = monotonic()
     deadline = min(force.deadline, started + 5.)
     predicted = {}
+    pool = getattr(session, "_normal_prediction_pool", None)
+    if pool is None and getattr(session.source, "preparation", None) is not None:
+        library = pool_library(session.source.workspace)
+        if library is not None:
+            pool = session._normal_prediction_pool = NormalPredictionPool(library)
     for case, condition in enumerate(conditions[1:], 1):
         if condition == conditions[0] or monotonic() >= deadline:
             continue
@@ -753,7 +760,9 @@ def _predict_normal_conditions(session, entry, force, graph, factor, positions, 
                              history=session.source.history)
             with ExitStack() as lifetime:
                 stats = dict(forceCalls=0, factorizations=0)
-                _, _, residual = _bind_static(session, target, np, stats, deadline, lifetime)
+                residual = pool.bind(session, target, np, stats, deadline, type(force)) if pool is not None else None
+                if residual is None:
+                    _, _, residual = _bind_static(session, target, np, stats, deadline, lifetime)
                 residual.start = point
                 x, _, _ = _broyden(residual, graph, factor,
                                     deadline=min(deadline, monotonic() + .6), updates=24)
@@ -761,6 +770,8 @@ def _predict_normal_conditions(session, entry, force, graph, factor, positions, 
                 predicted[ordinal] = (_coefficient_digest(residual), x)
         except (_Rejected, ArithmeticError, ValueError, MemoryError):
             continue
+    if pool is not None:
+        pool.park()
     diagnostics.update(predictedTests=len(predicted), predictionSeconds=monotonic() - started)
     return predicted
 

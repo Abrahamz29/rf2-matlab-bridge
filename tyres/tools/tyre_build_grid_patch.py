@@ -63,7 +63,22 @@ _ULTRA_V6_SOURCE = "tyres/tools/tyre_build_patch_ultra_v6.py"
 _RESIDENT_SOURCE = "tyres/tools/tyre_build_grid_patch_resident.py"
 _FAST_BINDING_SOURCE = "tyres/tools/tyre_build_patch_fast_binding.py"
 _CANDIDATE_HANDOFF_SOURCE = "tyres/reconstruction/qsa_patch_resident.py"
+_STATIC_POOL_SOURCE = "tyres/tools/tyre_build_patch_static_pool.py"
 _PREPARATION_SOURCE = "tyres/reconstruction/qsa_patch_preparation_cache.py"
+_BEFORE_STATIC_POOL = {
+    "03e9657824167ebf6c6a55e6c1665e5672958e96717e5afc772bd1590ab9900f",
+    "75fda5ea1d6ba834a14363ff2b43fba447963f817fce9a71339093a33db541b0",
+}
+_BEFORE_STATIC_POOL_SOURCES = {
+    _RESIDENT_SOURCE: {
+        "f1345fd53625c1a3aa57353375429772374ddd93e26d39d46f0778e1f086cb6e",
+        "cd9cd1656a7db3dedb5b238692991487acf9260f6ec2dc6a09894b23cc8b227c",
+    },
+    _EQUILIBRIUM_SOURCE: {
+        "0e2a7ada6f255508d324804e8ebd4749d0d48d6e0c5edfdb0db6d012f75db16e",
+        "c6d288433b456fb0d681db6f14214e2b1ab8311dc797f6d7e379dcc99b6b4d4f",
+    },
+}
 _BEFORE_CANDIDATE_HANDOFF = {
     "7edeaf9e98f6c8abbc5badf6fb2644c414202741ba88632c39145ace7d280a3d",
     "cb1beb5b5804e86b69f9662f06b4c0bcfbe5d4337983ca6757d85a95a2aae05d",
@@ -368,8 +383,15 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
         if "tangentLibrarySha256" in identity["patchSolverLibraries"]:
             identity["sources"][_TANGENT_SOURCE] = sha(ROOT / _TANGENT_SOURCE)
         if start_policy == "equilibrium":
+            from tyres.tools.tyre_build_patch_static_pool import pool_library
+
             identity["sources"][_STATIC_PREFETCH_SOURCE] = sha(ROOT / _STATIC_PREFETCH_SOURCE)
             identity["sources"][_CANDIDATE_HANDOFF_SOURCE] = sha(ROOT / _CANDIDATE_HANDOFF_SOURCE)
+            pool = pool_library(workspace)
+            if pool is not None:
+                identity["patchSolverLibraries"].update(staticPoolLibrarySha256=pool.binary_sha256,
+                                                        staticPoolManifestSha256=pool.manifest_sha256)
+                identity["sources"][_STATIC_POOL_SOURCE] = sha(ROOT / _STATIC_POOL_SOURCE)
             if preparation is not None:
                 identity["sources"][_FAST_BINDING_SOURCE] = sha(ROOT / _FAST_BINDING_SOURCE)
             if workspace.fast_io is not None:
@@ -387,6 +409,21 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     own_path = "tyres/tools/tyre_build_grid_patch.py"
     if isinstance(sources, dict):
         old_writer = sources.get(own_path)
+        if old_writer != expected["sources"].get(own_path) and _STATIC_POOL_SOURCE not in sources:
+            archived = dict(expected["sources"])
+            archived.pop(_STATIC_POOL_SOURCE, None)
+            for path, hashes in _BEFORE_STATIC_POOL_SOURCES.items():
+                previous = sources.get(path)
+                if isinstance(previous, str) and previous in hashes:
+                    archived[path] = previous
+            expected = dict(expected, sources=archived)
+            if "patchSolverLibraries" in expected:
+                libraries = dict(expected["patchSolverLibraries"])
+                libraries.pop("staticPoolLibrarySha256", None)
+                libraries.pop("staticPoolManifestSha256", None)
+                expected["patchSolverLibraries"] = libraries
+        if isinstance(old_writer, str) and old_writer in _BEFORE_STATIC_POOL:
+            return identity == dict(expected, sources={**expected["sources"], own_path: old_writer})
         if old_writer != expected["sources"].get(own_path) and _CANDIDATE_HANDOFF_SOURCE not in sources:
             archived = dict(expected["sources"])
             archived.pop(_CANDIDATE_HANDOFF_SOURCE, None)

@@ -477,3 +477,75 @@ dieselben physikalischen Zustandsbytes. 24 unabhängig geänderte
 Identitäts- und Herkunftsfelder wurden abgewiesen.
 [Archivexporte](../../tyres/output/ultra-fast-array-pair-after/archive-verified.json) ·
 [Fortsetzungs- und Identitätsprüfungen](../../tyres/output/ultra-c100-critical/standalone-results/verified.json)
+
+## GPU-Probe mit den tatsächlichen dreieckigen Patch-Faktoren
+
+Die lokale cuSPARSE-Probe auf der RTX 3060 löste die geordneten
+Sport225- und S7H-Systeme mit den aus SuperLU erzeugten FP64-Faktoren.
+Am belasteten Sport225-Punkt dauerte ein GPU-RHS einschließlich
+Kopien 11,91 ms, gegenüber 16,07 ms auf der CPU. Konvertierung,
+Übertragung und GPU-Analyse kosteten zusammen 0,519 s. Daraus ergeben
+sich auf diesem Aufbau etwa 125 RHS pro Faktor bis zur Kostengleichheit.
+Im Sechs-RHS-Test lag die Grenze bei rund 29 Gruppen pro Faktor, während
+das getrennte Broyden-Labor über zehn Originalfaktoren insgesamt 97
+Gruppen benötigte. Die relative Abweichung der ausgewerteten linearen
+Lösungen lag unter 2 × 10⁻¹³. Die Probe betraf den linearen Löser und
+keinen vollständigen Patchaufbau.
+[Einzel-RHS Sport225](../../tyres/output/ultra-linear-assay/sport-5-terminal-cuda0.json) ·
+[Sechs RHS Sport225](../../tyres/output/ultra-linear-assay/sport-5-terminal-cuda0-csr-6rhs.json) ·
+[Sechs RHS S7H](../../tyres/output/ultra-linear-assay/slick-3-terminal-cuda0-csr-6rhs.json) ·
+[NVIDIA cuSPARSE 12.2](https://docs.nvidia.com/cuda/archive/12.2.0/cusparse/index.html#cusparsespsv)
+
+## Generischer Ausweichstart für große Patch-Netze
+
+Im S7H-Labor blieb der geprüfte Strukturstand identisch. Nach einem
+verworfenen modalen Newton-Versuch am Beginn einer Normalreihe verwendet
+die Variante die aus dem jeweiligen Strukturraster berechnete
+Profilverschiebung als zweiten Start. Die beiden Lastanfänge, die im
+ersten modalen Lauf 14.200 und 13.600 reguläre Schritte benötigt hatten,
+bestanden jetzt nach je 100 Schritten. Der begrenzte Aufruf bestätigte
+insgesamt 22 Patchtests, davon 21 mit der C100-Bestätigung. Gegenüber
+den regulären Endzuständen der ersten drei Fälle betrug die größte
+Änderung der resultierenden Normalkraft 0,220 N und der größte
+komponentenweise Prozentfehler 0,0331 %. Die geprüften Momentreferenzen
+lagen nahe null. Die größte absolute Änderung betrug 1,48 × 10⁻⁷ Nm.
+Die 110er-Kette und der anschließende Fahrvergleich bleiben für diesen
+Laborpfad offen.
+[Zielgleichungen und Komponentenvergleich](../../tyres/output/ultra-fast-modal-wide-seeded/matched-slick.json)
+
+## Wiederverwendbare Arbeitsbereiche für Normalvorhersagen
+
+Ultra-Fast kann die optional gebaute x64-DLL
+`rf2_qsa_patch_static_pool.dll` mit geprüftem Buildmanifest verwenden.
+Ein Arbeitsbereich bleibt höchstens für sechs quellengebundene
+Zustände innerhalb einer berechneten Grenze von 320 MiB erhalten.
+Bei Wiederverwendung müssen Geometrie, Materialdaten und übrige
+Eingaben bytegleich sein. Nur die Lage der Kontaktebene wird
+neu gesetzt. Fehlt die DLL oder scheitert die Eignungsprüfung, bindet
+die Rechnung den bisherigen statischen CPU-Arbeitsbereich pro Ziel.
+Die reguläre C-Bestätigung entscheidet weiterhin über die Abnahme.
+
+Mit acht CPU-Workern und paralleler Vorbereitung der Tangentialfälle
+verkürzte sich ein vollständiger Sport225-Kaltaufbau von **82,17 auf
+79,55 s**. Die Normalvorhersagen benötigten **15,11 statt 18,51 s**.
+Alle 40 Struktur- und 110 Patchtests wurden abgeschlossen. Jeder
+Patchtest bestand nach 100 C-Schritten. TGM und Runtime52 sind
+bytegleich zum vorigen Ultra-Fast-Stand. Der unabhängige Vergleich
+zur regulären Rechnung lieferte dieselben strukturellen und
+Patch-Abweichungen sowie dieselben 21 Fahrprogrammvergleiche.
+Sechs vollständige Ketten wurden mit identischen Export-Hashes
+erneut exportiert. Die Prüfung deckte auch die Zulassung des
+vorherigen Archivs ohne optionale DLL ab.
+[MATLAB-Kaltlauf](../../tyres/output/ultra-fast-static-pool-eight/cold-result.json) ·
+[Vollvergleich](../../tyres/output/ultra-fast-static-pool-eight/full-pair-with-drive.json) ·
+[Archiv- und Ausweichprüfung](../../tyres/output/ultra-fast-static-pool-eight/archive-verified.json)
+
+Die Bindung der 60 Sport225-Normalvorhersagen dauerte in der separaten
+Probe 1,01 statt 4,40 s. Kräfte, Kontaktbeiträge und native Zustandsfelder
+waren bei allen 60 Zielen bitgleich. Für S7H ergaben 18 geprüfte Ziele
+ebenfalls bitgleiche Ergebnisse, mit neun regulären Einzelbindungen
+wegen der Speichergrenze. Das vollständige Zeitmaß liegt für Sport225
+bei 18,40 % der historischen 432,222 s. Für andere Konstruktionen liegen
+bisher Teilmessungen vor.
+[Sport225-Komponentenprobe](../../tyres/output/ultra-persistent-static/sport-production.json) ·
+[S7H-Komponentenprobe](../../tyres/output/ultra-persistent-static/s7h-production.json)
