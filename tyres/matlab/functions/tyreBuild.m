@@ -1,14 +1,15 @@
 function [model, bericht] = tyreBuild(tgm, lastfaelle, options)
-%TYREBUILD Compute the admitted fresh-source QSA structural stage.
+%TYREBUILD Compute the admitted fresh-source Sport225 QSA construction.
 % model = tyreBuild(tgm, struct('kind','qsa_structure'), ...
 %     struct('maxSteps',100,'maxSeconds',120))
 % [model, bericht] also returns diagnostics and artifact/source references.
 % options.resumeCheckpoint continues a verified fresh-source checkpoint;
 % maxSteps is an additional per-call budget, structuralSteps is cumulative.
-% This transitional engine initializes from TGM construction, calibrates the
-% timestep and runs the five structural cases in serial native order. Stored
-% LookupData is ignored. RuntimeReady remains false: Patch/lookup generation
-% and a complete runtime Brush-model build are not implemented here.
+% kind='qsa_full' also runs all Patch tests and attempts calculated TGM export.
+% It requires options.nativeLibrary from build_rf2_native_core.py. A bounded
+% full build can resume from options.resumeFull=model.resultFile. Its default
+% budget is six hours, including structure and the Patch stages.
+% The admitted singleton may produce a diagnostic TGM with runtimeReady=false.
 % Currently admitted: Sport225 singleton construction, including a TGM with
 % its LookupData removed. Limits apply between steps, not inside preparation.
 arguments
@@ -16,15 +17,24 @@ arguments
     lastfaelle (1,1) struct
     options (1,1) struct = struct()
 end
-if ~isfield(lastfaelle,'kind') || string(lastfaelle.kind) ~= "qsa_structure"
+if ~isfield(lastfaelle,'kind') || ~isscalar(string(lastfaelle.kind)) || ...
+        ~any(string(lastfaelle.kind) == ["qsa_structure","qsa_full"])
     error('tyreBuild:UnsupportedScope', ...
-        'Use lastfaelle.kind=qsa_structure. Complete Brush generation is not available.');
+        'Use lastfaelle.kind=qsa_structure or qsa_full.');
 end
 if ~isequal(fieldnames(lastfaelle), {'kind'})
     error('tyreBuild:UnsupportedCases', 'Only kind is accepted; the admitted TGM defines the QSA point.');
 end
 allowed = {'maxSteps','maxSeconds','pythonExecutable','outputDirectory','resumeCheckpoint', ...
     'axisymmetricEngine','axisymmetricLibrary','fullStructuralEngine'};
+kind = string(lastfaelle.kind);
+fullBuild = kind == "qsa_full";
+if fullBuild
+    allowed = [setdiff(allowed,{'resumeCheckpoint'}),{'nativeLibrary','resumeFull'}];
+    if ~isfield(options,'nativeLibrary')
+        error('tyreBuild:MissingLibrary','qsa_full requires options.nativeLibrary.');
+    end
+end
 unknown = setdiff(fieldnames(options), allowed);
 if ~isempty(unknown)
     error('tyreBuild:UnknownOption','Unknown option: %s',unknown{1});
@@ -35,9 +45,15 @@ if ~isfile(tgm)
 end
 [ok, info] = fileattrib(tgm);
 if ~ok, error('tyreBuild:MissingTgm','Cannot resolve TGM path.'); end
-request = struct('tgm',info.Name,'kind','qsa_structure', ...
-    'maxSteps',getOption(options,'maxSteps',100), ...
-    'maxSeconds',getOption(options,'maxSeconds',120));
+defaultSteps = 100;
+defaultSeconds = 120;
+if fullBuild
+    defaultSteps = 1000000;
+    defaultSeconds = 21600;
+end
+request = struct('tgm',info.Name,'kind',char(kind), ...
+    'maxSteps',getOption(options,'maxSteps',defaultSteps), ...
+    'maxSeconds',getOption(options,'maxSeconds',defaultSeconds));
 validateattributes(request.maxSteps, {'numeric'}, {'scalar','integer','>=',1,'<=',1000000});
 validateattributes(request.maxSeconds, {'numeric'}, {'scalar','finite','>=',1,'<=',86400});
 if isfield(options,'axisymmetricEngine')
@@ -62,6 +78,12 @@ if isfield(options,'axisymmetricLibrary')
     [ok, libraryInfo] = fileattrib(library);
     if ~ok, error('tyreBuild:MissingLibrary','Cannot resolve library.'); end
     request.axisymmetricLibrary = libraryInfo.Name;
+end
+if fullBuild
+    request.nativeLibrary = existingFile(options.nativeLibrary,'nativeLibrary');
+    if isfield(options,'resumeFull')
+        request.resumeFull = existingFile(options.resumeFull,'resumeFull');
+    end
 end
 if isfield(options,'resumeCheckpoint')
     resume = string(options.resumeCheckpoint);
@@ -105,6 +127,22 @@ bericht = struct('runtimeReady',model.runtimeReady,'status',model.status, ...
 if isfield(model,'checkpointDirectory')
     bericht.references.checkpointDirectory = model.checkpointDirectory;
 end
+if fullBuild
+    bericht.completedPatchTestCount = model.completedPatchTestCount;
+    bericht.fullBuildSeconds = model.fullBuildSeconds;
+    bericht.references.calculatedTgm = model.calculatedTgm;
+    bericht.references.patchProgress = model.patchProgress;
+end
+end
+
+function path = existingFile(value,name)
+value = string(value);
+if ~isscalar(value) || ~isfile(value)
+    error('tyreBuild:MissingFile','%s must be an existing file.',name);
+end
+[ok, info] = fileattrib(value);
+if ~ok, error('tyreBuild:MissingFile','Cannot resolve %s.',name); end
+path = info.Name;
 end
 
 function value = getOption(options, name, fallback)

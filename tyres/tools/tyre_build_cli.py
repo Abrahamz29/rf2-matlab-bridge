@@ -36,7 +36,12 @@ def main():
     checkpoint = args.out.with_suffix('.checkpoint')
     if args.out.exists() or checkpoint.exists():
         raise FileExistsError('Fresh report/checkpoint required')
-    report = run(json.loads(args.request.read_text(encoding='utf-8-sig')), checkpoint_dir=checkpoint)
+    request = json.loads(args.request.read_text(encoding='utf-8-sig'))
+    if request.get('kind') == 'qsa_full':
+        from tyres.tools.tyre_build_full import build_full
+        report = build_full(request, job=args.out.parent)
+    else:
+        report = run(request, checkpoint_dir=checkpoint)
     write_report(args.out, report)
     print(json.dumps({key: report[key] for key in ('status', 'structuralSteps', 'invocationSteps', 'elapsedSeconds')}))
 

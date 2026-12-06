@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "source_observations_sha256": "8eb4f7ca8cfd7414c82905a5077a1df3a01cbc36f5ddd98b94f4fb95195764c5",
+  "native_test_headers_sha256": "ffd3f64fe3d6bc66e70985eb1b5e98a41d6a6a9569a44cc584f40a2bc60e4e40",
+  "case": 0,
+  "tests": [
+    {
+      "test": 0,
+      "source_steps": 13700,
+      "source_load_N": 433.98174459500234,
+      "native_load_N": 433.98155381584206,
+      "load_difference_N": 0.00019077916027754327,
+      "source_volume_m3": 0.0317721335033375,
+      "native_volume_m3": 0.03177213350637201,
+      "volume_difference_m3": -3.0345101431628052e-12
+    },
+    {
+      "test": 1,
+      "source_steps": 13400,
+      "source_load_N": 1758.661799596243,
+      "native_load_N": 1758.6615786301907,
+      "load_difference_N": 0.00022096605243859813,
+      "source_volume_m3": 0.031744721443404046,
+      "native_volume_m3": 0.03174472144895898,
+      "volume_difference_m3": -5.554931514772932e-12
+    }
+  ],
+  "scope": "Fresh converged test observations against the retained completed native run from 2026-12-05. Native values serve only as an oracle."
+}

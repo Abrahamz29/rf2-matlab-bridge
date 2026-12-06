@@ -124,13 +124,56 @@ class CSegmentCollision(CSegments):
     def frame_candidates(self, profiles, position, orientation, extension):
         self.update(profiles, position, orientation, extension)
         produced, counts = [], []
+        for count, primitive in self.triangle_candidates():
+            counts.append(count)
+            produced.extend(CollisionCandidate(row.pool_index, row.depth,
+                tuple(row.point), tuple(row.normal), primitive) for row in self.candidates[:count])
+        return produced, counts
+
+    def triangle_candidates(self):
+        """Yield counts and primitives for the candidates in the current buffer."""
         for triangle, primitive in self.triangles:
             count = ct.c_size_t()
             if self.query(ct.byref(triangle), self.branches, self.nodes, self.node_count,
                           self.endpoints, self.pool_ids, COUNT, self.candidates, COUNT, ct.byref(count)):
                 raise ValueError('Native collision traversal rejected the frame')
             self.triangle_queries += 1
-            counts.append(count.value)
-            produced.extend(CollisionCandidate(row.pool_index, row.depth,
-                tuple(row.point), tuple(row.normal), primitive) for row in self.candidates[:count.value])
-        return produced, counts
+            yield count.value, primitive
+
+
+class CCollisionPool(CSegmentCollision):
+    source_files = (*CSegmentCollision.source_files,
+                    'rf2_runtime_collision_pool.c', 'rf2_runtime_collision_pool.h')
+
+    def __init__(self, library, scene):
+        super().__init__(library, scene)
+        self.pool_size = COUNT * 0x108
+        self.pool_type = ct.c_uint8 * self.pool_size
+        self.active_slots = (U16 * COUNT)()
+        self.prune = library.rf2_rt_collision_prune
+        self.admit = library.rf2_rt_collision_admit
+        args = [ct.POINTER(ct.c_uint8), ct.c_size_t, ct.POINTER(U16), ct.POINTER(ct.c_size_t)]
+        self.prune.argtypes = args
+        self.prune.restype = I
+        self.admit.argtypes = [*args, ct.POINTER(Candidate), ct.c_size_t, ct.c_uint64]
+        self.admit.restype = I
+        self.pool_updates = 0
+
+    def frame_pool(self, profiles, position, orientation, extension, pool, active):
+        if (len(pool) != self.pool_size or len(active) > COUNT
+                or any(type(slot) is not int or not 0 <= slot < COUNT for slot in active)):
+            raise ValueError('Expected the R1 contact pool and valid active slots')
+        self.update(profiles, position, orientation, extension)
+        state = self.pool_type.from_buffer_copy(pool)
+        self.active_slots[:len(active)] = active
+        count = ct.c_size_t(len(active))
+        shared = (state, COUNT, self.active_slots, ct.byref(count))
+        if self.prune(*shared):
+            raise ValueError('Native contact pruning rejected the frame')
+        counts = []
+        for candidates, primitive in self.triangle_candidates():
+            if self.admit(*shared, self.candidates, candidates, primitive):
+                raise ValueError('Native contact admission rejected the frame')
+            counts.append(candidates)
+        self.pool_updates += 1
+        return bytes(state), tuple(self.active_slots[:count.value]), counts

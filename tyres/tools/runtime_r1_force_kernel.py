@@ -14,9 +14,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tyres/tools')]
-from capture_runtime_force_phase import decode_epoch
 from compose_r1_linked_force_pool import pack_force_pool
-from rf2_runtime_contact_snapshot import prepare_runtime_patch_tables
+from rf2_runtime_contact_snapshot import prepare_runtime_patch_tables, read_runtime_contacts
 from tyres.reconstruction.native_sse import load_rsqrtss
 from tyres.reconstruction.runtime_contact_torque_tail import apply_contact_torque_tail
 from tyres.reconstruction.runtime_force_phase import prepare_force_material_inputs, replay_force_phase
@@ -101,30 +100,33 @@ class StaticForceScene:
                    before['realtime_controller']['single_step_dt'])
 
 
-def _decode(scene: StaticForceScene, header: bytes, pool: bytes,
-            active: tuple[int, ...], permutation: tuple[int, ...],
-            cache_allocation: bytes):
+def _decode_contacts(scene: StaticForceScene, header, pool,
+                     active: tuple[int, ...], permutation: tuple[int, ...],
+                     cache_allocation: bytes, *, cache_only=False):
     if len(header) != 0x1408 or len(pool) != 504 * 0x108:
         raise ValueError('Full source runtime header and pool required')
-    rows = [('runtime', scene.runtime_address, header),
-            ('whole contact pool', scene.pool_address, pool),
-            ('active list', scene.active_address, struct.pack(
-                '<' + str(len(active)) + 'Q',
-                *(scene.pool_address + i * 0x108 for i in active))),
-            ('cache permutation', scene.cache_permutation_address,
-             struct.pack('<' + str(len(permutation)) + 'H', *permutation)),
-            ('bounded cache allocation', scene.cache_allocation_address,
-             cache_allocation), *scene.static_ranges]
-    raw = bytearray()
-    mapped = []
-    for label, address, value in rows:
-        mapped.append(dict(label=label, address=hex(address),
-                           offset=len(raw), size=len(value)))
-        raw.extend(value)
-    metadata = dict(runtime=hex(scene.runtime_address), phase='989870_enter',
-                    invocation=0, total_bytes=len(raw), ranges=mapped)
-    return decode_epoch(metadata, bytes(raw),source_stored_cache=True,
-                        prepared_patch_tables=scene.patch_material_tables)
+    if any(type(index) is not int or not 0 <= index < 504 for index in active):
+        raise ValueError('Active contact index outside source pool')
+    pointers = struct.pack(f'<{len(active)}Q',
+                           *(scene.pool_address + i * 0x108 for i in active))
+    packed_permutation = struct.pack(f'<{len(permutation)}H', *permutation)
+    blocks = ((scene.runtime_address, header), (scene.pool_address, pool),
+              (scene.active_address, pointers), (scene.cache_permutation_address, packed_permutation),
+              (scene.cache_allocation_address, cache_allocation),
+              *((base, data) for _, base, data in scene.static_ranges))
+    ranges = tuple((start, start + len(data), memoryview(data)) for start, data in blocks)
+
+    def read(address, size, label):
+        if size > 0:
+            for start, stop, data in ranges:
+                if start <= address and address + size <= stop:
+                    offset = address - start
+                    return data[offset:offset + size]
+        raise ValueError(f'Unmapped source force range {address:#x}+{size}: {label}')
+
+    return read_runtime_contacts(read, scene.runtime_address, include_friction_cache=True,
+        include_patch_tables=not cache_only, include_thermal=not cache_only, source_stored_cache=True,
+        prepared_patch_tables=None if cache_only else scene.patch_material_tables)
 
 
 def advance(scene: StaticForceScene, *, header: bytes, pool: bytes,
@@ -134,8 +136,8 @@ def advance(scene: StaticForceScene, *, header: bytes, pool: bytes,
     """Advance one force phase using current source state only."""
     if len(cache_allocation) != len(permutation) * 0x60:
         raise ValueError('Cache allocation/permutation capacity mismatch')
-    enter = _decode(scene, header, pool, active, permutation, cache_allocation)
-    cache = replay_lazy_cache(enter['runtime_contacts'], scene.primitives,
+    enter = _decode_contacts(scene, header, pool, active, permutation, cache_allocation, cache_only=True)
+    cache = replay_lazy_cache(enter, scene.primitives,
                               material_base=scene.material_base,
                               default_rgba=scene.default_rgba_address,
                               permutation=permutation,
@@ -148,12 +150,11 @@ def advance(scene: StaticForceScene, *, header: bytes, pool: bytes,
     # Keep dd2's true active prefix. The source-only decoder resolves a
     # matching stored +0x62 allocation index directly, including stale records
     # outside that prefix, instead of making initialized storage look active.
-    prepared = _decode(scene, bytes(patched_header), bytes(patched_pool), active,
-                       permutation, cache['allocation'])
+    prepared = _decode_contacts(scene, patched_header, patched_pool, active, permutation, cache['allocation'])
     source = replay_force_phase(
-        scene.model, prepared['runtime_contacts'], prepared['runtime_contacts'],
-        dt=scene.dt, initial_force=prepared['force'],
-        initial_torque=prepared['torque'],
+        scene.model, prepared, prepared, dt=scene.dt,
+        initial_force=struct.unpack_from('<3d', patched_header, 0xe20),
+        initial_torque=struct.unpack_from('<3d', patched_header, 0xf38),
         initial_removal_state1=initial_removal_state1,
         log_speed_table=log_speed_table,
         prepared_material_inputs=scene.material_inputs,
@@ -163,9 +164,8 @@ def advance(scene: StaticForceScene, *, header: bytes, pool: bytes,
         if row['result']['bristles'][0]['replay']['status'] != \
                 'whole_contact_gate_noop':
             scratch = row['result']['states'][1].code
-    torque = apply_contact_torque_tail(
-        source, axis_a=prepared['runtime_contacts']['axis_a'],
-        ring_center=prepared['runtime_contacts']['ring_center'])
+    torque = apply_contact_torque_tail(source, axis_a=prepared['axis_a'],
+                                       ring_center=prepared['ring_center'])
     predicted, next_active = pack_force_pool(
         pool, {'replay': source}, cache['contact_cache_indices'])
     cache = finalize_cache(cache)

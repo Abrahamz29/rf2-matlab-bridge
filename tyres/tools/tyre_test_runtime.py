@@ -26,13 +26,21 @@ PROGRAMME_FIELDS = {
     'wear_enabled', 'rigid_ring_enabled',
 }
 OPTION_FIELDS = {'backend', 'nativeLibrary'}
-CONTACT_BACKENDS = ('hybrid_c_contact', 'hybrid_c_collision')
+POOL_BACKENDS = ('hybrid_c_pool', 'hybrid_c_thermal')
+COLLISION_BACKENDS = ('hybrid_c_collision', *POOL_BACKENDS)
+CONTACT_BACKENDS = ('hybrid_c_contact', *COLLISION_BACKENDS)
 PATCH_BACKENDS = ('hybrid_c_patch', *CONTACT_BACKENDS)
 PRIMITIVE_BACKENDS = ('hybrid_c_primitives', *PATCH_BACKENDS)
 C_BACKENDS = ('hybrid_c_bristle', *PRIMITIVE_BACKENDS)
 
 
 def create_c_adapter(backend, dll):
+    if backend == 'hybrid_c_thermal':
+        from runtime_c_contact_backend import CRuntimeThermalPrimitives
+        return CRuntimeThermalPrimitives(dll)
+    if backend == 'hybrid_c_pool':
+        from runtime_c_contact_backend import CRuntimePoolPrimitives
+        return CRuntimePoolPrimitives(dll)
     if backend == 'hybrid_c_collision':
         from runtime_c_contact_backend import CRuntimeCollisionPrimitives
         return CRuntimeCollisionPrimitives(dll)
@@ -155,9 +163,16 @@ def run(request, *, observer=None):
         sources.extend(Path(__file__).with_name(name) for name in (
             'runtime_c_contact_backend.py','runtime_c_contact_geometry.py','runtime_c_segments.py'))
         c_scope = 'C also executes prepared contact geometry, normal load, moving segments and BVH refitting. Python handles collision traversal and admission, material preparation, heat/wear and ring caller corrections.'
-    if backend == 'hybrid_c_collision':
+    if backend in COLLISION_BACKENDS:
         native['c_phases'].append('collision_candidates')
         c_scope = 'C also executes BVH traversal and collision triangle tests. Python handles collision admission, material preparation, heat/wear and ring caller corrections.'
+    if backend in POOL_BACKENDS:
+        native['c_phases'].append('collision_prune_admission')
+        c_scope = 'C also executes active-contact pruning and admission. Python handles material preparation, heat/wear and ring caller corrections.'
+    if backend == 'hybrid_c_thermal':
+        native['c_phases'].extend(('bristle_heat_wear','sector_depth_transfer'))
+        sources.append(Path(__file__).with_name('runtime_c_heat_wear.py'))
+        c_scope = 'C also executes prepared bristle heat/wear and the sector depth-transfer kernel. Python handles material preparation, the rest of the sector update and caller corrections.'
     return dict(schema=1,status='completed',backend=backend,native_only=False,
         model=dict(sourceTgm=str(tgm),sha256=scene.force.model.sha256),
         programme=asdict(scenario),steps=steps,dt_s=scene.force.dt,

@@ -1,4 +1,4 @@
-# Fresh-source MATLAB tyreBuild stage
+# Fresh-source MATLAB tyreBuild
 
 `tyres/matlab/functions/tyreBuild.m` runs actual structural calculations from TGM construction. Its current scope is explicit:
 
@@ -50,11 +50,11 @@ The durable driver's `--patch-start-steps` option defaults to 100 and invokes th
 
 ## Completed source structure and durable Patch succession
 
-The complete fresh structural result is retained in `tyres/output/tyre-build/recovered-complete-structure-20261206/result.json`. Cases0–4 converged at 22000, 48000, 22000, 12400 and 12400 steps (116800 total). Both the source-generated observations and compliance inverse are retained. The final state was recovered from a complete checkpoint after the old CLI failed to serialize a reduction dataclass; recovery added zero numerical steps. The new JSON boundary fixes that output failure. A subsequent whole MATLAB run reproduced the complete structural observations, residuals, matrix and digest. These are reconstructed-source results, not a general native-tTool equivalence certificate.
+The complete fresh structural result is retained in `tyres/output/tyre-build/recovered-complete-structure-20261206/result.json`. Cases0â€“4 converged at 22000, 48000, 22000, 12400 and 12400 steps (116800 total). Both the source-generated observations and compliance inverse are retained. The final state was recovered from a complete checkpoint after the old CLI failed to serialize a reduction dataclass; recovery added zero numerical steps. The new JSON boundary fixes that output failure. A subsequent whole MATLAB run reproduced the complete structural observations, residuals, matrix and digest. These are reconstructed-source results, not a general native-tTool equivalence certificate.
 
 Actual MID Patch tests0 and1 converged in 13700 and 13400 steps. Their reports are `fresh-patch0-test0-20261206/result.json` and `fresh-patch0-test1-cont-20261206/result.json` under the same output root. Test1 resumed its own authenticated partial state and inherited Test0's genuine terminal positions. No saved native solver state or precomputed lookup was an input.
 
-`tyres/tools/tyre_build_patch_warm.py` prepares each next test in the native 11-case, 10-test schedule. Test0 uses fresh geometry, Test1 restores the latest terminal positions, and Tests2–9 extrapolate twice the latest minus the previous genuine terminal positions. The two predecessors must match their recorded report/checkpoint hashes, case/test order, source identities, structural lineage and force-based completion metric. Adaptive history, ramp and damping remain serial; velocities and other freshly constructed state follow the existing source initializer. Cases7–10 use the verified fixed-force preparation. Every report carries the common MID/Test0 deflection spacing separately from its own nominal plane spacing.
+`tyres/tools/tyre_build_patch_warm.py` prepares each next test in the native 11-case, 10-test schedule. Test0 uses fresh geometry, Test1 restores the latest terminal positions, and Tests2â€“9 extrapolate twice the latest minus the previous genuine terminal positions. The two predecessors must match their recorded report/checkpoint hashes, case/test order, source identities, structural lineage and force-based completion metric. Adaptive history, ramp and damping remain serial; velocities and other freshly constructed state follow the existing source initializer. Cases7â€“10 use the verified fixed-force preparation. Every report carries the common MID/Test0 deflection spacing separately from its own nominal plane spacing.
 
 `tyres/tools/tyre_build_patch_resident_runner.py` uses that unchanged initializer and the verified C resident workspace. Its reports additionally bind the workspace adapter, runner, binary and manifest. They keep the old source-map identities so existing C4 predecessors remain readable, while resident predecessor and resume preflight verifies the extra identity. Changing execution engines for an existing partial test is rejected. The actual source Test2 entry matched the C4 path byte-for-byte over 100 steps for every dynamic field and full control bytes (excluding only the intentionally different provenance settings hash). Evidence: `fresh-patch0-test2-resident-20261206/comparison.json`.
 
@@ -71,4 +71,25 @@ python tyres/tools/continue_tyre_build_patch.py `
   --segment-steps 10000 --segment-seconds 120 --total-seconds 7200
 ```
 
-This path still admits only the pinned Sport225 singleton construction and verified fixed controls. The complete 110-test fresh Patch chain has not yet finished. Reports retain `runtimeReady=false`; even a complete singleton diagnostic export does not establish a general source-to-runtime substitute. Public MATLAB full-sweep orchestration is a separate integration step.
+## MATLAB full-sweep entry point
+
+```matlab
+options = struct('nativeLibrary',nativeLibrary,'maxSeconds',21600);
+[model,bericht] = tyreBuild(uncalculatedTgm,struct('kind','qsa_full'),options);
+```
+
+`nativeLibrary` is the DLL from the shared C builder. This mode defaults
+to the resident axisymmetric engine and the full structural block engine.
+It performs the five structural cases, then runs the first Patch test and
+the resident warm sweep. The default total budget is six hours, including
+the structural stage. It records intermediate outputs in the MATLAB job
+directory. A bounded result can be continued by passing
+`options.resumeFull=model.resultFile` with the same TGM and DLL.
+
+`tyre_build_patch_observation.py` follows the completed predecessor chain
+and checks its source, solver, raw checkpoint, convergence and workspace
+identities. It generates each Patch R/D dataset after its ten actual tests.
+When all 110 are present, the C encoder writes the calculated TGM and
+round-trips the payload. This workflow still admits the pinned Sport225
+singleton with fixed controls. A diagnostic singleton export retains
+`runtimeReady=false`. The current fresh 110-test run remains in progress.

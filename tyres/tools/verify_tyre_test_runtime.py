@@ -11,8 +11,8 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT),str(ROOT/'tyres/tools')]
-from tyre_test_runtime import (C_BACKENDS, CONTACT_BACKENDS, PATCH_BACKENDS,
-                               PRIMITIVE_BACKENDS, create_c_adapter, run)
+from tyre_test_runtime import (C_BACKENDS, COLLISION_BACKENDS, CONTACT_BACKENDS, PATCH_BACKENDS,
+                               POOL_BACKENDS, PRIMITIVE_BACKENDS, create_c_adapter, run)
 from runtime_c_bristle_adapter import CBristleAdapter
 from compare_r1_v4_native import compare
 import compare_r1_v4_native as native_comparison
@@ -122,8 +122,13 @@ def verify(dll, out, backend='hybrid_c_bristle'):
             calls = hybrid['native']['kernel_calls']
             assert calls['segment_bvh_frames'] == steps and calls['geometry'] > 0
             assert calls['normal_load'] > 0
-        if backend == 'hybrid_c_collision':
+        if backend in COLLISION_BACKENDS:
             assert calls['collision_triangle_queries'] == 2 * steps
+        if backend in POOL_BACKENDS:
+            assert calls['collision_pool_updates'] == steps
+        if backend == 'hybrid_c_thermal':
+            assert calls['depth_transfer'] > 0
+            assert calls['pre_bristle_thermal'] == calls['post_bristle_thermal'] > 0
         (out/(name+'-hybrid.json')).write_text(json.dumps(hybrid,indent=2,allow_nan=False)+'\n')
         reports.append(dict(case=name,steps=steps,full_carried_state_bitwise_exact=True,
                             branches=hybrid['native']['bristle_branches']))

@@ -258,30 +258,29 @@ def from_capture_setup(folder: Path, *, scenario: R1OperatingPoint | None = None
                         (), initial_cache(), ring, gas, 0.0, None, frozenset())
 
 
-def _collision(scene: Scene, header: bytearray, pool: bytes,
-               active: tuple[int, ...], prepared, profiles, rotation_squared,
-               segment_geometry=None):
-    extension = math.sqrt(rotation_squared)
+def _python_collision_candidates(scene, prepared, profiles, extension, segment_geometry):
     native_candidates = getattr(segment_geometry, 'frame_candidates', None)
     if native_candidates is not None:
-        produced, counts = native_candidates(profiles, prepared.position,
-                                             prepared.orientation, extension)
+        return native_candidates(profiles, prepared.position, prepared.orientation, extension)
+    if segment_geometry is None:
+        segments = produce_segments(profiles, prepared.position, prepared.orientation,
+                                    scene.angles, scene.bristle_depth,
+                                    extension, scene.source_to_slot)
+        tree = refit_segment_bvh(scene.bvh_nodes, segments)
     else:
-        if segment_geometry is None:
-            segments = produce_segments(profiles, prepared.position, prepared.orientation,
-                                        scene.angles, scene.bristle_depth,
-                                        extension, scene.source_to_slot)
-            tree = refit_segment_bvh(scene.bvh_nodes, segments)
-        else:
-            segments, tree = segment_geometry.frame(profiles, prepared.position,
-                                                    prepared.orientation, extension)
-        produced, counts = [], []
-        for vertices, primitive in scene.triangles:
-            candidate = candidates_from_bvh(vertices, tree, segments, scene.pool_ids)
-            counts.append(len(candidate['candidates']))
-            produced.extend(CollisionCandidate(x['pool_index'], x['depth'],
-                            tuple(x['point']), tuple(x['normal']), primitive)
-                            for x in candidate['candidates'])
+        segments, tree = segment_geometry.frame(profiles, prepared.position,
+                                                prepared.orientation, extension)
+    produced, counts = [], []
+    for vertices, primitive in scene.triangles:
+        candidate = candidates_from_bvh(vertices, tree, segments, scene.pool_ids)
+        counts.append(len(candidate['candidates']))
+        produced.extend(CollisionCandidate(x['pool_index'], x['depth'],
+                        tuple(x['point']), tuple(x['normal']), primitive)
+                        for x in candidate['candidates'])
+    return produced, counts
+
+
+def _python_collision_pool(pool, active, produced):
     prediction = bytearray(pool)
     depths = {i: struct.unpack_from('<d', prediction, i * 0x108 + 0xc0)[0]
               for i in active}
@@ -307,7 +306,20 @@ def _collision(scene: Scene, header: bytearray, pool: bytes,
             struct.pack_into('<d', prediction, at + 0xe0, row['plane_constant'])
             struct.pack_into('<Q', prediction, at + 0xe8,
                              row['primitive_pointer'])
-    active = admitted['active_pool_indices']
+    return bytes(prediction), admitted['active_pool_indices']
+
+
+def _collision(scene: Scene, header: bytearray, pool: bytes,
+               active: tuple[int, ...], prepared, profiles, rotation_squared,
+               segment_geometry=None):
+    extension = math.sqrt(rotation_squared)
+    native_pool = getattr(segment_geometry, 'frame_pool', None)
+    if native_pool is None:
+        produced, counts = _python_collision_candidates(scene, prepared, profiles, extension, segment_geometry)
+        prediction, active = _python_collision_pool(pool, active, produced)
+    else:
+        prediction, active, counts = native_pool(
+            profiles, prepared.position, prepared.orientation, extension, pool, active)
     struct.pack_into('<I', header, 0xd68, len(active))
     if not counts or counts[-1] > 504:
         raise ValueError('Bounded candidate vector count exceeded')
@@ -321,8 +333,7 @@ def _collision(scene: Scene, header: bytearray, pool: bytes,
                      scene.candidate_vector_begin + counts[-1] * 0x40,
                      capacity)
     struct.pack_into('<QQQ', header, 0xda0, *scene.query_vector)
-    return bytes(prediction), active, dict(candidate_counts=counts,
-                                           segment_count=len(scene.pool_ids))
+    return prediction, active, dict(candidate_counts=counts,segment_count=len(scene.pool_ids))
 
 
 def _sector(scene: Scene, header: bytearray, pool: bytes,

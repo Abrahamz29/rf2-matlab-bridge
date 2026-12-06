@@ -103,6 +103,12 @@ verschiedene Konvergenzpfade genommen haben. Die Vergleichsmessung der
 vollständigen Lookup-Erzeugung steht aus.
 [Sport225-Messdaten](../../references/rf2-reconstruction/sport225-structure-native-comparison-20261206.json)
 
+Die beiden ersten MID-Patchtests der frischen Quellrechnung konvergierten
+nach 13.700 und 13.400 Schritten. Der Vergleich ihrer Endwerte mit dem
+gesicherten tTool-Lauf vom 05.12. ergab maximal 0,000221 N Unterschied
+in der Normalkraft und 5,56 × 10⁻¹² m³ beim Innenvolumen.
+[Patch-Messdaten](../../references/rf2-reconstruction/sport225-fresh-first-two-patch-20261206.json)
+
 ```matlab
 options = struct('maxSteps',200000,'maxSeconds',900, ...
     'axisymmetricEngine','native','fullStructuralEngine','block');

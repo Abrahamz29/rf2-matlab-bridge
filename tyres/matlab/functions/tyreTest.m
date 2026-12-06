@@ -7,10 +7,13 @@ function [result, bericht] = tyreTest(model, programme, options)
 % options.pythonExecutable is an existing Python executable; otherwise the
 % executable configured through pyenv is used. backend defaults to
 % 'python_reference'. The 'hybrid_c_bristle', 'hybrid_c_primitives',
-% 'hybrid_c_patch', 'hybrid_c_contact' and 'hybrid_c_collision' backends
+% 'hybrid_c_patch', 'hybrid_c_contact', 'hybrid_c_collision' and
+% 'hybrid_c_pool' backends as well as 'hybrid_c_thermal'
 % require nativeLibrary, a manifest-verified DLL from build_rf2_native_core.py.
 % 'hybrid_c_contact' includes contact geometry, normal load and BVH refitting.
 % 'hybrid_c_collision' also computes the ordered collision candidates in C.
+% 'hybrid_c_pool' also prunes and admits contacts in C.
+% 'hybrid_c_thermal' adds the prepared C bristle heat and wear phases.
 %
 % Programme units are SI: nominal_radius_m, deflection_m (UI radius minus
 % prescribed hub height), longitudinal_velocity_m_s, lateral_velocity_m_s,

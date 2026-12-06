@@ -237,3 +237,13 @@ objects on each step. The scene keeps all seven material patch tables and
 the source-derived force material values resident for each case. The C
 adapter uploads at most seven tables. Both the archived source-state
 comparisons and the native cold16 gate are verified by the same tool.
+
+`hybrid_c_pool` keeps the ordered candidate stream in C through
+active-pool pruning and admission. Only the resulting pool bytes and
+active slots are returned to the existing coupled runtime.
+
+`hybrid_c_thermal` additionally runs the prepared bristle heat/wear and
+sector depth-transfer kernels through C. Complete 304-state and native
+cold16 checks pass with this backend. The per-contact Python/C adapter
+adds packing overhead, so this backend primarily exposes the C phases
+for integration into a resident solver. [Heat and wear kernel](rf2_runtime_c_heat_wear.md)
