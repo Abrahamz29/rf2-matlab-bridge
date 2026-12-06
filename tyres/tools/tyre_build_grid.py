@@ -30,6 +30,8 @@ CASE_LIMIT = 60000
 CONDITION_KEYS = ("gauge_pressure", "temperature", "rotation_squared")
 _PREVIOUS_GRID_ADAPTERS = {
     "gridBackendSha256": {
+        "54a2e9e8b489f010c923a2d5707f6f4d115d9c2023f6a06c3c09698e6b589f0e",
+        "b378b564d91f742962648b887e0840e4b305b9e429fb91223ed79562b65f5bc5",
         "db89783b38049d7192bb86964e4bcd753c602950a02eef04d6ccdbb65aa50650",
         "acd12fb317e525d35a5570ce3b995fecb51bc8959d3ece405679a8c6be4da783",
         "67cf686904983247a86a51567b7cafa099e7b4123aa3568c37e099eb0761445e",
@@ -52,6 +54,8 @@ _PREVIOUS_GRID_ADAPTERS = {
         "c3c3bb59edcfb65989f03870d74194421571ceeb753d5a6253790639c6374112",
     },
     "residentAdapterSha256": {
+        "da22796f8fdb61c9cd868e7bcc4ed027b83e2fd0ffa783e74bcbbd79c0132ab7",
+        "ed49f8f379bbd8c9e79c988c9b9e31d40b4938902aa05aee770e6003e18c47fb",
         "aabeefd38438c8cd099e3fd66fc95001cdd593ee6fcad6922c80595f21d5b83f",
         "f39565ca5a3dea6d1219ba5c1a78b8302b10a4e2b3d42f1f52e29b7ed05609df",
     },

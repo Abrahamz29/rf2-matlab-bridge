@@ -62,7 +62,16 @@ _STATIC_PREFETCH_SOURCE = "tyres/tools/tyre_build_ultra_prefetch.py"
 _ULTRA_V6_SOURCE = "tyres/tools/tyre_build_patch_ultra_v6.py"
 _RESIDENT_SOURCE = "tyres/tools/tyre_build_grid_patch_resident.py"
 _FAST_BINDING_SOURCE = "tyres/tools/tyre_build_patch_fast_binding.py"
+_CANDIDATE_HANDOFF_SOURCE = "tyres/reconstruction/qsa_patch_resident.py"
 _PREPARATION_SOURCE = "tyres/reconstruction/qsa_patch_preparation_cache.py"
+_BEFORE_CANDIDATE_HANDOFF = {
+    "7edeaf9e98f6c8abbc5badf6fb2644c414202741ba88632c39145ace7d280a3d",
+    "cb1beb5b5804e86b69f9662f06b4c0bcfbe5d4337983ca6757d85a95a2aae05d",
+}
+_BEFORE_CANDIDATE_HANDOFF_EQUILIBRIUM = {
+    "17dd0b7cacec7114bda2d357a359d04c5184ccbd9dc3996e8284596335d3882c",
+    "fa6b44138ab6110f9f979a49278f237354eb92e8068dc835e2c0fb25416c1fde",
+}
 _BEFORE_FAST_BINDING = {
     "9e73c3452a268420606b32d0415255caa738abd66a81c83df0d132b2e2904b2b",
     "cc33525d19204b9d4e7107e9c51a71dfa865a9ee1376101ffb6ba4abe25b4c2e",
@@ -360,6 +369,7 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
             identity["sources"][_TANGENT_SOURCE] = sha(ROOT / _TANGENT_SOURCE)
         if start_policy == "equilibrium":
             identity["sources"][_STATIC_PREFETCH_SOURCE] = sha(ROOT / _STATIC_PREFETCH_SOURCE)
+            identity["sources"][_CANDIDATE_HANDOFF_SOURCE] = sha(ROOT / _CANDIDATE_HANDOFF_SOURCE)
             if preparation is not None:
                 identity["sources"][_FAST_BINDING_SOURCE] = sha(ROOT / _FAST_BINDING_SOURCE)
             if workspace.fast_io is not None:
@@ -377,6 +387,15 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     own_path = "tyres/tools/tyre_build_grid_patch.py"
     if isinstance(sources, dict):
         old_writer = sources.get(own_path)
+        if old_writer != expected["sources"].get(own_path) and _CANDIDATE_HANDOFF_SOURCE not in sources:
+            archived = dict(expected["sources"])
+            archived.pop(_CANDIDATE_HANDOFF_SOURCE, None)
+            equilibrium = sources.get(_EQUILIBRIUM_SOURCE)
+            if isinstance(equilibrium, str) and equilibrium in _BEFORE_CANDIDATE_HANDOFF_EQUILIBRIUM:
+                archived[_EQUILIBRIUM_SOURCE] = equilibrium
+            expected = dict(expected, sources=archived)
+        if isinstance(old_writer, str) and old_writer in _BEFORE_CANDIDATE_HANDOFF:
+            return identity == dict(expected, sources={**expected["sources"], own_path: old_writer})
         if old_writer != expected["sources"].get(own_path) and _FAST_BINDING_SOURCE not in sources:
             archived = dict(expected["sources"])
             archived.pop(_FAST_BINDING_SOURCE, None)

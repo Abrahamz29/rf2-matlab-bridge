@@ -121,12 +121,21 @@ class ResidentPatch:
 
     def __init__(self, library, *, fast, state, contact, history, steps, gas,
                  step_factor, time_scale_s, goal_load_n, getters_per_block=2):
+        self._create(library, None, fast=fast, state=state, contact=contact, history=history,
+                     steps=steps, gas=gas, step_factor=step_factor, time_scale_s=time_scale_s,
+                     goal_load_n=goal_load_n, getters_per_block=getters_per_block)
+
+    @classmethod
+    def _from_candidate_vectors(cls, library, vectors, **arguments):
+        trial = cls.__new__(cls)
+        trial._create(library, vectors, **arguments)
+        return trial
+
+    def _create(self, library, vectors, **arguments):
         self.library = library
         self.handle = ct.c_void_p()
         self.view = View()
-        self._bind(fast=fast, state=state, contact=contact, history=history, steps=steps,
-                   gas=gas, step_factor=step_factor, time_scale_s=time_scale_s,
-                   goal_load_n=goal_load_n, getters_per_block=getters_per_block, reset=False)
+        self._bind(reset=False, vectors=vectors, **arguments)
 
     def reset(self, *, fast, state, contact, history, steps, gas,
               step_factor, time_scale_s, goal_load_n, getters_per_block=2):
@@ -144,7 +153,7 @@ class ResidentPatch:
                    goal_load_n=goal_load_n, getters_per_block=getters_per_block, reset=True)
 
     def _bind(self, *, fast, state, contact, history, steps, gas,
-              step_factor, time_scale_s, goal_load_n, getters_per_block, reset):
+              step_factor, time_scale_s, goal_load_n, getters_per_block=2, reset, vectors=None):
         inputs = fast.inputs
         if (not gas.fixed_pressure or not math.isfinite(goal_load_n) or goal_load_n > 0 or
                 inputs.get("target_x", 0.) != 0. or inputs.get("target_z", 0.) != 0. or
@@ -183,7 +192,13 @@ class ResidentPatch:
         initial = Initial(steps, state.step_counter, history.counter, history.stagnant_samples,
                           history.previous_mean, history.previous_previous_mean,
                           history.reference_mean, state.ramp, state.damping)
-        dynamic = tuple(_vectors(values) for values in (state.positions, state.velocities, state.forces))
+        if vectors is None:
+            dynamic = tuple(_vectors(values) for values in (state.positions, state.velocities, state.forces))
+        else:
+            expected_type = ct.c_double * (3 * fast.count)
+            if len(vectors) != 3 or any(type(buf) is not expected_type for buf in vectors):
+                raise ValueError("Three exact-size native XYZ buffers required for a Patch proposal")
+            dynamic = vectors
         if any(len(values) != 3 * fast.count for values in dynamic):
             raise ValueError("Complete resident Patch dynamic vectors required")
         # Keep the old fast/config ownership graph intact until C accepts the

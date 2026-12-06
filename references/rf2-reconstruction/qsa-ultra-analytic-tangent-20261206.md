@@ -398,3 +398,82 @@ Hochrechnung auf die 100 entsprechenden Sport225-Tests ergibt
 3,03 s. Im vollständigen Kaltaufbau mit statischer Vorberechnung
 steht diese Messung aus.
 [Publikationsversuch und Belastungsgrenzen](../../tyres/output/ultra-patch-publication-pipeline/LAB.md)
+
+Im anschließenden vollständigen MATLAB-Kaltaufbau mit statischer
+Vorberechnung benötigte die überlappende Publikation mit acht Workern
+97,95 s gegenüber 83,92 s beim synchronen Stand. Die summierte Dauer
+der V6-Publikation unter Parallelbetrieb stieg von 5,49 auf 16,55 s.
+Beide Artefakte und sämtliche geprüften Kanäle aller 21 Fahrprogramme
+waren bytegleich. Die synchrone Publikation bleibt im veröffentlichten
+Pfad. Der vollständige Laborlauf prüfte zudem einen manipulierten
+Zwischenstand und eine falsche Reglerhistorie.
+[Pipeline-Vollmessung und Fehlerproben](../../tyres/output/ultra-fast-publication-live-eight/LAB.md)
+
+Ein kombinierter periodischer Fourier-Vorkonditionierer mit lokaler
+Korrektur im tatsächlich belasteten Bereich wurde mit echten
+Kraftresiduen auf zwei Konstruktionen geprüft. Die vier Sport225-
+Einzelfälle bestanden jeweils den regulären C100-Entscheid. An den
+ersten beiden Laststufen war die statische Rechnung schneller, an den
+späteren geprüften Stufen geringfügig langsamer. Beim S7H bestanden
+zwei belastete Fälle denselben C100-Entscheid. Der unbelastete Start
+erforderte weiterhin den bekannten Rückfall. Die lokalen Messungen
+belegen weder einen vollständigen Patchaufbau noch die beobachteten
+Momentverläufe eines kompletten Fahrprogramms.
+[Sport225-Einzelversuche](../../tyres/output/ultra-linear-assay/sport-nonlinear-modal-1.json) ·
+[S7H-Einzelversuche](../../tyres/output/ultra-linear-assay/slick-nonlinear-modal-1.json)
+
+Im anschließenden begrenzten S7H-Aufruf verwendeten beide Varianten
+denselben authentifizierten Strukturstand. Der modale Kandidat
+bestätigte 18 Patchtests, davon 16 nach jeweils 100 regulären
+C-Schritten. Zwei Lastanfänge fielen zurück. Die ersten drei Tests
+wurden mit den vorhandenen regulären Endzuständen verglichen. Die
+größte Abweichung der resultierenden Normalkraft betrug 0,220 N,
+entsprechend 0,0102 %. Die Bezugsgrößen der statischen Momente lagen
+nahe null. Hier betrug die größte absolute Änderung 1,49 × 10⁻⁷ Nm.
+Der Gegenlauf und die modale Variante endeten mit
+wiederaufnehmbaren Zwischenständen. Der Voll- und Fahrvergleich
+stehen für die modale Variante aus.
+[Begrenzter modaler Patchlauf und gematchte Komponenten](../../tyres/output/ultra-fast-modal-wide/matched-slick-first-three.json)
+
+Eine getrennte generische Strukturprobe auf demselben S7H-Raster
+hielt die tatsächlichen Übergänge der Rotationsberechnung an vier
+Tetraedern ein. Der Kaltaufbau der vollständigen Struktur dauerte
+18,87 statt 36,33 s. Der bisherige 12.900-Schritte-Rückfall bestand
+den nativen Regler nach 100 Schritten. 39 von 40 Ringantworten waren
+identisch. Bei derselben Referenzbewegung ergab der verbleibende
+Fall 1,428 % Abweichung in Fy/Fz und 0,00662 % in My/Mz. Diese
+Strukturvariante bleibt im Labor.
+[S7H-Strukturversuch](../../tyres/output/ultra-structure-modal-reduction/branch-study.md) ·
+[Kraft-, Moment- und Matrixvergleich](../../tyres/output/ultra-structure-modal-reduction/branch-grid-scope.json)
+
+## Direkte Übergabe der Patch-Zustandsfelder an C
+
+Ultra-Fast verwendet für gewählte Gleichgewichtskandidaten dieselben
+Float64-Felder für die Prüfwerte und als Eingabe der unveränderten
+nativen C-Bestätigung. Nicht passende Array-Formate verwenden die
+bisherige Konvertierung. 24 gekreuzte Proben auf Sport225 und S7H
+lieferten bitgleiche C100-Zustände und Reglerwerte.
+[Puffer- und Controllerprüfung](../../tyres/output/ultra-c100-critical/handoff.py)
+
+In der aufeinanderfolgenden Acht-Worker-Messung sank der vollständige
+Sport225-Kaltaufbau von **85,24 auf 82,17 s**. Die C100-Bestätigungen
+benötigten insgesamt 9,79 statt 10,98 s. Der erste Lauf der neuen
+Quelle mit Nebenlast benötigte 87,29 s. TGM und Runtime52 aller
+drei Aufrufe stimmen mit dem bisherigen veröffentlichten
+Ultra-Fast-Stand bytegleich überein. Alle Patch-Endresiduen wurden
+bestätigt und der Vergleich zur regulären Rechnung in 21 Fahrprogrammen
+lieferte dieselben Werte. Die 82,17 s entsprechen 19,01 % der
+historischen 432,222 s.
+[Paarmessung](../../tyres/output/ultra-fast-array-pair-after/timing-comparison.json) ·
+[Erster Aufruf mit Nebenlast](../../tyres/output/ultra-fast-array-handoff-eight/cold-result.json) ·
+[Vollvergleich](../../tyres/output/ultra-fast-array-pair-after/full-pair-with-drive.json)
+
+Vier ältere vollständige Patchketten und die neue Kette ließen sich
+erneut mit denselben TGM- und Runtime52-Hashes exportieren.
+Im einzelnen Resident-Runner ergaben die Fortsetzung eines
+archivierten V6-Checkpoints von 100 auf 200 Schritte und der
+Nachfolgetest eines bei 13.400 Schritten konvergierten Vorgängers
+dieselben physikalischen Zustandsbytes. 24 unabhängig geänderte
+Identitäts- und Herkunftsfelder wurden abgewiesen.
+[Archivexporte](../../tyres/output/ultra-fast-array-pair-after/archive-verified.json) ·
+[Fortsetzungs- und Identitätsprüfungen](../../tyres/output/ultra-c100-critical/standalone-results/verified.json)

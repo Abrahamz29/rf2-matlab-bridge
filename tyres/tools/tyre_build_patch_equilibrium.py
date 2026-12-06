@@ -657,11 +657,27 @@ def _bind_static(session, entry, np, diagnostics, deadline, resources):
     return bulk, arguments, force
 
 
+def _proposal_vectors(force, x, f):
+    """Snapshot exact native doubles for both the public tuple bundle and native create."""
+    from struct import iter_unpack
+
+    np, count = force.np, force.fast.count
+    if any(type(a) is not np.ndarray or a.dtype != np.dtype("=f8")
+           or a.shape not in ((3 * count,), (count, 3)) or not a.flags.c_contiguous
+           or not a.flags.aligned for a in (x, f)):
+        return None
+    array = ct.c_double * (3 * count)
+    positions, forces = array.from_buffer_copy(x), array.from_buffer_copy(f)
+    vectors = positions, array(), forces
+    return vectors, tuple(iter_unpack("=3d", positions)), tuple(iter_unpack("=3d", forces))
+
+
 def _confirm(session, entry, bulk, arguments, force, x, f, diag):
+    packed = _proposal_vectors(force, x, f) if session.start_policy == "equilibrium" else None
     proposed = EquilibriumBundle(
-        _vectors(x),
+        packed[1] if packed is not None else _vectors(x),
         ((0.0, 0.0, 0.0),) * force.fast.count,
-        _vectors(f),
+        packed[2] if packed is not None else _vectors(f),
         tuple(force.contact.tolist()),
         force.records.reshape(-1, 23)[:, :9].astype("<f8", copy=False).tobytes(),
     )
@@ -679,7 +695,10 @@ def _confirm(session, entry, bulk, arguments, force, x, f, diag):
     template = bulk.records
     try:
         bulk.records = type(template).from_buffer(force.records)
-        trial = ResidentPatch(session.source.workspace, **trial_args)
+        if packed is None:
+            trial = ResidentPatch(session.source.workspace, **trial_args)
+        else:
+            trial = ResidentPatch._from_candidate_vectors(session.source.workspace, packed[0], **trial_args)
     finally:
         bulk.records = template
     with trial:

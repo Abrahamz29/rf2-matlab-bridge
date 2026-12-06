@@ -21,6 +21,22 @@ from tyres.reconstruction.qsa_fast_backend import FastQsaBackend
 from tyres.reconstruction.qsa_patch_resident import PatchWorkspaceLibrary,advance_prepared_resident
 
 
+# Complete LF/CRLF source revisions of the standalone runner and resident adapter
+# before the equilibrium-only buffer handoff. Its regular C4 computation is identical.
+_PREVIOUS_RUNNER = (
+    '9b60be680e9458285dd15194951749407b5457a8742040deeb1a34bd9bffb788',
+    'a222822dfdc90a6e848d47972b7a9baa173fd29423def4ef4cb9cd324c1f23c0',
+)
+_PREVIOUS_ADAPTER = (
+    'da22796f8fdb61c9cd868e7bcc4ed027b83e2fd0ffa783e74bcbbd79c0132ab7',
+    'ed49f8f379bbd8c9e79c988c9b9e31d40b4938902aa05aee770e6003e18c47fb',
+)
+_HANDOFF_ADAPTER = (
+    '21dab60edd1ab355b59e4626066ac54f4dc0113b5f84d8a39e1d20021b651b24',
+    '6164c120f5adcb4d1743d08e55258424b821f8bc09391630b33e28970e6896d2',
+)
+
+
 def workspace_identity(library):
     return dict(runnerSha256=sha(__file__),
         adapterSha256=sha(ROOT/'tyres/reconstruction/qsa_patch_resident.py'),
@@ -28,10 +44,33 @@ def workspace_identity(library):
         manifestSha256=library.manifest_sha256,physicalKernel='unchanged_c4',gettersPerBlock=2)
 
 
+def _matches_workspace(stored, current):
+    if stored == current:
+        return True
+    if (not isinstance(stored, dict) or current['adapterSha256'] not in _HANDOFF_ADAPTER
+            or stored.get('runnerSha256') not in _PREVIOUS_RUNNER
+            or stored.get('adapterSha256') not in _PREVIOUS_ADAPTER):
+        return False
+    return stored == {**current, 'runnerSha256': stored['runnerSha256'],
+                      'adapterSha256': stored['adapterSha256']}
+
+
+def _resume_provenance(folder, expected):
+    manifest = folder / 'manifest.json'
+    if manifest.stat().st_size > 65536:
+        raise ValueError('Patch contact manifest too large')
+    recorded = json.loads(manifest.read_bytes()).get('provenance')
+    if (not isinstance(recorded, dict)
+            or not _matches_workspace(recorded.get('resident_workspace'), expected['resident_workspace'])
+            or recorded != {**expected, 'resident_workspace': recorded['resident_workspace']}):
+        raise ValueError('Patch contact provenance mismatch')
+    return recorded
+
+
 def preflight_parent(path,identity):
     report = json.loads(Path(path).read_text())
     stored = report.get('provenance',{}).get('resident_workspace')
-    if stored is not None and (stored!=identity or report.get('executionEngine')!='resident'):
+    if stored is not None and (not _matches_workspace(stored, identity) or report.get('executionEngine')!='resident'):
         raise ValueError('Resident predecessor adapter/library/runner identity changed')
     if report.get('executionEngine')=='resident' and stored is None:
         raise ValueError('Resident predecessor is missing its execution identity')
@@ -53,7 +92,8 @@ def run_successor_resident(*,structural_result,tgm,previous_report,out,library,
     provenance = {**provenance,'resident_workspace':identity}
     contact,steps = prepared.plane_magnitudes,0
     if resume is not None:
-        state,contact,history,steps = load(Path(resume),prepared.state,expected_provenance=provenance)
+        expected = _resume_provenance(Path(resume), provenance)
+        state,contact,history,steps = load(Path(resume),prepared.state,expected_provenance=expected)
     initial_counter = history.counter
     out = Path(out);out.mkdir(parents=True,exist_ok=False)
     write_report(out/'entry.json',dict(provenance=provenance,settings=settings,history=asdict(history),positionSelection=position_proof))
