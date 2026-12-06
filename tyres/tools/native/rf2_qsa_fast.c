@@ -20,7 +20,7 @@ static int rf2_qsa_fast_force_impl(int N,int L,int S,
  const double*links,const double*anchor_targets,const double*anchor_k,
  const double*plane_k,const double*normal,double plane_offset,
  double inner_pressure,double outer_pressure,int refresh,
- double*f,double*contact,double*reciprocals,const double*prepared){
+ double*f,double*contact,double*reciprocals,const double*prepared,rf2_bulk_workers*workers){
  if(N<2||L<2||S<4||(S&1))return -100;
  int count=N*L*S;
  double sums[8]={0.,0.,0.,0.,0.,0.,0.,0.};
@@ -83,7 +83,7 @@ static int rf2_qsa_fast_force_impl(int N,int L,int S,
  }
  /* The bulk wrapper permits initial==out: its first copy is elementwise. */
  int error=rf2_bulk_batch_impl(count,cell_count,indices,p,reference,scales,records,
-                               maps,f,f,refresh,ends,0,prepared);
+                               maps,f,f,refresh,ends,0,prepared,workers);
  if(error)return error;
  error=rf2_link_stage(p,v,f,links,N,L,S);if(error)return -101;
  error=rf2_pressure_stage(p,f,N,L,S,inner_pressure,outer_pressure);if(error)return -102;
@@ -119,7 +119,7 @@ __declspec(dllexport) int rf2_qsa_fast_force(int N,int L,int S,
  double*f,double*contact,double*reciprocals){
  return rf2_qsa_fast_force_impl(N,L,S,p,v,m,g,cutoff,edge,fraction,loads,cell_count,indices,reference,
     scales,records,maps,ends,links,anchor_targets,anchor_k,plane_k,normal,plane_offset,
-    inner_pressure,outer_pressure,refresh,f,contact,reciprocals,0);
+    inner_pressure,outer_pressure,refresh,f,contact,reciprocals,0,NULL);
 }
 
 __declspec(dllexport) int rf2_qsa_fast_relax(int count,const double*p,const double*v,

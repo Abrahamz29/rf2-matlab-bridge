@@ -23,7 +23,7 @@ CORE_HEADERS = ("rf2_qsa_reduction.h", "rf2_tgm_codec.h", "rf2_lookup_prepare.h"
                 "rf2_runtime_core.h", "rf2_runtime_bristle.h", "rf2_runtime_patch_load.h",
                 "rf2_runtime_segments.h", "rf2_runtime_contact_geometry.h", "rf2_runtime_heat_wear.h",
                 "rf2_runtime_collision_pool.h", "rf2_runtime_friction_prepare.h",
-                "rf2_qsa_patch_workspace.h", "rf2_qsa_patch_prepare.h", "rf2_qsa_axisymmetric.h",
+                "rf2_qsa_patch_workspace.h", "rf2_bulk_windows_workers.h", "rf2_qsa_patch_prepare.h", "rf2_qsa_axisymmetric.h",
                 "rf2_qsa_structural_schedule.h",
                 "rf2_qsa_calculated_output.h")
 INCLUDED_C = ("rf2_qsa_fast_block_v4.c", "rf2_qsa_fast_block_v3.c",

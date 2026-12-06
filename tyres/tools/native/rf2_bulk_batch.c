@@ -71,14 +71,22 @@ static int rotation(const double*hex,const int*ix,const double*g,double*a){
 
 /* Cells arrive in color0..7/insertion order; shared nodes accumulate serially.
    records: 10*(rotation9,gradients12,lambda,mu) per cell; maps:10*12. */
-static int rf2_bulk_batch_impl(uint32_t node_count,uint32_t cell_count,
- const uint32_t*indices,const double*positions,const double*reference,
- const double*scales,double*records,const double*maps,const double*initial,
- double*out,int refresh,const uint32_t*group_ends,double*snapshots,
- const double*prepared){
- for(uint32_t j=0;j<3*node_count;j++)out[j]=initial[j];
- int color=0;
- for(uint32_t cell=0;cell<cell_count;cell++){
+
+typedef struct {
+ uint32_t node_count;
+ const uint32_t *indices;
+ const double *positions,*reference,*scales,*maps,*prepared;
+ double *records,*out;
+ int refresh;
+} rf2_bulk_job;
+
+static inline int rf2_bulk_cell(const rf2_bulk_job *j,uint32_t cell){
+ const uint32_t node_count=j->node_count;
+ const uint32_t *indices=j->indices;
+ const double *positions=j->positions,*reference=j->reference,*scales=j->scales;
+ const double *maps=j->maps,*prepared=j->prepared;
+ double *records=j->records,*out=j->out;
+ int refresh=j->refresh;
   double p[24],old[24],f[24];const uint32_t*ix=indices+8*cell;
   for(int i=0;i<8;i++){
    if(ix[i]>=node_count)return -8;
@@ -90,6 +98,32 @@ static int rf2_bulk_batch_impl(uint32_t node_count,uint32_t cell_count,
                  rf2_hex_force(p,reference+24*cell,scales[cell],r,old,f);
   if(e)return -9;
   for(int i=0;i<8;i++)for(int c=0;c<3;c++)out[3*ix[i]+c]=f[3*i+c];
+ return 0;
+}
+
+typedef struct rf2_bulk_workers rf2_bulk_workers;
+#if defined(RF2_PATCH_WINDOWS_WORKERS)
+#include "rf2_bulk_windows_workers.h"
+#endif
+
+static int rf2_bulk_batch_impl(uint32_t node_count,uint32_t cell_count,
+ const uint32_t*indices,const double*positions,const double*reference,
+ const double*scales,double*records,const double*maps,const double*initial,
+ double*out,int refresh,const uint32_t*group_ends,double*snapshots,
+ const double*prepared,rf2_bulk_workers*workers){
+ for(uint32_t j=0;j<3*node_count;j++)out[j]=initial[j];
+ const rf2_bulk_job job = {
+  node_count,indices,positions,reference,scales,maps,prepared,records,out,refresh
+ };
+#if defined(RF2_PATCH_WINDOWS_WORKERS)
+ if(workers && !snapshots) return rf2_bulk_parallel(workers,&job,group_ends);
+#else
+ (void)workers;
+#endif
+ int color=0;
+ for(uint32_t cell=0;cell<cell_count;cell++){
+  int error=rf2_bulk_cell(&job,cell);
+  if(error)return error;
   while(color<8 && cell+1==group_ends[color]){
    if(snapshots)for(uint32_t j=0;j<3*node_count;j++)snapshots[(size_t)color*3*node_count+j]=out[j];
    color++;
@@ -103,5 +137,5 @@ __declspec(dllexport) int rf2_bulk_batch(uint32_t node_count,uint32_t cell_count
  const double*scales,double*records,const double*maps,const double*initial,
  double*out,int refresh,const uint32_t*group_ends,double*snapshots){
  return rf2_bulk_batch_impl(node_count,cell_count,indices,positions,reference,scales,records,maps,
-                            initial,out,refresh,group_ends,snapshots,0);
+                            initial,out,refresh,group_ends,snapshots,0,NULL);
 }

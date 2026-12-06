@@ -142,6 +142,12 @@ across the reset. Partial and terminal checkpoints are still persisted with
 their original provenance. A fresh process verifies them before resuming.
 `full.progress.json` links the most recent terminal and partial result and
 reports the per-phase times and native workspace create/reset counts.
+The Patch session reuses fresh-state templates at the three sweep
+temperatures. It binds the current plane, gas and controller values for each
+test. The geometry and material tables remain resident. Within a native
+colour group, separate cells write separate vertices. The default four
+workers assemble those cells in parallel and synchronize before the next
+group. `options.patchWorkers` selects one to four workers.
 The final C reducer needs all 110 converged observations to write the
 calculated TGM and Runtime52 table. A finite lookup reports
 `lookupReady=true`. Coupled transient support is tracked by `runtimeReady`.
@@ -165,3 +171,10 @@ and their 122800 steps exactly. The combined library's C scheduling and
 arena reset matched separate creation in four 100-step Patch cases. The
 prepared bulk terms reduced a paired 500-step Patch median from 2.071 s to
 1.951 s. [Bounded optimization measurements](../../references/rf2-reconstruction/sport225-resident-optimizations-20261206.json)
+
+Four workers reduced the paired 300-step median from 1.274 s to 0.731 s.
+An independent combined-library test reproduced four 300-step cases
+bitwise, including signed tangential loads, rotations and getter calls.
+Thirteen Patch initializations also matched bitwise, with a compatible
+preparation-cache hit taking a median of 1.67 ms versus 5.64 s for a fresh
+preparation. [Parallel solver and preparation checks](../../references/rf2-reconstruction/sport225-parallel-patch-20261206.json)

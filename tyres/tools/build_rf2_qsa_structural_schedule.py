@@ -11,7 +11,7 @@ import subprocess
 NAMES = ("rf2_qsa_structural_schedule.c", "rf2_qsa_structural_schedule.h",
          "rf2_qsa_axisymmetric.c", "rf2_qsa_axisymmetric.h", "rf2_qsa_patch_workspace.c",
          "rf2_qsa_patch_workspace.h", "rf2_qsa_fast_block_v4.c", "rf2_qsa_fast_block_v3.c",
-         "rf2_qsa_fast.c", "rf2_bulk_batch.c", "rf2_bulk.c", "rf2_qsa_stages.c")
+         "rf2_qsa_fast.c", "rf2_bulk_batch.c", "rf2_bulk_windows_workers.h", "rf2_bulk.c", "rf2_qsa_stages.c")
 
 
 def sha(path):

@@ -12,6 +12,8 @@ function [model, bericht] = tyreBuild(tgm, lastfaelle, options)
 % full build can resume from options.resumeFull=model.resultFile. Its default
 % budget is six hours, including structure and the Patch stages. A finite
 % Sport225 grid can start Patch from a complete qsa_grid_structure result.
+% A finite qsa_full grid uses four Patch workers by default. Set
+% options.patchWorkers to 1..4 to select the worker count.
 % The admitted Sport225 singleton may produce a diagnostic TGM. A finite
 % calculated lookup reports lookupReady=true separately from runtimeReady.
 arguments
@@ -33,7 +35,7 @@ kind = string(lastfaelle.kind);
 fullBuild = kind == "qsa_full";
 gridStructure = kind == "qsa_grid_structure";
 if fullBuild
-    allowed = [setdiff(allowed,{'resumeCheckpoint'}),{'nativeLibrary','resumeFull'}];
+    allowed = [setdiff(allowed,{'resumeCheckpoint'}),{'nativeLibrary','resumeFull','patchWorkers'}];
 elseif gridStructure
     allowed = {'maxSteps','maxSeconds','pythonExecutable','outputDirectory','resumeCheckpoint','nativeLibrary'};
 end
@@ -90,6 +92,10 @@ if fullBuild || gridStructure
     request.nativeLibrary = existingFile(options.nativeLibrary,'nativeLibrary');
 end
 if fullBuild
+    if isfield(options,'patchWorkers')
+        validateattributes(options.patchWorkers,{'numeric'},{'scalar','integer','>=',1,'<=',4});
+        request.patchWorkers = uint32(options.patchWorkers);
+    end
     if isfield(options,'resumeFull')
         request.resumeFull = existingFile(options.resumeFull,'resumeFull');
     end

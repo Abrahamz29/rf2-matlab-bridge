@@ -24,6 +24,7 @@ NATIVE_SOURCES = (
     "rf2_qsa_patch_workspace.c", "rf2_qsa_patch_workspace.h",
     "rf2_qsa_fast_block_v4.c", "rf2_qsa_fast_block_v3.c", "rf2_qsa_fast.c",
     "rf2_bulk_batch.c", "rf2_bulk.c", "rf2_qsa_stages.c",
+    "rf2_bulk_windows_workers.h",
 )
 
 
@@ -99,6 +100,7 @@ class PatchWorkspaceLibrary:
              (ct.POINTER(Config), ct.POINTER(Initial), *([DP] * 5), ct.POINTER(handle))),
             ("rf2_patch_reset", ct.c_int,
              (handle, ct.POINTER(Config), ct.POINTER(Initial), *([DP] * 5))),
+            ("rf2_patch_set_worker_count", ct.c_int, (handle, ct.c_uint)),
             ("rf2_patch_advance", ct.c_int, (handle, ct.c_int)),
             ("rf2_patch_get_view", ct.c_int, (handle, ct.POINTER(View))),
             ("rf2_patch_destroy", None, (handle,)),
@@ -221,6 +223,11 @@ class ResidentPatch:
         if self.handle.value:
             self.library.dll.rf2_patch_destroy(self.handle)
             self.handle = ct.c_void_p()
+
+    def set_worker_count(self, workers):
+        if type(workers) is not int or not 1 <= workers <= 4 or not self.handle.value:
+            raise ValueError("An open Patch workspace and 1..4 workers are required")
+        self._check(self.library.dll.rf2_patch_set_worker_count(self.handle, workers), "set worker count")
 
     def advance(self, max_steps):
         if type(max_steps) is not int or not 1 <= max_steps <= 100 or self.steps + max_steps > 60000:

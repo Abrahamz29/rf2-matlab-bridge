@@ -14,6 +14,7 @@ extern "C" {
 #endif
 
 typedef struct rf2_patch_workspace rf2_patch_workspace;
+#define RF2_PATCH_MAX_WORKER_LANES 4u
 
 /* All pointer arrays are borrowed, read-only and must remain alive and
    unchanged until a successful reset or destroy. Sizes: m=N*L*S, g/anchor_k/plane_k=N,
@@ -62,20 +63,29 @@ typedef struct {
 RF2_PATCH_API int rf2_patch_create(const rf2_patch_config*,
  const rf2_patch_initial*,const double *p,const double *v,const double *f,
  const double *contact,const double *records,rf2_patch_workspace **out);
+/* Select 1 (the default, serial) to 4 execution lanes including the caller.
+   The caller must own an idle workspace. Windows supports worker lanes.
+   A nonserial configuration requires disjoint vertex writes within each color.
+   -308 invalid/unsupported lanes or topology, -302 worker initialization
+   failure. A failed request retains the existing workspace and worker team. */
+RF2_PATCH_API int rf2_patch_set_worker_count(rf2_patch_workspace*,unsigned lanes);
 /* Reinitialize a test while retaining all originally allocated capacities.
    New node/cell counts must fit the original allocation. New immutable
    config buffers replace the old borrowed buffers only on success. All input
    buffers must be disjoint from the workspace's owned memory (including views).
    Reset restores the canonical buffer layout, recomputes prepared bulk data,
    and clears error/completion/metrics/status, also after a poisoned test.
-   No allocation occurs. -301 invalid input, -305 capacity/alias incompatibility;
-   every failure leaves the prior workspace unchanged and usable as before. */
+   Existing healthy workers remain resident. -301 invalid input, -305
+   capacity/alias incompatibility, -307 worker synchronization failure,
+   -308 overlapping parallel topology. A failed reset retains the previous
+   state. Reconfigure the worker count before retrying after -307. */
 RF2_PATCH_API int rf2_patch_reset(rf2_patch_workspace*,const rf2_patch_config*,
  const rf2_patch_initial*,const double *p,const double *v,const double *f,
  const double *contact,const double *records);
 /* advance accepts 1..100 steps; solver boundaries remain absolute steps%100.
    No heap allocation or bulk copy occurs here. A kernel error poisons the
-   workspace: only view/reset/destroy remain available. No rollback is implied.
+   workspace: only view/reset/worker configuration/destroy remain available.
+   Failed parallel cells may leave partial writes inside the failed color.
    -303 invalid request, -304 already converged, otherwise kernel error. */
 RF2_PATCH_API int rf2_patch_advance(rf2_patch_workspace*,int max_steps);
 RF2_PATCH_API int rf2_patch_get_view(const rf2_patch_workspace*,rf2_patch_view*);

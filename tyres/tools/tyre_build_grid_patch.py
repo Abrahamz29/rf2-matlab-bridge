@@ -112,6 +112,7 @@ def admit_structure(structural_result, library):
              "tyres/tools/tyre_build_patch_observation.py",
              "tyres/tools/patch_contact_checkpoint_v6.py", "tyres/reconstruction/qsa_multipoint.py",
              "tyres/reconstruction/qsa_patch_warm_start_v1.py", "tyres/reconstruction/qsa_patch_test_record.py",
+             "tyres/reconstruction/qsa_patch_preparation_cache.py",
              "tyres/reconstruction/qsa_patch_source_setup.py", "tyres/reconstruction/qsa_patch_source_setup_v2.py",
              "tyres/reconstruction/qsa_patch_force_defaults_v2.py")
     identity = dict(schema=1, tgm_sha256=model.sha256, structuralResultSha256=sha(result_path),
@@ -220,12 +221,12 @@ def _prepare_contact(source, previous):
 
 
 def run_grid_patch(*, structural_result, out, library, previous_report=None, resume=None,
-                   max_steps=10000, max_seconds=120., session=None):
+                   max_steps=10000, max_seconds=120., session=None, workers=1):
     """Run one native-order test and save its V6 checkpoint and result report."""
     started = monotonic()
     if session is None:
         from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
-        with ResidentGridPatch(structural_result, library) as session:
+        with ResidentGridPatch(structural_result, library, workers=workers) as session:
             return _run_resident_patch(session, out, previous_report, resume, max_steps, max_seconds, started)
     if (session.source.identity["structuralResultSha256"] != sha(Path(structural_result))
             or session.source.workspace.path != Path(library).resolve(strict=True)):
@@ -342,6 +343,7 @@ if __name__ == "__main__":
     action.add_argument("--export-latest", type=Path, help="Final Test 10/9 result.json")
     parser.add_argument("--max-steps", type=int, default=10000)
     parser.add_argument("--max-seconds", type=float, default=120.)
+    parser.add_argument("--workers", type=int, default=1)
     args = parser.parse_args()
     common = dict(structural_result=args.structural_result, out=args.out, library=args.library)
     if args.export_latest is not None:
@@ -349,5 +351,5 @@ if __name__ == "__main__":
         print(json.dumps({key: report[key] for key in ("kind", "calculatedTgm", "completedPatchTests")}))
     else:
         report = run_grid_patch(**common, previous_report=args.previous_report, resume=args.resume,
-                                max_steps=args.max_steps, max_seconds=args.max_seconds)
+                                max_steps=args.max_steps, max_seconds=args.max_seconds, workers=args.workers)
         print(json.dumps({key: report[key] for key in ("kind", "status", "case", "test", "patchSteps")}))

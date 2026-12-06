@@ -23,6 +23,7 @@ from time import monotonic
 from types import MappingProxyType
 
 from tyres.tools import tyre_build_grid_patch as legacy
+from tyres.reconstruction.qsa_patch_preparation_cache import PatchPreparationCache
 from tyres.reconstruction.qsa_patch_resident import ResidentPatch
 
 
@@ -72,8 +73,12 @@ class ResidentGridPatch:
     not repeat. The two-entry limit also bounds full terminal-state memory.
     """
 
-    def __init__(self, structural_result, library):
+    def __init__(self, structural_result, library, *, workers=1):
+        if type(workers) is not int or not 1 <= workers <= 4:
+            raise ValueError("Patch workers must be an integer in 1..4")
         self.source = legacy.admit_structure(structural_result, library)
+        self._preparation = PatchPreparationCache(self.source.grid.model, self.source.grid.profiles)
+        self._workers = workers
         self._identity = json.dumps(self.source.identity, sort_keys=True)
         self._base = json.dumps(self.source.base, sort_keys=True)
         self._terminals = {}
@@ -87,7 +92,9 @@ class ResidentGridPatch:
             from tyres.reconstruction.native_structural_schedule import NativeStructuralSchedule
             self._schedule = NativeStructuralSchedule(self.source.workspace.path)
         self.stats = dict(structural_admissions=1, terminal_decodes=0,
-                          terminal_cache_hits=0, native_creates=0, native_resets=0, native_advances=0)
+                          terminal_cache_hits=0, native_creates=0, native_resets=0,
+                          native_advances=0, native_workers=workers,
+                          preparation_hits=0, preparation_misses=0)
 
     def __enter__(self):
         return self
@@ -164,10 +171,10 @@ class ResidentGridPatch:
         if previous:
             history = legacy.AdaptiveHistory(**previous.row[3]["adaptive_history"])
             base = {**base, "ramp": previous.state["ramp"], "damping": previous.state["damping"]}
-        prepare = (legacy.prepare_fixed_force_patch_source_test if case >= 7
-                   else legacy.prepare_patch_source_test)
-        prepared, settings, sweep = prepare(source.grid.model, base,
-            structural_records=source.grid.profiles, case=case, test=test, normal=legacy.PLANE_NORMAL)
+        prepared, settings, sweep = self._preparation.prepare(base, case=case, test=test,
+            normal=legacy.PLANE_NORMAL)
+        self.stats['preparation_hits'] = self._preparation.hits
+        self.stats['preparation_misses'] = self._preparation.misses
         count = source.identity["structuralTests"]
         cache = None
         if test:
@@ -218,6 +225,7 @@ class ResidentGridPatch:
             time_scale_s=settings["time_scale_s"], goal_load_n=settings["goal_load_n"])
         if self._parked is None:
             self._resident = ResidentPatch(self.source.workspace, **arguments)
+            self._resident.set_worker_count(self._workers)
             self.stats["native_creates"] += 1
         else:
             self._parked.reset(**arguments)

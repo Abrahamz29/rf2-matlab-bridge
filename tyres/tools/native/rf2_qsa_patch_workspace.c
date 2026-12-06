@@ -1,7 +1,13 @@
 /* Additive persistent workspace. The legacy block entry point is retained
    unchanged through this include. Build with the same strict scalar flags. */
-#include "rf2_qsa_fast_block_v4.c"
 #include "rf2_qsa_patch_workspace.h"
+#ifdef _WIN32
+#define RF2_PATCH_WINDOWS_WORKERS
+#endif
+#include "rf2_qsa_fast_block_v4.c"
+#ifdef RF2_PATCH_WINDOWS_WORKERS
+#undef RF2_PATCH_WINDOWS_WORKERS
+#endif
 #include <limits.h>
 
 struct rf2_patch_workspace {
@@ -10,6 +16,7 @@ struct rf2_patch_workspace {
  int count,capacity_count,error,complete;
  uint32_t capacity_cells;
  double *storage,*records,*prepared;
+ rf2_bulk_workers *workers;
  double *p,*v,*old,*next_p,*next_v,*next_f,*contact;
  double metric[5];
  int status[6];
@@ -22,7 +29,11 @@ static int patch_finite(const double *p,size_t n){
 }
 
 RF2_PATCH_API void rf2_patch_destroy(rf2_patch_workspace *w){
- if(w){free(w->storage);free(w->records);free(w->prepared);free(w);}
+ if(!w)return;
+#ifdef _WIN32
+ rf2_bulk_workers_destroy(w->workers);
+#endif
+ free(w->storage);free(w->records);free(w->prepared);free(w);
 }
 
 static int patch_validate(const rf2_patch_config *c,
@@ -111,6 +122,24 @@ static int patch_owned(const rf2_patch_workspace *w,const void *p,size_t bytes){
         patch_overlap(p,bytes,w->prepared,(size_t)w->capacity_cells*RF2_HEX_PREPARED_CELL*sizeof(double));
 }
 
+RF2_PATCH_API int rf2_patch_set_worker_count(rf2_patch_workspace *w,unsigned lanes){
+ if(!w||lanes<1||lanes>RF2_PATCH_MAX_WORKER_LANES)return -308;
+#ifdef _WIN32
+ if(w->workers&&w->workers->lanes==lanes&&!w->workers->unusable)return 0;
+ rf2_bulk_workers *next=NULL;
+ if(lanes>1){
+  int code=rf2_bulk_workers_create(lanes,(uint32_t)w->capacity_count,(uint32_t)w->count,
+                                   w->config.cell_count,w->config.indices,w->config.ends,&next);
+  if(code)return code;
+ }
+ rf2_bulk_workers_destroy(w->workers);
+ w->workers=next;
+ return 0;
+#else
+ return lanes==1?0:-308;
+#endif
+}
+
 RF2_PATCH_API int rf2_patch_reset(rf2_patch_workspace *w,const rf2_patch_config *c,
  const rf2_patch_initial *s,const double *p,const double *v,const double *f,
  const double *contact,const double *records){
@@ -135,6 +164,13 @@ RF2_PATCH_API int rf2_patch_reset(rf2_patch_workspace *w,const rf2_patch_config 
     patch_owned(w,c->anchor_targets,n*3*sizeof(double))||
     patch_owned(w,c->anchor_k,(size_t)c->N*sizeof(double))||
     patch_owned(w,c->plane_k,(size_t)c->N*sizeof(double)))return -305;
+#ifdef _WIN32
+ if(w->workers){
+  if(w->workers->unusable)return -307;
+  if(!rf2_bulk_disjoint(w->workers->topology_stamps,(uint32_t)count,c->cell_count,
+                       c->indices,c->ends))return -308;
+ }
+#endif
  patch_initialize(w,c,s,p,v,f,contact,records,count);
  return 0;
 }
@@ -172,7 +208,7 @@ RF2_PATCH_API int rf2_patch_advance(rf2_patch_workspace *w,int max_steps){
   code=rf2_qsa_fast_force_impl(N,L,S,p,v,m,g,cutoff,edge,fraction,loads,
        cell_count,indices,reference,scales,records,maps,ends,links,
        anchor_targets,anchor_k,plane_k,normal,plane_offset,
-       inner_pressure,outer_pressure,refresh,next_f,contact,reciprocals,w->prepared);
+       inner_pressure,outer_pressure,refresh,next_f,contact,reciprocals,w->prepared,w->workers);
   if(code)break;
   refreshes+=refresh;
   code=rf2_qsa_fast_relax(count,p,v,old,next_f,m,step_factor,time_scale,
@@ -220,7 +256,7 @@ RF2_PATCH_API int rf2_patch_advance(rf2_patch_workspace *w,int max_steps){
     code=rf2_qsa_fast_force_impl(N,L,S,p,v,m,g,cutoff,edge,fraction,loads,
          cell_count,indices,reference,scales,records,maps,ends,links,
          anchor_targets,anchor_k,plane_k,normal,plane_offset,
-         inner_pressure,outer_pressure,0,next_f,contact,reciprocals,w->prepared);
+         inner_pressure,outer_pressure,0,next_f,contact,reciprocals,w->prepared,w->workers);
     if(code)break;
     swap=old;old=next_f;next_f=swap;getters++;
    }

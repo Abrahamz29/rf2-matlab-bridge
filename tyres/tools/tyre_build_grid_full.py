@@ -14,7 +14,7 @@ from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
 
 def build_grid_full(request, *, job):
     started = monotonic()
-    extra = set(request) - {"kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds", "resumeFull"}
+    extra = set(request) - {"kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds", "resumeFull", "patchWorkers"}
     if extra or request.get("kind") != "qsa_full":
         raise ValueError(f"Unknown grid full-build options: {sorted(extra)}")
     model, conditions = source_grid(request["tgm"])
@@ -26,6 +26,9 @@ def build_grid_full(request, *, job):
     if (type(total_budget) not in (int, float) or not math.isfinite(total_budget)
             or not 1 <= total_budget <= 86400):
         raise ValueError("Full tyreBuild maxSeconds must be in 1..86400")
+    workers = request.get("patchWorkers", 4)
+    if type(workers) is not int or not 1 <= workers <= 4:
+        raise ValueError("Full tyreBuild patchWorkers must be an integer in 1..4")
     job = Path(job).resolve()
     structure_ref = previous_ref = partial_ref = None
     structure = None
@@ -108,7 +111,7 @@ def build_grid_full(request, *, job):
     segment = 0
     if completed < 110 and time_left() >= 1:
         patch_start = monotonic()
-        with ResidentGridPatch(structure_ref["path"], native_library) as session:
+        with ResidentGridPatch(structure_ref["path"], native_library, workers=workers) as session:
             patch_timing["admissionSeconds"] = monotonic() - patch_start
             while completed < 110 and time_left() >= 1:
                 run_path = job / "patch" / f"segment-{segment:04d}"

@@ -12,7 +12,7 @@ def build(compiler, output):
     folder = Path(__file__).parent / 'native'
     names = ('rf2_qsa_fast_block_v4.c', 'rf2_qsa_fast_block_v3.c',
              'rf2_qsa_fast.c',
-             'rf2_bulk_batch.c', 'rf2_bulk.c', 'rf2_qsa_stages.c')
+             'rf2_bulk_batch.c', 'rf2_bulk_windows_workers.h', 'rf2_bulk.c', 'rf2_qsa_stages.c')
     if output.exists() or output.suffix.lower() != '.dll':
         raise ValueError('Fresh DLL output required')
     output.parent.mkdir(parents=True, exist_ok=True)
