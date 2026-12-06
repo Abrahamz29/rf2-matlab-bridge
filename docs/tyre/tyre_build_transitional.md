@@ -145,9 +145,20 @@ reports the per-phase times and native workspace create/reset counts.
 The Patch session reuses fresh-state templates at the three sweep
 temperatures. It binds the current plane, gas and controller values for each
 test. The geometry and material tables remain resident. Within a native
-colour group, separate cells write separate vertices. The default four
-workers assemble those cells in parallel and synchronize before the next
-group. `options.patchWorkers` selects one to four workers.
+colour group, separate cells write separate vertices. Workers assemble those
+cells in parallel and synchronize before the next group. Finite grids use
+four workers by default in the non-axisymmetric structural cases and the
+Patch solver. Set `options.structureWorkers` or `options.patchWorkers` to an
+integer from one to eight to tune each phase. A single worker executes the
+same cells in order. Worker counts can change when continuing a checkpoint
+with the same verified solver build.
+The MinGW x64 worker kernel selects AVX2 when the processor and Windows
+support it. The SSE2 path remains available on older Intel and AMD systems.
+The measured RTX 3060 prototype took longer than the six-worker CPU solver
+once it was coupled back into the integration loop.
+Patch checkpoints buffer JSON before gzip compression at level 3. The same
+decoder reads both compression levels and reconstructs the original values.
+[CPU timings and parity checks](../../references/rf2-reconstruction/sport225-cpu-acceleration-20261206.md)
 The final C reducer needs all 110 converged observations to write the
 calculated TGM and Runtime52 table. A finite lookup reports
 `lookupReady=true`. Coupled transient support is tracked by `runtimeReady`.

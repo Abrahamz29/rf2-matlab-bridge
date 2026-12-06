@@ -15,7 +15,8 @@ from tyres.reconstruction.qsa_relaxation_driver import run_relaxation
 from tyres.tools.smoke_qsa_source_step import validate_settings
 
 
-def write_checkpoint(path,state,*,iteration,source_sha256,settings_sha256,observation_mode):
+def write_checkpoint(path,state,*,iteration,source_sha256,settings_sha256,observation_mode,
+                     compression_level=None):
     payload=dict(schema_version=1,kind='dynamic_qsa_checkpoint',iteration=iteration,source_sha256=source_sha256,
         settings_sha256=settings_sha256,observation_mode=observation_mode,positions=state.positions,velocities=state.velocities,
         forces=state.forces,masses=state.masses,ramp=state.ramp,step_counter=state.step_counter,damping=state.damping,
@@ -23,7 +24,15 @@ def write_checkpoint(path,state,*,iteration,source_sha256,settings_sha256,observ
         bulk_rotations=tuple(tuple(tuple(record.rotation for record in cell.tetra_records) for cell in group) for group in state.bulk_groups),
         static_coefficients='Reconstruct once from source/settings with matching hashes; checkpoint is not a standalone tyre model')
     temporary=path.with_suffix(path.suffix+'.tmp')
-    with gzip.open(temporary,'wt',encoding='utf-8') as stream:json.dump(payload,stream,allow_nan=False,separators=(',',':'))
+    options = dict(allow_nan=False, separators=(',', ':'))
+    if compression_level is None:
+        with gzip.open(temporary, 'wt', encoding='utf-8') as stream:
+            json.dump(payload, stream, **options)
+    else:
+        # A buffered write avoids Python-level streaming per JSON token.
+        encoded = json.dumps(payload, **options).encode('utf-8')
+        with gzip.open(temporary, 'wb', compresslevel=compression_level) as stream:
+            stream.write(encoded)
     temporary.replace(path)
 
 

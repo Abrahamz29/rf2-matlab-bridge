@@ -42,10 +42,10 @@ def verify(library, out):
         dict(tgm_sha256=model.sha256, structuralTests=40))
     with patch.object(runner, "admit_structure", return_value=source):
         common = dict(structural_result=entry, library=library, max_seconds=120.)
-        direct = runner.run_grid_patch(**common, out=out / "direct", max_steps=100)
+        direct = runner.run_grid_patch(**common, out=out / "direct", max_steps=100, workers=6)
         first = runner.run_grid_patch(**common, out=out / "first", max_steps=31)
         first_report = out / "first/result.json"
-        resumed = runner.run_grid_patch(**common, out=out / "resumed", max_steps=69,
+        resumed = runner.run_grid_patch(**common, out=out / "resumed", max_steps=69, workers=8,
                                         resume=Path(first["stateCheckpoint"]))
         rejects(lambda: runner.run_grid_patch(**common, out=out / "invalid", max_steps=1, previous_report=first_report),
                 "lineage, order or status")
@@ -67,6 +67,7 @@ def verify(library, out):
         gzip.decompress((resumed_path / "state.json.gz").read_bytes()))
     assert not (out / "invalid-export").exists()
     return dict(synthetic_grid=True, real_resident_steps=True, split_steps=[31, 69], direct_steps=100,
+                split_worker_counts=[1, 8], direct_worker_count=6,
                 getter_calls=2, all_checkpoint_data_exact=True, partial_admission_rejected=True)
 
 

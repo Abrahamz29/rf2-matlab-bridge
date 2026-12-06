@@ -24,8 +24,111 @@ struct rf2_bulk_workers {
     rf2_bulk_lane workers[RF2_PATCH_MAX_WORKER_LANES - 1];
 };
 
+#if defined(__GNUC__) && defined(__x86_64__) && !defined(RF2_BULK_DISABLE_AVX2)
+#include <immintrin.h>
+#define RF2_BULK_AVX2 __attribute__((target("avx2,no-fma")))
+typedef double rf2_four_cells __attribute__((vector_size(32)));
+
+static inline RF2_BULK_AVX2 rf2_four_cells rf2_load_cell_field(const double *field, size_t stride)
+{
+    return _mm256_setr_pd(field[0], field[stride], field[2 * stride], field[3 * stride]);
+}
+
+/* The four SIMD lanes are disjoint cells of one verified color. Each lane
+   visits all ten tetrahedra in scalar order. Rotation refresh uses the scalar
+   kernel because it also updates the cell's rotation records. */
+static RF2_BULK_AVX2 int rf2_bulk_four(const rf2_bulk_job *job, uint32_t first)
+{
+    const uint32_t *indices = job->indices + (size_t)first * 8;
+    rf2_four_cells position[8][3], force[8][3];
+    for (int vertex = 0; vertex < 8; ++vertex) {
+        const uint32_t *ix = indices + vertex;
+        for (int axis = 0; axis < 3; ++axis) {
+            position[vertex][axis] = _mm256_setr_pd(
+                job->positions[3 * ix[0] + axis], job->positions[3 * ix[8] + axis],
+                job->positions[3 * ix[16] + axis], job->positions[3 * ix[24] + axis]);
+            force[vertex][axis] = _mm256_setr_pd(
+                job->out[3 * ix[0] + axis], job->out[3 * ix[8] + axis],
+                job->out[3 * ix[16] + axis], job->out[3 * ix[24] + axis]);
+        }
+    }
+
+    for (int tetra = 0; tetra < 10; ++tetra) {
+        const double *record = job->records + (size_t)first * 230 + 23 * tetra;
+        const double *prepared = job->prepared + (size_t)first * RF2_HEX_PREPARED_CELL
+                                 + tetra * RF2_HEX_PREPARED_TET;
+        const int *vertices = tet[tetra];
+        rf2_four_cells center[3], rotation[9], gradient[4][3], displacement[4][3], strain[3][3];
+        for (int a = 0; a < 3; ++a) {
+            center[a] = ((position[vertices[0]][a] + position[vertices[1]][a])
+                        + position[vertices[2]][a] + position[vertices[3]][a]) * .25;
+            for (int b = 0; b < 3; ++b)
+                rotation[3*a+b] = rf2_load_cell_field(record + 3*a+b, 230);
+        }
+        for (int i = 0; i < 4; ++i) {
+            const int v = vertices[i];
+            rf2_four_cells x = position[v][0] - center[0], y = position[v][1] - center[1];
+            rf2_four_cells z = position[v][2] - center[2];
+            for (int a = 0; a < 3; ++a) {
+                gradient[i][a] = rf2_load_cell_field(record + 9 + 3*i+a, 230);
+                rf2_four_cells offset = rf2_load_cell_field(prepared + 3*i+a, RF2_HEX_PREPARED_CELL);
+                displacement[i][a] = (rotation[a]*x + rotation[3+a]*y + rotation[6+a]*z) - offset;
+            }
+        }
+        for (int a = 0; a < 3; ++a) {
+            for (int b = 0; b < 3; ++b) {
+                rf2_four_cells value = displacement[0][a] * gradient[0][b];
+                for (int i = 1; i < 4; ++i) value += gradient[i][b] * displacement[i][a];
+                strain[a][b] = value;
+            }
+        }
+
+        rf2_four_cells mu = rf2_load_cell_field(record + 22, 230);
+        rf2_four_cells twice_mu = rf2_load_cell_field(prepared + 12, RF2_HEX_PREPARED_CELL);
+        rf2_four_cells trace = ((strain[1][1] + strain[0][0]) + strain[2][2])
+                               * rf2_load_cell_field(record + 21, 230);
+        rf2_four_cells xx = twice_mu*strain[0][0]+trace, yy = twice_mu*strain[1][1]+trace;
+        rf2_four_cells zz = twice_mu*strain[2][2]+trace, xy = mu*(strain[1][0]+strain[0][1]);
+        rf2_four_cells yz = mu*(strain[2][1]+strain[1][2]), xz = mu*(strain[0][2]+strain[2][0]);
+        for (int i = 0; i < 4; ++i) {
+            const int v = vertices[i];
+            rf2_four_cells gx = gradient[i][0], gy = gradient[i][1], gz = gradient[i][2];
+            rf2_four_cells x = gy*xy + gx*xx + gz*xz, y = xy*gx + yy*gy + yz*gz;
+            rf2_four_cells z = yz*gy + zz*gz + xz*gx;
+            rf2_four_cells fx = i < 2 ? y*rotation[1] + x*rotation[0] : x*rotation[0] + y*rotation[1];
+            rf2_four_cells fz = i < 2 ? y*rotation[7] + x*rotation[6] : x*rotation[6] + y*rotation[7];
+            force[v][0] = (fx + z*rotation[2]) + force[v][0];
+            force[v][1] = (x*rotation[3] + y*rotation[4] + z*rotation[5]) + force[v][1];
+            force[v][2] = (fz + z*rotation[8]) + force[v][2];
+        }
+    }
+
+    /* Match rf2_bulk_cell on failure: publish each completed cell only after
+       checking every component of that cell. */
+    for (int lane = 0; lane < 4; ++lane) {
+        for (int v = 0; v < 8; ++v)
+            for (int axis = 0; axis < 3; ++axis)
+                if (!isfinite(force[v][axis][lane])) return -9;
+        for (int v = 0; v < 8; ++v)
+            for (int axis = 0; axis < 3; ++axis)
+                job->out[3 * indices[8*lane+v] + axis] = force[v][axis][lane];
+    }
+    return 0;
+}
+#endif
+
 static int rf2_bulk_range(const rf2_bulk_job *job, uint32_t begin, uint32_t end)
 {
+#ifdef RF2_BULK_AVX2
+    /* GCC's x86 CPU dispatcher also checks OSXSAVE and the XMM/YMM XCR0 bits.
+       Build with -DRF2_BULK_DISABLE_AVX2 to exercise the baseline on AVX2 hosts. */
+    if (!job->refresh && job->prepared && __builtin_cpu_supports("avx2")) {
+        for (; end - begin >= 4; begin += 4) {
+            int error = rf2_bulk_four(job, begin);
+            if (error) return error;
+        }
+    }
+#endif
     for (uint32_t cell = begin; cell < end; ++cell) {
         int status = rf2_bulk_cell(job, cell);
         if (status) return status;

@@ -24,7 +24,7 @@ from types import MappingProxyType
 
 from tyres.tools import tyre_build_grid_patch as legacy
 from tyres.reconstruction.qsa_patch_preparation_cache import PatchPreparationCache
-from tyres.reconstruction.qsa_patch_resident import ResidentPatch
+from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS, ResidentPatch
 
 
 def _freeze(value):
@@ -74,8 +74,8 @@ class ResidentGridPatch:
     """
 
     def __init__(self, structural_result, library, *, workers=1):
-        if type(workers) is not int or not 1 <= workers <= 4:
-            raise ValueError("Patch workers must be an integer in 1..4")
+        if type(workers) is not int or not 1 <= workers <= MAX_WORKERS:
+            raise ValueError(f"Patch workers must be an integer in 1..{MAX_WORKERS}")
         self.source = legacy.admit_structure(structural_result, library)
         self._preparation = PatchPreparationCache(self.source.grid.model, self.source.grid.profiles)
         self._workers = workers

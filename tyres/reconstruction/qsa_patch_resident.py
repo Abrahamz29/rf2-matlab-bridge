@@ -20,6 +20,7 @@ from .qsa_patch_contact_solver import PatchContactProgress
 
 DP = ct.POINTER(ct.c_double)
 UP = ct.POINTER(ct.c_uint32)
+MAX_WORKERS = 8
 NATIVE_SOURCES = (
     "rf2_qsa_patch_workspace.c", "rf2_qsa_patch_workspace.h",
     "rf2_qsa_fast_block_v4.c", "rf2_qsa_fast_block_v3.c", "rf2_qsa_fast.c",
@@ -225,8 +226,8 @@ class ResidentPatch:
             self.handle = ct.c_void_p()
 
     def set_worker_count(self, workers):
-        if type(workers) is not int or not 1 <= workers <= 4 or not self.handle.value:
-            raise ValueError("An open Patch workspace and 1..4 workers are required")
+        if type(workers) is not int or not 1 <= workers <= MAX_WORKERS or not self.handle.value:
+            raise ValueError(f"An open Patch workspace and 1..{MAX_WORKERS} workers are required")
         self._check(self.library.dll.rf2_patch_set_worker_count(self.handle, workers), "set worker count")
 
     def advance(self, max_steps):

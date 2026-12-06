@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-06",
+  "hardware": "AMD Ryzen 7 5800X, NVIDIA GeForce RTX 3060 12 GB, Windows, NVIDIA driver 610.88",
+  "case": "Sport225 patch ordinal 5, 11956 nodes, 5856 hex cells, 58560 tetrahedra",
+  "workload": "300 integrated steps and six getters from one starting checkpoint. Three paired rounds in CPU/GPU, GPU/CPU, CPU/GPU order.",
+  "cpu": "Resident native O3 patch solver with six CPU workers",
+  "gpu": "Experimental CUDA FP64 bulk force with the original summation order. Topology, coefficients and temporary arrays stay on the GPU. C uploads positions and incoming forces and retrieves the result using pinned buffers. Six CPU workers calculate the ten rotation-refresh passes and the experiment uploads their rotation coefficients. The other 296 bulk passes use the GPU.",
+  "coupledSeconds": {
+    "cpu": [0.4574138, 0.4280814, 0.4383868],
+    "gpu": [0.5483966, 0.4605833, 0.5091559],
+    "medianCpu": 0.4383868,
+    "medianGpu": 0.5091559,
+    "gpuToCpuRatio": 1.16143,
+    "gpuWorkspaceSetupOutsideTiming": [0.0349740, 0.0431498, 0.0353801]
+  },
+  "separateBulkMedianMs": {
+    "case": "Sport225 captured step 538, no rotation refresh, nine rounds",
+    "cpu6": 0.53388,
+    "gpuResidentCudaEvents": 0.34207,
+    "gpuIncludingPageableTransfers": 0.50930
+  },
+  "validation": {
+    "coupledStateComparedEvery100Steps": "Positions, velocities, forces, contact, all cell records including rotations, controls, history, metrics, and status were bit-identical in both variants.",
+    "stateSha256After300": "fc6eaab19e2a45db305afee9342a54d673c5e1b024fc5d071d67c7867d5f5acc",
+    "isolatedForceSha256": "e07530d254fc068fa6583ceaf9e51455cf2ecd449fc50cd2423a388fc7420eb6",
+    "cpuDllSha256": "5739975a1c43043a5b74e018cf5f1db23e12ccca7bba3d1ef895b43a8f518cab",
+    "experimentDllSha256": "32355b72baab739c29084780e9f2c7caa30fe1b85c0c91858fed499c08f0e07d"
+  },
+  "limits": "Warm driver and prebuilt kernels, one coupled starting state on one machine. Timing covers native stepping with data movement and excludes setup, MATLAB, checkpoint writing and the standalone hash comparisons. Full-device integration and a full GPU tyre build were not measured.",
+  "localReproduction": {
+    "workingDirectory": "repository root",
+    "coupledCommand": "python -B tyres/output/laufzeitanalyse-20261206/gpu/coupled.py --ordinal 5 --steps 300 --rounds 3",
+    "coupledRaw": "tyres/output/laufzeitanalyse-20261206/gpu/coupled-5-300-3.json",
+    "bulkCommand": "python -B tyres/output/laufzeitanalyse-20261206/gpu/measure.py --six",
+    "bulkRaw": "tyres/output/laufzeitanalyse-20261206/gpu/six-workers.json",
+    "cpuReference": "tyres/output/laufzeitanalyse-20261206/core-workers/rf2_native_core.dll",
+    "inputsAndPrototype": "Local ignored output directories contain the CUDA experiment, historical solver worktree and checkpoint data."
+  }
+}

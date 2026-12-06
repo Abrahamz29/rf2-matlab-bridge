@@ -47,7 +47,7 @@ def save(folder: Path, progress, *, provenance: dict) -> None:
     write_checkpoint(state_path, progress.state, iteration=progress.steps,
                      source_sha256=provenance["tgm_sha256"],
                      settings_sha256=_settings_sha(provenance),
-                     observation_mode="patch_contact")
+                     observation_mode="patch_contact", compression_level=3)
     control_bytes = json.dumps(control, sort_keys=True, separators=(",", ":"),
                                allow_nan=False).encode()
     (folder / "control.json").write_bytes(control_bytes)

@@ -12,7 +12,7 @@ from tyres.reconstruction.native_bulk_batch import NativeBulkBatch
 from tyres.reconstruction.native_structural_schedule import NativeStructuralSchedule
 from tyres.reconstruction import native_structural_schedule, qsa_patch_resident, qsa_structural_preparation_cache
 from tyres.reconstruction.qsa_automated import AdaptiveHistory
-from tyres.reconstruction.qsa_patch_resident import PatchWorkspaceLibrary, ResidentPatch
+from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS, PatchWorkspaceLibrary, ResidentPatch
 from tyres.reconstruction.qsa_structural_preparation_cache import StructuralPreparationCache
 from tyres.reconstruction.qsa_structural_pipeline import StructuralPipeline
 from tyres.reconstruction.tgm_input import AXIS_KEYS, Assignment, load_tgm
@@ -124,8 +124,11 @@ def _save_checkpoint(folder, *, identity, base, pipeline, calibration, completed
 def run_grid(request, *, checkpoint_dir, progress=None):
     started = monotonic()
     if request.get("kind") != "qsa_grid_structure" or set(request) - {
-            "kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds", "resumeCheckpoint"}:
+            "kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds", "resumeCheckpoint", "structureWorkers"}:
         raise ValueError("Unsupported grid-structure request")
+    workers = request.get("structureWorkers", 4)
+    if type(workers) is not int or not 1 <= workers <= MAX_WORKERS:
+        raise ValueError(f"structureWorkers must be an integer in 1..{MAX_WORKERS}")
     max_steps = request.get("maxSteps", 1000000)
     max_seconds = request.get("maxSeconds", 21600)
     if (type(max_steps) is not int or not 1 <= max_steps <= 1000000 or
@@ -203,6 +206,7 @@ def run_grid(request, *, checkpoint_dir, progress=None):
                     history=pipeline.history, steps=case_steps, gas=pipeline.prepared.gas,
                     step_factor=settings["step_factor"], time_scale_s=settings["time_scale_s"],
                     goal_load_n=settings["goal_load_n"], getters_per_block=2) as solver:
+                solver.set_worker_count(workers)
                 solve_started = monotonic()
                 preparation_seconds += solve_started - prepare_started
                 stage = schedule.workspace(solver, max_steps=limit-case_steps,
@@ -246,6 +250,7 @@ def run_grid(request, *, checkpoint_dir, progress=None):
             ramp=state.ramp, damping=state.damping, adaptiveHistory=asdict(pipeline.history)),
         validationScope="Sport225 source-only structural grid with native controller cadence",
         limitations=["Patch relaxation and model export are separate stages."],
+        structureWorkers=workers,
         structuralPreparationCache=dict(hits=preparation.hits, misses=preparation.misses))
     report["computeSeconds"] = monotonic() - started
     if state is not None and steps:

@@ -1,0 +1,36 @@
+# CPU acceleration for a single Sport225
+
+The tests ran on 6 December 2026 on a Ryzen 7 5800X under Windows. The reference
+is the archived eight-point build with four workers in the Patch phase and
+one worker in structural cases 3 and 4. [Complete reference run](sport225-parallel-full-20261206.json)
+
+The O3 worker study integrated 300 steps from each of three real Patch starts.
+Each worker count ran three times in rotating order. The entire native state
+at 300 steps had identical SHA-256 digests across worker counts.
+
+| Patch ordinal | Four workers | Six workers | Eight workers |
+|---:|---:|---:|---:|
+| 5 | 0.4676 s | 0.4067 s | 0.4194 s |
+| 23 | 0.4592 s | 0.4117 s | 0.4015 s |
+| 71 | 0.4854 s | 0.4420 s | 0.4609 s |
+
+With six workers, moving section wraparound calculations out of the sidewall
+and pressure inner loops reduced the paired medians from 0.4137, 0.4608 and
+0.4197 s to 0.3692, 0.3840 and 0.3948 s. The state digests remained identical.
+The trial files are `tyres/output/laufzeitanalyse-20261206/patch-workers.json`
+and `patch-variants.json` in the same directory.
+
+MATLAB reproduced the 122,800 steps and all five observations of the first
+structural point exactly. It used four workers through the first 17 steps of
+case 4 and resumed that case with eight. The Patch resume verifier also
+produced the same decompressed state and controls for a direct 100-step
+advance with six workers and a 31+69 split with one and eight workers.
+
+A timing using the 13.6 MB decompressed JSON of Patch ordinal 71 took a median
+of 1.4385 s with streamed gzip level 9 and 0.4231 s with buffered level 3,
+including JSON encoding in both measurements. The compressed size increased
+from 5,740,672 to 5,836,576 bytes. Decompression returned identical JSON bytes.
+This was an in-memory write and excludes checkpoint files and observation.
+
+The AVX2 processor dispatch and the transfer-inclusive GPU study are documented
+separately. [AVX2 timing and fallback](sport225-avx2-patch-20261206.md) · [CUDA trial](sport225-cuda-coupled-20261206.json)

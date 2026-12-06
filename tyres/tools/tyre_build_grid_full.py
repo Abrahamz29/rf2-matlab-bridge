@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 from time import monotonic
 
+from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS
 from tyres.tools.tyre_build_backend import sha
 from tyres.tools.tyre_build_cli import live_grid_progress, write_report
 from tyres.tools.tyre_build_full import _read_reference, _reference
@@ -14,7 +15,8 @@ from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
 
 def build_grid_full(request, *, job):
     started = monotonic()
-    extra = set(request) - {"kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds", "resumeFull", "patchWorkers"}
+    extra = set(request) - {"kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds",
+                            "resumeFull", "patchWorkers", "structureWorkers"}
     if extra or request.get("kind") != "qsa_full":
         raise ValueError(f"Unknown grid full-build options: {sorted(extra)}")
     model, conditions = source_grid(request["tgm"])
@@ -27,8 +29,10 @@ def build_grid_full(request, *, job):
             or not 1 <= total_budget <= 86400):
         raise ValueError("Full tyreBuild maxSeconds must be in 1..86400")
     workers = request.get("patchWorkers", 4)
-    if type(workers) is not int or not 1 <= workers <= 4:
-        raise ValueError("Full tyreBuild patchWorkers must be an integer in 1..4")
+    structure_workers = request.get("structureWorkers", 4)
+    for name, count in (("patchWorkers", workers), ("structureWorkers", structure_workers)):
+        if type(count) is not int or not 1 <= count <= MAX_WORKERS:
+            raise ValueError(f"Full tyreBuild {name} must be an integer in 1..{MAX_WORKERS}")
     job = Path(job).resolve()
     structure_ref = previous_ref = partial_ref = None
     structure = None
@@ -90,7 +94,8 @@ def build_grid_full(request, *, job):
     structure_invocation_steps = 0
     if structure is None or structure["status"] != "grid_structure_complete":
         options = dict(kind="qsa_grid_structure", tgm=model.source, nativeLibrary=str(native_library),
-                       maxSeconds=max(1., time_left()), maxSteps=request.get("maxSteps", 1000000))
+                       maxSeconds=max(1., time_left()), maxSteps=request.get("maxSteps", 1000000),
+                       structureWorkers=structure_workers)
         if structure and structure.get("checkpointDirectory"):
             options["resumeCheckpoint"] = structure["checkpointDirectory"]
         path = job / "structure.json"

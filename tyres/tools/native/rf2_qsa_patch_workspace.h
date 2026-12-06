@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 typedef struct rf2_patch_workspace rf2_patch_workspace;
-#define RF2_PATCH_MAX_WORKER_LANES 4u
+#define RF2_PATCH_MAX_WORKER_LANES 8u
 
 /* All pointer arrays are borrowed, read-only and must remain alive and
    unchanged until a successful reset or destroy. Sizes: m=N*L*S, g/anchor_k/plane_k=N,
