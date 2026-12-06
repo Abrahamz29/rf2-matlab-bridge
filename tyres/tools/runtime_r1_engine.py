@@ -391,7 +391,7 @@ def _sector(scene: Scene, header: bytearray, pool: bytes,
 
 
 def advance(scene: Scene, state: State, prescribed_hub_motion: CoupledBody,
-            dt: float):
+            dt: float, *, kernels=None):
     """Advance one complete tyre step; no capture file access."""
     if dt != scene.force.dt:
         raise ValueError('This bounded engine requires its initialized timestep')
@@ -453,20 +453,27 @@ def advance(scene: Scene, state: State, prescribed_hub_motion: CoupledBody,
     gas_input = replace(state.gas, temperature_k=gas_temperature)
     def coefficients(p, t, w):
         return scene.lookup((p, t, w))['coefficients_float64']
-    gas_result = update_gas_pressure(
-        gas_input, thermal_enabled=bool(header[0x13d0]), cp=scene.cp,
-        gas_factor_1268=scene.gas_factor, carcass_temperature=mean,
-        rotation_squared=rotation_squared,
-        contact_normal_load=feedback['12d8'],
-        volume_coefficients=coefficients)
-    gas = gas_result.state
+    if kernels is None:
+        gas_result = update_gas_pressure(
+            gas_input, thermal_enabled=bool(header[0x13d0]), cp=scene.cp,
+            gas_factor_1268=scene.gas_factor, carcass_temperature=mean,
+            rotation_squared=rotation_squared,
+            contact_normal_load=feedback['12d8'],
+            volume_coefficients=coefficients)
+        gas = gas_result.state
+    else:
+        gas = kernels.gas_update(gas_input,
+            thermal_enabled=bool(header[0x13d0]), gas_factor=scene.gas_factor,
+            carcass_temperature=mean, rotation_squared=rotation_squared,
+            contact_normal_load=feedback['12d8'])
     struct.pack_into('<4d', header, 0x12b0, gas.volume_m3, gas.amount_mol,
                      gas.temperature_k, gas.absolute_pressure_pa)
     body = CoupledBody(prepared.state.position, prepared.state.velocity,
                        prepared.state.orientation, prepared.state.angular_velocity,
                        force['force'], force['torque'])
     heat = tuple(_double(header, 0x458 + i * 0x60) for i in range(8))
-    coupled = ring_body_coupling(
+    coupling = ring_body_coupling if kernels is None else kernels.ring_body_coupling
+    coupled = coupling(
         body, prescribed_hub_motion, dt=dt,
         coefficients12=runtime52[12:24],
         stiffness6=scene.ring_spring, damping6=scene.ring_damper,
@@ -475,7 +482,8 @@ def advance(scene: Scene, state: State, prescribed_hub_motion: CoupledBody,
         struct.pack_into('<d', header, 0x458 + i * 0x60, value)
     first_moments = tuple(struct.unpack_from('<3d', header,
                           0x420 + i * 0x60) for i in range(8))
-    frame = ring_frame_step(
+    frame_step = ring_frame_step if kernels is None else kernels.ring_frame_step
+    frame = frame_step(
         prepared.state, dt, coupled.ring.force, coupled.ring.torque,
         enabled=bool(header[0x13d2]), mass=prepared.mass,
         sector_first_moments=first_moments,

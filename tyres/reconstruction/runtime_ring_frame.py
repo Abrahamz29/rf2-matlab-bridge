@@ -24,7 +24,7 @@ def _world(o, local):
 
 
 def ring_frame_step(state,dt,force,torque,*,enabled,mass,sector_first_moments,
-                    external_acceleration,sin=math.sin,cos=math.cos):
+                    external_acceleration,sin=math.sin,cos=math.cos,integrate=None):
     """Finish caller after coupling. Sector inputs are eight (20,28,30) triples.
 
 Mass is runtime e18, independent of supplied inverse_mass (runtime e68).
@@ -49,7 +49,8 @@ The disabled native branch leaves force, torque and state unchanged.
     x,y,z=old;fx,fy,fz=force
     corrected_torque=(torque[0]-(y*fz-z*fy),torque[1]-(z*fx-x*fz),torque[2]-(x*fy-y*fx))
     corrected_force=tuple(mass*a+f for a,f in zip(external_acceleration,force))
-    moved=drift_step(impulse_step(state,dt,corrected_force,corrected_torque),dt,sin=sin,cos=cos)
+    moved=(drift_step(impulse_step(state,dt,corrected_force,corrected_torque),dt,sin=sin,cos=cos)
+           if integrate is None else integrate(state,dt,corrected_force,corrected_torque))
     new=_world(moved.orientation,local)
     moved=replace(moved,position=tuple((a-b)+p for a,b,p in zip(old,new,moved.position)))
     _validate(moved)

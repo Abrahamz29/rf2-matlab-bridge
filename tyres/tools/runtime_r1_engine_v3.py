@@ -83,7 +83,7 @@ def _source_material_thermal(model):
 def from_tgm(tgm: Path, *, scenario: R1OperatingPoint = R1OperatingPoint(),
              ground: FlatGroundDescriptor = FlatGroundDescriptor(),
              controller_hz: int = 2400,
-             rotation_counter: int = 0) -> tuple[Scene, State]:
+             rotation_counter: int = 0, lookup_factory=None) -> tuple[Scene, State]:
     """Prepare one source scene without opening any native capture packet."""
     if controller_hz != 2400:
         raise ValueError('This R1 thermal schedule is validated at 2400 Hz')
@@ -119,8 +119,12 @@ def from_tgm(tgm: Path, *, scenario: R1OperatingPoint = R1OperatingPoint(),
     lookup_doc = dict(schema_version=1, status='partial_reconstruction',
                       source_sha256=model.sha256, axes=model.axes,
                       axis_order=AXIS_ORDER, table=table)
-    def lookup(query):
-        return query_lookup(lookup_doc, query, boundary_policy=R1_BOUNDARY_POLICY)
+    if lookup_factory is None:
+        def lookup(query):
+            return query_lookup(lookup_doc, query, boundary_policy=R1_BOUNDARY_POLICY)
+    else:
+        # Optional explicit backend owns immutable runtime lookup preparation.
+        lookup = lookup_factory(lookup_doc)
     pe = (ROOT / 'tyres/output/reconstruction/modmode-runtime/modmode.analysis.pe').read_bytes()
     if hashlib.sha256(pe).hexdigest() != ANALYSIS_SHA:
         raise ValueError('Pinned angle-table analysis PE changed')

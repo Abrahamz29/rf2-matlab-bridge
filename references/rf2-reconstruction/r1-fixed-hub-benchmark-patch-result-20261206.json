@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "profile": "rFactor 2 Mod Mode / tTool / dry fixed hub",
+  "processor": "AMD Ryzen 7 5800X 8-Core Processor",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "ini_sha256": "c1447b0cc2c762875171a2868af322bc637d428c0dd9d84b3aea7ec7aa8f799f",
+  "matlab_version": "25.2.0.3177638 (R2025b) Update 5",
+  "matlab_backend": "hybrid_c_patch",
+  "steps_per_case": 480,
+  "cases_per_native_batch": 5,
+  "native_batches_click_to_csv_seconds": [
+    [
+      0.29214,
+      0.41214
+    ],
+    [
+      0.274942,
+      0.384942
+    ],
+    [
+      0.274031,
+      0.380031
+    ],
+    [
+      0.279047,
+      0.392047
+    ],
+    [
+      0.279483,
+      0.391483
+    ]
+  ],
+  "native_median_batch_seconds_interval": [
+    0.279047,
+    0.391483
+  ],
+  "native_median_seconds_per_case_interval": [
+    0.055809399999999995,
+    0.07829660000000001
+  ],
+  "matlab_call_seconds": [
+    20.8675727,
+    20.4337786,
+    20.6335578,
+    20.4602721,
+    20.3173743
+  ],
+  "matlab_median_call_seconds": 20.4602721,
+  "matlab_solve_seconds": [
+    19.248344199964777,
+    19.01185529999202,
+    19.16835509997327,
+    19.023320899985265,
+    18.859145499998704
+  ],
+  "matlab_median_solve_seconds": 19.023320899985265,
+  "matlab_call_to_native_seconds_ratio_interval": [
+    261.3175042083564,
+    366.60978437324184
+  ],
+  "native_mean_forces_median_xyz_N": [
+    -0.0354476039,
+    2071.3349770833,
+    -1768.7514560417
+  ],
+  "matlab_mean_forces_median_xyz_N": [
+    -0.03858445270621384,
+    2067.1001627373325,
+    -1765.2966697941417
+  ],
+  "mean_force_difference_matlab_minus_native_xyz_N": [
+    -0.0031368488062138433,
+    -4.234814345967607,
+    3.4547862475583315
+  ],
+  "scope": "Native tTool workflow against MATLAB hybrid call for the fixed-hub R1 case. Native output aggregates samples; MATLAB retains a full trajectory and starts a Python process. The numerical result is a mean-force comparison; the long native trajectory is unavailable."
+}

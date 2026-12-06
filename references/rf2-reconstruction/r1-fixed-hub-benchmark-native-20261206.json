@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "profile": "rFactor 2 Mod Mode / tTool / dry fixed hub",
+  "executable_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "ini_sha256": "c1447b0cc2c762875171a2868af322bc637d428c0dd9d84b3aea7ec7aa8f799f",
+  "processor": "AMD Ryzen 7 5800X 8-Core Processor",
+  "csv": "something_2026_12_06_07_57_35/CustomRealtimeTable.csv",
+  "workload": {"steps_per_case": 480, "cases_per_batch": 5, "sample_rate_hz": 2400},
+  "method": "Each tTool action is bracketed by UTC times immediately before and after the Computer Use click. The CSV's UTC last-write time marks completion. tTool appends five verified result rows per action to the same file. Each local copy records the export immediately after that action.",
+  "batches": [
+    {
+      "folder": "native-01",
+      "click_before_utc": "2026-12-06T07:13:09.935Z",
+      "click_after_utc": "2026-12-06T07:13:10.055Z",
+      "csv_write_utc": "2026-12-06T07:13:10.3471408Z",
+      "csv_sha256": "83d5d39e95928ae3d415f2cbe31faacea060b3b24c4580fa7674fb83cb5d8b28"
+    },
+    {
+      "folder": "native-02",
+      "click_before_utc": "2026-12-06T07:13:46.474Z",
+      "click_after_utc": "2026-12-06T07:13:46.584Z",
+      "csv_write_utc": "2026-12-06T07:13:46.8589421Z",
+      "csv_sha256": "0054ede6f0c4862d085045a9757450f0a75c26b32db11a5f2df6704fe13d550f"
+    },
+    {
+      "folder": "native-03",
+      "click_before_utc": "2026-12-06T07:14:08.596Z",
+      "click_after_utc": "2026-12-06T07:14:08.702Z",
+      "csv_write_utc": "2026-12-06T07:14:08.9760315Z",
+      "csv_sha256": "89a9a2ab6dbb2a9067c76770ade7e2008221e7f0af59668e92d93cf50921a820"
+    },
+    {
+      "folder": "native-04",
+      "click_before_utc": "2026-12-06T07:14:22.970Z",
+      "click_after_utc": "2026-12-06T07:14:23.083Z",
+      "csv_write_utc": "2026-12-06T07:14:23.3620473Z",
+      "csv_sha256": "d7bfde9d852381668be2a50cff55ff564122dd4a1a0f38bcb17965d0897f31c2"
+    },
+    {
+      "folder": "native-05",
+      "click_before_utc": "2026-12-06T07:14:38.049Z",
+      "click_after_utc": "2026-12-06T07:14:38.161Z",
+      "csv_write_utc": "2026-12-06T07:14:38.4404837Z",
+      "csv_sha256": "59ffa5559b1aa3284a7519fb5f03a3b66213d182b0595d19cc44078e594a15fa"
+    }
+  ]
+}
