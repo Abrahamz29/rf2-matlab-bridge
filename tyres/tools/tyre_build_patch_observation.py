@@ -68,7 +68,8 @@ def observe(model, prepared, settings, sweep, state, controls, report, *, atan2_
         axis = 0 if case in (7, 8) else 1
         sign = -1 if case in (7, 9) else 1
         if (force[axis] * sign <= 0. or force[1-axis] != 0.
-                or state['target_x'] != 0. or state['target_z'] != 0.):
+                or settings['target_x'] != 0. or settings['target_z'] != 0.
+                or mesh['target_x'] != 0. or mesh['target_z'] != 0.):
             raise ValueError('Expected source-derived fixed signed Patch force')
         header[7:9] = force
     outer_slots = tuple((((sections - 6 + c) % sections) * layers + layers - 1) * nodes

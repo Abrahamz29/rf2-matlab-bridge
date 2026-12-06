@@ -1,0 +1,124 @@
+"""MATLAB full-build coordinator for finite Sport225 structural grids."""
+import json
+import math
+from pathlib import Path
+from time import monotonic
+
+from tyres.tools.tyre_build_backend import sha
+from tyres.tools.tyre_build_cli import live_grid_progress, write_report
+from tyres.tools.tyre_build_full import _read_reference, _reference
+from tyres.tools.tyre_build_grid import source_grid, run_grid
+from tyres.tools.tyre_build_grid_patch import export_grid_patch, run_grid_patch
+
+
+def build_grid_full(request, *, job):
+    started = monotonic()
+    extra = set(request) - {"kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds", "resumeFull"}
+    if extra or request.get("kind") != "qsa_full":
+        raise ValueError(f"Unknown grid full-build options: {sorted(extra)}")
+    model, conditions = source_grid(request["tgm"])
+    if any(len(axis) < 2 for axis in model.axes.values()):
+        raise ValueError("A finite full build requires two or more values on each structural axis. Use qsa_grid_structure for a diagnostic grid.")
+    native_library = Path(request["nativeLibrary"]).resolve(strict=True)
+    library_sha = sha(native_library)
+    total_budget = request.get("maxSeconds", 21600)
+    if (type(total_budget) not in (int, float) or not math.isfinite(total_budget)
+            or not 1 <= total_budget <= 86400):
+        raise ValueError("Full tyreBuild maxSeconds must be in 1..86400")
+    job = Path(job).resolve()
+    structure_ref = previous_ref = partial_ref = None
+    structure = None
+
+    def time_left():
+        return total_budget - (monotonic() - started)
+
+    if request.get("resumeFull"):
+        previous_path = Path(request["resumeFull"]).resolve(strict=True)
+        prior = json.loads(previous_path.read_text(encoding="utf-8"))
+        if prior.get("sourceSha256") != model.sha256:
+            raise ValueError("Resume report source TGM differs")
+        if prior.get("kind") == "qsa_grid_structure" and prior.get("status") in (
+                "grid_structure_complete", "bounded_partial"):
+            if prior["provenance"]["nativeLibrarySha256"] != library_sha:
+                raise ValueError("Resume report library differs")
+            structure_ref, structure = _reference(previous_path), prior
+        elif (prior.get("kind") == "qsa_full" and prior.get("gridWorkflow") is True
+                and prior.get("status") in ("structural_partial", "patch_partial")
+                and prior.get("nativeLibrarySha256") == library_sha):
+            structure_ref = prior["structuralResult"]
+            _, structure = _read_reference(structure_ref["path"], structure_ref["sha256"])
+            previous_ref = prior["patchProgress"]["completed"]
+            partial_ref = prior["patchProgress"]["partial"]
+        else:
+            raise ValueError("Expected a bounded full grid build or a verified grid structure report")
+
+    def last_patch(reference):
+        return _read_reference(reference["path"], reference["sha256"]) if reference else (None, None)
+
+    complete_path, complete_test = last_patch(previous_ref)
+    partial_path, partial_test = last_patch(partial_ref)
+
+    def result(status, output=None):
+        elapsed = monotonic() - started
+        patch_test_count = complete_test["ordinal"] + 1 if complete_test else 0
+        value = dict(structure, kind="qsa_full", gridWorkflow=True, status=status,
+            invocationSteps=structure_invocation_steps, runtimeReady=False, lookupReady=False,
+            structuralResult=structure_ref, nativeLibrarySha256=library_sha,
+            completedPatchTestCount=patch_test_count, fullBuildSeconds=elapsed,
+            elapsedSeconds=elapsed, calculatedTgm=None,
+            patchProgress=dict(completed=previous_ref, partial=partial_ref),
+            limitations=["The full build admits the Sport225 construction.",
+                         "The coupled tyreTest engine currently admits its verified R1 construction."])
+        if output:
+            value.update(lookupReady=output["lookupReady"], calculatedTgm=output["calculatedTgm"],
+                         calculatedTgmSha256=output["files"]["calculated.tgm"],
+                         runtime52=str(job / "calculated" / "runtime52.f32le"),
+                         runtime52Sha256=output["files"]["runtime52.f32le"],
+                         calculatedOutput=_reference(job / "calculated" / "result.json"))
+        return value
+
+    structure_invocation_steps = 0
+    if structure is None or structure["status"] != "grid_structure_complete":
+        options = dict(kind="qsa_grid_structure", tgm=model.source, nativeLibrary=str(native_library),
+                       maxSeconds=max(1., time_left()), maxSteps=request.get("maxSteps", 1000000))
+        if structure and structure.get("checkpointDirectory"):
+            options["resumeCheckpoint"] = structure["checkpointDirectory"]
+        path = job / "structure.json"
+        structure = run_grid(options, checkpoint_dir=job / "structure.checkpoint",
+            progress=lambda report: live_grid_progress(path, report))
+        structure_invocation_steps = structure["invocationSteps"]
+        write_report(path, structure)
+        structure_ref = _reference(path)
+    if structure["status"] != "grid_structure_complete":
+        return result("structure_unconverged" if structure["status"] == "structure_unconverged"
+                      else "structural_partial")
+    if len(structure["completedTests"]) != 5 * len(conditions):
+        raise ValueError("Structural result does not cover the complete grid")
+
+    completed = complete_test["ordinal"] + 1 if complete_test else 0
+    if not 0 <= completed <= 110 or (partial_test and partial_test["ordinal"] != completed):
+        raise ValueError("Patch resume position differs from its completed predecessor")
+    segment = 0
+    while completed < 110 and time_left() >= 1:
+        run_path = job / "patch" / f"segment-{segment:04d}"
+        patch = run_grid_patch(structural_result=structure_ref["path"], out=run_path,
+            library=native_library, previous_report=complete_path, resume=partial_path,
+            max_steps=60000, max_seconds=max(1., min(7200., time_left())))
+        path = run_path / "result.json"
+        if patch["ordinal"] != completed:
+            raise ValueError("Patch solver returned an unexpected ordinal")
+        if patch["complete"]:
+            complete_path, complete_test, previous_ref = path, patch, _reference(path)
+            partial_path, partial_ref = None, None
+            completed += 1
+        else:
+            partial_path, partial_ref = path, _reference(path)
+        if patch["status"] == "patch_test_unconverged":
+            return result("patch_unconverged")
+        live_grid_progress(job / "full.json", result("patch_partial"))
+        segment += 1
+    if completed < 110 or time_left() < 1:
+        return result("patch_partial")
+    output = export_grid_patch(structural_result=structure_ref["path"], latest=complete_path,
+                               out=job / "calculated", library=native_library)
+    return result("grid_lookup_complete", output)

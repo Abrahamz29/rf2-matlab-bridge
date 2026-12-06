@@ -1,0 +1,239 @@
+"""Source-only structural grid with resident C relaxation and native ordering."""
+from dataclasses import asdict, replace
+from itertools import product
+import json
+import math
+from pathlib import Path
+from time import monotonic
+
+from tyres.reconstruction.native_axisymmetric import NativeAxisymmetric
+from tyres.reconstruction.native_bulk import NativeHexForce
+from tyres.reconstruction.native_bulk_batch import NativeBulkBatch
+from tyres.reconstruction import qsa_patch_resident
+from tyres.reconstruction.qsa_automated import AdaptiveHistory
+from tyres.reconstruction.qsa_patch_resident import PatchWorkspaceLibrary, ResidentPatch
+from tyres.reconstruction.qsa_structural_pipeline import StructuralPipeline
+from tyres.reconstruction.tgm_input import AXIS_KEYS, Assignment, load_tgm
+from tyres.tools.run_qsa_relaxation import write_checkpoint
+from tyres.tools.tyre_build_backend import (
+    CONSTRUCTION_SHA, NATIVE, bind_backend, build_provenance, construction_sha,
+    prepare_case0_entry, sha, source_calibration, source_controls, vectors_sha,
+)
+from tyres.tools.tyre_build_checkpoint import finite_tree, restore, settings_digest
+
+
+CASE_LIMIT = 60000
+AXIS_BASELINE = ("234100", "353.15", "0")
+CONDITION_KEYS = ("gauge_pressure", "temperature", "rotation_squared")
+
+
+def source_grid(path):
+    model = load_tgm(path).require_valid()
+    sections = []
+    for section in model.sections:
+        if section.name in ("LookupData", "LookupV2", "PatchV1"):
+            continue
+        if section.name == "QuasiStaticAnalysis":
+            assignments = []
+            seen = set()
+            for entry in section.assignments:
+                if entry.key not in AXIS_KEYS:
+                    assignments.append(entry)
+                elif entry.key not in seen:
+                    value = AXIS_BASELINE[AXIS_KEYS.index(entry.key)]
+                    assignments.append(Assignment(entry.line, entry.key, value))
+                    seen.add(entry.key)
+            section = replace(section, assignments=tuple(assignments))
+        sections.append(section)
+    if construction_sha(replace(model, sections=tuple(sections))) != CONSTRUCTION_SHA:
+        raise ValueError("The structural grid currently admits only the Sport225 construction")
+    axes = tuple(model.axes[key] for key in AXIS_KEYS)
+    if axes[0][0] <= -101325 or axes[1][0] <= 0 or axes[2][0] < 0:
+        raise ValueError("Invalid pressure, temperature or squared rotation axis")
+    return model, tuple(dict(zip(CONDITION_KEYS, condition)) for condition in product(*axes))
+
+
+def _read_resume(folder, *, identity, base, total_cases):
+    folder = Path(folder).resolve(strict=True)
+    manifest_path = folder / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest["identity"] != identity:
+        raise ValueError("Grid checkpoint source or solver differs")
+    for name in ("control.json", "state.json.gz"):
+        if manifest["files"][name] != sha(folder / name):
+            raise ValueError(f"Grid checkpoint hash differs for {name}")
+    controls = json.loads((folder / "control.json").read_text(encoding="utf-8"))
+    if not finite_tree(controls):
+        raise ValueError("Nonfinite grid checkpoint controls")
+    calibration = controls["calibration"]
+    time_scale = calibration["timeScaleSeconds"]
+    if (not 0 < time_scale <= 1e-5 or len(calibration["trials"]) != 13 or
+            controls["settingsSha256"] != settings_digest({**base, "time_scale_s": time_scale})):
+        raise ValueError("Invalid grid checkpoint calibration or base settings")
+    entries = controls["gridTests"]
+    initialized = controls["initialized"]
+    current = len(entries)
+    total = controls["structuralSteps"]
+    case_steps = controls["currentTestSteps"]
+    history = controls["adaptiveHistory"]
+    if (type(initialized) is not bool or not 1 <= current + int(initialized) <= total_cases or
+            type(total) is not int or type(case_steps) is not int or not 1 <= case_steps <= min(total, CASE_LIMIT) or
+            type(controls["displayCounter"]) is not int or not 0 <= controls["displayCounter"] <= 0xffffffff or
+            type(history["counter"]) is not int or history["counter"] != total & 0xffffffff or
+            type(history["stagnant_samples"]) is not int or not 0 <= history["stagnant_samples"] <= 0xffffffff or
+            any(entry["autoTest"] != i or entry["pointIndex"] != i // 5 or
+                entry["test_index"] != i % 5 or entry["completion"]["complete"] is not True or
+                type(entry["steps"]) is not int or not 0 < entry["steps"] <= CASE_LIMIT or
+                entry["steps"] % (1000 if i % 5 < 3 else 100)
+                for i, entry in enumerate(entries)) or
+            sum(entry["steps"] for entry in entries) + (case_steps if initialized else 0) != total or
+            (not initialized and entries[-1]["steps"] != case_steps)):
+        raise ValueError("Grid checkpoint integration counters or test sequence differ")
+    return controls, sha(manifest_path)
+
+
+def _save_checkpoint(folder, *, identity, base, pipeline, calibration, completed, steps, case_steps):
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=False)
+    digest = settings_digest(base)
+    write_checkpoint(folder / "state.json.gz", pipeline.state, iteration=steps,
+        source_sha256=identity["sourceSha256"], settings_sha256=digest,
+        observation_mode="tyre_build_fresh_structure")
+    controls = dict(settingsSha256=digest, currentSettings=pipeline.current_settings,
+        currentTestSteps=case_steps, initialized=pipeline.initialized, structuralSteps=steps,
+        adaptiveHistory=asdict(pipeline.history), displayCounter=pipeline.display_counter,
+        contact=pipeline.contact, gridTests=completed, calibration=calibration)
+    (folder / "control.json").write_text(json.dumps(controls, allow_nan=False) + "\n", encoding="utf-8")
+    files = {name: sha(folder / name) for name in ("control.json", "state.json.gz")}
+    (folder / "manifest.json").write_text(
+        json.dumps(dict(identity=identity, files=files), indent=2) + "\n", encoding="utf-8")
+    return str(folder.resolve())
+
+
+def run_grid(request, *, checkpoint_dir, progress=None):
+    started = monotonic()
+    if request.get("kind") != "qsa_grid_structure" or set(request) - {
+            "kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds", "resumeCheckpoint"}:
+        raise ValueError("Unsupported grid-structure request")
+    max_steps = request.get("maxSteps", 1000000)
+    max_seconds = request.get("maxSeconds", 21600)
+    if (type(max_steps) is not int or not 1 <= max_steps <= 1000000 or
+            type(max_seconds) not in (int, float) or not math.isfinite(max_seconds) or
+            not 1 <= max_seconds <= 86400):
+        raise ValueError("Require integer maxSteps=1..1000000 and maxSeconds=1..86400")
+    model, conditions = source_grid(request["tgm"])
+    library = Path(request["nativeLibrary"]).resolve(strict=True)
+    workspace = PatchWorkspaceLibrary(library)
+    provenance = build_provenance("native", library)
+    identity = dict(schemaVersion=1, sourceSha256=model.sha256, sourceOnly=True,
+        nativeLibrarySha256=sha(library), gridBackendSha256=sha(__file__),
+        residentAdapterSha256=sha(qsa_patch_resident.__file__), provenance=provenance)
+    base, mass = source_controls(model)
+    resume = request.get("resumeCheckpoint")
+    total_cases = 5 * len(conditions)
+    controls, parent = _read_resume(resume, identity=identity, base=base, total_cases=total_cases) if resume else (None, None)
+    calibration = controls["calibration"] if controls else source_calibration(model, base)
+    base["time_scale_s"] = calibration["timeScaleSeconds"]
+    completed = controls["gridTests"] if controls else []
+    pipeline = StructuralPipeline(model, base, total_mass=mass, condition=conditions[0],
+        adaptive_history=AdaptiveHistory(0, 0., 0., 0., 0), display_counter=0,
+        rounding_policy="nearest_even", bulk_force_kernel=NativeHexForce(NATIVE / "rf2_bulk.dll"))
+    steps = case_steps = 0
+    metric = None
+    if controls:
+        retained = len(completed) if controls["initialized"] else len(completed) - 1
+        pipeline.condition = conditions[retained // 5]
+        steps, case_steps, metric = restore(pipeline, dict(controls, completedTests=[],
+            currentTestIndex=retained % 5 + int(not controls["initialized"])), resume, model=model)
+    initial_steps = steps
+    bulk = NativeBulkBatch(NATIVE / "rf2_bulk_batch.dll")
+    trace = []
+    while (len(completed) < total_cases and steps - initial_steps < max_steps and
+            monotonic() - started < max_seconds):
+        auto_test = len(completed)
+        point, case = divmod(auto_test, 5)
+        if not pipeline.initialized:
+            pipeline.condition = conditions[point]
+            pipeline.case_index = case
+            pipeline.advance()
+            case_steps = 0
+            if auto_test == 0:
+                pipeline.display_counter = 0
+                pipeline.state, pipeline.contact = prepare_case0_entry(pipeline.prepared)
+            trace.append(dict(event="initialized", autoTest=auto_test, structuralSteps=steps,
+                ramp=pipeline.state.ramp, damping=pipeline.state.damping,
+                adaptiveHistory=asdict(pipeline.history), displayCounter=pipeline.display_counter))
+        settings = pipeline.current_settings
+        initial_case_steps = case_steps
+        limit = min(CASE_LIMIT, case_steps + max_steps - (steps - initial_steps))
+        if limit == case_steps:
+            break
+        if pipeline.symmetric:
+            solver = NativeAxisymmetric(library, pipeline.prepared, pipeline.state, pipeline.contact)
+            while case_steps < limit:
+                count = min(limit - case_steps, 1000 - case_steps % 1000)
+                pipeline.history, metric = solver.advance(pipeline.history, count,
+                    step_factor=settings["step_factor"], time_scale=settings["time_scale_s"], total_mass=mass)
+                case_steps += count
+                if solver.completion_checked and metric.complete:
+                    pipeline.state, pipeline.contact = solver.get_state()
+                    pipeline.last_completion = metric
+                    observation = pipeline.observe(case)
+                if solver.completion_checked:
+                    pipeline.display_counter, _ = solver.apply_display(pipeline.display_counter)
+                    if metric.complete:
+                        break
+                if monotonic() - started >= max_seconds:
+                    break
+            pipeline.state, pipeline.contact = solver.get_state()
+        else:
+            _, fast = bind_backend(pipeline, bulk)
+            with ResidentPatch(workspace, fast=fast, state=pipeline.state, contact=pipeline.contact,
+                    history=pipeline.history, steps=case_steps, gas=pipeline.prepared.gas,
+                    step_factor=settings["step_factor"], time_scale_s=settings["time_scale_s"],
+                    goal_load_n=settings["goal_load_n"], getters_per_block=0) as solver:
+                while case_steps < limit:
+                    block = solver.advance(min(100 - case_steps % 100, limit - case_steps))
+                    case_steps, metric = block.steps, block.completion
+                    if (metric and metric.complete) or monotonic() - started >= max_seconds:
+                        break
+                result = solver.materialize()
+            pipeline.state, pipeline.contact, pipeline.history = result.state, result.contact, result.history
+            if metric and metric.complete:
+                pipeline.last_completion = metric
+                observation = pipeline.observe(case)
+        steps += case_steps - initial_case_steps
+        boundary = 1000 if pipeline.symmetric else 100
+        if case_steps % boundary == 0 and metric and metric.complete:
+            completed.append(dict(observation, autoTest=auto_test, pointIndex=point, steps=case_steps))
+            pipeline.initialized = False
+        if progress:
+            progress(dict(completedTestCount=len(completed), totalTestCount=total_cases,
+                structuralSteps=steps, elapsedSeconds=monotonic() - started,
+                sourceSha256=model.sha256, completedTests=completed,
+                trace=trace, displayCounter=pipeline.display_counter, currentTestSteps=case_steps))
+        if pipeline.initialized and case_steps == CASE_LIMIT:
+            break
+
+    status = "grid_structure_complete" if len(completed) == total_cases else (
+        "structure_unconverged" if pipeline.initialized and case_steps == CASE_LIMIT else "bounded_partial")
+    state = pipeline.state
+    report = dict(schemaVersion=1, kind=request["kind"], status=status, runtimeReady=False,
+        engine="python_scheduler_resident_c_structure", axisymmetricEngine="native", fullStructuralEngine="resident",
+        sourceTgm=model.source, sourceSha256=model.sha256, nativeSolvedInputUsed=False,
+        calibration=calibration, calibrationReused=controls is not None, provenance=identity,
+        resumedFromManifestSha256=parent, gridAxes=model.axes, pointCount=len(conditions),
+        conditions=conditions, completedTests=completed, structuralSteps=steps, invocationSteps=steps-initial_steps,
+        currentTestIndex=len(completed), currentTestSteps=case_steps, displayCounter=pipeline.display_counter,
+        latestCompletion=None if metric is None else asdict(metric), trace=trace,
+        stateDigest=None if state is None else dict(positions=vectors_sha(state.positions),
+            velocities=vectors_sha(state.velocities), forces=vectors_sha(state.forces),
+            ramp=state.ramp, damping=state.damping, adaptiveHistory=asdict(pipeline.history)),
+        validationScope="Sport225 source-only structural grid; native per-test convergence boundaries",
+        limitations=["Patch relaxation and model export are separate stages."])
+    report["computeSeconds"] = monotonic() - started
+    if state is not None and steps:
+        report["checkpointDirectory"] = _save_checkpoint(checkpoint_dir, identity=identity, base=base,
+            pipeline=pipeline, calibration=calibration, completed=completed, steps=steps, case_steps=case_steps)
+    report["elapsedSeconds"] = monotonic() - started
+    return report

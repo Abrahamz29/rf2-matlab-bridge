@@ -93,3 +93,40 @@ When all 110 are present, the C encoder writes the calculated TGM and
 round-trips the payload. This workflow still admits the pinned Sport225
 singleton with fixed controls. A diagnostic singleton export retains
 `runtimeReady=false`. The current fresh 110-test run remains in progress.
+
+## Sport225 structural grids
+
+`qsa_grid_structure` solves the five structural tests at every combination
+of the three TGM axes. The axis assignments can vary within the pinned
+Sport225 construction. Rotation squared changes fastest, then carcass
+temperature, then gauge pressure. The controller calibrates once. Each test
+starts from fresh geometry and inherits the adaptive history, ramp and
+damping. The axisymmetric display counter also carries across grid points.
+
+```matlab
+options = struct('nativeLibrary',nativeLibrary,'maxSeconds',1800);
+[structure,report] = tyreBuild(uncalculatedTgm, ...
+    struct('kind','qsa_grid_structure'),options);
+```
+
+Each axis is specified with repeated assignments in the TGM. The measured
+grid used 234100 and 245100 Pa gauge, 353.15 and 363.15 K, and 0 and
+1600 rad²/s². The C solvers retain integration buffers within each test.
+The checkpoint carries the source, library and solver identities and can
+resume within a test or on a grid boundary through `options.resumeCheckpoint`.
+MATLAB returned identical state digests for eight direct steps and four plus
+four resumed steps. A separate true-grid test also resumed immediately
+after the fifth test at the first point and reproduced the next point's
+first converged observation from the uninterrupted run.
+
+A `qsa_full` request for a finite grid continues with 110 resident Patch
+tests in native order. It needs at least two values on each structural axis.
+To start from an existing grid solve, pass its result file as
+`options.resumeFull`. During Patch the job records `full.progress.json`
+with verified references to the most recent complete or partial test.
+The final C reducer needs all 110 converged observations to write the
+calculated TGM and Runtime52 table. A finite lookup reports
+`lookupReady=true`. Coupled transient support is tracked by `runtimeReady`.
+
+The native scheduler and measured checkpoints are documented in the
+[Sport225 structural grid evidence](../../references/rf2-reconstruction/sport225-grid-structure-resident-20261206.md).

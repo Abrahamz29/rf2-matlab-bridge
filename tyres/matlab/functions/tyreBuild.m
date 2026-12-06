@@ -5,35 +5,40 @@ function [model, bericht] = tyreBuild(tgm, lastfaelle, options)
 % [model, bericht] also returns diagnostics and artifact/source references.
 % options.resumeCheckpoint continues a verified fresh-source checkpoint;
 % maxSteps is an additional per-call budget, structuralSteps is cumulative.
+% kind='qsa_grid_structure' computes all five structural cases for each
+% Sport225 grid point using options.nativeLibrary and supports the same resume.
 % kind='qsa_full' also runs all Patch tests and attempts calculated TGM export.
 % It requires options.nativeLibrary from build_rf2_native_core.py. A bounded
 % full build can resume from options.resumeFull=model.resultFile. Its default
-% budget is six hours, including structure and the Patch stages.
-% The admitted singleton may produce a diagnostic TGM with runtimeReady=false.
-% Currently admitted: Sport225 singleton construction, including a TGM with
-% its LookupData removed. Limits apply between steps, not inside preparation.
+% budget is six hours, including structure and the Patch stages. A finite
+% Sport225 grid can start Patch from a complete qsa_grid_structure result.
+% The admitted Sport225 singleton may produce a diagnostic TGM. A finite
+% calculated lookup reports lookupReady=true separately from runtimeReady.
 arguments
     tgm (1,1) string
     lastfaelle (1,1) struct
     options (1,1) struct = struct()
 end
 if ~isfield(lastfaelle,'kind') || ~isscalar(string(lastfaelle.kind)) || ...
-        ~any(string(lastfaelle.kind) == ["qsa_structure","qsa_full"])
+        ~any(string(lastfaelle.kind) == ["qsa_structure","qsa_grid_structure","qsa_full"])
     error('tyreBuild:UnsupportedScope', ...
-        'Use lastfaelle.kind=qsa_structure or qsa_full.');
+        'Use lastfaelle.kind=qsa_structure, qsa_grid_structure or qsa_full.');
 end
 if ~isequal(fieldnames(lastfaelle), {'kind'})
-    error('tyreBuild:UnsupportedCases', 'Only kind is accepted; the admitted TGM defines the QSA point.');
+    error('tyreBuild:UnsupportedCases', 'Only kind is accepted. The TGM defines the QSA axes.');
 end
 allowed = {'maxSteps','maxSeconds','pythonExecutable','outputDirectory','resumeCheckpoint', ...
     'axisymmetricEngine','axisymmetricLibrary','fullStructuralEngine'};
 kind = string(lastfaelle.kind);
 fullBuild = kind == "qsa_full";
+gridStructure = kind == "qsa_grid_structure";
 if fullBuild
     allowed = [setdiff(allowed,{'resumeCheckpoint'}),{'nativeLibrary','resumeFull'}];
-    if ~isfield(options,'nativeLibrary')
-        error('tyreBuild:MissingLibrary','qsa_full requires options.nativeLibrary.');
-    end
+elseif gridStructure
+    allowed = {'maxSteps','maxSeconds','pythonExecutable','outputDirectory','resumeCheckpoint','nativeLibrary'};
+end
+if (fullBuild || gridStructure) && ~isfield(options,'nativeLibrary')
+    error('tyreBuild:MissingLibrary','%s requires options.nativeLibrary.',kind);
 end
 unknown = setdiff(fieldnames(options), allowed);
 if ~isempty(unknown)
@@ -47,7 +52,7 @@ end
 if ~ok, error('tyreBuild:MissingTgm','Cannot resolve TGM path.'); end
 defaultSteps = 100;
 defaultSeconds = 120;
-if fullBuild
+if fullBuild || gridStructure
     defaultSteps = 1000000;
     defaultSeconds = 21600;
 end
@@ -79,8 +84,10 @@ if isfield(options,'axisymmetricLibrary')
     if ~ok, error('tyreBuild:MissingLibrary','Cannot resolve library.'); end
     request.axisymmetricLibrary = libraryInfo.Name;
 end
-if fullBuild
+if fullBuild || gridStructure
     request.nativeLibrary = existingFile(options.nativeLibrary,'nativeLibrary');
+end
+if fullBuild
     if isfield(options,'resumeFull')
         request.resumeFull = existingFile(options.resumeFull,'resumeFull');
     end
@@ -132,6 +139,16 @@ if fullBuild
     bericht.fullBuildSeconds = model.fullBuildSeconds;
     bericht.references.calculatedTgm = model.calculatedTgm;
     bericht.references.patchProgress = model.patchProgress;
+    if isfield(model,'lookupReady')
+        bericht.lookupReady = model.lookupReady;
+    end
+    if isfield(model,'runtime52')
+        bericht.references.runtime52 = model.runtime52;
+    end
+end
+if gridStructure
+    bericht.pointCount = model.pointCount;
+    bericht.currentTestIndex = model.currentTestIndex;
 end
 end
 

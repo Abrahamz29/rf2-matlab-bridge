@@ -28,6 +28,13 @@ def write_report(path, report):
     temporary.replace(path)
 
 
+def live_grid_progress(path, report):
+    status = path.with_suffix('.progress.json')
+    temporary = status.with_suffix('.tmp')
+    temporary.write_text(json.dumps(report, allow_nan=False) + '\n', encoding='utf-8')
+    temporary.replace(status)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--request', type=Path, required=True)
@@ -38,8 +45,18 @@ def main():
         raise FileExistsError('Fresh report/checkpoint required')
     request = json.loads(args.request.read_text(encoding='utf-8-sig'))
     if request.get('kind') == 'qsa_full':
-        from tyres.tools.tyre_build_full import build_full
-        report = build_full(request, job=args.out.parent)
+        from tyres.reconstruction.tgm_input import load_tgm
+        model = load_tgm(request['tgm']).require_valid()
+        if any(len(axis) > 1 for axis in model.axes.values()):
+            from tyres.tools.tyre_build_grid_full import build_grid_full
+            report = build_grid_full(request, job=args.out.parent)
+        else:
+            from tyres.tools.tyre_build_full import build_full
+            report = build_full(request, job=args.out.parent)
+    elif request.get('kind') == 'qsa_grid_structure':
+        from tyres.tools.tyre_build_grid import run_grid
+        report = run_grid(request, checkpoint_dir=checkpoint,
+                          progress=lambda report: live_grid_progress(args.out, report))
     else:
         report = run(request, checkpoint_dir=checkpoint)
     write_report(args.out, report)
