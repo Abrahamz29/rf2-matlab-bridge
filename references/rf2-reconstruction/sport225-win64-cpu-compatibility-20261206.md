@@ -1,0 +1,23 @@
+# CPU-Auswahl des Windows-x64-Kerns für Sport225
+
+Der MinGW-Build des Commits `032070fe2bae51a9b779d73c72c527ea04aeb990` verwendet SSE2 als Grundkonfiguration. Ein AVX2-fähiger Prozessor kann vier Zellen einer Farbgruppe zusammen verarbeiten. Am 6. Dezember 2026 lieferte der vollständig neu gebaute SSE2-Vergleichskern auf einem AMD Ryzen 7 5800X denselben Endzustand wie die Produktions-DLL. Getestet wurden jeweils 300 echte Schritte aus Sport225 MID/0 mit 1, 2, 4, 6 und 8 Workern. [Messskript](../../tyres/output/laufzeitanalyse-20261206/cpu-dispatch-032070f/audit.py) · [Rohdaten](../../tyres/output/laufzeitanalyse-20261206/cpu-dispatch-032070f/results.json)
+
+## Auswahl im ausgelieferten Binärcode
+
+* Der Build verwendete MinGW-GCC 14.2.0 mit `-O3 -fno-fast-math -ffp-contract=off -fno-tree-vectorize -msse2 -mno-avx`. 63 projektlokale C-, C++- und Headerdateien entsprachen dem Commit und dem Buildmanifest. Für die zusätzliche MATLAB-Versionsdatei wurde der Hash aus dem Manifest geprüft. [Builder](../../tyres/tools/build_rf2_native_core.py) · [Produktionsmanifest](../../tyres/output/laufzeitanalyse-20261206/core-optimized/manifest.json)
+* In der vollständigen DLL und MEX fanden sich jeweils 673 AVX-Instruktionen, sämtlich in `rf2_bulk_four`, und keine FMA-Instruktion. Der Aufrufer verwendet die Vierergruppe bei vorbereitetem Material, ausbleibendem Rotationsrefresh und positivem `__builtin_cpu_supports("avx2")`. Restzellen, Rotationsrefreshes und der serielle Pfad laufen skalar. Die erzwungene SSE2-DLL wurde mit demselben Builder und dem zusätzlichen Schalter `-DRF2_BULK_DISABLE_AVX2` erstellt. Ihre Disassemblierung enthielt keine AVX-Instruktion. [Worker-Kern](../../tyres/tools/native/rf2_bulk_windows_workers.h) · [Rohdaten und SHA-256 der drei Binärdateien](../../tyres/output/laufzeitanalyse-20261206/cpu-dispatch-032070f/results.json)
+* In beiden Produktionsbinärdateien prüft der GCC-Initialisierer zuerst CPUID-Blatt 1, ECX-Bit 27 (OSXSAVE). Nur bei gesetztem Bit führt der zugehörige Zweig `XGETBV(0)` aus. Die Maske `0x6` verlangt die Betriebssystemunterstützung für XMM- und YMM-Zustand. Der AVX2-Featurepfad prüft zusätzlich CPUID-Blatt 7, Subblatt 0, EBX-Bit 5. Die Anwendung wählt anhand der gemeldeten Prozessorfunktion. Der Reproduktionstest fragte dieselbe GCC-Funktion auf dem Messrechner ab und erhielt einen positiven Wert. [Binäraudit](../../tyres/output/laufzeitanalyse-20261206/cpu-dispatch-032070f/results.json)
+
+## Numerische Gegenprobe und Workerwahl
+
+| Geprüfte Binärdatei | SHA-256 |
+|---|---|
+| Produktions-DLL | `31f21fe55ef3c7e44a9186e5d66c07aca781b4c2d96bb7757fff358144d97d09` |
+| Produktions-MEX | `e3cfc87f1562d7c66821e832b43e549c270b8122e32eb3881d08bb14ef7e627a` |
+| Vollständig neu gebaute SSE2-DLL | `b26178ee2641c3d7ee22e8d1404fc05f71cb30be9e3b0f0d7d26a22b0e8a06f7` |
+
+Beide DLLs erhielten dieselbe Modellgeometrie, Startdynamik, Rampe und Reglerhistorie. Die fünf Aufrufe zu 99, 1, 69, 32 und 99 Schritten überqueren mehrere Refresh- und Abfragegrenzen. In allen zehn Läufen war der SHA-256-Wert über Positionen, Geschwindigkeiten, Kräfte, Kontaktlasten, alle Material- und Rotationsrecords sowie Kontroll-, Historien-, Metrik- und Statusfelder identisch: `09dc431c1c4389d7b9e7e0fffce6af7f09b2eddb54b8813188b8d3dc178782ab`. Pro Konfiguration gab es einen Lauf. Diese Zeiten eignen sich für den Funktionsvergleich. Wiederholte Leistungswerte der früheren Bulk-Isolationsmessung liegen separat vor. [Messdaten](../../tyres/output/laufzeitanalyse-20261206/cpu-dispatch-032070f/results.json) · [Frühere Mehrfachmessung](sport225-avx2-patch-20261206.md)
+
+Der vollständige MATLAB-Aufbau nutzt standardmäßig je vier Worker in den nicht achsensymmetrischen Struktur- und Patchphasen. `structureWorkers` und `patchWorkers` lassen sich unabhängig in 1…8 einstellen. Die Zahl umfasst den aufrufenden Thread. Der Windows-Pool erzeugt entsprechend null bis sieben zusätzliche Threads und prüft vor der parallelen Bearbeitung die Knotentrennung jeder Farbgruppe. Es gibt keine automatische Wahl nach Hersteller oder Kernzahl. Beide DLLs lehnten die Werte 0 und 9 ab. [MATLAB-Einstieg](../../tyres/matlab/functions/tyreBuild.m) · [Vollbuild](../../tyres/tools/tyre_build_grid_full.py) · [C-Workspace](../../tyres/tools/native/rf2_qsa_patch_workspace.c)
+
+Die Hardwaremessung gilt für den Ryzen 7 5800X unter Windows. Der erzwungene SSE2-Build prüft die numerische Ausführung des Fallbacks auf diesem Rechner. Intel-Hardware, eine reale CPU ohne AVX2 und ein Windows-System mit deaktiviertem YMM-Kontext waren nicht Teil des Versuchs. Die MEX wurde binär geprüft, die zehn Trajektorien liefen über die DLL. MATLAB-, Betriebssystem- und optionale Python-Paketversionen haben jeweils eigene Hardwareanforderungen.

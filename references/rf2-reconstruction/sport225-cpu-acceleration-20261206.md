@@ -32,8 +32,9 @@ including JSON encoding in both measurements. The compressed size increased
 from 5,740,672 to 5,836,576 bytes. Decompression returned identical JSON bytes.
 This was an in-memory write and excludes checkpoint files and observation.
 
-The AVX2 processor dispatch and the transfer-inclusive GPU study are documented
-separately. [AVX2 timing and fallback](sport225-avx2-patch-20261206.md) · [CUDA trial](sport225-cuda-coupled-20261206.json)
+The production DLL and MEX were checked for OS-aware AVX2 dispatch. A complete
+SSE2-only rebuild produced bitwise identical states on the AMD test system with
+1, 2, 4, 6 and 8 workers. [Windows x64 CPU verification](sport225-win64-cpu-compatibility-20261206.md) · [AVX2 timing](sport225-avx2-patch-20261206.md) · [CUDA trial](sport225-cuda-coupled-20261206.json)
 
 ## Reuse of packed Patch coefficients
 
