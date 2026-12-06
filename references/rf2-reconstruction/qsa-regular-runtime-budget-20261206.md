@@ -4,7 +4,12 @@ Das Ziel beträgt 43,222 s für einen kalten Aufbau eines einzelnen Reifens. Der
 
 ## Kalter Ausgangslauf auf `3e2bc9e`
 
-Die Quellen und Bibliotheken des regulären, parallel ausgeführten MATLAB-Builds wurden vor dem Start in einem eigenen Verzeichnis fixiert. Der vollständige Strukturabschnitt dauerte 306,00 s. Auf Vorbereitung, Integration, Beobachtung und Checkpoint entfielen 5,55 s, 289,91 s, 8,82 s und 1,43 s. Alle 40 Ergebnisse, der letzte Zustandsdigest und die ersten sieben geprüften Patch-Endbeobachtungen stimmen mit dem früheren regulären Lauf überein. Die Patchmessung lief bei dieser Zwischenprüfung weiter. [Verifizierter Laufabschnitt](../../tyres/output/target43-reference-3e2bc9e/verified-prefix-1.json)
+Die Quellen und Bibliotheken des regulären, parallel ausgeführten MATLAB-Builds wurden vor dem Start in einem eigenen Verzeichnis fixiert. Der vollständige Lauf dauerte 2.430,00 s und erzeugte beide Exporte. Alle 40 Strukturfälle, 110 Patchbeobachtungen und die TGM- und Runtime52-Dateien stimmten mit dem früheren regulären Vollaufbau überein. Der Strukturabschnitt dauerte 306,00 s. Auf Vorbereitung, Integration, Beobachtung und Checkpoint entfielen 5,55 s, 289,91 s, 8,82 s und 1,43 s. In der Patchphase kostete die eigentliche Integration 2.062,86 s, die Einrichtung 36,56 s, Checkpoint und Beobachtung zusammen 13,21 s. Weitere numerische Proben liefen zeitweise auf demselben Rechner. Der neue CPU-Kern wird in einem getrennten Kaltlauf gemessen. [Vollständiger Referenzvergleich](../../tyres/output/target43-reference-3e2bc9e/verified-final.json)
+
+Die Vollprüfung erzeugte beide Exporte unabhängig aus den jeweils
+authentifizierten Beobachtungen. Die erneute Runtime52-Aufbereitung und die
+21 transienten Fahrprogramme lieferten für diese beiden regulären Aufbauten
+dieselben Vergleichswerte. [Export- und Fahrvergleich](../../tyres/output/target43-reference-3e2bc9e/full-pair-with-drive.json)
 
 ## Zusammengebauter CPU-Kern
 
@@ -21,6 +26,12 @@ Strukturzustand in die Patchphase. Im begrenzten Aufruf wurden drei reguläre
 Patchtests abgeschlossen. Schritte, Restkraft, Regler und alle Werte der
 Patchbeobachtungen stimmten mit der früheren Referenz überein.
 [MATLAB-Patchvergleich](../../tyres/output/target43-reference-3e2bc9e/assembled-matlab-parity.json)
+
+Im getrennt gestarteten kalten MATLAB-Lauf des Stands `3e3534b` dauerte die
+Strukturphase 214,99 s. Ihre 946.500 Schritte, alle 40 Beobachtungen und der
+letzte Zustandsdigest stimmen mit dem vollständigen kalten Referenzlauf
+überein. Dieser Zwischenstand enthält noch keine Gesamtzeit des neuen Kerns.
+[Strukturvergleich des aktuellen Kaltlaufs](../../tyres/output/target43-current-3e3534b/verified-structure-prefix.json)
 
 Die getrennten Paarmessungen belegen die Änderung innerhalb der betroffenen
 Phasen. Die axialsymmetrische R1-Integration über 91.000 Schritte sank von

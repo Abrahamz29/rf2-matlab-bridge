@@ -237,6 +237,18 @@ entry.
 python tyres/tools/compare_calculated_grid_native.py --actual path/to/source-calculated.tgm --native path/to/native-calculated.tgm --out path/to/comparison.json
 ```
 
+For two completed source builds, `verify_qsa_full_pair.py` verifies that the
+source and grid agree, authenticates the complete Patch progression, and
+regenerates both exports from each build's observations. The report lists
+errors for each physical quantity and packed compliance component. An explicit
+`--drive-suite` also runs the specified transient programmes on both models.
+The recorded Sport225 suite contains the 21 programmes used in the original
+comparison. [Sport225 comparison inputs](../../tyres/scenarios/qsa_matrix_validation/sport225_full_build_drive_comparison_21.json)
+
+```powershell
+python tyres/tools/verify_qsa_full_pair.py --reference path/to/reference/result.json --candidate path/to/candidate/result.json --library path/to/rf2_native_core.dll --out path/to/pair.json
+```
+
 The native scheduler and measured checkpoints are documented in the
 [Sport225 structural grid evidence](../../references/rf2-reconstruction/sport225-grid-structure-resident-20261206.md).
 

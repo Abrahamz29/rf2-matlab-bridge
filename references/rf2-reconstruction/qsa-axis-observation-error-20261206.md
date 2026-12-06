@@ -1,0 +1,23 @@
+# Einfluss der Geometrieausgabe auf die axiale QSA-Nachgiebigkeit
+
+Im regulären C-Ablauf aktualisiert der achsensymmetrische Solver die aktiven Sektoren während der Integration. Die vollständige Umfangsgeometrie wird beim periodischen Display-Schritt ergänzt. An der Konvergenzgrenze ruft der ursprüngliche Ablauf die Beobachtung vor einer gegebenenfalls fälligen Anzeigeaktualisierung auf. Der Ringbeobachter summiert über alle gespeicherten Sektoren. Ein statischer Startvorschlag ergänzt dagegen die vollständige Geometrie bereits vor seiner nativen Bestätigung. [Controller](../../tyres/tools/native/rf2_qsa_structural_schedule.c) · [Ringbeobachter](../../tyres/reconstruction/qsa_observers.py) · [Versuchsablauf](../../tyres/tools/tyre_build_structure_equilibrium.py)
+
+## Gepaarte Rechnung mit unveränderten C-Testfällen
+
+Für jede Konstruktion wurden dieselben TGM-Eingaben, Lasten und nativen Konvergenzgrenzen verwendet. Der Test vergleicht die drei regulär integrierten axialen Fälle mit den bestehenden Gleichgewichtsvorschlägen nach jeweils 1.000 nativen Bestätigungsschritten. Beide Abläufe starten mit derselben Initialisierung und führen danach ihren jeweiligen Reglerzustand weiter. Jede Endlage wurde zusätzlich in einer Kopie expandiert. `C30` ist die axiale Ringverschiebung nach Abzug der unbelasteten Lage je axialem Drehmoment in m/Nm.
+
+| Konstruktion | Regulärer C30, Original | Kandidaten-C30, Original | Differenz | Regulärer C30, synchronisiert | Kandidaten-C30, synchronisiert | Differenz |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Sport225, 234.100 Pa, 353,15 K, 0 rad²/s² | 5,26266×10⁻⁸ | 6,33058×10⁻⁸ | +20,29 % | 5,96710×10⁻⁸ | 6,33058×10⁻⁸ | +6,09 % |
+| R1 205/50-R15, 210.000 Pa, 348,15 K, 0 rad²/s² | 6,73904×10⁻⁸ | 1,05047×10⁻⁷ | +55,88 % | 9,57831×10⁻⁸ | 1,05047×10⁻⁷ | +9,67 % |
+| S7H-Slick 30/65-18, 190.000 Pa, 363,15 K, 0 rad²/s² | −7,94829×10⁻⁹ | −9,42910×10⁻⁹ | +18,63 % | −9,31298×10⁻⁹ | −9,42910×10⁻⁹ | +1,25 % |
+
+Die gemeinsame Synchronisierung der beiden Endgeometrien vermindert den absoluten C30-Abstand um 65,96 % beim Sport225, 75,40 % beim R1 und 92,16 % beim S7H. Der verbleibende Abstand entspricht 0,090 %, 0,295 % und 0,007 % der jeweiligen Skala `sqrt(C00 * C33)` der synchronisierten regulären Rechnung. Diese Skala macht die kleinen Kopplungswerte mit den gleich dimensionierten Diagonalkombinationen vergleichbar. Export und Wiederaufnahme verwenden die originale Beobachtung. [Sport225 und R1](../../tyres/output/target43-reference-3e2bc9e/verified-axis-observation.json) · [S7H-Slick](../../tyres/output/target43-reference-3e2bc9e/verified-axis-observation-s7h.json) · [Früherer regulärer R1-Vergleich](qsa-native-structure-across-constructions-20261206.md)
+
+## Empfindlichkeit des synchronisierten Ringzentrums
+
+Der Positionsvektor `q` enthält die aktive Ringgeometrie. Aus der statischen nativen Kraftfunktion `F(q)` wurde um den Kandidaten eine Tangente `J` bestimmt. Mit dem analytischen Gradienten `g` des synchronisierten Ringzentrums ergibt das Lösen von `Jᵀ z = g` einen lokalen Zusammenhang zwischen Kraft- und Messwertfehler. Für zwei gegebene Endzustände wurde die beobachtete Differenz mit `zᵀ(F(q_regulär) − F(q_kandidat))` verglichen. Die volle zentrale Differenz benötigte je nach Profilgröße 588 bis 828 Kraftauswertungen. Die gefärbte Bandtangente benötigte 18 Kraftauswertungen. Ihre Prognose wich in den neun Fällen um höchstens 0,000311 µm vom direkt gemessenen synchronisierten Zentrum ab. [Prüfprogramm](../../tyres/tools/verify_qsa_axis_observation.py)
+
+Die Rechnung verwendet die tatsächlich gemessenen Kräfte beider Endzustände und eine lokale Linearisierung. Für eine autonome Annahme der Kandidaten fehlt ein Nachweis zum unbekannten regulären Endzustand. Beim R1-Drehmomentfall betrug der native dynamische Kraftrest 0,0001107 N. An derselben Lage ohne Geschwindigkeit und mit frisch berechneten Materialrotationen ergaben sich 0,0002397 N bei einer dynamischen Abschlussschwelle von 0,0001641 N. Der dynamische Krafttest allein begrenzt somit den statischen, ausgabespezifischen Fehler hier nicht. End-to-End-Abweichungen in Steifigkeit, Kontakt und den Runtime-Daten bleiben separat zu prüfen.
+
+Methodische Grundlage der lokalen Ausgabesensitivität ist die Gewichtung eines Residuals mit einer adjungierten Lösung. Die publizierte Methode motiviert hier die Prüfung der lokalen Tangente an den gemessenen Endzuständen. Abruf am 6. Dezember 2026. [Pierce und Giles, *Adjoint Recovery of Superconvergent Functionals from PDE Approximations*, SIAM Review 42, 2000](https://doi.org/10.1137/S0036144598349423)

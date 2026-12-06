@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 1,
+  "kind": "axisymmetric_finite_boundary_experiment",
+  "date": "2026-12-06",
+  "publicSolverChanged": false,
+  "scope": "Three finite-time native C0-C2 raw observations at zero wheel speed on each of two source-only constructions. Times cover kernel iteration only.",
+  "referenceCore": "79aad4b0edabf10cbdb7bdcfb07733de45f1037f4d46ba94e10c36b5acf03a3b",
+  "sources": {
+    "sport": {
+      "reference": {
+        "steps": [
+          20000,
+          48000,
+          30000
+        ],
+        "actualNodeStateEvaluations": 98000,
+        "seconds": 4.59624599997187,
+        "sourceSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+        "forceErrorsN": [
+          0.00014597656711589103,
+          0.00013241856621409685,
+          0.00016560232559769636
+        ],
+        "completionThresholdsN": [
+          0.00019311250722447982,
+          0.00019311250722447982,
+          0.00019311250722447982
+        ],
+        "displayBeforeFollowingFrame": [
+          21,
+          70,
+          101
+        ],
+        "compliance": {
+          "C00": 2.0864029297093752e-06,
+          "C03": 1.0297635522253062e-07,
+          "C30": 5.262657077345896e-08,
+          "C33": 7.69027226818519e-06
+        },
+        "relativePercent": {
+          "C00": 0.0,
+          "C03": 0.0,
+          "C30": 0.0,
+          "C33": 0.0
+        },
+        "maximumProfileCoordinateDifferenceM": 0.0,
+        "maximumProfileDirectionDifference": 0.0,
+        "maximumRingCenterDifferenceM": 0.0,
+        "maximumRingRotationDifferenceRad": 0.0,
+        "rejectedAttemptedSteps": 0
+      },
+      "tangent256": {
+        "steps": [
+          20000,
+          48000,
+          30000
+        ],
+        "actualNodeStateEvaluations": 98000,
+        "seconds": 3.5216753000277095,
+        "sourceSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+        "forceErrorsN": [
+          0.00010644339531621508,
+          0.0001316160002399404,
+          0.00016560229502353272
+        ],
+        "completionThresholdsN": [
+          0.00019311250722447982,
+          0.00019311250722447982,
+          0.00019311250722447982
+        ],
+        "displayBeforeFollowingFrame": [
+          21,
+          70,
+          101
+        ],
+        "compliance": {
+          "C00": 2.086471566047982e-06,
+          "C03": 1.0298067390275392e-07,
+          "C30": 5.262669826140883e-08,
+          "C33": 7.690272231687096e-06
+        },
+        "relativePercent": {
+          "C00": 0.0032896971926987817,
+          "C03": 0.004193856166279097,
+          "C30": 0.00024225015613499323,
+          "C33": -4.74600803102021e-07
+        },
+        "maximumProfileCoordinateDifferenceM": 1.3806339405064705e-08,
+        "maximumProfileDirectionDifference": 2.947937925434907e-07,
+        "maximumRingCenterDifferenceM": 3.103686717278054e-08,
+        "maximumRingRotationDifferenceRad": 3.6731010722815615e-09,
+        "rejectedAttemptedSteps": 0,
+        "fullIntegrationBulkCalls": 16454,
+        "jacobianConstructions": 385
+      },
+      "guarded": {
+        "steps": [
+          20000,
+          48000,
+          30000
+        ],
+        "actualNodeStateEvaluations": 96502,
+        "seconds": 3.68786139995791,
+        "sourceSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+        "forceErrorsN": [
+          0.00014528135798600074,
+          0.00013476215321587553,
+          0.00016560234294070255
+        ],
+        "completionThresholdsN": [
+          0.00019311250722447982,
+          0.00019311250722447982,
+          0.00019311250722447982
+        ],
+        "displayBeforeFollowingFrame": [
+          21,
+          70,
+          101
+        ],
+        "compliance": {
+          "C00": 2.0862024572963056e-06,
+          "C03": 1.029637469828143e-07,
+          "C30": 5.2626573273074745e-08,
+          "C33": 7.690272265881904e-06
+        },
+        "relativePercent": {
+          "C00": -0.009608518575920932,
+          "C03": -0.012243820136248473,
+          "C30": 4.749721949082186e-06,
+          "C33": -2.9950641966536296e-08
+        },
+        "maximumProfileCoordinateDifferenceM": 2.2368568108888098e-10,
+        "maximumProfileDirectionDifference": 4.290309829624306e-09,
+        "maximumRingCenterDifferenceM": 9.07040285728607e-08,
+        "maximumRingRotationDifferenceRad": 1.073621796026679e-08,
+        "rejectedAttemptedSteps": 3392,
+        "fullIntegrationBulkCalls": 65744,
+        "jacobianConstructions": 233
+      }
+    },
+    "r1": {
+      "reference": {
+        "steps": [
+          20000,
+          46000,
+          25000
+        ],
+        "actualNodeStateEvaluations": 91000,
+        "seconds": 5.636455899977591,
+        "sourceSha256": "8b642f6b8db4c43ab1095771b571314d1a0be33559ec11e15da544ef67456347",
+        "forceErrorsN": [
+          0.000135779417874382,
+          0.00014409233703931596,
+          0.00011071815479699864
+        ],
+        "completionThresholdsN": [
+          0.0001640996890820712,
+          0.0001640996890820712,
+          0.0001640996890820712
+        ],
+        "displayBeforeFollowingFrame": [
+          21,
+          68,
+          94
+        ],
+        "compliance": {
+          "C00": 1.9395480636128895e-06,
+          "C03": 1.142176043467401e-07,
+          "C30": 6.739040395824234e-08,
+          "C33": 5.146565145373642e-06
+        },
+        "relativePercent": {
+          "C00": 0.0,
+          "C03": 0.0,
+          "C30": 0.0,
+          "C33": 0.0
+        },
+        "maximumProfileCoordinateDifferenceM": 0.0,
+        "maximumProfileDirectionDifference": 0.0,
+        "maximumRingCenterDifferenceM": 0.0,
+        "maximumRingRotationDifferenceRad": 0.0,
+        "rejectedAttemptedSteps": 0
+      },
+      "tangent256": {
+        "steps": [
+          20000,
+          46000,
+          25000
+        ],
+        "actualNodeStateEvaluations": 91000,
+        "seconds": 4.824355799995828,
+        "sourceSha256": "8b642f6b8db4c43ab1095771b571314d1a0be33559ec11e15da544ef67456347",
+        "forceErrorsN": [
+          0.00013577551525520377,
+          0.0001440921261765153,
+          0.00011071754536566592
+        ],
+        "completionThresholdsN": [
+          0.0001640996890820712,
+          0.0001640996890820712,
+          0.0001640996890820712
+        ],
+        "displayBeforeFollowingFrame": [
+          21,
+          68,
+          94
+        ],
+        "compliance": {
+          "C00": 1.939548097099392e-06,
+          "C03": 1.1421760681696657e-07,
+          "C30": 6.739045127759884e-08,
+          "C33": 5.14656471442186e-06
+        },
+        "relativePercent": {
+          "C00": 1.7265105567432215e-06,
+          "C03": 2.162737078315047e-06,
+          "C30": 7.021675745289002e-05,
+          "C33": -8.37358062888427e-06
+        },
+        "maximumProfileCoordinateDifferenceM": 5.723754803454995e-13,
+        "maximumProfileDirectionDifference": 2.202413251772839e-11,
+        "maximumRingCenterDifferenceM": 1.1264775679094285e-11,
+        "maximumRingRotationDifferenceRad": 4.530303335161662e-11,
+        "rejectedAttemptedSteps": 0,
+        "fullIntegrationBulkCalls": 15270,
+        "jacobianConstructions": 357
+      },
+      "guarded": {
+        "steps": [
+          20000,
+          46000,
+          25000
+        ],
+        "actualNodeStateEvaluations": 80195,
+        "seconds": 4.011014399933629,
+        "sourceSha256": "8b642f6b8db4c43ab1095771b571314d1a0be33559ec11e15da544ef67456347",
+        "forceErrorsN": [
+          0.00013578334119990963,
+          0.00014409232037761318,
+          0.0001107180695897474
+        ],
+        "completionThresholdsN": [
+          0.0001640996890820712,
+          0.0001640996890820712,
+          0.0001640996890820712
+        ],
+        "displayBeforeFollowingFrame": [
+          21,
+          68,
+          94
+        ],
+        "compliance": {
+          "C00": 1.9395480731152346e-06,
+          "C03": 1.1421760503303093e-07,
+          "C30": 6.739040435345534e-08,
+          "C33": 5.146565127927632e-06
+        },
+        "relativePercent": {
+          "C00": 4.899257444179739e-07,
+          "C03": 6.008625597075934e-07,
+          "C30": 5.864529306620625e-07,
+          "C33": -3.389835745437608e-07
+        },
+        "maximumProfileCoordinateDifferenceM": 5.735412145213559e-13,
+        "maximumProfileDirectionDifference": 1.5198495240120735e-11,
+        "maximumRingCenterDifferenceM": 3.1965523977772747e-12,
+        "maximumRingRotationDifferenceRad": 1.834244344953162e-12,
+        "rejectedAttemptedSteps": 0,
+        "fullIntegrationBulkCalls": 38472,
+        "jacobianConstructions": 327
+      }
+    }
+  },
+  "rawReportSha256": {
+    "modal-sport-reference.json": "d940ede66407f3c94618a2f5d34ff5eb5fac65412f1c991909b9a5239e4fb941",
+    "modal-sport-local.json": "dca81387b5f0409c63087b3553a400e9e11cf7b3e30b54d2001373d8890673a9",
+    "modal-sport-tangent256.json": "a8d15df5a20457c40c440cc6fbdf80fbd9564c530ff8918e77acc952a4cbc711",
+    "modal-sport-tangent256pair4.json": "b53e715f73d3049665d47c71b0eaf04c5be75bcdaa9b58a06f1b3957673774c6",
+    "modal-sport-tangent256pair4v.json": "87bdc9dcf21d7ce147466fcc6e50b0ef50402e8a12b558bb462d9c3a4fb2fc37",
+    "modal-sport-tangent256pair4vstablecycle.json": "dec07fff6dcefba7829ceb531cf33f8ba68cc48298b1d634943c489347832dcb",
+    "modal-sport-guarded.json": "1b1f2ffa928b450682755c33a25ed6957ba1af492a11a51e0bc84dd93081d8ff",
+    "modal-r1-reference.json": "bab2969da4e950eece3b7ab291cc4333c65c70d5718fb0710901b45bf58b807a",
+    "modal-r1-local.json": "da0b4668c3d62c334379dceaf9e5134b49595183ac1704e87b308a0e1d7a7152",
+    "modal-r1-tangent256.json": "53e435685dd20bdd64f2d2cecf7e883651f6a7ba344aa8af727ae326d9a5086e",
+    "modal-r1-tangent256pair4.json": "3fc0bbc0b7ce8bc58d5c6db8e9eca805cde0f2b4c62cd1c3df06931574481773",
+    "modal-r1-tangent256pair4v.json": "b0ffd924f905a9b77da02464ed229c5a9322284e821a852b3b2841706e407686",
+    "modal-r1-tangent256pair4vstablecycle.json": "52cc88f26558629efa166bd3c6bb281aaa5030549b37379a5fef823858101e69",
+    "modal-r1-guarded.json": "55737e16c38dad68d5ec69b37c9b63bccdda9eac9ed3f8885121a38495830689",
+    "modal-sport-tangent0.json": "d7ff39c2a906a2026d9cfd2175724ef1759ed3c93743c15942de7f82d5e5bda9"
+  },
+  "experimentSourceSha256": {
+    "modal.py": "0397c87d82bbc47aac157c8632731601107a4aeba9bdb97614d71ee4640dd3de",
+    "guarded.py": "26a1fd80b8195e9770cf726531da034be4ac8f0f551f2ad2c7de3bf60e478477",
+    "pair.h": "5b05f04e265f67c06e6b2948dc7b1ee99ca7df31394476a4e6242ce7c29e8994",
+    "tangent.h": "a1ae0aa6a2097a64b255bd39298de92f043368e79e4697c39b7eef069dc1d5f1",
+    "make_tangent.py": "fc1f5ef5c786fd366c1d721f8e436cddf0f7140ede108fee04157e1ed789c522",
+    "make_lab.py": "12a75f10c8da5ad10bed036ae446c2918ed17f136e0f2ed048480313735cba17",
+    "compare.py": "ef13727c93294059df46340c14b2232ab210e8ac8d7d9edd1b82be7a69f9ccb4",
+    "modal_summary.py": "16871ce0e6e2a048e9a04c223c7db666397f7672f79f21b3060c5594b5b26e25",
+    "reproduce_modal.py": "558bfac9007340ace2c7b099f3f77e6417690114596d8b1582ea776457e2e2cc"
+  }
+}

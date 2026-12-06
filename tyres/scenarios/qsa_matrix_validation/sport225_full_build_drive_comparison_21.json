@@ -1,0 +1,340 @@
+{
+  "sourceSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+  "policy": {
+    "cp_boundary_policy": [
+      1.0,
+      0.0,
+      1.0,
+      1.0
+    ],
+    "initializer_wear_scale": 1.0,
+    "rotation_counter": 0
+  },
+  "cases": [
+    {
+      "programme": {
+        "steps": 64,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 239600.0,
+        "gas_temperature_k": 358.15,
+        "slip_ratio": 0.1,
+        "camber_deg": 0.0,
+        "lateral_velocity_m_s": 0.0,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 8.201088577129745,
+        "deflection_m": 0.008
+      }
+    },
+    {
+      "programme": {
+        "steps": 64,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 239600.0,
+        "gas_temperature_k": 358.15,
+        "slip_ratio": 0.15,
+        "camber_deg": 2.0,
+        "lateral_velocity_m_s": 0.5,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 7.844519508558888,
+        "deflection_m": 0.006
+      }
+    },
+    {
+      "programme": {
+        "steps": 64,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 239600.0,
+        "gas_temperature_k": 358.15,
+        "slip_ratio": 0.1,
+        "camber_deg": 0.0,
+        "lateral_velocity_m_s": 0.0,
+        "wear_enabled": true,
+        "thermal_enabled": true,
+        "longitudinal_velocity_m_s": 8.201088577129745,
+        "deflection_m": 0.002
+      }
+    },
+    {
+      "programme": {
+        "steps": 96,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 236850.0,
+        "gas_temperature_k": 355.65,
+        "slip_ratio": 0.1,
+        "camber_deg": 0.0,
+        "lateral_velocity_m_s": 0.0,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 5.6,
+        "deflection_m": 0.008
+      }
+    },
+    {
+      "programme": {
+        "steps": 96,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 236850.0,
+        "gas_temperature_k": 355.65,
+        "slip_ratio": -0.1,
+        "camber_deg": 2.0,
+        "lateral_velocity_m_s": 0.5,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 5.6,
+        "deflection_m": 0.006
+      }
+    },
+    {
+      "programme": {
+        "steps": 96,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 236850.0,
+        "gas_temperature_k": 360.65,
+        "slip_ratio": 0.1,
+        "camber_deg": 0.0,
+        "lateral_velocity_m_s": 0.0,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 9.3,
+        "deflection_m": 0.008
+      }
+    },
+    {
+      "programme": {
+        "steps": 96,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 236850.0,
+        "gas_temperature_k": 360.65,
+        "slip_ratio": -0.1,
+        "camber_deg": 2.0,
+        "lateral_velocity_m_s": 0.5,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 9.3,
+        "deflection_m": 0.006
+      }
+    },
+    {
+      "programme": {
+        "steps": 96,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 242350.0,
+        "gas_temperature_k": 355.65,
+        "slip_ratio": 0.1,
+        "camber_deg": 0.0,
+        "lateral_velocity_m_s": 0.0,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 9.3,
+        "deflection_m": 0.008
+      }
+    },
+    {
+      "programme": {
+        "steps": 96,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 242350.0,
+        "gas_temperature_k": 355.65,
+        "slip_ratio": -0.1,
+        "camber_deg": 2.0,
+        "lateral_velocity_m_s": 0.5,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 9.3,
+        "deflection_m": 0.006
+      }
+    },
+    {
+      "programme": {
+        "steps": 96,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 242350.0,
+        "gas_temperature_k": 360.65,
+        "slip_ratio": 0.1,
+        "camber_deg": 0.0,
+        "lateral_velocity_m_s": 0.0,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 5.6,
+        "deflection_m": 0.008
+      }
+    },
+    {
+      "programme": {
+        "steps": 96,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 242350.0,
+        "gas_temperature_k": 360.65,
+        "slip_ratio": -0.1,
+        "camber_deg": 2.0,
+        "lateral_velocity_m_s": 0.5,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 5.6,
+        "deflection_m": 0.006
+      }
+    },
+    {
+      "programme": {
+        "steps": 96,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 239600.0,
+        "gas_temperature_k": 355.65,
+        "slip_ratio": 0.1,
+        "camber_deg": 0.0,
+        "lateral_velocity_m_s": 0.0,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 10.1,
+        "deflection_m": 0.008
+      }
+    },
+    {
+      "programme": {
+        "steps": 96,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 239600.0,
+        "gas_temperature_k": 355.65,
+        "slip_ratio": -0.1,
+        "camber_deg": 2.0,
+        "lateral_velocity_m_s": 0.5,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 10.1,
+        "deflection_m": 0.006
+      }
+    },
+    {
+      "programme": {
+        "steps": 96,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 239600.0,
+        "gas_temperature_k": 360.65,
+        "slip_ratio": 0.1,
+        "camber_deg": 0.0,
+        "lateral_velocity_m_s": 0.0,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 6.8,
+        "deflection_m": 0.008
+      }
+    },
+    {
+      "programme": {
+        "steps": 96,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 239600.0,
+        "gas_temperature_k": 360.65,
+        "slip_ratio": -0.1,
+        "camber_deg": 2.0,
+        "lateral_velocity_m_s": 0.5,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 6.8,
+        "deflection_m": 0.006
+      }
+    },
+    {
+      "programme": {
+        "steps": 96,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 234850.0,
+        "gas_temperature_k": 354.15,
+        "slip_ratio": 0.1,
+        "camber_deg": 0.0,
+        "lateral_velocity_m_s": 0.0,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 4.0,
+        "deflection_m": 0.008
+      }
+    },
+    {
+      "programme": {
+        "steps": 96,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 234850.0,
+        "gas_temperature_k": 354.15,
+        "slip_ratio": -0.1,
+        "camber_deg": 2.0,
+        "lateral_velocity_m_s": 0.5,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 4.0,
+        "deflection_m": 0.006
+      }
+    },
+    {
+      "programme": {
+        "steps": 96,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 244350.0,
+        "gas_temperature_k": 362.15,
+        "slip_ratio": 0.1,
+        "camber_deg": 0.0,
+        "lateral_velocity_m_s": 0.0,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 10.1,
+        "deflection_m": 0.008
+      }
+    },
+    {
+      "programme": {
+        "steps": 96,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 244350.0,
+        "gas_temperature_k": 362.15,
+        "slip_ratio": -0.1,
+        "camber_deg": 2.0,
+        "lateral_velocity_m_s": 0.5,
+        "wear_enabled": false,
+        "thermal_enabled": false,
+        "longitudinal_velocity_m_s": 10.1,
+        "deflection_m": 0.006
+      }
+    },
+    {
+      "programme": {
+        "steps": 480,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 239600.0,
+        "gas_temperature_k": 358.15,
+        "slip_ratio": -0.075,
+        "camber_deg": 0.0,
+        "lateral_velocity_m_s": 0.0,
+        "wear_enabled": true,
+        "thermal_enabled": true,
+        "longitudinal_velocity_m_s": 8.201088577129745,
+        "deflection_m": 0.005
+      }
+    },
+    {
+      "programme": {
+        "steps": 480,
+        "nominal_radius_m": 0.3189474940299988,
+        "gauge_pressure_pa": 239600.0,
+        "gas_temperature_k": 358.15,
+        "slip_ratio": 0.1,
+        "camber_deg": 1.5,
+        "lateral_velocity_m_s": 0.4,
+        "wear_enabled": true,
+        "thermal_enabled": true,
+        "longitudinal_velocity_m_s": 8.201088577129745,
+        "deflection_m": 0.006
+      }
+    }
+  ],
+  "provenance": {
+    "programmes": {
+      "path": "tyres/output/laufzeitanalyse-20261206/release-complete-comparison.json",
+      "sha256": "2484b5b1e1794b76bb5b350f72e40eaa48968f7392bcc35c72696fc8c76f8e62"
+    },
+    "constructorPolicy": {
+      "path": "tyres/output/tyre-build/sport225-full-comparison-20261206/parallel-matlab-runtime.json",
+      "sha256": "afba12ea63bc169b33d7d16d6c8f52ab851681ad7111028350136c636f311f61"
+    }
+  }
+}

@@ -31,6 +31,13 @@ Physical agreement remains open for R1. A direct A/B with identical source, cali
 
 ## Numerical and format limits
 
+In a subsequent diagnostic, the R1 reference and candidate endpoint geometries
+were expanded independently before measuring the ring. The C30 difference fell
+from 55.88% in the original observer to 9.67% in the synchronized observer.
+The original measurement remains the export and replay reference. Comparisons
+on Sport225 and S7H show the same contribution from the observation cadence.
+[Paired geometry and force-sensitivity analysis](qsa-axis-observation-error-20261206.md)
+
 - The mesh uses a periodic, equally spaced circumferential ring from the TGM source initializer. Both sides of the profile may have different geometry, tread, plies and stiffness. The axisymmetric reduction represents circumferentially symmetric geometry and loads. It uses no left/right profile reflection. [Source initialization](../../tyres/reconstruction/qsa_source_init.py) · [Mesh connectivity](../../tyres/reconstruction/qsa_initialization.py)
 - The full native force implementation accepts at least four even-numbered sections, at least two profile nodes and at least two layers. The particular Fourier preconditioner needs five distinct stencil sectors, so its smallest admitted even ring has six sectors. The preconditioner is built around the current point's unloaded axisymmetric state. The fresh physical residual and original 100-step full-grid or 1,000-step axisymmetric controller decide acceptance. An unsuccessful Newton or Krylov trial falls back to original integration. [Native full-force guard](../../tyres/tools/native/rf2_qsa_fast.c) · [Equilibrium solver](../../tyres/tools/tyre_build_structure_equilibrium.py)
 - The generalized LookupV2 observer selects the outermost layer for a source with at least two layers. The three-layer comparison above exercises mesh construction only. Complete three-layer structural, patch and runtime parity require further validation. Odd section counts and unexpanded mirror or inlay directives remain outside the tested complete build path. [LookupV2 observer](../../tyres/reconstruction/qsa_lookup_profile_direction.py) · [Source initializer](../../tyres/reconstruction/qsa_source_init.py)
