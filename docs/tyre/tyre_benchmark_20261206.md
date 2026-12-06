@@ -289,6 +289,21 @@ mit höchstens 0,000728 N Abstand und Momentkomponenten mit höchstens
 Sturz und 0,5 m/s Quergeschwindigkeit. Der MATLAB-Aufruf mit vollständigen
 Verläufen dauerte 1,321 s. [Realtime-Vergleich der erzeugten TGM](../../references/rf2-reconstruction/sport225-parallel-full-20261206.json)
 
+### Vollständiger Sport225-Lauf mit AVX2 und sechs Patch-Workern
+
+Der vollständige MATLAB-Aufruf aus der Eingabe-TGM dauerte **41 min 18 s**.
+Das sind **45,1 % weniger Wandzeit** als im vorherigen Vier-Worker-Lauf
+bei unterschiedlicher Hintergrundlast. Die Strukturphase nutzte vier
+Worker für die nicht achsensymmetrischen Fälle und benötigte 378,73 s.
+Die Patch-Solverzeit sank auf 1.843,27 s, das Schreiben der
+Patch-Checkpoints auf 52,18 s.
+
+Alle 40 Strukturbeobachtungen und die Prüfsumme des Strukturendzustands
+stimmen mit dem Vier-Worker-Lauf überein. Alle 110 Patch-Beobachtungen,
+Schrittzahlen, Reglerwerte und Kraftabfragen stimmen ebenfalls überein.
+Die erzeugte TGM und Runtime52 sind bytegleich zum Vier-Worker-Lauf.
+[Vollständiger CPU-Vergleich](../../references/rf2-reconstruction/sport225-cpu-full-20261206.json)
+
 ### Frühere Sport225-Läufe
 
 Die erste vollständige Quellrechnung desselben Rasters benötigte mit dem

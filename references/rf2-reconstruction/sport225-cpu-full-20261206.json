@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-06",
+  "sourceVersion": "6bfd944",
+  "scope": "Fresh MATLAB tyreBuild qsa_full of a single Sport225 on the verified eight-point grid through all 40 structure and 110 Patch cases and the final exports.",
+  "hardware": "Windows x64, AMD Ryzen 7 5800X",
+  "matlab": "R2025b",
+  "workers": {
+    "nonAxisymmetricStructure": 4,
+    "patch": 6
+  },
+  "sourceTgmSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+  "nativeLibrarySha256": "31f21fe55ef3c7e44a9186e5d66c07aca781b4c2d96bb7757fff358144d97d09",
+  "calculatedTgmSha256": "3d948709422c7de12aeed8bf69bceeafde2db120365b5566192f3f8cbd1b258a",
+  "runtime52Sha256": "de2f0ce1cdde77b0418a19385ed340ac09b88ea7ba650a91e39d1b0db66d11c8",
+  "seconds": {
+    "matlabWall": 2477.7278677,
+    "priorFourPatchWorkerMatlabWall": 4510.0953018,
+    "structureWall": 378.72542500001146,
+    "structure": {
+      "setup": 69.21635140030412,
+      "solver": 298.09669229993597,
+      "observation": 9.656021699891426,
+      "checkpoint": 1.447668899956625
+    },
+    "patch": {
+      "admission": 1.1005310000036843,
+      "setup": 157.2639661997091,
+      "solver": 1843.2664902001852,
+      "checkpoint": 52.18064899992896,
+      "observation": 39.80978250002954,
+      "reductionAndExport": 2.0625196000328287
+    }
+  },
+  "reference": "sport225-parallel-full-20261206.json",
+  "wallReductionPercent": 45.06262724179848,
+  "wallSpeedup": 1.8202545003405017,
+  "timingConditions": "Elapsed times reflect the actual runs. Background load differed. Other short performance experiments overlapped portions of the new run.",
+  "parity": {
+    "structuralSteps": 946500,
+    "patchSteps": 1543900,
+    "equalStructureObservations": 40,
+    "equalStructureTerminalStateDigest": true,
+    "equalPatchObservationsStepCountsControllersAndGetters": 110,
+    "bitwiseCalculatedTgm": true,
+    "bitwiseRuntime52": true
+  },
+  "rawSummary": "tyres/output/laufzeitanalyse-20261206/optimized-full-result.json",
+  "reproducer": "tyres/output/laufzeitanalyse-20261206/run_optimized_sport225.m"
+}
