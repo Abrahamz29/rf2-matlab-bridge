@@ -63,9 +63,11 @@ regulären Vollnetzfall überein.
 [R1](../../tyres/output/ultra-structure-grid-reuse/production-r1.json)
 
 Der unabhängige Vollvergleich rekonstruierte die Endresiduen
-und beide Exportdateien. In den 21 Fahrprogrammen betrugen
-die größten Abweichungen zur regulären Rechnung 34,22 N und
-10,70 Nm am Kontakt sowie 25,40 N und 3,01 Nm an der Nabe.
+und beide Exportdateien. Die größten absoluten Abweichungen
+am Kontakt entsprachen 4,27 % der jeweiligen Referenzspitzen
+derselben Achse und desselben Fahrprogramms. Die normierte
+Auswertung unten hat für beide Aufbauten dieselben Maxima auf
+zwei Nachkommastellen.
 [Vollvergleich](../../tyres/output/ultra-fast-analytic-tangent-cold/full-pair-with-drive.json)
 
 ## Kaltlauf mit statischer Vorberechnung
@@ -98,12 +100,28 @@ die native Prüfung. Die Patchphase benötigte insgesamt
 [Quell- und Bibliothekshashes](../../tyres/output/ultra-fast-static-prefetch-cold/source-version.json)
 
 Der unabhängige Prüfer validierte alle Patch-Endresiduen und
-rekonstruierte die beiden Exporte. Über die 21 Fahrprogramme
-betrugen die größten Abweichungen zur regulären Rechnung
-34,22 N und 10,70 Nm am Kontakt sowie 25,40 N und 3,01 Nm an
-der Nabe. Die Patch-Kontaktmasken blieben gleich. Vier
-archivierte Aufbauten ließen sich mit ihren jeweiligen
-ursprünglichen TGM- und Runtime52-Bytes erneut exportieren.
+rekonstruierte die beiden Exporte. In jedem der 21 Fahrprogramme
+teilt der Vergleich die größte punktweise Abweichung einer
+Komponente durch deren höchste absolute Referenz über dieselbe
+Zeitspanne. Diese Übersicht kennzeichnet Komponenten mit weniger
+als 1 % des stärksten Referenzpeaks derselben Größe im jeweiligen
+Programm als schwache Referenzen. Der Grenzwert dient der
+Darstellung der Prozentwerte.
+
+| Größe | Größte normierte Abweichung bei Referenzen ab 1 % | Abweichung und Referenzpeak im selben Fall | Schwache Referenzen |
+|---|---:|---|---:|
+| Kontaktkraft | 4,27 % | 34,22 N bei 800,45 N | 11 von 63 |
+| Kontaktmoment | 39,16 % | 1,37 Nm bei 3,49 Nm | 25 von 63 |
+| Nabenkraft | 1,49 % | 11,81 N bei 792,14 N | 10 von 63 |
+| Nabenmoment | 10,44 % | 0,93 Nm bei 8,90 Nm | 22 von 63 |
+
+Die größte absolute Abweichung des Kontaktmoments betrug
+10,70 Nm bei 250,60 Nm Referenz, entsprechend 4,27 %. Die größte
+absolute Momentabweichung unter den schwachen Kontaktreferenzen
+betrug 1,71 Nm bei 1,77 Nm Referenz. Die Patch-Kontaktmasken
+blieben gleich. Vier archivierte Aufbauten ließen sich mit ihren
+jeweiligen ursprünglichen TGM- und Runtime52-Bytes erneut
+exportieren.
 [Vollvergleich](../../tyres/output/ultra-fast-static-prefetch-cold/full-pair-with-drive.json) ·
 [Archiv-Exporte](../../tyres/output/ultra-fast-static-prefetch-cold/archive-reexport-verified.json)
 
