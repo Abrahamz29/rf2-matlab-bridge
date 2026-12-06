@@ -51,29 +51,34 @@ class ConfirmedState:
     group_cells: tuple
 
 
-def confirmed_progress(trial):
+def confirmed_progress(trial, *, short_metric=None):
     """Capture a successful pilot before its native view is released."""
     if getattr(trial.library, "fast_io", None) is None:
         return None
+    if short_metric is not None and trial.steps in (20, 40):
+        return converged_progress(trial, short_metric=short_metric)
     if trial.steps != 100:
         raise ValueError("A confirmed native 100-step Patch is required")
     return converged_progress(trial)
 
 
-def converged_progress(trial):
+def converged_progress(trial, *, short_metric=None):
     """Capture a completed native Patch boundary before it is materialized or reset."""
     io = getattr(trial.library, "fast_io", None)
     if io is None:
         return None
-    if (trial.steps <= 0 or trial.steps % 100 or trial.recent_completion is None
-            or not trial.recent_completion.complete):
+    short = short_metric is not None
+    if short and (trial.steps not in (20, 40) or not short_metric.complete or trial.recent_completion is not None):
+        raise ValueError("Invalid shortened Patch confirmation")
+    if not short and (trial.steps <= 0 or trial.steps % 100 or trial.recent_completion is None
+                      or not trial.recent_completion.complete):
         raise ValueError("A complete native Patch convergence boundary is required")
     trial._read_view()
     view = trial.view
     steps, complete, valid, _, counter, _ = view.status
     group_cells = tuple(map(len, trial.state.bulk_groups))
     count = view.count
-    if (steps != trial.steps or not valid or not complete or counter != steps - 1
+    if (steps != trial.steps or (bool(valid), bool(complete)) != (not short, not short) or counter != steps - 1
             or count != len(trial.state.masses) or len(group_cells) != 8
             or sum(group_cells) != view.cell_count or not view.cell_count):
         raise ValueError("Confirmed native Patch dimensions or counters differ")
@@ -88,7 +93,7 @@ def converged_progress(trial):
         trial.feedback.width_parameter, positions, velocities, forces, rotations.raw, group_cells)
     current, previous, prior, reference, stagnant = view.history
     history = AdaptiveHistory(int(current), previous, prior, reference, int(stagnant))
-    return PatchContactProgress(state, tuple(view.contact[:count]), history, steps, trial.recent_completion,
+    return PatchContactProgress(state, tuple(view.contact[:count]), history, steps, short_metric if short else trial.recent_completion,
                                 "converged_block", trial.getter_calls)
 
 

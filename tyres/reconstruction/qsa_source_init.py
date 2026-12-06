@@ -3,6 +3,8 @@
 Algorithm-level reconstruction. Some inlined ply arithmetic is represented by
 997350's shared formula; last-bit equality to every inlined branch is not claimed.
 """
+from contextlib import contextmanager
+from contextvars import ContextVar
 import math
 from dataclasses import replace
 try:
@@ -48,6 +50,19 @@ def ply_schedule_with_volume_mode(angle,flags,lengths,weights):
         result.extend(((first,(1.-fraction)*weights[first],divide),
                        (second,weights[second]*fraction,divide)))
     return tuple(result)
+
+
+_bulk_mesh = ContextVar("qsa_source_bulk_mesh", default=None)
+
+
+@contextmanager
+def source_mass_scope(model, constructor):
+    """Use a verified optional constructor only for this model in this execution context."""
+    token = _bulk_mesh.set((model, constructor) if constructor is not None else None)
+    try:
+        yield
+    finally:
+        _bulk_mesh.reset(token)
 
 
 def initialize_source(model,*,temperature=298.15,section_count=None,layer_count=None):
@@ -106,17 +121,22 @@ def initialize_source(model,*,temperature=298.15,section_count=None,layer_count=
                     continue
                 accumulate_ply(profiles,i,direction,weight,thickness,reference,material,
                                divide_current_volume=divide_volume)
-    mesh=build_mesh(inner,outer,section_count=sections,layer_count=layers)
-    positions=tuple(p.position for p in mesh);masses=[1.1754943508222875e-38]*len(mesh);volumes=[0.]*len(mesh)
     def index(s,l,p):return ((s%sections)*layers+l)*n+p
-    for s in range(sections):
-        for layer in range(layers-1):
-            for p in range(n-1):
-                ids=(index(s,layer,p),index(s,layer,p+1),index(s,layer+1,p),index(s,layer+1,p+1),
-                     index(s+1,layer,p),index(s+1,layer,p+1),index(s+1,layer+1,p),index(s+1,layer+1,p+1))
-                density=(bulk[p+1].sample(298.15).values[0]+bulk[p].sample(298.15).values[0])*.5
-                m,v=hex_mass_contributions([positions[j] for j in ids],density,initial_masses=[masses[j] for j in ids],initial_volumes=[volumes[j] for j in ids])
-                for j,mass,volume in zip(ids,m,v):masses[j]=mass;volumes[j]=volume
+    scoped = _bulk_mesh.get()
+    native = scoped[1](inner, outer, sections, layers, bulk) if scoped is not None and scoped[0] is model else None
+    if native is None:
+        mesh=build_mesh(inner,outer,section_count=sections,layer_count=layers)
+        positions=tuple(p.position for p in mesh);masses=[1.1754943508222875e-38]*len(mesh);volumes=[0.]*len(mesh)
+        for s in range(sections):
+            for layer in range(layers-1):
+                for p in range(n-1):
+                    ids=(index(s,layer,p),index(s,layer,p+1),index(s,layer+1,p),index(s,layer+1,p+1),
+                         index(s+1,layer,p),index(s+1,layer,p+1),index(s+1,layer+1,p),index(s+1,layer+1,p+1))
+                    density=(bulk[p+1].sample(298.15).values[0]+bulk[p].sample(298.15).values[0])*.5
+                    m,v=hex_mass_contributions([positions[j] for j in ids],density,initial_masses=[masses[j] for j in ids],initial_volumes=[volumes[j] for j in ids])
+                    for j,mass,volume in zip(ids,m,v):masses[j]=mass;volumes[j]=volume
+    else:
+        positions, masses, volumes = native
     for s in range(sections):
         for p in range(n):
             j=index(s,0,p)

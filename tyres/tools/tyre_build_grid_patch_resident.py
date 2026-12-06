@@ -143,10 +143,11 @@ class ResidentGridPatch:
     A fresh process verifies and decodes the checkpoint from disk.
     """
 
-    def __init__(self, structural_result, library, *, workers=1, start_policy="reference"):
+    def __init__(self, structural_result, library, *, workers=1, start_policy="reference", short_patch_confirmation=False):
         if type(workers) is not int or not 1 <= workers <= MAX_WORKERS:
             raise ValueError(f"Patch workers must be an integer in 1..{MAX_WORKERS}")
-        self.source = legacy.admit_structure(structural_result, library, start_policy=start_policy)
+        self.source = legacy.admit_structure(structural_result, library, start_policy=start_policy,
+                                             short_patch_confirmation=short_patch_confirmation)
         self.start_policy = start_policy
         self.equilibrium = None
         self._fast_binding = None

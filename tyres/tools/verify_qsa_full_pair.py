@@ -107,6 +107,19 @@ def _continuation_policy(report, identity):
 
 def _experimental_policy(report, identity, st):
     continuation = _continuation_policy(report, identity)
+    if "shortPatchConfirmation" in identity:
+        if (report.get("shortPatchConfirmationRequested") is not True
+                or report.get("shortPatchConfirmationEffective") is not True
+                or report.get("shortPatchConfirmationFallbackReason") != ""):
+            raise ValueError("Short Patch full result differs from the solver bound in its checkpoints")
+    elif report.get("shortPatchConfirmationRequested") is True:
+        if (report.get("solveModeRequested") != "ultra_fast"
+                or report.get("shortPatchConfirmationEffective") is not False
+                or report.get("shortPatchConfirmationFallbackReason") not in
+                    ("short_confirmation_backend_unavailable", "ultra_fast_numpy_scipy_unavailable")):
+            raise ValueError("Invalid fallback from requested short Patch confirmation")
+    elif any(key in report for key in ("shortPatchConfirmationEffective", "shortPatchConfirmationFallbackReason")):
+        raise ValueError("Unrequested short Patch confirmation diagnostics")
     requested, effective = report.get("solveModeRequested"), report.get("solveModeEffective")
     if requested == "ultra_fast" and effective in ("fast", "reference"):
         experimental_fields = ("experimental", "patchStartPolicy", "patchEquilibriumSelections", "patchNativeWorkSteps",
@@ -141,6 +154,10 @@ def _continuation_steps(entry, accepted_ancestors, *, policy="continuation"):
     ordinal, case, test = entry["ordinal"], entry["case"], entry["test"]
     invocation, steps = entry["invocationSteps"], entry["patchSteps"]
     resumed = entry["resumedFromManifestSha256"]
+    short = False
+    if policy == "equilibrium" and entry["complete"] and steps in (20, 40):
+        from tyres.tools.tyre_build_short_confirmation import validate_short_report
+        short = validate_short_report(entry)
     if (type(invocation) is not int or type(steps) is not int or not 0 < invocation <= steps
             or ((resumed is None) != (steps == invocation)) or (resumed is not None and not _sha256(resumed))):
         raise ValueError(f"Invalid fresh/resumed Patch step counts at {ordinal}")
@@ -164,7 +181,7 @@ def _continuation_steps(entry, accepted_ancestors, *, policy="continuation"):
                   else "sparse_patch_equilibrium_reuse_v1")
         if (resumed is not None or diag.get("method") != method
                 or selected not in ("reference", "equilibrium") or type(pilot) is not int
-                or pilot < 0 or pilot % 100):
+                or pilot < 0 or (pilot % 100 and not (short and (pilot - steps) % 100 == 0))):
             raise ValueError(f"Invalid {policy} attempt at {ordinal}")
         versions = prov["grid"]["patchSolverLibraries"]
         if "analyticalTangents" in diag:
@@ -206,7 +223,7 @@ def _continuation_steps(entry, accepted_ancestors, *, policy="continuation"):
     accepted = selected == "equilibrium"
     if accepted:
         completion = entry["completion"]
-        if (branch != "certified_patch_equilibrium" or not entry["complete"] or steps != 100
+        if (branch != "certified_patch_equilibrium" or not entry["complete"] or (steps != 100 and not short)
                 or pilot < steps or diag.get("nativeResidualN") != completion["combined_error"]
                 or diag.get("nativeThresholdN") != completion["threshold"]
                 or not math.isfinite(completion["combined_error"])
@@ -581,7 +598,14 @@ def verify_build(path, report, model, conditions, library):
         raise ValueError("Final Patch progress does not match the complete chain")
     # This recomputes each case's source controls and plane sweep. The renderer
     # verifies the case forces, source conditions, thresholds, checksums and runtime table.
-    output = grid.render(CalculatedTgmEncoder(library, archived_source=model.source), cases)
+    short_encoder = None
+    if "shortPatchConfirmation" in cid:
+        from tyres.tools.tyre_build_short_confirmation import SOURCE, encoder_identity, load_encoder
+        short_encoder = load_encoder(library)
+        if (short_encoder is None or encoder_identity(short_encoder) != cid["shortPatchConfirmation"]
+                or cid["sources"].get(SOURCE) != digest(patch.ROOT / SOURCE)):
+            raise ValueError("Short Patch archive requires its authenticated encoder and confirmation source")
+    output = grid.render(CalculatedTgmEncoder(library, archived_source=model.source, short_encoder=short_encoder), cases)
     if (
         output.deflection_step != export["midDeflectionStepM"]
         or Path(export["calculatedTgm"]).resolve() != Path(report["calculatedTgm"]).resolve()

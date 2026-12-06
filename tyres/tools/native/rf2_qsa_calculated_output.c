@@ -109,7 +109,12 @@ static int check_patch(const rf2_calculated_patch *patch, unsigned index,
         !equal_double(patch->deflection_step, step) || !finite_array(patch->r, 16) ||
         !finite_array(patch->load_volume, 20)) return RF2_CALCULATED_INVALID;
     for (int k = 0; k < 10; ++k) {
-        if (!completed(&patch->completion[k], 100, threshold)) return RF2_CALCULATED_INCOMPLETE;
+        unsigned block = 100;
+#ifdef RF2_QSA_SHORT_PATCH_ENCODER
+        unsigned steps = patch->completion[k].steps;
+        if (index && (steps == 20 || steps == 40)) block = steps;
+#endif
+        if (!completed(&patch->completion[k], block, threshold)) return RF2_CALCULATED_INCOMPLETE;
         if (patch->load_volume[2 * k] < 0.0 || patch->load_volume[2 * k + 1] <= 0.0) {
             return RF2_CALCULATED_INVALID;
         }

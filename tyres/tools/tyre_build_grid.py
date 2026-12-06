@@ -12,6 +12,7 @@ from tyres.reconstruction.native_bulk import NativeHexForce
 from tyres.reconstruction.native_bulk_batch import NativeBulkBatch
 from tyres.reconstruction.native_structural_schedule import NativeStructuralSchedule
 from tyres.reconstruction import native_structural_schedule, qsa_patch_resident, qsa_structural_preparation_cache
+from tyres.reconstruction.qsa_source_init import source_mass_scope
 from tyres.reconstruction.qsa_automated import AdaptiveHistory
 from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS, PatchWorkspaceLibrary, ResidentPatch
 from tyres.reconstruction.qsa_structural_preparation_cache import StructuralPreparationCache
@@ -30,6 +31,8 @@ CASE_LIMIT = 60000
 CONDITION_KEYS = ("gauge_pressure", "temperature", "rotation_squared")
 _PREVIOUS_GRID_ADAPTERS = {
     "gridBackendSha256": {
+        "a2f2cae59789c8637e7eac2491af96709ec90654b3e2cf8c87bd06827ff4e31a",
+        "b922aedcfd5ab3588e82622c2a755a33024f592b90d329dc44c9cbf8912187d0",
         "54a2e9e8b489f010c923a2d5707f6f4d115d9c2023f6a06c3c09698e6b589f0e",
         "b378b564d91f742962648b887e0840e4b305b9e429fb91223ed79562b65f5bc5",
         "db89783b38049d7192bb86964e4bcd753c602950a02eef04d6ccdbb65aa50650",
@@ -108,6 +111,11 @@ def grid_solver_identity(model, workspace, accelerator=None, *, source_preparati
     if accelerator is not None:
         accelerator.configure_source(workspace.path)
         identity["structuralEquilibrium"] = accelerator.identity
+        if getattr(accelerator, "source", None) is not None:
+            from tyres.tools.tyre_build_source_mass import load_source_mass
+            accelerator.source_mass = load_source_mass(model, workspace.path)
+            if accelerator.source_mass is not None:
+                identity["structuralSourceMass"] = accelerator.source_mass.identity
     if source_preparation is not None:
         identity["structuralSourcePreparation"] = source_preparation.identity
     return identity
@@ -122,6 +130,9 @@ def matches_solver_identity(actual, expected):
     if not matches_structure_provenance(provenance, expected["provenance"]):
         return False
     previous = dict(expected, provenance=provenance)
+    if ("structuralSourceMass" not in actual
+            and actual.get("gridBackendSha256") in _PREVIOUS_GRID_ADAPTERS["gridBackendSha256"]):
+        previous.pop("structuralSourceMass", None)
     for key, revisions in _PREVIOUS_GRID_ADAPTERS.items():
         value = actual.get(key)
         if not isinstance(value, str) or (value != expected[key] and value not in revisions):
@@ -238,14 +249,17 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
     if accelerator is not None and source_preparation is not None:
         raise ValueError("An equilibrium experiment owns its source preparation")
     identity = grid_solver_identity(model, workspace, accelerator, source_preparation=source_preparation)
-    base, mass = source_controls(model)
+    constructor = accelerator.source_mass if "structuralSourceMass" in identity else None
+    with source_mass_scope(model, constructor):
+        base, mass = source_controls(model)
     resume = request.get("resumeCheckpoint")
     total_cases = 5 * len(conditions)
     controls, parent = _read_resume(resume, identity=identity, base=base, total_cases=total_cases,
                                     allow_legacy=True) if resume else (None, None)
     native_preparation = source_preparation or accelerator
     calibrate_source = native_preparation.calibrate if native_preparation is not None else source_calibration
-    calibration = controls["calibration"] if controls else calibrate_source(model, base)
+    with source_mass_scope(model, constructor):
+        calibration = controls["calibration"] if controls else calibrate_source(model, base)
     base["time_scale_s"] = calibration["timeScaleSeconds"]
     completed = controls["gridTests"] if controls else []
     if accelerator is not None:
@@ -281,7 +295,8 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
         if not pipeline.initialized:
             pipeline.condition = conditions[point]
             pipeline.case_index = case
-            pipeline.advance()
+            with source_mass_scope(model, constructor):
+                pipeline.advance()
             case_steps = 0
             if auto_test == 0:
                 pipeline.state, pipeline.contact = prepare_case0_entry(pipeline.prepared)

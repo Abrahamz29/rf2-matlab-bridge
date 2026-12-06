@@ -14,6 +14,8 @@ function [model, bericht] = tyreBuild(tgm, lastfaelle, options)
 % grid can start Patch from a complete qsa_grid_structure result.
 % Finite grids default to four workers in each non-axisymmetric phase.
 % options.structureWorkers and options.patchWorkers accept 1..8.
+% options.shortPatchConfirmation=true enables verified 20/40-step checks for Ultra-Fast predictions.
+% It defaults to false. An unavailable short-test encoder leaves the 100-step check in use.
 % options.patchCaseParallel=true lets reference and fast run concurrent C Patch cases.
 % Ultra-Fast uses this option to prepare static candidates on spare C-worker lanes.
 % The actual predecessor state must confirm a parallel result before publication.
@@ -47,7 +49,7 @@ fullBuild = kind == "qsa_full";
 gridStructure = kind == "qsa_grid_structure";
 if fullBuild
     allowed = [setdiff(allowed,{'resumeCheckpoint'}), ...
-        {'nativeLibrary','resumeFull','patchWorkers','structureWorkers','solveMode','patchCaseParallel'}];
+        {'nativeLibrary','resumeFull','patchWorkers','structureWorkers','solveMode','patchCaseParallel','shortPatchConfirmation'}];
 elseif gridStructure
     allowed = {'maxSteps','maxSeconds','pythonExecutable','outputDirectory', ...
         'resumeCheckpoint','nativeLibrary','structureWorkers'};
@@ -121,6 +123,13 @@ if fullBuild
         validateattributes(options.patchWorkers,{'numeric'},{'scalar','integer','>=',1,'<=',8});
         request.patchWorkers = uint32(options.patchWorkers);
     end
+    if isfield(options,'shortPatchConfirmation')
+        validateattributes(options.shortPatchConfirmation,{'logical'},{'scalar'});
+        if ~isfield(request,'solveMode') || ~strcmp(request.solveMode,'ultra_fast')
+            error('tyreBuild:UnsupportedShortConfirmation','shortPatchConfirmation requires solveMode=ultra_fast.');
+        end
+        request.shortPatchConfirmation = options.shortPatchConfirmation;
+    end
     if isfield(options,'patchCaseParallel')
         validateattributes(options.patchCaseParallel,{'logical'},{'scalar'});
         request.patchCaseParallel = options.patchCaseParallel;
@@ -181,7 +190,8 @@ end
 for diagnostic = {'structuralTiming','structuralPreparationCache','structureWorkers', ...
         'patchTiming','patchWorkspace','patchInvocationSteps','patchCaseScheduling', ...
         'solveModeRequested','solveModeEffective','solveModeFallbackReason', ...
-        'patchStartPolicy','experimental','patchNativeWorkSteps','patchEquilibriumSelections', ...
+        'shortPatchConfirmationRequested','shortPatchConfirmationEffective', ...
+        'shortPatchConfirmationFallbackReason','patchStartPolicy','experimental','patchNativeWorkSteps','patchEquilibriumSelections', ...
         'structuralEquilibrium'}
     field = diagnostic{1};
     if isfield(model,field), bericht.(field) = model.(field); end

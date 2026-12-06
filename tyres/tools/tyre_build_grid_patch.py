@@ -334,7 +334,9 @@ class GridSource:
     preparation: object = None
 
 
-def admit_structure(structural_result, library, *, start_policy="reference"):
+def admit_structure(structural_result, library, *, start_policy="reference", short_patch_confirmation=False):
+    if type(short_patch_confirmation) is not bool or (short_patch_confirmation and start_policy != "equilibrium"):
+        raise ValueError("Short Patch confirmation requires the Ultra-Fast equilibrium policy")
     if start_policy not in PATCH_START_POLICIES:
         raise ValueError(f"Unknown Patch start policy: {start_policy}")
     result_path = Path(structural_result).resolve(strict=True)
@@ -451,6 +453,13 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
                     identity["sources"].update({path: sha(ROOT / path) for path in _NORMAL_PARALLEL_SOURCES})
             if preparation is not None:
                 identity["sources"][_FAST_BINDING_SOURCE] = sha(ROOT / _FAST_BINDING_SOURCE)
+            if short_patch_confirmation and workspace.fast_io is not None and workspace.fast_io.has_reductions:
+                from tyres.tools.tyre_build_short_confirmation import SOURCE, encoder_identity, load_encoder
+                sidecar = load_encoder(library)
+                if sidecar is not None:
+                    workspace.short_encoder = sidecar
+                    identity["shortPatchConfirmation"] = encoder_identity(sidecar)
+                    identity["sources"][SOURCE] = sha(ROOT / SOURCE)
             if workspace.fast_io is not None:
                 identity["sources"][_ULTRA_V6_SOURCE] = sha(ROOT / _ULTRA_V6_SOURCE)
         if start_policy == "continuation":
@@ -459,7 +468,45 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
     return GridSource(grid, workspace, base, AdaptiveHistory(**controls["adaptiveHistory"]), identity, angles, preparation)
 
 
+# Complete writer inventories (LF and CRLF) immediately before the optional C20/C40 policy.
+_BEFORE_SHORT_CONFIRMATION = (
+    {
+        'tyres/tools/tyre_build_grid_patch.py': '0946f3cb74d9e8fe283b184e61adfd54f45843d61a619aa83ca3332456a301d8',
+        'tyres/tools/tyre_build_grid_patch_resident.py': 'e8bd29cef209a4a22eb58948c59e9c69600ade92daeb89d76a1b077be9e61191',
+        'tyres/tools/tyre_build_ultra_prefetch.py': '95338b25cc66dc81cf09fe08b7863fdc54a870c317279347e68fd6c5ac5abdcd',
+        'tyres/tools/tyre_build_patch_equilibrium.py': '0de1e3099f358b406011f76319a824fca60dfd589f3165109c286948bcd7a5a5',
+        'tyres/tools/tyre_build_patch_terminal.py': 'b23a925d734f263d3fdb841d29f5a5cdfd5f6e9d6d804dd6192667ce7f349c7b',
+        'tyres/reconstruction/qsa_multipoint.py': '7fed4f4900da7e6ae497f9d1a4c67451a6c64bf6d01a82bb2982a90e1512188a',
+        'tyres/tools/tyre_build_ultra_cli.py': 'c3e8f3f7e210f0c6c97a95222d04d212772621ddb864836aef5d2627971ea518',
+    },
+    {
+        'tyres/tools/tyre_build_grid_patch.py': 'da9816edeabdc57d7e761268523c7975fe560f02e1f3d748c806b456373a8e81',
+        'tyres/tools/tyre_build_grid_patch_resident.py': '46d57b4814fe716ad389572538568eac0dad96026f2d0288014eb301b8c87349',
+        'tyres/tools/tyre_build_ultra_prefetch.py': '0df424adcc1161c35bfe9786dec69513bf0325fd84420ece90428e30ca34d948',
+        'tyres/tools/tyre_build_patch_equilibrium.py': 'd03ca42be4d03d13f0bade3a50c056955e7afb0ea7d7ac58f23bf3dbe0611bef',
+        'tyres/tools/tyre_build_patch_terminal.py': '0c74cf03572d5b772a866c7cc9b19a357eb0da37e5aef03bc74b3d682e87773f',
+        'tyres/reconstruction/qsa_multipoint.py': '233f8b87a5bc87a42384980ff270f9ddec67180f874a06eb2cd84a09ce5f8a8e',
+        'tyres/tools/tyre_build_ultra_cli.py': 'a813f5492c2dce7697726e5088f38921e6a547277442670422cc77cc0125b328',
+    },
+)
+
+
 def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
+    if identity == expected:
+        return True
+    if not isinstance(identity, dict) or "shortPatchConfirmation" in identity or "shortPatchConfirmation" in expected:
+        return False
+    if _matches_previous_grid(identity, expected, archived_equilibrium_export=archived_equilibrium_export):
+        return True
+    for previous in _BEFORE_SHORT_CONFIRMATION:
+        sources = {key: previous.get(key, value) for key, value in expected["sources"].items()}
+        if _matches_previous_grid(identity, dict(expected, sources=sources),
+                                  archived_equilibrium_export=archived_equilibrium_export):
+            return True
+    return False
+
+
+def _matches_previous_grid(identity, expected, *, archived_equilibrium_export=False):
     if identity == expected:
         return True
     sources = identity.get("sources") if isinstance(identity, dict) else None
@@ -470,7 +517,7 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
             archived.pop(_BINARY_CHECKPOINT_SOURCE, None)
             for writer, resident in _BEFORE_BINARY_CHECKPOINT:
                 previous = {**archived, own_path: writer, _RESIDENT_SOURCE: resident}
-                if _matches_grid(identity, dict(expected, sources=previous),
+                if _matches_previous_grid(identity, dict(expected, sources=previous),
                                  archived_equilibrium_export=archived_equilibrium_export):
                     return True
             return False
@@ -482,7 +529,7 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
                 if identity == dict(expected, sources=measured):
                     return True
                 previous = {**measured, _RESIDENT_SOURCE: resident}
-                if _matches_grid(identity, dict(expected, sources=previous),
+                if _matches_previous_grid(identity, dict(expected, sources=previous),
                                  archived_equilibrium_export=archived_equilibrium_export):
                     return True
             return False
@@ -693,8 +740,12 @@ def _read_test(path, source, *, terminal, archived_equilibrium_export=False):
     manifest = _read(manifest_path)
     manifest_sha = sha(manifest_path)
     payload = _checkpoint_state_file(folder, manifest)
+    short = False
+    if terminal and report["patchSteps"] in (20, 40):
+        from tyres.tools.tyre_build_short_confirmation import validate_short_report
+        short = validate_short_report(report)
     if payload.name == "state.bin" and (
-        not terminal or report["patchSteps"] != 100
+        not terminal or (report["patchSteps"] != 100 and not short)
         or provenance["grid"].get("patchStartPolicy") != "equilibrium"
         or _BINARY_CHECKPOINT_SOURCE not in provenance["grid"]["sources"]
         or report.get("equilibrium", {}).get("selected") != "equilibrium"
@@ -710,7 +761,7 @@ def _read_test(path, source, *, terminal, archived_equilibrium_export=False):
     steps = controls["steps"]
     if (type(steps) is not int or not 0 < steps <= STEPS_PER_TEST
             or steps != report["patchSteps"] or controls["adaptive_history"] != report["adaptiveHistory"]
-            or (terminal and (steps % 100 or not report["completion"]["complete"]))):
+            or (terminal and ((steps % 100 and not short) or not report["completion"]["complete"]))):
         raise ValueError("Patch readiness or step history differs")
     return path, report, folder, controls
 
@@ -868,6 +919,8 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
         if attempt.progress is not None:
             progress = attempt.progress
             seed_digest = positions_sha256(attempt.bundle.positions)
+            if progress.steps in (20, 40):
+                provenance = dict(provenance, shortGateEvidence=diagnostics["shortGate"])
             provenance = dict(provenance, positionBranch="certified_patch_equilibrium",
                               selectedPositionsSha256=seed_digest)
             position_selection = dict(position_selection, branch="certified_patch_equilibrium",
@@ -961,7 +1014,7 @@ def _publish_progress(session, out, admitted, progress, *, total_getters, setup_
         checkpoint_write = None
         if checkpoint_writer is not None and session.start_policy == "equilibrium" and session.workers >= 4:
             checkpoint_write = partial(checkpoint_writer.save, workers=min(session.workers, checkpoint_writer.workers))
-        if session.start_policy == "equilibrium" and accepted_candidate and progress.steps == 100:
+        if session.start_policy == "equilibrium" and accepted_candidate and progress.steps in (20, 40, 100):
             from tyres.tools.tyre_build_patch_binary_state import fits, save as save_binary
             if isinstance(progress.state, ConfirmedState) and fits(progress.state):
                 checkpoint_write = save_binary
@@ -1016,7 +1069,10 @@ def _publish_progress(session, out, admitted, progress, *, total_getters, setup_
 
 def export_grid_patch(*, structural_result, latest, out, library, start_policy="reference"):
     """Assemble LookupV2/PatchV1 only after all 110 checkpoints converge."""
-    source = admit_structure(structural_result, library, start_policy=start_policy)
+    # The tip identifies the archived encoder. Admission rechecks its actual sources and hashes.
+    short_requested = "shortPatchConfirmation" in _read(Path(latest))["provenance"]["grid"]
+    source = admit_structure(structural_result, library, start_policy=start_policy,
+                             short_patch_confirmation=short_requested)
     row = _read_test(latest, source, terminal=True, archived_equilibrium_export=True)
     # The export records the final writer's authenticated identity. Earlier
     # terminals must belong to that same chain or one of its exact predecessors.
@@ -1048,7 +1104,9 @@ def export_grid_patch(*, structural_result, latest, out, library, start_policy="
     for case in range(PATCH_CASES):
         subset = observations[TESTS_PER_CASE * case:TESTS_PER_CASE * (case + 1)]
         cases.append(CompletedPatchCase(case, tuple(r[0] for r in subset), tuple(r[1] for r in subset)))
-    result = source.grid.render(CalculatedTgmEncoder(library, archived_source=source.grid.model.source), cases)
+    encoder = CalculatedTgmEncoder(library, archived_source=source.grid.model.source,
+                                  short_encoder=getattr(source.workspace, "short_encoder", None))
+    result = source.grid.render(encoder, cases)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=False)
     (out / "calculated.tgm").write_bytes(result.tgm)

@@ -192,8 +192,12 @@ class MultipointQsaGrid:
                 raise ValueError(f"Expected ten ordered completed tests for Patch case {index}")
             sweep = mid_sweep if index == 0 else self.patch_case(index)
             for test, (obs, status) in enumerate(zip(case.tests, case.completion, strict=True)):
+                block = 100
+                if (index and getattr(encoder, "short_patch_confirmation", False)
+                        and isinstance(status, Completed) and status.steps in (20, 40)):
+                    block = status.steps
                 if (not isinstance(obs, SolvedPatchTest) or obs.completed is not True
-                        or not _completed(status, 100, threshold)):
+                        or not _completed(status, block, threshold)):
                     raise ValueError(f"Incomplete Patch case {index}, test {test}")
                 if (len(obs.header_first16) != 16 or len(obs.load_volume) != 2
                         or len(obs.solved_positions) != self.node_count

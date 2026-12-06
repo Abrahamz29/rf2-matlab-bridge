@@ -41,7 +41,7 @@ def _ultra_live_progress(path, report):
 def build_grid_full(request, *, job, experimental_continuation=False, experimental_structure=False):
     started = monotonic()
     extra = set(request) - {"kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds",
-                            "resumeFull", "patchWorkers", "structureWorkers", "solveMode", "patchCaseParallel"}
+                            "resumeFull", "patchWorkers", "structureWorkers", "solveMode", "patchCaseParallel", "shortPatchConfirmation"}
     if extra or request.get("kind") != "qsa_full":
         raise ValueError(f"Unknown grid full-build options: {sorted(extra)}")
     model, conditions = source_grid(request["tgm"])
@@ -54,6 +54,11 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
     if requested_mode not in ("reference", "fast", "ultra_fast"):
         raise ValueError("solveMode must be reference, fast or ultra_fast")
     ultra_requested = requested_mode == "ultra_fast"
+    short_requested = request.get("shortPatchConfirmation", False)
+    if type(short_requested) is not bool or ("shortPatchConfirmation" in request and not ultra_requested):
+        raise ValueError("shortPatchConfirmation requires a boolean and solveMode=ultra_fast")
+    short_effective = False
+    short_reason = "patch_phase_not_started"
     if ultra_requested and experimental_continuation:
         raise ValueError("Ultra-Fast and the continuation experiment have different Patch solvers")
     if experimental_structure and not experimental_continuation:
@@ -128,6 +133,8 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
                 and prior.get("nativeLibrarySha256") == library_sha):
             if prior.get("solveModeEffective", "reference") != mode:
                 raise ValueError("Resume the full build with the same effective solve mode")
+            if prior.get("shortPatchConfirmationRequested", False) != short_requested:
+                raise ValueError("Resume with the original shortPatchConfirmation setting")
             if ultra_equilibrium and (prior.get("experimental") is not True
                                       or prior.get("patchStartPolicy") != patch_policy):
                 raise ValueError("Ultra-Fast resume requires the original experimental Patch policy")
@@ -151,6 +158,10 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
 
     complete_path, complete_test = last_patch(previous_ref)
     partial_path, partial_test = last_patch(partial_ref)
+    resumed_patch = partial_test or complete_test
+    if short_requested and resumed_patch is not None:
+        short_effective = "shortPatchConfirmation" in resumed_patch["provenance"]["grid"]
+        short_reason = "" if short_effective else "short_confirmation_backend_unavailable"
     if ultra_equilibrium and any(
         entry and entry["provenance"]["grid"].get("patchStartPolicy") != patch_policy
         for entry in (complete_test, partial_test)
@@ -173,6 +184,9 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
             patchProgress=dict(completed=previous_ref, partial=partial_ref),
             limitations=["The full build uses the TGM source mesh, materials and declared QSA axes.",
                          "The coupled tyreTest engine currently admits its verified R1 construction."])
+        if short_requested:
+            value.update(shortPatchConfirmationRequested=True, shortPatchConfirmationEffective=short_effective,
+                         shortPatchConfirmationFallbackReason=short_reason if ultra_equilibrium else mode_fallback)
         if patch_policy != "reference":
             value.update(patchStartPolicy=patch_policy, patchNativeWorkSteps=patch_native_work_steps,
                          patchInitialCompletedTestCount=initial_completed, patchInitialPartial=initial_partial)
@@ -222,7 +236,11 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
         patch_start = monotonic()
         with ExitStack() as stack:
             session = stack.enter_context(ResidentGridPatch(structure_ref["path"], native_library,
-                                             workers=workers, start_policy=patch_policy))
+                                             workers=workers, start_policy=patch_policy,
+                                             short_patch_confirmation=short_requested and ultra_equilibrium))
+            if short_requested:
+                short_effective = "shortPatchConfirmation" in session.source.identity
+                short_reason = "" if short_effective else "short_confirmation_backend_unavailable"
             checkpoint_writer = None
             if parallel_cases:
                 from tyres.tools.tyre_build_parallel_cases import ParallelPatchCases
@@ -267,7 +285,9 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
                     pilot_steps = trial["pilotSteps"] if trial else 0
                     accepted = selection == "equilibrium"
                     if (selection not in patch_selections or type(pilot_steps) is not int
-                            or pilot_steps < 0 or pilot_steps % 100
+                            or pilot_steps < 0 or (pilot_steps % 100 and not (
+                                short_effective and accepted and patch["invocationSteps"] in (20, 40)
+                                and (pilot_steps - patch["invocationSteps"]) % 100 == 0))
                             or (accepted and (not patch["complete"] or pilot_steps < patch["invocationSteps"]))):
                         raise ValueError("Equilibrium candidate returned inconsistent native step accounting")
                     patch_native_work_steps += pilot_steps + (0 if accepted else patch["invocationSteps"])

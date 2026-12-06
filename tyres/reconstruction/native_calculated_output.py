@@ -155,17 +155,24 @@ def _patch(row, nodes):
 class CalculatedTgmEncoder:
     """Numeric operations and encoding in the native library; output is in memory."""
 
-    def __init__(self, library, *, archived_source=None):
+    def __init__(self, library, *, archived_source=None, short_encoder=None):
         path = Path(library).resolve(strict=True)
         manifest_bytes = path.with_name("manifest.json").read_bytes()
         manifest = json.loads(manifest_bytes)
         changed = {name for name in SOURCES if manifest.get("sources", {}).get(name) != sha(SOURCE_DIR / name)}
+        # Before the optional short-encoder entry, the ordinary lookup used the same C100 checks.
+        if (changed == {"rf2_qsa_calculated_output.c"} and
+                manifest["sources"]["rf2_qsa_calculated_output.c"] in (
+                    "ef527fec6c3e0a9999416e9fac56fde5eeb3de7c1637c31a860b301b4a822061",
+                    "962f25234c0e7ca4ce7e28846d969c56b4735e11c4d991ed50b22447322483f9")):
+            changed.clear()
         self._legacy_force_codec = (changed == _FORCE_CODEC_SOURCES and
                                     hashlib.sha256(manifest_bytes).hexdigest() == _RELEASE_MANIFEST_SHA256)
         self._archived_source = archived_source
         if manifest.get("artifacts", {}).get(path.name) != sha(path) or (changed and not self._legacy_force_codec):
             raise ValueError("Calculated TGM library fingerprint mismatch")
-        self.dll = ct.CDLL(str(path))
+        self.short_patch_confirmation = short_encoder is not None
+        self.dll = short_encoder.dll if short_encoder is not None else ct.CDLL(str(path))
         char = ct.c_char_p
         size = ct.c_size_t
         bindings = (

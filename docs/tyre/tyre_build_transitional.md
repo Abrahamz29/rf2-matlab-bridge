@@ -241,6 +241,22 @@ performs the usual C confirmation in the original Patch sequence.
 proposals. The optional analytical tangent DLL is built separately.
 [Analytical tangent and static prefetch](../../references/rf2-reconstruction/qsa-ultra-analytic-tangent-20261206.md)
 
+On Windows x64, Ultra-Fast can load an optional source-mass library during
+structural preparation. It accumulates the same tetrahedral contributions in
+the same order as the Python source constructor. If the library or the native
+mesh layout is unavailable, the Python constructor is used.
+
+`opts.shortPatchConfirmation = true` is an experimental Ultra-Fast option.
+It defaults to `false`. With the optional short-test encoder, predicted
+Patch cases can finish after 20 or 40 native steps when the sampled residuals
+and a fresh force evaluation pass the regular force threshold. The usual
+100-step confirmation remains available in the same workspace. Use
+`report.shortPatchConfirmationEffective` to check availability. A completed
+shortened checkpoint requires its matching encoder for re-export. Resume
+with the original option and native libraries. The shorter confirmation can
+change the exported values.
+[Full-grid and driving comparisons](../../references/rf2-reconstruction/qsa-ultra-analytic-tangent-20261206.md)
+
 The separate `python -m tyres.tools.run_qsa_continuation_experiment`
 command times a candidate Patch build for independent validation. The
 candidate uses the admitted mesh and loads, confirms every proposed

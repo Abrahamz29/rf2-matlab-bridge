@@ -27,6 +27,10 @@ _PRE_GENERIC_SINGLETON_PATCH = {
     },
 }
 _PREVIOUS_PHYSICS_SOURCES = {
+    'tyres/reconstruction/qsa_source_init.py': {
+        '5fa2843f297dd731dfa06826a826e81a7df33d9723006c95bd7a7578ec7c670d',
+        'a231d8cc1c1802e94e7e9ac81ee881a0bfe05556ea1b2994a67454e52b1022cf',
+    },
     'tyres/reconstruction/qsa_lookup_profile_direction.py': {
         '582ffd6e786896afe1de46a8b89ad063c09ca207721d519bd9ec0b4256217d4e',
         'b5b492c28d2107520e01ba23832ca2b1e11c40711b75aa70d992cfe97087148f',

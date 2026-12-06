@@ -99,14 +99,15 @@ def _solve_chain(session, case, seed, unloaded_hash, deadline, publish):
 
 
 def _worker(structure, library, source_id, cases_slots, seed_bytes, unloaded_hash,
-            shared, nodes, deadline, output):
+            shared, nodes, deadline, output, short_confirmation):
     # Set before numerical imports in this spawned worker, never in the caller.
     for name in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS"):
         os.environ[name] = "1"
     try:
         import numpy as np
         from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
-        with ResidentGridPatch(structure, library, workers=1, start_policy="equilibrium") as session:
+        with ResidentGridPatch(structure, library, workers=1, start_policy="equilibrium",
+                               short_patch_confirmation=short_confirmation) as session:
             if _source_id(session) != source_id:
                 raise ValueError("worker admission differs from the foreground source")
             seed = np.frombuffer(seed_bytes, dtype="<f8")
@@ -222,7 +223,8 @@ class UltraPatchPrefetch:
             pipe, output = ctx.Pipe(duplex=False)
             process = ctx.Process(target=_worker, daemon=True,
                 args=(self.structure, self.library, source_id, groups[lane::processes],
-                      seed_bytes, unloaded_hash, self.shared, self.nodes, self.deadline, output))
+                      seed_bytes, unloaded_hash, self.shared, self.nodes, self.deadline, output,
+                      "shortPatchConfirmation" in self.session.source.identity))
             try:
                 process.start()
             except BaseException:
@@ -341,7 +343,8 @@ class UltraPatchPrefetch:
                             prefetchAnchorOrdinal=0, prefetchAnchorReportSha256=self.anchor["reportSha256"])
                 gate = monotonic()
                 try:
-                    proposal, progress = eq._confirm(session, entry, bulk, arguments, force, x, f, diag)
+                    proposal, progress = eq._confirm(session, entry, bulk, arguments, force, x, f, diag,
+                                                     basis="prefetched_independent_static")
                 finally:
                     diag["nativeGateSeconds"] = monotonic()-gate
             diag.update(selected="equilibrium", candidateBasis="prefetched_independent_static",

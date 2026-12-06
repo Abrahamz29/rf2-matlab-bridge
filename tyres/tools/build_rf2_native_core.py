@@ -40,12 +40,18 @@ CORE_HEADERS = ("rf2_qsa_reduction.h", "rf2_tgm_codec.h", "rf2_lookup_prepare.h"
 INCLUDED_C = ("rf2_qsa_fast_block_v4.c", "rf2_qsa_fast_block_v3.c",
               "rf2_qsa_fast.c", "rf2_bulk_batch.c", "rf2_bulk.c", "rf2_qsa_stages.c")
 ACCELERATOR_TARGETS = (
+    ("rf2_qsa_source_mass", ("rf2_qsa_source_mass.c",), ()),
     ("rf2_qsa_structure_mesh", ("rf2_qsa_structure_mesh.c",), ("rf2_bulk_batch.c", "rf2_bulk.c")),
     ("rf2_qsa_patch_static", ("rf2_qsa_patch_static.c",),
      ("rf2_qsa_patch_workspace.c", "rf2_qsa_patch_workspace.h", *INCLUDED_C, "rf2_bulk_windows_workers.h")),
     ("rf2_qsa_patch_static_pool", ("rf2_qsa_patch_static_pool.c",),
      ("rf2_qsa_patch_static.c", "rf2_qsa_patch_workspace.c", "rf2_qsa_patch_workspace.h",
       *INCLUDED_C, "rf2_bulk_windows_workers.h")),
+    ("rf2_qsa_short_encoder",
+     ("rf2_qsa_short_encoder.c", "rf2_qsa_reduction.c", "rf2_tgm_codec.c", "rf2_qsa_patch_prepare.c",
+      "rf2_lookup_prepare.c"),
+     ("rf2_qsa_calculated_output.c", "rf2_qsa_calculated_output.h", "rf2_qsa_reduction.h",
+      "rf2_tgm_codec.h", "rf2_qsa_patch_prepare.h", "rf2_lookup_prepare.h")),
     ("rf2_qsa_fast_io", ("rf2_qsa_patch_observer.c", "rf2_qsa_patch_reductions.c", "rf2_qsa_patch_json.cpp"), ()),
 )
 WINDOWS_RUNTIME = "libwinpthread-1.dll"
@@ -78,6 +84,8 @@ def build_accelerator(target, *, gcc, gxx, objdump, output, flags, run, commands
         objects.append(obj)
     artifact = output / (name + ".dll")
     link_flags = ("-static-libgcc", "-static-libstdc++") if cxx else ()
+    if name == "rf2_qsa_short_encoder":
+        link_flags = (*link_flags, "-Wl,--export-all-symbols")
     run(gxx if cxx else gcc, "-shared", *link_flags, *objects, "-o", artifact)
     check_strict_binary(artifact, objdump, run)
 

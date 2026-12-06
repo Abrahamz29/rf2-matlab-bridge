@@ -23,6 +23,8 @@ def main():
     request = json.loads(args.request.read_text(encoding="utf-8-sig"))
     if request.get("kind") != "qsa_full" or request.get("solveMode") != "ultra_fast":
         raise ValueError("The ultra_fast CLI requires kind=qsa_full and solveMode=ultra_fast")
+    if "shortPatchConfirmation" in request and type(request["shortPatchConfirmation"]) is not bool:
+        raise ValueError("shortPatchConfirmation requires a boolean")
     model = load_tgm(request["tgm"]).require_valid()
     if any(len(axis) > 1 for axis in model.axes.values()):
         from tyres.tools.tyre_build_grid_full import build_grid_full
@@ -33,10 +35,14 @@ def main():
     else:
         from tyres.tools.tyre_build_full import build_full
 
+        short = request.pop("shortPatchConfirmation", False)
         del request["solveMode"]
         report = build_full(request, job=args.out.parent)
         report.update(solveModeRequested="ultra_fast", solveModeEffective="reference",
                       solveModeFallbackReason="ultra_fast_requires_finite_grid")
+        if short:
+            report.update(shortPatchConfirmationRequested=True, shortPatchConfirmationEffective=False,
+                          shortPatchConfirmationFallbackReason="ultra_fast_requires_finite_grid")
     write_report(args.out, report)
     print(json.dumps({key: report[key] for key in ("status", "structuralSteps", "invocationSteps", "elapsedSeconds")}))
 

@@ -724,3 +724,135 @@ Die vollständige Konvergenzentscheidung des bestehenden
 Controllers fällt weiterhin bei Schritt 100. Die Teilzustände
 belegen die beobachtete Entwicklung an fünf Startwerten.
 [Zwischenzustände aus dem unveränderten C-Kern](../../tyres/output/ultra-c100-halo/boundary-probe.json)
+
+Der vollständige Laborlauf mit kurzer nativer Bestätigung benötigte
+**63,02 statt 66,79 s**. Die zehn MID-Anker behielten ihre
+100 Schritte. Die übrigen 100 Vorschläge erfüllten die Prüfung
+bei Schritt 20. Das Raster enthielt somit 3.000 statt 11.000
+tatsächlich ausgeführte Patchschritte. Die Regler-Historie folgte
+dem Ist-Zähler von 25.600 bis 28.600. Drei erzwungen abgelehnte
+Kurzversuche rechneten im selben nativen Arbeitsbereich bis
+Schritt 100 weiter und erreichten regulär bitgleiche Zustände.
+Ein frischer Prozess konnte die Einstellungen und die Historie
+eines C20-Vorgängers wieder aufnehmen.
+[Kaltlauf](../../tyres/output/ultra-short-gate-eight/cold-result.json) ·
+[Schritt- und Herkunftsprüfung](../../tyres/output/ultra-short-gate-eight/ledger.json) ·
+[Wiederaufnahme](../../tyres/output/ultra-short-gate-eight/restart.json)
+
+Die unabhängige Rekonstruktion bestätigte 110 Patch-Endresiduen
+und beide Tabellenexporte. Gegenüber dem bisherigen Ultra-Fast
+mit C100 ergaben sich in den 21 Fahrprogrammen die folgenden
+größten absoluten komponentenweisen Unterschiede. Die
+entsprechenden Referenzspitzen stammen aus jeweils demselben
+Test und Kanal.
+
+| Größe | Größte absolute Änderung | Referenzspitze |
+|---|---:|---:|
+| Kontaktkraft | 0,01440 N | 1.970,93 N |
+| Kontaktmoment | 0,00337 Nm | 335,39 Nm |
+| Nabenkraft | 0,00725 N | 2.031,36 N |
+| Nabenmoment | 0,00173 Nm | 422,08 Nm |
+
+TGM und Runtime52 änderten sich. Die reguläre Vergleichsrechnung
+und die Ultra-C100-Referenz verwendeten ihre jeweiligen
+vollständigen nativen Bestätigungen. Die Zahl aktiver Kontakte
+war in allen verglichenen Fahrprogrammen gleich. Die
+Spitzenabweichungen der Kontakt- und Nabenkanäle gegenüber der
+regulären Referenz waren in beiden Ultra-Fast-Läufen nahezu gleich.
+[Direkter Vergleich zur Ultra-C100-Referenz](../../tyres/output/ultra-short-gate-eight/compare-ultra100-with-drive.json) ·
+[Vollvergleich zur regulären Rechnung](../../tyres/output/ultra-short-gate-eight/full-pair-with-drive.json) ·
+[Abgleich je Fahrprogramm und Komponente](../../tyres/output/ultra-short-gate-eight/matched-regular-audit.json)
+
+## Optionen der dünnbesetzten Faktorisierung
+
+Auf zwei Sport225-Tangenten brachten geänderte SuperLU-Panelgrößen
+bei Binary64 keinen praktisch relevanten Vorteil. Auf der
+größeren S7H-Tangente sank die Dauer einzelner Lösungen von
+27,27 auf etwa 25,28 ms. Die Ergebnisse wichen in den untersten
+Bits ab. Bei wechselnden Paneloptionen endete der Prozess
+mit einer Zugriffsverletzung. Der Versuch blieb getrennt
+von der veröffentlichten Faktorisierung.
+[Rohwerte zur Panelgröße](../../tyres/output/ultra-mixed-precision/panels.json) ·
+[SciPy-Dokumentation zu splu](https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.linalg.splu.html)
+
+## Native Massenberechnung beim Strukturaufbau
+
+Eine optionale Windows-x64-Bibliothek summiert die Volumen- und
+Massenbeiträge der Tetraeder in der Reihenfolge des vorhandenen
+Python-Konstruktors. Geometrie, Dichte und Netzgröße stammen aus
+dem eingelesenen TGM. Ist die Bibliothek nicht verfügbar oder
+passt das Netz nicht zum nativen Aufbau, übernimmt Python.
+Die Plies und Verbindungen werden weiterhin vom gemeinsamen
+Quellkonstruktor aufgebaut.
+
+| Vergleich | Bisher | Mit nativer Massenberechnung |
+|---|---:|---:|
+| Sport225, 40 Strukturbeobachtungen | 9,442 s | 7,770 s |
+| R1, drei Achsfälle und 200 Schritte regulärer C-Rückfall | 10,607 s | 8,066 s |
+| Sport225, Strukturinitialisierung im vollständigen MATLAB-Lauf | 2,948 s | 1,464 s |
+| Sport225, kompletter MATLAB-Kaltlauf mit 110 Patchtests | 66,792 s | 67,518 s |
+
+Strukturzustände und Beobachtungen stimmten in den gepaarten
+Teilrechnungen bitweise überein. Im vollständigen Lauf waren
+TGM und Runtime52 bytegleich. Die nachgelagerte Patchlösung
+dauerte dort 39,48 statt 37,56 s. Die Einzelmessungen des
+Gesamtablaufs zeigen damit keine Gesamtersparnis für diese
+Änderung allein.
+[Strukturmessungen und Rückfallprüfung](../../tyres/output/ultra-source-mass/README.md) ·
+[Vollständiger MATLAB-Kaltlauf](../../tyres/output/ultra-fast-source-mass-eight/cold-result.json)
+
+## Kombinierter MATLAB-Kaltlauf
+
+Mit nativer Massenberechnung und ausdrücklich aktivierter
+`shortPatchConfirmation` dauerte der vollständige Sport225-Kaltlauf
+**61,881 s**. Er nutzte acht Patch- und acht Strukturworker auf einem
+Ryzen 7 5800X. Alle 40 Strukturbeobachtungen und 110 Patchtests wurden
+abgeschlossen. Zehn Patchtests liefen über 100 Schritte, 100 über
+20 Schritte. Die Exportdateien waren bytegleich mit den Exporten
+des oben dokumentierten 63,02-s-Laufs mit kurzer Bestätigung.
+Der zuletzt veröffentlichte Ultra-Fast-Lauf mit C100 benötigte
+66,792 s. Die Kombination sparte in diesem Vergleich 4,91 s.
+Bis zum Ziel von 43,222 s fehlen 18,659 s.
+
+Der unabhängige Prüflauf rekonstruierte die Exportdateien beider
+Vollrechnungen bytegleich aus ihren jeweiligen Zuständen und
+verglich die 21 Fahrprogramme mit der regulären Fast-Referenz.
+Drei reguläre Altarchive ergaben beim Wiederexport ihre früheren
+Dateien bytegleich. Bei fehlender Kurzbestätigungsbibliothek
+wurde der C100-Pfad mit derselben regulären Patch-Identität
+gewählt. Zwei mit dem Altstand geschriebene 20- und
+40-Schritt-Teilzustände wurden in frischen Prozessen fortgesetzt.
+Beide Fortsetzungen reproduzierten Zustand und Historie der
+direkten Rechnung mit dem Altstand bitweise.
+[Kaltlauf und Phasenzeiten](../../tyres/output/ultra-fast-source-mass-short-eight/cold-result.json) ·
+[Unabhängiger Vollvergleich](../../tyres/output/ultra-fast-source-mass-short-eight/full-pair-with-drive.json) ·
+[Wiederexport und Rückfallprüfung](../../tyres/output/short-confirmation-review/archives.json) ·
+[Wiederaufnahme alter Teilzustände](../../tyres/output/short-confirmation-review/partial.json)
+
+Ein weiterer MATLAB-Kaltlauf mit dem finalen Python-Checkout und
+dem vollständig neu gebauten nativen Paket dauerte **68,905 s**.
+Vier tangentiale Vorschläge waren beim Abruf durch den Vordergrund
+noch nicht verfügbar. Damit nutzten 96 Tests C20 und 14 Tests C100.
+Die eigentliche Patchlösung stieg von 32,94 auf 39,95 s.
+Dieser Wiederholungslauf zeigt, wie stark die Gesamtersparnis
+von der rechtzeitigen Bereitstellung der Vorschläge abhängt.
+Mit demselben Paket und C100 für alle 110 Patchtests dauerte
+der Kaltlauf **69,154 s**. Die Differenz von 0,249 s entspricht
+rund 0,36 % der Gesamtlaufzeit. In diesem Paar sank die native
+Patcharbeit von 11.000 auf 3.320 Schritte. Der Vorsprung von
+4,91 s aus der ersten Messreihe bestätigte sich hier nicht.
+Der unabhängige Wiederexport reproduzierte auch diese Dateien.
+Die maximalen normierten Kraft- und Momentabweichungen über
+die 21 Fahrprogramme gegenüber der regulären Fast-Referenz
+blieben praktisch gleich.
+Im direkten Vergleich mit C100 aus demselben Paket betrugen
+die größten absoluten Änderungen pro Fahrprogramm und Komponente
+0,01308 N bei der Kontaktkraft und 0,00326 Nm beim Kontaktmoment.
+Die Spitzen der zugehörigen C100-Komponenten betrugen 1.954,58 N
+und 359,32 Nm. Für Nabe waren es 0,00820 N und 0,00124 Nm bei
+Referenzspitzen von 3.081,34 N und 398,35 Nm.
+[Wiederholung mit neuem Build](../../tyres/output/ultra-fast-short-release-eight/cold-result.json) ·
+[C100-Kontrolllauf mit demselben Paket](../../tyres/output/ultra-fast-c100-release-eight/cold-result.json) ·
+[Unabhängiger Vollvergleich](../../tyres/output/ultra-fast-short-release-eight/full-pair-with-drive.json) ·
+[Direkter Vergleich mit C100 aus demselben Paket](../../tyres/output/ultra-fast-short-release-eight/same-package-c100-pair-with-drive.json) ·
+[Abweichungen je Komponente](../../tyres/output/ultra-fast-short-release-eight/matched-regular-audit.json)

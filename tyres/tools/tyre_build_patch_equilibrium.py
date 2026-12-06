@@ -672,7 +672,7 @@ def _proposal_vectors(force, x, f):
     return vectors, tuple(iter_unpack("=3d", positions)), tuple(iter_unpack("=3d", forces))
 
 
-def _confirm(session, entry, bulk, arguments, force, x, f, diag):
+def _confirm(session, entry, bulk, arguments, force, x, f, diag, *, basis=None):
     packed = _proposal_vectors(force, x, f) if session.start_policy == "equilibrium" else None
     proposed = EquilibriumBundle(
         packed[1] if packed is not None else _vectors(x),
@@ -704,9 +704,20 @@ def _confirm(session, entry, bulk, arguments, force, x, f, diag):
     with trial:
         trial.set_worker_count(session.workers)
         _check_deadline(force.deadline)
-        metric = trial.advance(100).completion
+        short_metric = None
+        if basis in ("cross_condition_inverse", "prefetched_independent_static") and (
+                "shortPatchConfirmation" in session.source.identity and entry.steps == 0
+                and entry.provenance["ordinal"] >= TESTS_PER_CASE):
+            from tyres.tools.tyre_build_short_confirmation import advance
+            metric, evidence = advance(trial, session, entry, force, diag, basis)
+            if evidence is not None:
+                diag["shortGate"] = evidence
+            if trial.steps in (20, 40):
+                short_metric = metric
+        else:
+            metric = trial.advance(100).completion
         diag["pilotSteps"] += trial.steps
-        if trial.steps != 100 or metric is None:
+        if (trial.steps != 100 and short_metric is None) or metric is None:
             raise _Rejected("ordinary 100-step native completion metric unavailable")
         diag["nativeResidualN"] = metric.combined_error
         diag["nativeThresholdN"] = metric.threshold
@@ -720,7 +731,7 @@ def _confirm(session, entry, bulk, arguments, force, x, f, diag):
         # objects after a refresh. Also publish valid rotations if a native
         # implementation reports no refresh during its completion block.
         from tyres.tools.tyre_build_patch_terminal import confirmed_progress
-        finished = confirmed_progress(trial)
+        finished = confirmed_progress(trial, short_metric=short_metric)
         if finished is None:
             if not trial.refreshes:
                 ct.memmove(template, trial.view.records, ct.sizeof(template))
@@ -996,7 +1007,7 @@ class PatchEquilibriumSolver:
                     started = monotonic()
                     try:
                         proposal, finished = _confirm(
-                            session, entry, bulk, arguments, force, x, f, diag
+                            session, entry, bulk, arguments, force, x, f, diag, basis=basis
                         )
                     finally:
                         diag["nativeGateSeconds"] += monotonic() - started
