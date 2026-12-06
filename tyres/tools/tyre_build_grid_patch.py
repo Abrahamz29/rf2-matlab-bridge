@@ -72,6 +72,20 @@ _NORMAL_PARALLEL_SOURCES = (
     "tyres/tools/tyre_build_ultra_cli.py",
 )
 _NORMAL_PARALLEL_RUNTIME = "normalParallelRuntimeSha256"
+_BINARY_CHECKPOINT_SOURCE = "tyres/tools/tyre_build_patch_binary_state.py"
+_BINARY_CHECKPOINT_MAX_BYTES = 30_000_000
+_BINARY_CHECKPOINT_RESIDENTS = {
+    "e8bd29cef209a4a22eb58948c59e9c69600ade92daeb89d76a1b077be9e61191",
+    "46d57b4814fe716ad389572538568eac0dad96026f2d0288014eb301b8c87349",
+}
+_BEFORE_BINARY_CHECKPOINT = (
+    ("487be7dbbaea407f2997dacd2c86d8b34e003c522cf2d36091a34344aa48d2d4",
+     "3a2bb8abb5c04069ea5977a36e9410c62471426e7979fd24060d78c5ae57f630"),
+    ("487be7dbbaea407f2997dacd2c86d8b34e003c522cf2d36091a34344aa48d2d4",
+     "b32f103fc474125c3d13e879c9ba48277fce98ed1e00e529432a4b9c91943e66"),
+    ("a4aaf2d8fef220b88b6b5c263e2ac2c96ef6047a8cad1e000fbd5a3fd78721c5",
+     "3a2bb8abb5c04069ea5977a36e9410c62471426e7979fd24060d78c5ae57f630"),
+)
 _TEMPERATURE_CACHE_RESIDENTS = {
     "b32f103fc474125c3d13e879c9ba48277fce98ed1e00e529432a4b9c91943e66",
     "3a2bb8abb5c04069ea5977a36e9410c62471426e7979fd24060d78c5ae57f630",
@@ -423,6 +437,7 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
             from tyres.tools.tyre_build_patch_normal_runtime import package_fingerprint
             from tyres.tools.tyre_build_patch_static_pool import pool_library
 
+            identity["sources"][_BINARY_CHECKPOINT_SOURCE] = sha(ROOT / _BINARY_CHECKPOINT_SOURCE)
             identity["sources"][_STATIC_PREFETCH_SOURCE] = sha(ROOT / _STATIC_PREFETCH_SOURCE)
             identity["sources"][_CANDIDATE_HANDOFF_SOURCE] = sha(ROOT / _CANDIDATE_HANDOFF_SOURCE)
             pool = pool_library(workspace)
@@ -450,6 +465,15 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     sources = identity.get("sources") if isinstance(identity, dict) else None
     own_path = "tyres/tools/tyre_build_grid_patch.py"
     if isinstance(sources, dict):
+        if expected["sources"].get(_RESIDENT_SOURCE) in _BINARY_CHECKPOINT_RESIDENTS:
+            archived = dict(expected["sources"])
+            archived.pop(_BINARY_CHECKPOINT_SOURCE, None)
+            for writer, resident in _BEFORE_BINARY_CHECKPOINT:
+                previous = {**archived, own_path: writer, _RESIDENT_SOURCE: resident}
+                if _matches_grid(identity, dict(expected, sources=previous),
+                                 archived_equilibrium_export=archived_equilibrium_export):
+                    return True
+            return False
         old_writer = sources.get(own_path)
         if expected["sources"].get(_RESIDENT_SOURCE) in _TEMPERATURE_CACHE_RESIDENTS:
             for writer, resident in _BEFORE_TEMPERATURE_CACHE:
@@ -642,6 +666,13 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     return identity == dict(previous, sources=previous_sources)
 
 
+def _checkpoint_state_file(folder, manifest):
+    name = manifest.get("state_file", "state.json.gz")
+    if name not in ("state.json.gz", "state.bin"):
+        raise ValueError("Invalid Patch checkpoint state filename")
+    return folder / name
+
+
 def _read_test(path, source, *, terminal, archived_equilibrium_export=False):
     path = Path(path).resolve(strict=True)
     report = _read(path)
@@ -661,9 +692,18 @@ def _read_test(path, source, *, terminal, archived_equilibrium_export=False):
     manifest_path = folder / "manifest.json"
     manifest = _read(manifest_path)
     manifest_sha = sha(manifest_path)
+    payload = _checkpoint_state_file(folder, manifest)
+    if payload.name == "state.bin" and (
+        not terminal or report["patchSteps"] != 100
+        or provenance["grid"].get("patchStartPolicy") != "equilibrium"
+        or _BINARY_CHECKPOINT_SOURCE not in provenance["grid"]["sources"]
+        or report.get("equilibrium", {}).get("selected") != "equilibrium"
+        or payload.stat().st_size > _BINARY_CHECKPOINT_MAX_BYTES
+    ):
+        raise ValueError("Binary Patch state requires the matching confirmed Ultra test")
     if (report["checkpointManifestSha256"] != manifest_sha
             or manifest["schema"] != 1 or manifest["provenance"] != provenance
-            or manifest["state_sha256"] != sha(folder / "state.json.gz")
+            or manifest["state_sha256"] != sha(payload)
             or manifest["control_sha256"] != sha(folder / "control.json")):
         raise ValueError("Patch checkpoint files or provenance differ")
     controls = _read(folder / "control.json")
@@ -677,7 +717,17 @@ def _read_test(path, source, *, terminal, archived_equilibrium_export=False):
 
 def _terminal_positions(row, source):
     _, report, folder, controls = row
-    state = _dynamic(folder / "state.json.gz")
+    meta = (folder / "manifest.json").read_bytes()
+    if hashlib.sha256(meta).hexdigest() != report["checkpointManifestSha256"]:
+        raise ValueError("Patch checkpoint manifest changed before state read")
+    manifest = json.loads(meta)
+    payload = _checkpoint_state_file(folder, manifest)
+    if payload.name == "state.bin":
+        from tyres.tools.tyre_build_patch_binary_state import read_payload, unpack_state
+        header, blocks = read_payload(payload, expected_sha=manifest["state_sha256"])
+        state = unpack_state(header, blocks)
+    else:
+        state = _dynamic(payload)
     if (state["source_sha256"] != source.grid.model.sha256 or state["observation_mode"] != "patch_contact"
             or state["settings_sha256"] != settings_digest(report["provenance"])
             or state["iteration"] != report["patchSteps"] or state["step_counter"] != report["patchSteps"] - 1
@@ -911,6 +961,10 @@ def _publish_progress(session, out, admitted, progress, *, total_getters, setup_
         checkpoint_write = None
         if checkpoint_writer is not None and session.start_policy == "equilibrium" and session.workers >= 4:
             checkpoint_write = partial(checkpoint_writer.save, workers=min(session.workers, checkpoint_writer.workers))
+        if session.start_policy == "equilibrium" and accepted_candidate and progress.steps == 100:
+            from tyres.tools.tyre_build_patch_binary_state import fits, save as save_binary
+            if isinstance(progress.state, ConfirmedState) and fits(progress.state):
+                checkpoint_write = save_binary
         receipt = _publish_completed(folder, progress, provenance, fast_io=fast_io,
                                      checkpoint_write=checkpoint_write)
     else:

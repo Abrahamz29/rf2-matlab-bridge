@@ -674,3 +674,53 @@ stimmten mit denen des vorherigen Stands überein.
 [Vollvergleich](../../tyres/output/ultra-fast-observer-eight/full-pair-with-drive.json) ·
 [Archiv- und Ausweichprüfung](../../tyres/output/ultra-fast-observer-eight/archive-verified.json) ·
 [Writer- und Fehlerprüfungen](../../tyres/output/ultra-patch-publication-byteexact/overlay-checks.json)
+
+## Binäre Zustände für bestätigte Ultra-Fast-Patches
+
+Bestätigte Ultra-Fast-Tests können die unveränderten binären
+Float64-Felder des C-Kerns als `state.bin` speichern. Das Manifest
+verknüpft die Payload und die Steuerdaten weiterhin mit dem
+Quellmodell, den Einstellungen und dem SHA-256-Digest. Der Leser
+akzeptiert weiterhin die bisherige gzip-Payload. Unvollständige
+oder reguläre Tests und Zustände außerhalb der unterstützten
+Größe verwenden den bisherigen Schreiber.
+
+Mit dem frühen Netzcache und dem Binärformat dauerte der
+Sport225-Kaltaufbau **66,79 statt 71,13 s**. Die Zeit für
+Patch-Checkpoints sank von **6,02 auf 3,65 s**. Die 40
+Strukturtests und 110 Patchtests wurden vollständig bestätigt.
+TGM und Runtime52 waren bytegleich. Alle 110 binären Payloads
+ließen sich mit der ursprünglichen Provenienz wieder zu den
+exakten gzip- und Kontrollbytes des vorigen Laufs kodieren.
+Der Vergleich zur regulären Rechnung lieferte dieselben
+Abweichungen in allen 21 Fahrprogrammen. Eine klassische
+gzip-Wiederaufnahme bei Schritt 40 nach einem binären
+Vorgänger führte zu denselben Regler- und Zustandsdaten
+wie der durchgehende Lauf bis Schritt 80.
+[Kombinierter Kaltlauf](../../tyres/output/ultra-fast-cache-binary-eight/cold-result.json) ·
+[Vollvergleich](../../tyres/output/ultra-fast-cache-binary-eight/full-pair-with-drive.json) ·
+[Alle 110 Rückkodierungen](../../tyres/output/ultra-fast-cache-binary-eight/binary-roundtrip.json) ·
+[Teil-Wiederaufnahme](../../tyres/output/ultra-fast-cache-binary-eight/partial-resume.json) ·
+[Archiv- und Ausweichprüfung](../../tyres/output/ultra-fast-cache-binary-eight/archive-verified.json)
+
+Die gekreuzte Stichprobe aus vier Sport225- und einem
+S7H-Zustand ergab eine vollständig identische Dekodierung.
+Die mediane Schreibzeit der Sport225-Stichprobe sank von
+38,12 auf 18,23 ms je Zustand. Ein separat geprüfter
+einmaliger Lesevorgang für die vier Dateien brachte auf dem
+älteren Stand 74,47 s gegenüber 74,90 s und blieb ein
+Laborversuch.
+[Schreib- und Fehlerprobe](../../tyres/output/ultra-binary-checkpoint/results.json) ·
+[Separater Leseversuch](../../tyres/output/ultra-fast-receipt-eight/cold-result.json)
+
+## Teilzustände und C-Bestätigung
+
+Eine separate Messung verglich Zustände nach 20, 50 und 100
+regulären Schritten bei vier Sport225-Starts und einem R1-Start.
+Der größte Vergleichswert bei Schritt 20 war eine Änderung der
+Kontakt-Normalkraft um 0,00322 N. Das größte Moment um den
+gemeinsamen Koordinatenursprung änderte sich um 0,000211 Nm.
+Die vollständige Konvergenzentscheidung des bestehenden
+Controllers fällt weiterhin bei Schritt 100. Die Teilzustände
+belegen die beobachtete Entwicklung an fünf Startwerten.
+[Zwischenzustände aus dem unveränderten C-Kern](../../tyres/output/ultra-c100-halo/boundary-probe.json)

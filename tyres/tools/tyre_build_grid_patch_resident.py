@@ -44,8 +44,12 @@ def _freeze(value):
 
 
 def _fingerprints(path, folder):
-    return tuple(legacy.sha(file) for file in
-                 (path, folder / "manifest.json", folder / "state.json.gz", folder / "control.json"))
+    meta = (folder / "manifest.json").read_bytes()
+    payload = legacy._checkpoint_state_file(folder, json.loads(meta))
+    if payload.name == "state.bin" and payload.stat().st_size > legacy._BINARY_CHECKPOINT_MAX_BYTES:
+        raise ValueError("Binary Patch payload size bound")
+    return (legacy.sha(path), hashlib.sha256(meta).hexdigest(), legacy.sha(payload),
+            legacy.sha(folder / "control.json"))
 
 
 def _xyz_digest(rows):
