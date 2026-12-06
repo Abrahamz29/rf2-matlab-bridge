@@ -1,0 +1,39 @@
+{
+  "retrieved": "2026-12-06",
+  "analysis_pe": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\reconstruction\\modmode-runtime\\modmode.analysis.pe",
+  "analysis_pe_sha256": "f691415989272ff52276cfda631dd4cb81d723d6a6d6c3abac9768f8c95f55fa",
+  "ranges": {
+    "controller_tail": [
+      "0x1407dcf90",
+      "0x1407dd23e"
+    ],
+    "goal_setter": [
+      "0x1407e2050",
+      "0x1407e2296"
+    ],
+    "hub_constructor": [
+      "0x1407e6fd0",
+      "0x1407e71a0"
+    ],
+    "free_rolling_setter": [
+      "0x1407e8d60",
+      "0x1407e8dda"
+    ],
+    "repair_phase_seed": [
+      "0x140ab4260",
+      "0x140ab4330"
+    ],
+    "result_getters": [
+      "0x1407e8be0",
+      "0x1407e8c8b"
+    ]
+  },
+  "files": {
+    "controller_tail.asm": "7a072af44dd50dfd77c77301b2dfe7d81ee81176aea5643a553ccd7175728128",
+    "free_rolling_setter.asm": "5c9b9a98de4525f85fcd4aeb9a4e5cd597e1372585025a3f4f8d3d9d9f82c48d",
+    "goal_setter.asm": "7b9c92cd4179bdc9e4ab335fdb46dadf1ca7102c62c0555045cf698fb5b1d4e2",
+    "hub_constructor.asm": "fd2843fa086c08277917bfc05d262f3514f69456c269fbf4d21a1efe4c07fce1",
+    "repair_phase_seed.asm": "484ab9bf241a0346eb800036011792825be3651513cc18586b30fa9ff25eb80f",
+    "result_getters.asm": "91d75e9e843048e2f5bbaba7fbbe114c279562c3b24823a2d3de1e2c293f910e"
+  }
+}

@@ -112,6 +112,7 @@ def verify(dll, out, backend='hybrid_c_bristle'):
         hybrid = run(dict(model=str(tgm),programme=programme,
             options=dict(backend=backend,nativeLibrary=str(dll))),observer=check)
         assert pickle.dumps(reference['result']) == pickle.dumps(hybrid['result'])
+        assert pickle.dumps(reference['hub_reaction']) == pickle.dumps(hybrid['hub_reaction'])
         assert pickle.dumps(reference['final_state']) == pickle.dumps(hybrid['final_state'])
         assert index == steps and sum(hybrid['native']['bristle_branches'].values()) > 0
         if backend in PATCH_BACKENDS:
@@ -138,7 +139,9 @@ def verify(dll, out, backend='hybrid_c_bristle'):
     (out/'native-cold45.json').write_text(json.dumps(native,indent=2,allow_nan=False)+'\n')
     # Fail closed on unsupported requests before expensive scene initialization.
     invalid = [dict(steps=0),dict(steps=1.5),dict(steps=True),dict(camber_rad=.1),
-               dict(camber_deg=5.1),dict(lateral_velocity_m_s=3.1),dict(slip_ratio=-1.1)]
+               dict(camber_deg=5.1),dict(lateral_velocity_m_s=3.1),dict(slip_ratio=-1.1),
+               dict(goal_load_n=20001),dict(free_rolling=1),dict(hub_rotation_counter=-1),
+               dict(goal_load_n=2000,rigid_ring_enabled=False)]
     for programme in invalid:
         try:
             run(dict(model=str(tgm),programme=programme))

@@ -1,6 +1,6 @@
 # Bounded R1 lateral velocity and camber controls
 
-The source-initialized R1 fixed-height runtime now accepts `lateral_velocity_m_s` and `camber_deg`. Defaults remain zero. `slip_ratio` accepts signed fractional nominal slip: `-0.25` is nominal braking and `-1` is a locked wheel. These controls are prescribed hub inputs; neither a target-load controller nor a free-rolling controller is added.
+The source-initialized R1 fixed-height runtime accepts `lateral_velocity_m_s` and `camber_deg`. Defaults remain zero. `slip_ratio` accepts signed fractional nominal slip: `-0.25` is nominal braking and `-1` is a locked wheel. The optional target-load and free-rolling modes use the reconstructed dynamic hub controller.
 
 Positive lateral speed translates the hub toward native world +x. Positive longitudinal speed travels toward world -z. Positive camber rotates the wheel x-axis toward world +y. Camber is degrees and the helper uses `Rz(camber)*Rx(spin*t)` with `spin=-V*(1+slip_ratio)/nominal_radius_m`; step 1 has hub time zero. Hub height remains `nominal_radius_m-deflection_m`. Force outputs remain native world xyz. The public MATLAB wrapper is wired through the same helper by `tyre_test_runtime.py`.
 
@@ -16,11 +16,16 @@ Static unit/sign evidence is preserved in [the setter reference](../../reference
 
 `verify_r1_prescribed_long.py` exercises six nonzero cases for 480 steps using the contact C backend and compares the first 32 force/torque samples bitwise with the saved Python source runs.
 
-The [native seven-case comparison](../../references/rf2-reconstruction/r1-fixed-hub-combined-20261206.json) uses the same fixed height, speed, pressure, temperature and sample range in MATLAB and tTool. The cases cover baseline drive, ±2 m/s lateral speed, ±3° camber, braking and combined slip with camber. Across the seven runs, the largest absolute differences in the mean forces are 2.61 N lateral, 4.49 N vertical and 3.92 N longitudinal. The native CSV supplies aggregate values. It cannot verify the individual 480-step traces. Ring-center world moments and native displayed torque fields are retained with their respective conventions.
+The [native seven-case comparison](../../references/rf2-reconstruction/r1-fixed-hub-combined-aligned-20261206.json) uses the same fixed height, speed, pressure, temperature and physical scoring window, steps 2–481, in MATLAB and tTool. The cases cover baseline drive, ±2 m/s lateral speed, ±3° camber, braking and combined slip with camber. Across the seven runs, the largest differences in the mean hub forces are 0.000306 N lateral, 0.000216 N vertical and 0.000109 N longitudinal. The native CSV supplies aggregate values. The contact-resultant histories remain available as separate MATLAB outputs.
 
 ```powershell
-python tyres/tools/compare_rf2_combined_cases.py --native tyres/output/tyre-benchmark-20261206/native-combined --matlab tyres/output/tyre-benchmark-20261206/matlab-combined.json
+python tyres/tools/compare_rf2_combined_cases.py --native tyres/output/tyre-benchmark-20261206/native-combined --matlab tyres/output/tyre-benchmark-20261206/matlab-combined-hub-aligned.json
 ```
+
+In the three [active-control cases](../../references/rf2-reconstruction/r1-hub-controls-aligned-20261206.json)
+with 2,000 N target load and/or free rolling, the maximum difference in
+the mean hub normal force is 0.000142 N. The source run declares hub repair
+phase zero. The native internal controlled trajectories are not part of the CSV.
 
 ## Contact-cache boundary correction
 

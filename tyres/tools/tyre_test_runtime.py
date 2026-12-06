@@ -17,13 +17,16 @@ from runtime_r1_engine_v4 import from_tgm, advance
 from tyres.reconstruction.runtime_r1_prescribed_motion import prescribed_hub_motion
 from tyres.reconstruction.runtime_r1_scenario import R1OperatingPoint
 from tyres.reconstruction.runtime_r1_static_descriptors import FlatGroundDescriptor
+from tyres.reconstruction.runtime_ttool_hub_controller import (
+    advance_hub_controller, coupled_hub_input, initial_hub_state,
+)
 from runtime_c_bristle_adapter import CBristleAdapter
 
 PROGRAMME_FIELDS = {
     'steps', 'nominal_radius_m', 'deflection_m', 'longitudinal_velocity_m_s',
     'lateral_velocity_m_s', 'camber_deg', 'slip_ratio', 'gauge_pressure_pa',
     'gas_temperature_k', 'thermal_enabled',
-    'wear_enabled', 'rigid_ring_enabled',
+    'wear_enabled', 'rigid_ring_enabled', 'goal_load_n', 'free_rolling', 'hub_rotation_counter',
 }
 OPTION_FIELDS = {'backend', 'nativeLibrary'}
 POOL_BACKENDS = ('hybrid_c_pool', 'hybrid_c_thermal')
@@ -80,9 +83,23 @@ def run(request, *, observer=None):
     if isinstance(steps, bool) or not isinstance(steps, (int,float)) or not math.isfinite(steps) or int(steps) != steps or not 1 <= steps <= 1000000:
         raise ValueError('steps must be an integer in 1..1000000')
     steps = int(steps)
+    goal = programme.get('goal_load_n', -1.)
+    free = programme.get('free_rolling', False)
+    rotation = programme.get('hub_rotation_counter', 0)
+    if type(goal) not in (int,float) or not math.isfinite(goal) or not -1. <= goal <= 20000.:
+        raise ValueError('goal_load_n must be finite and in -1..20000 N')
+    if type(free) is not bool:
+        raise ValueError('free_rolling must be a Boolean')
+    if (type(rotation) not in (int,float) or not math.isfinite(rotation)
+            or not 0 <= rotation <= 0xffffffff or int(rotation) != rotation):
+        raise ValueError('hub_rotation_counter must be a uint32 phase')
+    dynamic_hub = goal > 0. or free
     values = dict(deflection_m=.045, slip_ratio=.25)
-    values.update({k:v for k,v in programme.items() if k != 'steps'})
+    values.update({k:v for k,v in programme.items()
+                   if k not in ('steps','goal_load_n','free_rolling','hub_rotation_counter')})
     scenario = R1OperatingPoint(**values)
+    if dynamic_hub and not scenario.rigid_ring_enabled:
+        raise ValueError('Target load and free rolling require rigid_ring_enabled')
     model = request['model']
     if not isinstance(model, str) or not model:
         raise ValueError('model must be an existing TGM path')
@@ -102,15 +119,18 @@ def run(request, *, observer=None):
     else:
         scene, state = from_tgm(tgm, scenario=scenario)
     setup_seconds = time.perf_counter() - setup_start
+    hub_state = initial_hub_state(scene.hub_initial, rotation_counter=int(rotation)) if dynamic_hub else None
     initial_thickness = [struct.unpack_from('<d',state.pool,i*0x108+0x30)[0] for i in range(504)]
     arrays = {key:[] for key in ('time_s','hub_time_s','force_N','torque_Nm','active_contacts',
         'gas_absolute_pressure_Pa','gas_gauge_pressure_Pa','gas_temperature_K','gas_volume_m3',
         'ring_position_m','ring_velocity_m_s','ring_angular_velocity_rad_s',
         'max_accumulated_wear_m','carcass_lookup_temperature_K')}
+    hub_reaction = {key:[] for key in ('force_N','torque_Nm','position_m','angular_velocity_rad_s')}
     start = time.perf_counter()
     with adapter.installed() if adapter else nullcontext():
         for step in range(1,steps+1):
-            hub = prescribed_hub_motion(scene,step,scene.force.dt)
+            hub = (prescribed_hub_motion(scene,step,scene.force.dt) if hub_state is None
+                   else coupled_hub_input(hub_state))
             if backend in PRIMITIVE_BACKENDS:
                 state, row = advance(scene,state,hub,scene.force.dt,kernels=adapter)
             else:
@@ -119,6 +139,14 @@ def run(request, *, observer=None):
             arrays['hub_time_s'].append((step-1)*scene.force.dt)
             arrays['force_N'].append(row['force'])
             arrays['torque_Nm'].append(row['torque'])
+            hub_reaction['force_N'].append(row['hub_reaction_force'])
+            hub_reaction['torque_Nm'].append(row['hub_reaction_torque'])
+            hub_reaction['position_m'].append(hub.position)
+            hub_reaction['angular_velocity_rad_s'].append(hub.angular_velocity)
+            if hub_state is not None:
+                hub_state = advance_hub_controller(hub_state,
+                    reaction_force=row['hub_reaction_force'], reaction_torque=row['hub_reaction_torque'],
+                    goal_load_n=goal, free_rolling=free).state
             arrays['active_contacts'].append(row['active'])
             arrays['gas_absolute_pressure_Pa'].append(state.gas.absolute_pressure_pa)
             arrays['gas_gauge_pressure_Pa'].append(state.gas.absolute_pressure_pa-101325.)
@@ -143,6 +171,7 @@ def run(request, *, observer=None):
                Path(__file__).with_name('rf2_runtime_contact_snapshot.py'),
                ROOT/'tyres/reconstruction/runtime_force_phase.py',
                ROOT/'tyres/reconstruction/runtime_r1_prescribed_motion.py',
+               ROOT/'tyres/reconstruction/runtime_ttool_hub_controller.py',
                ROOT/'tyres/reconstruction/runtime_r1_scenario.py']
     native = (dict(library=str(adapter.path),sha256=adapter.sha256,bristle_branches=dict(adapter.branches),
                    history_transitions=adapter.transitions) if adapter else None)
@@ -173,20 +202,25 @@ def run(request, *, observer=None):
         native['c_phases'].extend(('bristle_heat_wear','sector_depth_transfer'))
         sources.append(Path(__file__).with_name('runtime_c_heat_wear.py'))
         c_scope = 'C also executes prepared bristle heat/wear and the sector depth-transfer kernel. Python handles material preparation, the rest of the sector update and caller corrections.'
+    controls = dict(goal_load_n=goal,free_rolling=free,hub_rotation_counter=int(rotation),
+                    mode='experimental_dynamic_hub' if dynamic_hub else 'prescribed_hub')
     return dict(schema=1,status='completed',backend=backend,native_only=False,
         model=dict(sourceTgm=str(tgm),sha256=scene.force.model.sha256),
-        programme=asdict(scenario),steps=steps,dt_s=scene.force.dt,
+        programme={**asdict(scenario),**controls},steps=steps,dt_s=scene.force.dt,
         nominal_slip_angle_deg=math.degrees(math.atan2(
             scenario.lateral_velocity_m_s,scenario.longitudinal_velocity_m_s)),
-        coordinates=dict(force='native world xyz: x lateral, y up, +z opposite the prescribed positive-speed travel',
-            torque='native world xyz about ring center',
+        coordinates=dict(force='contact resultant in native world xyz: x lateral, y up, +z opposite positive-speed travel',
+            torque='contact torque in native world xyz about ring center',
+            hub_reaction='post-coupling reactions in world xyz at the hub; tTool displays x, y, -z for force and torque',
             slip='nominal UI slip: spin=-V*(1+slip_ratio)/nominal_radius_m about the cambered hub x-axis',
             camber='degrees; positive camber tilts the hub x-axis toward world +y',
             lateral='m/s; positive lateral velocity translates the hub toward world +x',
             deflection='UI offset: prescribed hub height=nominal_radius_m-deflection_m',
             sample='post-step state at time_s; prescribed hub input at hub_time_s'),
         ground=asdict(FlatGroundDescriptor()),ambient_temperature_K=298.15,
-        result=arrays,final_state=dict(ring=asdict(state.ring),gas=asdict(state.gas),
+        result=arrays,hub_reaction=hub_reaction,
+        controlled_hub_final=None if hub_state is None else asdict(hub_state),
+        final_state=dict(ring=asdict(state.ring),gas=asdict(state.gas),
             header_pool_sides_sha256=_state_digest(state)),
         timing=dict(setup_seconds=setup_seconds,solve_and_collect_seconds=solve_seconds,
             simulated_seconds=steps*scene.force.dt,steps_per_wall_second=steps/solve_seconds,
@@ -195,8 +229,8 @@ def run(request, *, observer=None):
         native=native,
         source_hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sources},
         limitations=[
-            'Only the pinned R1 TGM, dry flat ground, fixed height, prescribed hub motion and 2400 Hz.',
-            'Lateral speed and camber are bounded prescribed inputs. No load or free-rolling controller.',
+            'Only the pinned R1 TGM, dry flat ground and 2400 Hz.',
+            'Lateral speed and camber are bounded. Target load and free rolling use experimental source hub dynamics with a declared initial repair phase.',
             c_scope,
             'Reference v4 uses defined contact-removal scratch; warm256 native internal-state parity is partial.',
             'No fitted brush-model parameters are produced; outputs are transient physical state and forces.'])

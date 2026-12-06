@@ -1,0 +1,232 @@
+{
+  "schema": 1,
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "executable_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "ini_sha256": "aa4b2d2cd85620b5f97b92bc37d6f0d4aac339b84fbd0351c29348ff3fee2158",
+  "input_csv_sha256": "cba06385efe00cf71ee93a034510abfe2b1f159f663aa68d68f7880ffee5a776",
+  "cases": [
+    {
+      "ordinal": 0,
+      "programme": {
+        "steps": 480,
+        "nominal_radius_m": 0.325,
+        "deflection_m": 0.045,
+        "longitudinal_velocity_m_s": 20.0,
+        "lateral_velocity_m_s": 0.0,
+        "camber_deg": 0.0,
+        "slip_ratio": 0.25,
+        "gauge_pressure_pa": 150000.0,
+        "gas_temperature_k": 298.15,
+        "thermal_enabled": true,
+        "wear_enabled": true,
+        "rigid_ring_enabled": true,
+        "goal_load_n": 2000.0,
+        "free_rolling": false
+      },
+      "nominal_slip_angle_deg": 0.0,
+      "native_mean_forces_xyz_N": [
+        0.0134163068,
+        1994.94611875,
+        -1718.3042164583
+      ],
+      "native_mean_deflection_m": 0.0447082942,
+      "native_mean_angular_speed_rad_s": 76.9231,
+      "native_export_torques_Nm": {
+        "Roll Resist": 483.6009291667,
+        "Aligning": 0.1234869333,
+        "Overturning": -0.038775298
+      },
+      "matlab_backend": "hybrid_c_pool",
+      "matlab_mean_forces_xyz_N": [
+        0.013416338799630046,
+        1994.9462600402528,
+        -1718.3041454358279
+      ],
+      "matlab_force_measure": "hub_reaction",
+      "matlab_mean_physical_steps": [
+        2,
+        481
+      ],
+      "native_mean_physical_steps": [
+        2,
+        481
+      ],
+      "matlab_mean_torques_world_xyz_Nm": [
+        482.2559470408026,
+        0.1149550842475454,
+        0.03688389585932596
+      ],
+      "matlab_minus_native_force_xyz_N": [
+        3.199963004643647e-08,
+        0.00014129025271358842,
+        7.102247218426783e-05
+      ],
+      "matlab_mean_hub_torques_xyz_Nm": [
+        483.6009291783618,
+        0.1234869500489448,
+        0.038775301475200835
+      ],
+      "native_mean_hub_torques_xyz_Nm": [
+        483.6009291667,
+        0.1234869333,
+        0.038775298
+      ],
+      "matlab_minus_native_hub_torque_xyz_Nm": [
+        1.166182528322679e-08,
+        1.6748944800526466e-08,
+        3.4752008354344e-09
+      ],
+      "matlab_mean_deflection_m": 0.044710073937821615,
+      "matlab_mean_angular_speed_rad_s": 76.92307692307281
+    },
+    {
+      "ordinal": 1,
+      "programme": {
+        "steps": 480,
+        "nominal_radius_m": 0.325,
+        "deflection_m": 0.045,
+        "longitudinal_velocity_m_s": 20.0,
+        "lateral_velocity_m_s": 0.0,
+        "camber_deg": 0.0,
+        "slip_ratio": 0.0,
+        "gauge_pressure_pa": 150000.0,
+        "gas_temperature_k": 298.15,
+        "thermal_enabled": true,
+        "wear_enabled": true,
+        "rigid_ring_enabled": true,
+        "goal_load_n": 2000.0,
+        "free_rolling": true
+      },
+      "nominal_slip_angle_deg": 0.0,
+      "native_mean_forces_xyz_N": [
+        0.0987750382,
+        1996.43600625,
+        139.1676359021
+      ],
+      "native_mean_deflection_m": 0.0448470392,
+      "native_mean_angular_speed_rad_s": 69.525825,
+      "native_export_torques_Nm": {
+        "Roll Resist": -18.8405985032,
+        "Aligning": -0.0381533037,
+        "Overturning": -0.0598605106
+      },
+      "matlab_backend": "hybrid_c_pool",
+      "matlab_mean_forces_xyz_N": [
+        0.09877505373905872,
+        1996.4359204596158,
+        139.16760439772816
+      ],
+      "matlab_force_measure": "hub_reaction",
+      "matlab_mean_physical_steps": [
+        2,
+        481
+      ],
+      "native_mean_physical_steps": [
+        2,
+        481
+      ],
+      "matlab_mean_torques_world_xyz_Nm": [
+        -37.968478584058595,
+        -0.040104904035824424,
+        0.05949522008505393
+      ],
+      "matlab_minus_native_force_xyz_N": [
+        1.5539058720315246e-08,
+        -8.579038421885343e-05,
+        -3.150437183307986e-05
+      ],
+      "matlab_mean_hub_torques_xyz_Nm": [
+        -18.84059797315912,
+        -0.038153305204586804,
+        0.05986052454076772
+      ],
+      "native_mean_hub_torques_xyz_Nm": [
+        -18.8405985032,
+        -0.0381533037,
+        0.0598605106
+      ],
+      "matlab_minus_native_hub_torque_xyz_Nm": [
+        5.300408787434208e-07,
+        -1.5045868023699782e-09,
+        1.3940767720765912e-08
+      ],
+      "matlab_mean_deflection_m": 0.04484798114710886,
+      "matlab_mean_angular_speed_rad_s": 69.50838077837615
+    },
+    {
+      "ordinal": 2,
+      "programme": {
+        "steps": 480,
+        "nominal_radius_m": 0.325,
+        "deflection_m": 0.045,
+        "longitudinal_velocity_m_s": 20.0,
+        "lateral_velocity_m_s": 0.0,
+        "camber_deg": 0.0,
+        "slip_ratio": 0.0,
+        "gauge_pressure_pa": 150000.0,
+        "gas_temperature_k": 298.15,
+        "thermal_enabled": true,
+        "wear_enabled": true,
+        "rigid_ring_enabled": true,
+        "goal_load_n": -1.0,
+        "free_rolling": true
+      },
+      "nominal_slip_angle_deg": 0.0,
+      "native_mean_forces_xyz_N": [
+        0.1024603677,
+        2039.3713333333,
+        139.660347774
+      ],
+      "native_mean_deflection_m": 0.045,
+      "native_mean_angular_speed_rad_s": 69.5260445833,
+      "native_export_torques_Nm": {
+        "Roll Resist": -18.8973428361,
+        "Aligning": -0.0496293303,
+        "Overturning": -0.070621628
+      },
+      "matlab_backend": "hybrid_c_pool",
+      "matlab_mean_forces_xyz_N": [
+        0.10246038326204522,
+        2039.371383776725,
+        139.66030322367908
+      ],
+      "matlab_force_measure": "hub_reaction",
+      "matlab_mean_physical_steps": [
+        2,
+        481
+      ],
+      "native_mean_physical_steps": [
+        2,
+        481
+      ],
+      "matlab_mean_torques_world_xyz_Nm": [
+        -38.07741577636897,
+        -0.05031810903939552,
+        0.0699888494282184
+      ],
+      "matlab_minus_native_force_xyz_N": [
+        1.5562045221906295e-08,
+        5.044342492510623e-05,
+        -4.455032092209876e-05
+      ],
+      "matlab_mean_hub_torques_xyz_Nm": [
+        -18.897338908064665,
+        -0.049629318113499986,
+        0.07062161744842782
+      ],
+      "native_mean_hub_torques_xyz_Nm": [
+        -18.8973428361,
+        -0.0496293303,
+        0.070621628
+      ],
+      "matlab_minus_native_hub_torque_xyz_Nm": [
+        3.928035336997482e-06,
+        1.2186500017441482e-08,
+        -1.0551572185435454e-08
+      ],
+      "matlab_mean_deflection_m": 0.04499999999999954,
+      "matlab_mean_angular_speed_rad_s": 69.50854803051217
+    }
+  ],
+  "scope": "R1 mean forces. The native CSV records hub reactions. MATLAB preserves contact and hub reactions as separate observables."
+}

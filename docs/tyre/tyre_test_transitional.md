@@ -94,7 +94,10 @@ is .325-.045=.280 m. Positive input speed gives native hub velocity
 `(0,0,-20)` m/s and angular velocity `(-20*1.25/.325,0,0)` rad/s.
 UI deflection and slip are not measured contact deflection or contact slip.
 
-There is no vertical load controller or free-rolling controller. Ground is the
+The optional experimental `goal_load_n` and `free_rolling` controls carry
+the dynamic tTool hub state. The default `hub_rotation_counter=0` declares
+the source initial repair phase. `hub_reaction` returns the post-coupling
+hub forces and moments in addition to the contact resultants. Ground is the
 existing dry flat two-triangle R1 scene, material IDs (0,0), flags (7,3),
 surface 0, descriptor factors (1,.25,.5,.25,.75,1), and RGBA 0x63000000.
 External convection temperature is 298.15 K; the ground-channel calculation

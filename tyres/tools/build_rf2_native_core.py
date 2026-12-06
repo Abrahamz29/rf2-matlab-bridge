@@ -10,7 +10,7 @@ import subprocess
 
 
 NATIVE = Path(__file__).resolve().parent / "native"
-FLAGS = ("-O2", "-fno-fast-math", "-ffp-contract=off", "-fno-tree-vectorize",
+STRICT_FLAGS = ("-fno-fast-math", "-ffp-contract=off", "-fno-tree-vectorize",
          "-msse2", "-mno-avx")
 CORE_SOURCES = ("rf2_qsa_reduction.c", "rf2_tgm_codec.c", "rf2_lookup_prepare.c",
                 "rf2_runtime_core.c", "rf2_runtime_bristle.c", "rf2_runtime_patch_load.c",
@@ -32,7 +32,10 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build(compiler, output, matlab_root=None):
+def build(compiler, output, matlab_root=None, *, optimization="O2"):
+    if optimization not in ("O2", "O3"):
+        raise ValueError("Choose O2 or O3 for the strict native build")
+    flags = ("-" + optimization, *STRICT_FLAGS)
     gcc = compiler.resolve(strict=True)
     gxx = gcc.with_name("g++.exe")
     objdump = gcc.with_name("objdump.exe")
@@ -57,7 +60,7 @@ def build(compiler, output, matlab_root=None):
     objects = []
     for source in (NATIVE / name for name in CORE_SOURCES):
         target = output / (source.stem + ".o")
-        run(gcc, "-std=c11", *FLAGS, "-c", source, "-o", target)
+        run(gcc, "-std=c11", *flags, "-c", source, "-o", target)
         objects.append(target)
     dll = output / "rf2_native_core.dll"
     run(gcc, "-shared", "-Wl,--export-all-symbols", *objects, "-o", dll)
@@ -72,7 +75,7 @@ def build(compiler, output, matlab_root=None):
         libs = matlab_root / "extern/lib/win64/mingw64"
         common = ("-I" + str(include), "-DMATLAB_MEX_FILE", "-DMATLAB_DEFAULT_RELEASE=R2017b")
         mex = output / "rf2NativeCore.mexw64"
-        run(gxx, "-std=c++17", *FLAGS, *common, "-shared",
+        run(gxx, "-std=c++17", *flags, *common, "-shared",
             "-static-libgcc", "-static-libstdc++",
             adapter, version, *objects, libs / "exportsmexfileversion.def",
             libs / "libmx.lib", libs / "libmex.lib", "-o", mex)
@@ -100,8 +103,9 @@ def main():
     parser.add_argument("--compiler", type=Path, required=True, help="MinGW-w64 gcc.exe")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--matlab-root", type=Path)
+    parser.add_argument("--optimization", choices=("O2", "O3"), default="O2")
     args = parser.parse_args()
-    for artifact in build(args.compiler, args.out, args.matlab_root):
+    for artifact in build(args.compiler, args.out, args.matlab_root, optimization=args.optimization):
         print(artifact)
 
 

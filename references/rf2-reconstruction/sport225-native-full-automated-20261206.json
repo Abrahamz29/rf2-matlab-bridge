@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "date": "2026-12-06",
+  "native_executable_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "native_original_tgm_sha256": "eb5aebde5123541c0ff8765c2eb70e45a39962e6d4732af2f6d22fbf596e7506",
+  "native_profile": "Sport225 singleton (legacy TGM, 49 nodes, 2 layers, 122 sections)",
+  "completed_automated_tests": 115,
+  "completed_native_patch_tests": 110,
+  "automated_final_zero_based_id": 114,
+  "internal_log_tests": 114,
+  "internal_log_sum_s": 1971.93711,
+  "performance_log_sha256": "29aa995bc8530091d001f14f1e78b1fdb1e942067f8cf0f0e3d31f588f348e03",
+  "native_automated_start_utc": [
+    "2026-12-06T07:50:29.820Z",
+    "2026-12-06T07:50:29.931Z"
+  ],
+  "penultimate_log_write_utc": "2026-12-06T08:24:25.4808699Z",
+  "export_saved_utc": "2026-12-06T08:26:06.1076737Z",
+  "observed_wall_seconds_interval": [
+    2035.549869,
+    2136.287673
+  ],
+  "generated_tgm": {
+    "tgm_sha256": "9c2f4432cff44c5b88c943e99409b3040eb3e36e89282465611f0b48b2b4048a",
+    "independent_reader": true,
+    "lookup_payload_exact": true,
+    "lookup_crc_matches": true,
+    "patch_cases": [
+      {
+        "case": 0,
+        "name": "MID",
+        "crc_matches": true,
+        "r_bytes": 128,
+        "d_words": 7644
+      },
+      {
+        "case": 1,
+        "name": "LGP",
+        "crc_matches": true,
+        "r_bytes": 128,
+        "d_words": 7644
+      },
+      {
+        "case": 2,
+        "name": "HGP",
+        "crc_matches": true,
+        "r_bytes": 128,
+        "d_words": 7644
+      },
+      {
+        "case": 3,
+        "name": "LCT",
+        "crc_matches": true,
+        "r_bytes": 128,
+        "d_words": 7644
+      },
+      {
+        "case": 4,
+        "name": "HCT",
+        "crc_matches": true,
+        "r_bytes": 128,
+        "d_words": 7644
+      },
+      {
+        "case": 5,
+        "name": "LRS",
+        "crc_matches": true,
+        "r_bytes": 128,
+        "d_words": 7644
+      },
+      {
+        "case": 6,
+        "name": "HRS",
+        "crc_matches": true,
+        "r_bytes": 128,
+        "d_words": 7644
+      },
+      {
+        "case": 7,
+        "name": "NFX",
+        "crc_matches": true,
+        "r_bytes": 128,
+        "d_words": 7644
+      },
+      {
+        "case": 8,
+        "name": "PFX",
+        "crc_matches": true,
+        "r_bytes": 128,
+        "d_words": 7644
+      },
+      {
+        "case": 9,
+        "name": "NFZ",
+        "crc_matches": true,
+        "r_bytes": 128,
+        "d_words": 7644
+      },
+      {
+        "case": 10,
+        "name": "PFZ",
+        "crc_matches": true,
+        "r_bytes": 128,
+        "d_words": 7644
+      }
+    ],
+    "all_patch_crcs_match_raw_arrays": true
+  },
+  "native_patch_header_sha256": "4407cd9966af9e150e3cae466108c1e0148696ee930d5d0b44512f7f1ed12f35",
+  "native_lookup_nonfinite_header_indices": [
+    9,
+    10,
+    11
+  ],
+  "scope": "All 110 native Patch complete flags set and executable idle. The log stops at test index 113. The last log write and final save bound observed elapsed time. The saved TGM matches the stable in-memory native payloads and has all eleven Patch checksums."
+}

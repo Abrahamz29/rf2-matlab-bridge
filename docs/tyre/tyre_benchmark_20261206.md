@@ -3,8 +3,8 @@
 ## R1-Prüfstand
 
 Messung vom 06.12.2026 auf einem AMD Ryzen 7 5800X unter Windows.
-Beide Läufe verwenden dieselbe BFGoodrich R1 TGM. Ein Fall dauert 480
-Schritte bei 2.400 Hz. Die Nabe bleibt auf 0,280 m Höhe, mit 20 m/s,
+Beide Läufe verwenden dieselbe BFGoodrich R1 TGM. Ein Fall wertet 480
+Samples bei 2.400 Hz aus. Die Nabe bleibt auf 0,280 m Höhe, mit 20 m/s,
 25 % nominellem Schlupf, 150 kPa Überdruck, 25 °C und 0° Sturz.
 Ringdynamik, Wärme und Verschleiß sind eingeschaltet. Die
 [Testdatei](../../tyres/scenarios/ttool/reconstruction/r1_fixed_hub_benchmark.ini)
@@ -19,17 +19,22 @@ enthält fünf gleich konfigurierte Fälle.
 | MATLAB R2025b `hybrid_c_contact`, Median aus fünf frischen Aufrufen | 19,761 s je Fall |
 | Davon gekoppelter Solver und Ergebnissammlung mit `hybrid_c_contact` | 18,315 s je Fall |
 | MATLAB R2025b `hybrid_c_collision`, fünf Aufrufe bei zwei parallelen QSA-Läufen | 22,326 s je Fall |
+| **MATLAB R2025b `hybrid_c_pool` mit O3, inklusive Nabenreaktionen** | **10,343 s je Fall** |
+| Davon gekoppelter Solver und Ergebnissammlung mit `hybrid_c_pool` | 8,903 s je Fall |
 
-Der schnellste MATLAB-Aufruf benötigte etwa **252- bis 354-mal so viel
-Zeit wie tTool**. Mit den zusätzlichen C-Kernen für Kontaktlast, Lookup,
+Der endgültige MATLAB-Vergleich benötigte etwa **132- bis 185-mal so
+viel Zeit wie tTool**. Mit den zusätzlichen C-Kernen für Kontaktlast, Lookup,
 Ring und Gas sinkt die MATLAB-Zeit gegenüber `hybrid_c_bristle` um rund
 46 %. Die dritte Reihe verlagert auch Kontaktgeometrie, Dämpfungslast,
 Segmentbewegung und das Aktualisieren der Kollisionshierarchie nach C.
-Ihre mediane Aufrufzeit lag weitere 0,70 s niedriger. Die Kraft- und
-Momentmittelwerte der vier MATLAB-Reihen stimmen exakt überein. Während
+Ihre mediane Aufrufzeit lag weitere 0,70 s niedriger. Die Kontaktkraft-
+und Kontaktmomentmittelwerte der vier früheren MATLAB-Reihen stimmen exakt
+überein. Während
 der zweiten und dritten Reihe lief eine QSA-Fortsetzung. Während der
 vierten Reihe liefen sowohl tTool als auch der eigene QSA-Solver.
-Ihre 22,326 s erfassen die Aufrufzeit bei dieser Rechnerlast.
+Ihre 22,326 s erfassen die Aufrufzeit bei dieser Rechnerlast. Die letzte
+Reihe lief nach Abschluss des nativen QSA-Laufs. Die eigene Patch-Rechnung
+lief im Hintergrund weiter.
 In einem separaten alternierenden Test mit jeweils 160 Schritten benötigte
 `hybrid_c_collision` im Median 7,78 s Prozess-CPU-Zeit gegenüber 8,97 s
 mit `hybrid_c_contact`. Der Endzustand war in allen sechs Läufen bitgleich.
@@ -42,20 +47,28 @@ Verlauf. tTool schreibt aggregierte Ergebnisse aus einem bereits gestarteten
 Prüfstand. Der Zeitbereich ergibt sich aus den UTC-Zeitstempeln vor und
 nach dem UI-Klick. Die CSV-Schreibzeit markiert das Ende.
 
-Die mittlere Normalkraft lag bei 2.067,10 N in MATLAB und 2.071,33 N in
-tTool. Für den Betrag der mittleren Längskraft waren es 1.765,30 N und
-1.768,75 N. Die Abweichungen liegen damit bei 4,23 N und 3,45 N, jeweils rund
-0,2 %. Die tTool-CSV enthält keine Einzelwerte pro Schritt. Für die
-Schrittfolge belegt der frühere R1-Vergleich Gleichheit über 16 Schritte
-bei identischer vorgegebener Nabenbewegung. Die 480-Schritt-Messung liefert
-einen Vergleich der Mittelwerte.
+Die tTool-CSV exportiert die Reaktionen an der Nabe. MATLAB gibt die
+Kontaktresultierende und die Nabenreaktion separat aus. tTool startet
+seinen Zähler bei null und misst nach dem Physikschritt. Das native
+Fenster `FirstStep=1, LastStep=480` entspricht deshalb den physikalischen
+Schritten 2 bis 481. Der aktuelle MATLAB-Benchmark integriert ebenfalls
+481 Schritte und mittelt die Schritte 2 bis 481. Die tTool-CSV enthält
+Mittelwerte. Der separate R1-Vergleich bestätigt 16 identische physikalische
+Schritte bei identisch vorgegebener Nabenbewegung.
+
+Über die zehn Vergleichsfälle mit Längs- und Seitenschlupf, Sturz,
+Sollradlast und Freilauf beträgt die größte Abweichung einer mittleren
+Nabenkraft **0,00031 N**. Bei den mittleren Nabenmomenten beträgt sie
+**0,000033 Nm**.
+[Sieben Fälle mit fester Nabenhöhe](../../references/rf2-reconstruction/r1-fixed-hub-combined-aligned-20261206.json),
+[drei Fälle mit Sollradlast oder Freilauf](../../references/rf2-reconstruction/r1-hub-controls-aligned-20261206.json)
 
 Reproduktion in einer vorhandenen MATLAB-Sitzung, mit den lokalen Pfaden
 zu TGM, C-Bibliothek und Python:
 
 ```matlab
 setup_rf2_matlab;
-rf2BenchmarkTyreTest(tgm, nativeLibrary, pythonExecutable, outputJson, 5, "hybrid_c_contact");
+rf2BenchmarkTyreTest(tgm, nativeLibrary, pythonExecutable, outputJson, 5, "hybrid_c_pool");
 ```
 
 In tTool die Testdatei fünfmal starten. Die CSV und die Min-/Max-Dateien
@@ -66,14 +79,15 @@ die Testeinstellungen und die Schrittbereiche. Er verbindet die
 mit den MATLAB-Messungen.
 
 ```powershell
-python -B tyres/tools/compare_rf2_tyre_benchmark.py --directory tyres/output/tyre-benchmark-20261206 --matlab tyres/output/tyre-benchmark-20261206/matlab-contact-five.json
+python -B tyres/tools/compare_rf2_tyre_benchmark.py --directory tyres/output/tyre-benchmark-20261206 --matlab tyres/output/tyre-benchmark-20261206/matlab-pool-o3-hub-aligned-five.json
 ```
 
 Die numerischen Zusammenfassungen enthalten die einzelnen Zeitmessungen
 und Kraftdifferenzen. [C-Borsten](../../references/rf2-reconstruction/r1-fixed-hub-benchmark-result-20261206.json),
 [C-Kerne bis Kontaktlast](../../references/rf2-reconstruction/r1-fixed-hub-benchmark-patch-result-20261206.json),
 [C-Kerne bis Kontaktgeometrie und BVH-Refit](../../references/rf2-reconstruction/r1-fixed-hub-benchmark-contact-result-20261206.json),
-[C-Kollision bei parallelen QSA-Läufen](../../references/rf2-reconstruction/r1-fixed-hub-benchmark-collision-result-20261206.json).
+[C-Kollision bei parallelen QSA-Läufen](../../references/rf2-reconstruction/r1-fixed-hub-benchmark-collision-result-20261206.json),
+[Endmessung mit C-Kontaktverwaltung und dem nativen Auswertefenster](../../references/rf2-reconstruction/r1-fixed-hub-benchmark-aligned-20261206.json).
 
 ## Sport225-Strukturrechnung
 
@@ -99,15 +113,35 @@ Zeitlauf verwendete die ladbare Legacy-TGM mit derselben Konstruktion.
 Der native Wert summiert die intern erfassten Solverabschnitte. MATLAB
 misst Wandzeit inklusive Start und Ausgabe. Die abweichenden Schrittzahlen
 im Grundfall und Axialmoment zeigen, dass die beiden Strukturabläufe
-verschiedene Konvergenzpfade genommen haben. Die Vergleichsmessung der
-vollständigen Lookup-Erzeugung steht aus.
+verschiedene Konvergenzpfade genommen haben.
 [Sport225-Messdaten](../../references/rf2-reconstruction/sport225-structure-native-comparison-20261206.json)
+
+tTool beendete darüber hinaus alle 115 automatischen Tests und schrieb
+elf Patch-Tabellen mit gültigen Prüfsummen. Der letzte Protokolleintrag
+und der Zeitpunkt der Ergebnisdatei begrenzen die beobachtete Wandzeit
+auf 33,9–35,6 Minuten. Der Einpunkt-Lookup enthält drei NaN-Werte für die
+Volumenkoeffizienten H9–H11. Für den eigenen vollständigen Patchlauf
+steht die Zeitmessung noch aus.
+[Nativer Gesamtlauf](../../references/rf2-reconstruction/sport225-native-full-automated-20261206.json)
 
 Die beiden ersten MID-Patchtests der frischen Quellrechnung konvergierten
 nach 13.700 und 13.400 Schritten. Der Vergleich ihrer Endwerte mit dem
 gesicherten tTool-Lauf vom 05.12. ergab maximal 0,000221 N Unterschied
 in der Normalkraft und 5,56 × 10⁻¹² m³ beim Innenvolumen.
 [Patch-Messdaten](../../references/rf2-reconstruction/sport225-fresh-first-two-patch-20261206.json)
+
+Der eigene MID-Fall wurde anschließend aus zehn nacheinander
+konvergierten Tests als PatchR und PatchD erzeugt. Gegenüber dem frischen
+nativen Lauf weichen die zehn Normalkräfte höchstens um 0,000234 N
+und die Innenvolumina höchstens um 1,99 × 10⁻¹¹ m³ ab.
+[Vollständiger MID-Fall](../../references/rf2-reconstruction/sport225-fresh-mid-case-20261206.json)
+
+In drei alternierenden Vergleichen desselben Sport225-Patchzustands
+benötigten 1.000 Schritte im residenten Kern 7,80 s mit GCC `-O2`
+und 7,24 s mit `-O3`, jeweils im Median einschließlich Aufbau und
+Auslesen. Die Ergebnisse und Kontrollverläufe stimmten bitgenau überein.
+Der Build-Schalter lautet `--optimization O3`.
+[Compilervergleich](../../references/rf2-reconstruction/sport225-resident-patch-compiler-20261206.json)
 
 ```matlab
 options = struct('maxSteps',200000,'maxSeconds',900, ...

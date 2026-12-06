@@ -518,6 +518,8 @@ def advance(scene: Scene, state: State, prescribed_hub_motion: CoupledBody,
                        frozenset(written_logs))
     return next_state, dict(step=next_state.step, force=force['force'],
                             torque=force['torque'], active=len(force['active']),
+                            hub_reaction_force=None if coupled.body is None else coupled.body.force,
+                            hub_reaction_torque=None if coupled.body is None else coupled.body.torque,
                             selected_sectors=schedule['selected_sectors'],
                             gas_pressure_pa=gas.absolute_pressure_pa,
                             max_wear_m=max(0.0, max(

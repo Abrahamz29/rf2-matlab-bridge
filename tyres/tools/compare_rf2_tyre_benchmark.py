@@ -42,7 +42,10 @@ def compare(directory, provenance_path, matlab_path):
     if len(provenance["batches"]) != len(matlab["rows"]) or matlab["nativeOnly"]:
         raise ValueError("Expected matched repetitions of the measured hybrid backend.")
     programme = matlab["programme"]
-    if (programme["steps"] != steps or not all(programme[name] for name in
+    physical_steps = matlab.get("samplePhysicalSteps", [1, steps])
+    if physical_steps not in ([1, steps], [2, steps+1]):
+        raise ValueError("Expected the native physical scoring window or a recorded legacy MATLAB window.")
+    if (programme["steps"] != physical_steps[1] or not all(programme[name] for name in
             ("thermal_enabled", "wear_enabled", "rigid_ring_enabled")) or
             matlab["backend"] not in ("hybrid_c_bristle", "hybrid_c_primitives",
                                       "hybrid_c_patch", "hybrid_c_contact", "hybrid_c_collision",
@@ -63,6 +66,7 @@ def compare(directory, provenance_path, matlab_path):
         "RealRoad Temperature (C)": 25, "Weather Ambient Temperature (C)": 25,
     }
     native_force_records = []
+    native_torque_records = []
     native_times = []
     previous_rows = []
     for batch in provenance["batches"]:
@@ -83,6 +87,8 @@ def compare(directory, provenance_path, matlab_path):
                 float(row["Vertical Force (N)"]),
                 -float(row["Long Force (N)"]),
             ])
+            native_torque_records.append([float(row["Roll Resist Torque (Nm)"]),
+                float(row["Aligning Torque (Nm)"]), -float(row["Overturning Torque (Nm)"])])
         for number in range(repetitions):
             low = read_index(folder / f"CustomRealtimeMinimum{number:03}.txt") - number
             high = read_index(folder / f"CustomRealtimeMaximum{number:03}.txt") - number
@@ -102,14 +108,19 @@ def compare(directory, provenance_path, matlab_path):
     solve_times = [run["solveSeconds"] for run in matlab["rows"]]
     if any(not 0 < run["solveSeconds"] <= run["matlabSeconds"] < math.inf for run in matlab["rows"]):
         raise ValueError("Invalid MATLAB timing.")
+    use_hub = all("meanHubForceNativeXYZ_N" in run for run in matlab["rows"])
+    force_key = "meanHubForceNativeXYZ_N" if use_hub else "meanForceNativeXYZ_N"
     matlab_force = [median(column) for column in zip(
-        *(run["meanForceNativeXYZ_N"] for run in matlab["rows"]), strict=True)]
+        *(run[force_key] for run in matlab["rows"]), strict=True)]
     native_force = [median(column) for column in zip(*native_force_records, strict=True)]
-    return {
+    result = {
         "schema": 1, "profile": provenance["profile"], "processor": provenance["processor"],
         "tgm_sha256": provenance["tgm_sha256"], "ini_sha256": provenance["ini_sha256"],
         "matlab_version": matlab["matlabVersion"], "matlab_backend": matlab["backend"],
         "steps_per_case": steps, "cases_per_native_batch": repetitions,
+        "matlab_integrated_steps": programme["steps"],
+        "matlab_mean_physical_steps": physical_steps,
+        "native_mean_physical_steps": [2, steps+1],
         "native_batches_click_to_csv_seconds": native_times,
         "native_median_batch_seconds_interval": native_batch,
         "native_median_seconds_per_case_interval": native_case,
@@ -119,12 +130,22 @@ def compare(directory, provenance_path, matlab_path):
                                                         median(matlab_times) / native_case[0]],
         "native_mean_forces_median_xyz_N": native_force,
         "matlab_mean_forces_median_xyz_N": matlab_force,
+        "force_measure_matlab": "hub_reaction" if use_hub else "contact_resultant",
+        "force_measure_native": "hub_reaction",
         "mean_force_difference_matlab_minus_native_xyz_N": [
             a - b for a, b in zip(matlab_force, native_force, strict=True)],
         "scope": "Native tTool workflow against MATLAB hybrid call for the fixed-hub R1 case. "
                  "Native output aggregates samples; MATLAB retains a full trajectory and starts a Python process. "
                  "The numerical result is a mean-force comparison; the long native trajectory is unavailable."
     }
+    if use_hub:
+        native_torque = [median(column) for column in zip(*native_torque_records,strict=True)]
+        matlab_torque = [median(column) for column in zip(
+            *(run["meanHubTorqueNativeXYZ_Nm"] for run in matlab["rows"]), strict=True)]
+        result.update(native_mean_hub_torques_xyz_Nm=native_torque,matlab_mean_hub_torques_xyz_Nm=matlab_torque,
+                      mean_hub_torque_difference_xyz_Nm=[
+                          a-b for a,b in zip(matlab_torque,native_torque,strict=True)])
+    return result
 
 
 def read_index(path):

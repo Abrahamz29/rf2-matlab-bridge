@@ -21,7 +21,9 @@ function [result, bericht] = tyreTest(model, programme, options)
 % gas_temperature_k (uniform initial temperature),
 % thermal_enabled, wear_enabled, rigid_ring_enabled, steps. Default scene:
 % 20 m/s, .325 m radius, .045 m UI deflection, .25 slip, 150000 Pa, 298.15 K.
-% Only the pinned R1 TGM and dry flat fixed-height motion at 2400 Hz are supported.
+% Result includes contact forces and separate post-coupling hub reactions.
+% goal_load_n and free_rolling opt into experimental dynamic hub motion.
+% Only the pinned R1 TGM and dry flat ground at 2400 Hz are supported.
 % Outputs include native xyz force/torque histories and coupled state. This
 % interim implementation runs one Python process and supports C lookup,
 % ring, gas, contact load and bristle calculations.
