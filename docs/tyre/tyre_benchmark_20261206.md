@@ -272,6 +272,24 @@ Abweichung unmittelbar an der Nabe betrug 1,347 N. Der Vergleich misst
 den Einfluss der zwei gespeicherten TGMs auf denselben transienten Solver.
 [Prüfprogramme und Rohwerte](../../references/rf2-reconstruction/sport225-first-full-source-20261206.json)
 
+Für einen direkten transienten Vergleich wurde der native Endexport frisch
+in rFactor 2 geladen und mit demselben Datei-Hash in `tyreTest` verwendet.
+Die drei Prüfungen mit je 64 Schritten liefen mit aktiver Ringdynamik,
+Thermodynamik und Verschleiß. Die größte Abweichung einer mittleren
+Kraftkomponente an der Nabe betrug 0,000147 N, die größte Abweichung einer
+Momentkomponente 0,000059 Nm. Mit der TGM aus der ersten Quellrechnung lagen
+die entsprechenden Maxima bei 1,875 N und 0,565 Nm.
+[Direkte Realtime-Messung mit identischer Eingabedatei](../../references/rf2-reconstruction/sport225-native-transient-20261206.json)
+
+tTool hatte die drei aggregierten Ergebnisse nach 0,105 bis 0,251 s
+geschrieben. MATLAB mit vollständigen Verläufen benötigte nach Wiederverwendung
+der TGM-Aufbereitung 1,669 s. Davon entfielen 0,711 s auf die Vorbereitung
+der drei Fälle, 0,179 s auf den Solver, 0,022 s auf das Sammeln der Verläufe
+und 0,036 s auf die JSON-Ausgabe und das Einlesen. Vor der Wiederverwendung
+lagen die Vorbereitung bei 1,348 s und der Gesamtaufruf bei 2,205 s.
+Die Läufe wurden bei unterschiedlicher Hintergrundlast gemessen.
+[Rohzeiten und Vergleich der Zustandsbytes](../../references/rf2-reconstruction/sport225-native-transient-20261206.json)
+
 Die zehn konvergierten MID-Patchtests desselben Acht-Punkte-Rasters
 weichen um höchstens **0,00213 N** in der Normalkraft und
 **1,79 × 10⁻¹⁰ m³** im Innenvolumen voneinander ab. Die höchste native

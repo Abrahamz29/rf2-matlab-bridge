@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-06",
+  "scope": "Three fixed-height Realtime test cases. The native tTool runtime and MATLAB hybrid runtime both used the freshly loaded final native Sport225 TGM. The generated source TGM was also run in MATLAB at the same operating points.",
+  "tgmSha256": "ea556848d084c394fd34c828b2d6c5b2fcb5eef45909130209ca6e02d638c16d",
+  "sourceCalculatedTgmSha256": "fcfed31c78467ec5c22f912cb54884671f0d7cf58cf39b17d4eaf02da356038e",
+  "nativeCsvSha256": "85c10928d440836e1f9bac1f9f3dd6e77aaf53bac135a79aa9bc65ad8c0919f5",
+  "nativeIniSha256": "90960104d9973e5b5e6546f02ae78e6cba747e8f4dd3a439feb0d74436e1d24a",
+  "nativeFilename": "srt.tgm",
+  "nativeClickUtc": ["2026-12-06T11:43:12.237Z", "2026-12-06T11:43:12.383Z"],
+  "nativeCsvWriteUtc": "2026-12-06T11:43:12.4876555Z",
+  "nativeClickToCsvSeconds": [0.1046555, 0.2506555],
+  "caseCount": 3,
+  "physicalStepsPerCase": [1, 64],
+  "sampleRateHz": 2400,
+  "gaugePressurePa": 239600,
+  "initialCarcassTemperatureK": 358.15,
+  "nominalRadiusM": 0.3189474940299988,
+  "thermalWearAndRigidRing": true,
+  "componentOrder": "Native world X, Y, Z",
+  "caseMeans": [
+    {
+      "deflectionM": 0.008,
+      "slipRatio": 0.10,
+      "camberDegrees": 0,
+      "lateralVelocityMps": 0,
+      "ttoolHubForceN": [-1.4520601703, 1671.414328125, -965.7297753125],
+      "ttoolHubTorqueNm": [313.9847328125, -0.0538084953, -0.4840112925],
+      "sameTgmForceDifferenceN": [-7.878589669552127e-8, 0.00014715499764861306, -3.1673109560870216e-5],
+      "sameTgmTorqueDifferenceNm": [-3.635086562780998e-5, 4.943406940946526e-7, 2.8448889083376727e-7],
+      "sourceTgmForceDifferenceN": [0.015708235497077894, 0.03193287427620817, 1.8751007006328564],
+      "sourceTgmTorqueDifferenceNm": [-0.5654487864719044, 0.08992164379258549, -0.005213219196936791]
+    },
+    {
+      "deflectionM": 0.006,
+      "slipRatio": 0.15,
+      "camberDegrees": 2,
+      "lateralVelocityMps": 0.5,
+      "ttoolHubForceN": [-314.739749375, 1097.58490625, -860.8708146875],
+      "ttoolHubTorqueNm": [283.9125421875, -5.1742930781, -103.0833101562],
+      "sameTgmForceDifferenceN": [-8.079318490672449e-5, -6.099182724028651e-5, -8.526542001163762e-5],
+      "sameTgmTorqueDifferenceNm": [-5.897747485050786e-5, -9.573281785080212e-7, -3.901844739573335e-5],
+      "sourceTgmForceDifferenceN": [-0.010648457729871552, 0.007579632575016149, 0.13309526480611567],
+      "sourceTgmTorqueDifferenceNm": [0.007932176345661901, 0.00420987372178061, -0.01226234719710817]
+    },
+    {
+      "deflectionM": 0.002,
+      "slipRatio": 0.10,
+      "camberDegrees": 0,
+      "lateralVelocityMps": 0,
+      "ttoolHubForceN": [-0.3354805625, 251.4596234375, -232.092161875],
+      "ttoolHubTorqueNm": [87.0202375, -0.0054249652, 0.017399787],
+      "sameTgmForceDifferenceN": [-3.549040709094342e-7, 7.072558196341561e-5, 5.623325961323644e-6],
+      "sameTgmTorqueDifferenceNm": [-1.446505436319967e-6, -3.911208493884155e-8, 1.0174591863476579e-9],
+      "sourceTgmForceDifferenceN": [-0.005150221647574615, 0.0017135406021679955, 0.034355909682773245],
+      "sourceTgmTorqueDifferenceNm": [0.05750872673768015, 0.00010735533380864214, 0.00022350789362125117]
+    }
+  ],
+  "matlabWithNativeTgm": {
+    "scope": "MATLAB R2025b hybrid_c_force, including starting one Python process and returning the full three trajectories.",
+    "separatePreparation": {"wallSeconds": 2.2045202, "preparationSeconds": 1.3483951999805868, "solverSeconds": 0.14314370037754998, "collectionSeconds": 0.018681699817534536, "jsonSeconds": 0.025969700004010648},
+    "sharedPreparation": {"wallSeconds": 1.6693431, "preparationSeconds": 0.710501599998679, "solverSeconds": 0.17940400022780523, "collectionSeconds": 0.02178339980309829, "jsonSeconds": 0.03617100000208765},
+    "sharedPreparationWithSourceTgmWallSeconds": 1.5516862,
+    "cachedVsIndependentBitwiseStateAndOutputSteps": 384,
+    "changedTgmBetweenCasesRejected": true
+  },
+  "rawEvidenceDirectory": "tyres/output/tyre-build/sport225-full-comparison-20261206",
+  "rawEvidenceFiles": ["spg_rt.ini", "sport225-native-realtime-reloaded/provenance.json", "sport225-native-realtime-reloaded/CustomRealtimeTable.csv", "first-source-vs-native-realtime-reloaded.json", "first-source-vs-native-realtime-matlab.json", "calculated-batch-matlab.json", "calculated-batch-parity.json"]
+}

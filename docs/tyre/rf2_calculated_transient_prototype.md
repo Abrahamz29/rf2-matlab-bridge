@@ -24,6 +24,9 @@ for the candidate grid. With the C backend, dynamics use the bounded C
 lookup and the checked Python gas correction. Each gas pressure probe
 also uses the bounded C lookup. `calculatedPolicy` enables the experiment
 for either a finite TGM path or a completed calculated build artifact.
+When a MATLAB call passes several programmes, the Python process prepares
+the finite TGM lookup and PatchV1 material bank once. Each case builds a fresh
+dynamic state and verifies the TGM checksum before using those tables.
 
 ```python
 from runtime_calculated_transient import (
@@ -121,9 +124,11 @@ The eight-point Sport225 workflow also produced a finite TGM in 40 structure
 and 110 patch tests. MATLAB ran three 64-step programmes against the produced
 artifact and checked its source hash. The Python and C backends reproduced the
 carried state hashes, forces and moments bitwise. An additional comparison
-fed the actual tTool-exported TGM into the same reconstructed runtime. The
-native rFactor transient solver was outside that Sport225 measurement.
-[Sport225 build and transient comparison](../../references/rf2-reconstruction/sport225-first-full-source-20261206.json)
+fed the actual tTool-exported TGM into the same reconstructed runtime.
+Three separate 64-step programmes also ran in the native rFactor 2 transient
+solver after reloading the same finished TGM. The largest component difference
+in the mean hub reactions was 0.000147 N for force and 0.000059 Nm for torque.
+[Direct native Sport225 comparison](../../references/rf2-reconstruction/sport225-native-transient-20261206.json)
 
 Source dependencies and evidence are recorded in
 `references/rf2-reconstruction/calculated-transient-prototype-20261206.md`.

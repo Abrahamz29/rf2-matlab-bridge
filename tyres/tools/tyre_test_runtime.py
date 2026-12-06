@@ -83,7 +83,7 @@ def _state_digest(state):
     return h.hexdigest()
 
 
-def _initialize_scene(tgm, scenario, backend, adapter, options):
+def _initialize_scene(tgm, scenario, backend, adapter, options, calculated_models):
     digest = hashlib.sha256(tgm.read_bytes()).hexdigest()
     policy_fields = options.get('calculatedPolicy')
     expected = options.get('expectedCalculatedSha256')
@@ -92,6 +92,7 @@ def _initialize_scene(tgm, scenario, backend, adapter, options):
     scene_options = {'scenario': scenario}
     coupled_c = backend in PRIMITIVE_BACKENDS
     if policy_fields is not None:
+        from runtime_calculated_model import prepare_calculated_model
         from runtime_calculated_transient import InitializationPolicy, from_calculated_tgm
         if not isinstance(policy_fields, dict):
             raise ValueError('calculatedPolicy must be an object with explicit constructor controls')
@@ -100,8 +101,16 @@ def _initialize_scene(tgm, scenario, backend, adapter, options):
         policy = InitializationPolicy(**policy_fields)
         if coupled_c:
             scene_options['lookup_factory'] = lambda document: adapter.prepare_lookup(document, boundary_policy=None)
-        scene, state, preparation = from_calculated_tgm(tgm, policy=policy, **scene_options)
-        return scene, state, None, preparation
+        prepared = calculated_models.get(tgm) if calculated_models is not None else None
+        reused = prepared is not None
+        if prepared is None:
+            prepared = prepare_calculated_model(tgm)
+        if prepared.payload.source_sha256 != digest:
+            raise ValueError('Calculated TGM changed during the test series')
+        scene, state, preparation = from_calculated_tgm(prepared, policy=policy, **scene_options)
+        if calculated_models is not None:
+            calculated_models[tgm] = prepared
+        return scene, state, None, {**preparation, 'series_static_cache_hit': reused}
     if coupled_c:
         scene_options['lookup_factory'] = adapter.prepare_lookup
     if digest == SUPPORTED_R1_SHA256:
@@ -112,7 +121,7 @@ def _initialize_scene(tgm, scenario, backend, adapter, options):
     return scene, state, identity, None
 
 
-def run(request, *, observer=None):
+def run(request, *, observer=None, calculated_models=None):
     """Run from TGM only; observer is a test hook, never a native input source."""
     _unknown(request, {'model','programme','options'}, 'request')
     programme = request.get('programme', {})
@@ -153,7 +162,7 @@ def run(request, *, observer=None):
         if not options.get('nativeLibrary'):
             raise ValueError('C backends require nativeLibrary from build_rf2_native_core.py')
         adapter = create_c_adapter(backend, options['nativeLibrary'])
-    scene, state, identity, calculated = _initialize_scene(tgm, scenario, backend, adapter, options)
+    scene, state, identity, calculated = _initialize_scene(tgm, scenario, backend, adapter, options, calculated_models)
     scenario = scene.scenario
     if backend == 'hybrid_c_force':
         adapter.bind_scene(scene, state.header)
@@ -317,7 +326,8 @@ def main():
     if isinstance(programmes, list):
         if not programmes:
             raise ValueError('Provide at least one test case')
-        report = [run(dict(request, programme=case)) for case in programmes]
+        calculated_models = {}
+        report = [run(dict(request, programme=case), calculated_models=calculated_models) for case in programmes]
         print(f"{report[0]['backend']}: {len(report)} independent cases completed")
     else:
         report = run(request)

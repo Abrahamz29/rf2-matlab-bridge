@@ -16,7 +16,7 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT),str(ROOT/'tyres/tools'),str(ROOT/'tyres/reconstruction')]
-from runtime_calculated_model import prepare_calculated_model, _field
+from runtime_calculated_model import PreparedCalculatedModel, prepare_calculated_model, _field
 from runtime_r1_engine import Scene, State, advance, _pack_ring, SSE
 from runtime_r1_engine_v3 import ADDR, _source_material_thermal
 from runtime_r1_engine_v4 import _history_table
@@ -96,6 +96,8 @@ def from_calculated_tgm(tgm, *, scenario, policy, ground=FlatGroundDescriptor(),
                         lookup_factory=None):
     """Return (scene,state,report) for the explicitly bounded prototype.
 
+    Accept an admitted prepared model from the current test series to reuse
+    its immutable lookup and material bank. Each case creates fresh dynamics.
     Scenario reuses existing bounded prescribed-motion fields. Its two legacy
     thermal radius/history scalar defaults are replaced by candidate source
     values, and its Cp tuple by the explicit policy. Source-model or
@@ -109,7 +111,7 @@ def from_calculated_tgm(tgm, *, scenario, policy, ground=FlatGroundDescriptor(),
         raise ValueError('Prototype ground must be flat at world Y=0')
     if controller_hz!=2400:
         raise ValueError('Only the reconstructed 2400 Hz thermal schedule is admitted')
-    prepared=prepare_calculated_model(tgm)
+    prepared=tgm if isinstance(tgm,PreparedCalculatedModel) else prepare_calculated_model(tgm)
     model=prepared.payload.model
     # Generic policy is never the hash-bound R1 extrapolation policy.
     if lookup_factory is None:
