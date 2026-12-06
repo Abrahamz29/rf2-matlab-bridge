@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, fields, replace
 from functools import partial
 import gzip
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -71,6 +72,10 @@ _NORMAL_PARALLEL_SOURCES = (
     "tyres/tools/tyre_build_ultra_cli.py",
 )
 _NORMAL_PARALLEL_RUNTIME = "normalParallelRuntimeSha256"
+_BEFORE_OBSERVATION_WRITER = {
+    "b0489c2c4b35b1a3f4ce204cd38e0b5b7f0b2b447357f9e5158cfc9eb2dc29ee",
+    "2050637abf40877a250159edb3dd4112955aac1ee8f142df1d5ffb549f8a48f9",
+}
 _BEFORE_NORMAL_PARALLEL = {
     "db1fe9dd5c53067fbab430e8f8f403556917408f5e9b0b53df09cc7ad9140b0f",
     "497b81d7f333a3e968473adbe97e3be344e284b01ce51d3b6e3c93cd686e8478",
@@ -434,6 +439,8 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     own_path = "tyres/tools/tyre_build_grid_patch.py"
     if isinstance(sources, dict):
         old_writer = sources.get(own_path)
+        if isinstance(old_writer, str) and old_writer in _BEFORE_OBSERVATION_WRITER:
+            return identity == dict(expected, sources={**expected["sources"], own_path: old_writer})
         if (old_writer != expected["sources"].get(own_path)
                 and not any(path in sources for path in _NORMAL_PARALLEL_SOURCES)):
             archived = {path: value for path, value in expected["sources"].items()
@@ -837,6 +844,36 @@ def publish_resident_patch_progress(session, out, admitted, progress, *, total_g
         position_selection=admitted.position_proof, diagnostics=None, accepted_candidate=False)
 
 
+def _write_observation(path, ordinal, manifest_sha, record, completion, *, confirmed_ultra):
+    payload = dict(ordinal=ordinal, checkpointManifestSha256=manifest_sha)
+    if (not confirmed_ultra or sys.implementation.name != "cpython" or sys.version_info < (3, 14)
+            or type(record) is not SolvedPatchTest or type(completion) is not Completed):
+        payload.update(record=asdict(record), completion=asdict(completion))
+        write_report(path, payload)
+        return sha(path)
+
+    # These two frozen observation records contain only tuples and JSON scalars.
+    # Their field order is also the order produced by asdict in the V6 report.
+    payload.update(record={f.name: getattr(record, f.name) for f in fields(record)},
+                   completion={f.name: getattr(completion, f.name) for f in fields(completion)})
+    if path.exists():
+        raise FileExistsError("Refusing to overwrite an existing report")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    with temporary.open("x+b") as output:
+        text = json.dumps(payload, indent=2, allow_nan=False) + "\n"
+        # Match write_report's UTF-8 text stream and platform newline conversion.
+        raw = text.replace("\n", os.linesep).encode("utf-8")
+        if output.write(raw) != len(raw):
+            raise OSError("Incomplete Patch observation write")
+        output.seek(0)
+        digest = hashlib.file_digest(output, "sha256").digest()
+        if digest != hashlib.sha256(raw).digest():
+            raise OSError("Temporary Patch observation differs from its encoded data")
+    temporary.replace(path)
+    return digest.hex()
+
+
 def _publish_progress(session, out, admitted, progress, *, total_getters, setup_seconds, solver_seconds,
                       provenance, position_selection, diagnostics, accepted_candidate, checkpoint_writer=None):
     checkpoint_start = monotonic()
@@ -885,9 +922,10 @@ def _publish_progress(session, out, admitted, progress, *, total_getters, setup_
             dict(contact=progress.contact), report, atan2_fn=lambda y, x: atan2_observed(y, x, angles),
             summary_fn=fast_io.summary if fast_io is not None else None)
         observed = out / "observation.json"
-        write_report(observed, dict(ordinal=ordinal, checkpointManifestSha256=report["checkpointManifestSha256"],
-                                   record=asdict(record), completion=asdict(completion)))
-        report["observationSha256"] = sha(observed)
+        report["observationSha256"] = _write_observation(observed, ordinal,
+            report["checkpointManifestSha256"], record, completion,
+            confirmed_ultra=(accepted_candidate and session.start_policy == "equilibrium"
+                             and isinstance(actual, ConfirmedState)))
     finished = monotonic()
     report["elapsedSeconds"] = setup_seconds + solver_seconds + (finished - checkpoint_start)
     report["timing"] = dict(setupSeconds=setup_seconds, solverSeconds=solver_seconds,

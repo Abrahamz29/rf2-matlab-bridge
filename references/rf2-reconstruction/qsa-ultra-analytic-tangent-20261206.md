@@ -603,6 +603,13 @@ Runtime-Fingerprint und seine Quellidentitäten an den Patchjob.
 [Archiv- und Ausweichprüfung](../../tyres/output/ultra-fast-normal-parallel-release/archive-verified.json) ·
 [Prüfung der nativen Übergabe](../../tyres/output/ultra-rhs-original-factor/production-smoke.json)
 
+Mit sechs Patch-Workern und acht Struktur-Workern dauerte derselbe
+Kaltaufbau 79,57 s. Seine Normalvorhersagen benötigten 11,19 s.
+Alle 110 bestätigten Startkoordinaten, TGM und Runtime52 waren
+bytegleich zum Lauf mit acht Patch-Workern. Die vorhandene
+MATLAB/C-Schnittstelle begrenzt beide Workerzahlen auf acht.
+[Kaltlauf mit sechs Patch-Workern](../../tyres/output/ultra-fast-normal-parallel-6workers/cold-result.json)
+
 ## Einzelprobe zu Faktorpräzision und Reihenfolge
 
 Auf zwei Sport225-Tangenten und einer größeren S7H-Tangente
@@ -619,3 +626,41 @@ benutzte vorhandene Tangenten und Kraftvektoren.
 [Präzisionsprobe](../../tyres/output/ultra-mixed-precision/results.json) ·
 [Reihenfolgeprobe](../../tyres/output/ultra-mixed-precision/ordering.json) ·
 [MATLAB-Dokumentation zu dissect](https://www.mathworks.com/help/matlab/ref/dissect.html)
+
+## Temperaturabhängige Patch-Netze
+
+Eine vergrößerte Cachegrenze nach dem ersten Patchtest veränderte
+die gemessene Aufbauzeit der Patch-Arbeitsbereiche im Vollaufbau
+kaum. Der kombinierte Versuch mit dem Beobachtungsschreiber
+benötigte 78,10 s bei bytegleichen TGM- und Runtime52-Exporten.
+Eine genaue Prüfung der ersten Normalvorhersage ergab, dass ein
+benötigtes Netz bereits vor diesem Hook verdrängt wird. Ein früher
+Hook am ersten tatsächlich erzeugten nativen Netz erhielt den
+Besitzer bei allen sieben geprüften Zugriffen. Die zusätzlichen
+nativen Felder belegten 17.755.424 Byte. Die frühe Anbindung wartet
+auf den vollständigen Kaltvergleich.
+[Vollaufbau mit spätem Hook](../../tyres/output/ultra-fast-thermal-observer-eight/cold-result.json) ·
+[Zugriffsfolge und Speicherprüfung](../../tyres/output/ultra-source-overlap/trace-first.json)
+
+## Patch-Beobachtungen in einem Kodierdurchlauf
+
+Bei bestätigten Ultra-Fast-Kandidaten kann CPython ab 3.14
+die Beobachtung in einem Durchlauf kodieren. Der Writer prüft
+den SHA-256-Digest über die gerade geschriebenen Bytes vor der
+atomaren Veröffentlichung. Ältere Python-Versionen und
+reguläre Patchtests verwenden den bisherigen Writer. In der
+separaten Probe stimmten 110 Sport225- und drei S7H-Dateien
+mit der bisherigen Ausgabe byteweise überein. Prozessabbrüche
+erhielten den letzten gültigen Wiederaufnahmepunkt.
+
+Mit ausschließlich dieser Änderung sank die Beobachtungszeit
+im vollständigen Sport225-Aufbau von **2,26 auf 1,16 s**.
+Der Kaltaufbau dauerte **74,90 s** gegenüber **75,29 s**.
+Alle 110 Patchtests bestanden erneut nach je 100 C-Schritten.
+Die beiden Exporte waren bytegleich, und die gemessenen
+Abweichungen zur regulären Rechnung in 21 Fahrprogrammen
+stimmten mit denen des vorherigen Stands überein.
+[MATLAB-Kaltlauf](../../tyres/output/ultra-fast-observer-eight/cold-result.json) ·
+[Vollvergleich](../../tyres/output/ultra-fast-observer-eight/full-pair-with-drive.json) ·
+[Archiv- und Ausweichprüfung](../../tyres/output/ultra-fast-observer-eight/archive-verified.json) ·
+[Writer- und Fehlerprüfungen](../../tyres/output/ultra-patch-publication-byteexact/overlay-checks.json)
