@@ -549,3 +549,36 @@ bei 18,40 % der historischen 432,222 s. Für andere Konstruktionen liegen
 bisher Teilmessungen vor.
 [Sport225-Komponentenprobe](../../tyres/output/ultra-persistent-static/sport-production.json) ·
 [S7H-Komponentenprobe](../../tyres/output/ultra-persistent-static/s7h-production.json)
+
+## Parallele Normalvorhersagen mit unveränderten Faktoren
+
+Im separaten Laborlauf binden die Lastfälle ihre eigenen nativen
+Arbeitsbereiche, bevor die jeweilige Netzvorlage aus dem Cache
+verdrängt werden kann. Pro Tiefe verwenden bis zu vier Aufgaben den
+unveränderten LU-Faktor gemeinsam. Jede Aufgabe verwendet einen
+privaten nativen Arbeitsbereich. Die Arbeitsgruppen teilen die freien
+CPU-Worker unter sich auf. Die zwei separaten Tangentialprozesse
+werden dabei mitgezählt. Während der Normalvorhersage sind beide
+OpenBLAS-Bibliotheken auf einen Thread je Aufruf begrenzt. Getestet
+wurde das per Hash geprüfte Windows-x64-Wheel von SciPy 1.18.1.
+[Wrapper des getesteten SciPy-Stands](https://raw.githubusercontent.com/scipy/scipy/e4e854eaa8f18d807cd3496028e257e36caa93cc/scipy/sparse/linalg/_dsolve/_superluobject.c) ·
+[Dreieckslösung im getesteten SuperLU-Stand](https://raw.githubusercontent.com/scipy/scipy/e4e854eaa8f18d807cd3496028e257e36caa93cc/scipy/sparse/linalg/_dsolve/SuperLU/SRC/dgstrs.c)
+
+Auf dem AMD Ryzen 7 5800X benötigten die 60 Normalvorhersagen
+**9,24 statt 15,11 s**. Der vollständige Sport225-Kaltaufbau
+benötigte **75,17 statt 79,55 s**. Die ersten Laborbindungen,
+die alle Lastfälle vorab vorbereiteten, fielen auf die serielle
+Vorhersage zurück und benötigten 82,09 s. Das anschließende
+Binden während der Vorbereitung aktivierte die Parallelisierung
+für alle zehn Tiefen. Alle 110 C100-Startkoordinaten, physikalischen
+Endzustände und Beobachtungsdaten waren im schnelleren Lauf
+bytegleich. Die Zustandsdateien unterscheiden sich im
+Identitätsfeld für die jeweiligen Recheneinstellungen. TGM und
+Runtime52 blieben bytegleich. Die Abweichungen zur regulären
+Rechnung stimmen im Raster und in allen 21 Fahrprogrammen mit
+dem veröffentlichten Lauf überein. Dieser Parallelpfad ist
+ein Laborstand. Die 75,17 s entsprechen 17,39 % der historischen
+432,222 s.
+[MATLAB-Kaltlauf](../../tyres/output/ultra-fast-pooled-rhs-stream-bind/cold-result.json) ·
+[Vergleich der 110 Zustände](../../tyres/output/ultra-fast-pooled-rhs-stream-bind/matched-state-identities.json) ·
+[Vollvergleich](../../tyres/output/ultra-fast-pooled-rhs-stream-bind/full-pair-with-drive.json)
