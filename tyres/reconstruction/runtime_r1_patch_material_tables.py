@@ -56,8 +56,8 @@ def decode_d_payloads(payloads, nodes):
     return tuple(output)
 
 
-def arc_contributions(points, crossings):
-    """Nine consecutive two-half region traversals; return seven tread lists."""
+def patch_arc_regions(points, crossings):
+    """Split each of the nine material regions by half and profile segment."""
     lengths = _lengths(points)
     widths = _widths(lengths, *crossings)
     node = 0
@@ -65,12 +65,12 @@ def arc_contributions(points, crossings):
     regions = []
     for region, width in enumerate(widths):
         entries = []
-        for _half in range(2):
+        for half in range(2):
             distance = width * 0.5
             while True:
                 remaining = (1.0 - fraction) * lengths[node]
                 taken = min(distance, remaining)
-                step = (taken / remaining) * (1.0 - fraction)
+                step = (taken / remaining) * (1.0 - fraction) if remaining > 0 else 0.0
                 midpoint = step * 0.5 + fraction
                 entries.append((node, midpoint, taken))
                 if distance <= remaining:
@@ -80,10 +80,18 @@ def arc_contributions(points, crossings):
                 node += 1
                 fraction = 0.0
                 if node >= len(lengths):
+                    # The sums of the nine widths and of the source segments
+                    # may round differently at the final sidewall endpoint.
+                    if region == 8 and half == 1 and distance <= 1e-12 * sum(lengths):
+                        break
                     raise ValueError('Arc traversal exceeded source geometry')
-        if 1 <= region <= 7:
-            regions.append((width, tuple(entries)))
+        regions.append((width, tuple(entries)))
     return tuple(regions)
+
+
+def arc_contributions(points, crossings):
+    """Return the seven tread regions of the common PatchV1 traversal."""
+    return patch_arc_regions(points, crossings)[1:8]
 
 
 def load_multiplier(model):

@@ -117,10 +117,13 @@ The final report establishes:
   backends. MATLAB accepted the path and the same artifact with its checked
   hash, and rejected a different recorded hash.
 
-The synthetic file is a controlled fixture, **not an actual structural solve**.
-No Sport225 native transient comparison was performed. A genuinely calculated
-candidate still needs its builder convergence/provenance report and independent
-native comparison. The constructor report keeps both claims false.
+The eight-point Sport225 workflow also produced a finite TGM in 40 structure
+and 110 patch tests. MATLAB ran three 64-step programmes against the produced
+artifact and checked its source hash. The Python and C backends reproduced the
+carried state hashes, forces and moments bitwise. An additional comparison
+fed the actual tTool-exported TGM into the same reconstructed runtime. The
+native rFactor transient solver was outside that Sport225 measurement.
+[Sport225 build and transient comparison](../../references/rf2-reconstruction/sport225-first-full-source-20261206.json)
 
 Source dependencies and evidence are recorded in
 `references/rf2-reconstruction/calculated-transient-prototype-20261206.md`.

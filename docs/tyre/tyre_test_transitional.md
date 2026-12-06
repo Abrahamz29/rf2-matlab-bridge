@@ -1,7 +1,14 @@
 # Coupled MATLAB tyreTest (transitional R1 scope)
 
 `tyres/matlab/functions/tyreTest.m` is a callable transient test entry point.
-It launches one Python process per programme, constructs the source R1 runtime
+The `native_c_r1_series` backend runs an R1 programme vector in one C call
+through `rf2NativeCore.mexw64`. Pass that file as `options.nativeLibrary`.
+With `options.preparedSeries`, MATLAB can reuse previously prepared static
+data. Set `options.returnTrajectory=false` to return only the native summaries.
+[Native series example and timings](tyre_benchmark_20261206.md#r1-mit-vollst%C3%A4ndiger-c-kontaktkraftphase)
+
+The reference and hybrid backends launch one Python process for the programme
+vector. They construct the source R1 runtime
 from the TGM and carries collision, two-bristle contact, heat, wear, gas and ring
 state through all requested steps. It does not read native step/capture output.
 The source initializer still uses pinned binary-derived constants and helper
@@ -59,11 +66,11 @@ options.backend = 'hybrid_c_collision';
 [results,berichte] = tyreTest(tgm,cases,options);
 ```
 
-Configure `pyenv` or supply an existing Python executable. The external process
-does not use MATLAB's embedded Python interface. A model struct containing
-`sourceTgm` is also accepted; `runtimeReady=false` is rejected. In particular,
-the present structural-only Sport225 `tyreBuild` artifact is not compatible
-with this R1 runtime; there is no completed build-to-test pipeline yet.
+Configure `pyenv` or supply an existing Python executable for the external
+process. A model struct containing `sourceTgm` is also accepted. For a finite
+Sport225 build, `options.calculatedPolicy` selects the experimental transient
+constructor and validates the calculated TGM against the build's recorded hash.
+[Calculated model admission](rf2_calculated_transient_prototype.md)
 
 Use the shared builder for a fresh manifest-verified library:
 
@@ -77,9 +84,9 @@ changed builds fail closed. No files are edited in the source TGM.
 
 ## Admitted input and conventions
 
-Only TGM SHA256
+The verified R1 construction uses TGM SHA256
 `df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1`
-is accepted. Programme fields are `steps`, `nominal_radius_m`, `deflection_m`,
+as its primary fixture. Programme fields are `steps`, `nominal_radius_m`, `deflection_m`,
 `longitudinal_velocity_m_s`, `lateral_velocity_m_s`, `camber_deg`,
 `slip_ratio`, `gauge_pressure_pa`,
 `gas_temperature_k`, `thermal_enabled`, `wear_enabled`,

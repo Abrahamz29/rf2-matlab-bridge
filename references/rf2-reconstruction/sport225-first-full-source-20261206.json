@@ -1,0 +1,78 @@
+{
+  "date": "2026-12-06",
+  "scope": "The first complete source-only Sport225 build and the complete native tTool build on the same pressure, carcass temperature and squared angular speed grid. This source run predates the recovered structure controller cadence.",
+  "sourceTgmSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+  "sourceCalculatedTgmSha256": "fcfed31c78467ec5c22f912cb54884671f0d7cf58cf39b17d4eaf02da356038e",
+  "nativeCalculatedTgmSha256": "ea556848d084c394fd34c828b2d6c5b2fcb5eef45909130209ca6e02d638c16d",
+  "sourceRun": {
+    "structureTests": 40,
+    "patchTests": 110,
+    "nativeSolvedInputUsed": false,
+    "structureSeconds": 991.5776023000362,
+    "remainingBuildAndExportSeconds": 8487.990498800005,
+    "totalSeconds": 9479.568101100042,
+    "structureIntegrationSteps": 947500,
+    "nativeStructureIntegrationStepsExcludingCalibration": 946500,
+    "patchSteps": 1543900,
+    "nativePatchSteps": 1543900,
+    "patchTestsWithDifferentStepCounts": 0,
+    "maxAbsolutePatchNormalForceDifferenceN": 0.006498849951185548,
+    "maxAbsolutePatchAirVolumeDifferenceM3": 5.504473613027194e-10,
+    "bitwiseMassAndInertiaWords": 8,
+    "patchDWords": 84084,
+    "bitwisePatchDWords": 8908
+  },
+  "nativeRun": {
+    "observedCompleteWallSeconds": [2563.256528, 2584.510896],
+    "sourceToNativeWallTimeRatio": [3.6678383193398, 3.69825181270349],
+    "structuralInternalSeconds": 340.74943,
+    "internalAutomatedSecondsFor149Of150Tests": 2481.47723,
+    "timingReference": "sport225-native-full-timing-20261206.json"
+  },
+  "calculatedTransient": {
+    "scope": "Both TGM payloads were tested by the same reconstructed transient runtime. C and Python parity below refers to the source calculated TGM.",
+    "backend": "hybrid_c_force",
+    "cases": 3,
+    "stepsPerCase": 64,
+    "allSourceStateDigestsAndForceMomentTracesBitwise": true,
+    "matlabFinalStateDigestsMatch": true,
+    "matlabWallSeconds": 2.9870154,
+    "casesWithNativeLookupDifferences": [
+      {
+        "slipRatio": 0.10,
+        "camberDegrees": 0.0,
+        "lateralVelocityMps": 0.0,
+        "thermalAndWear": false,
+        "maxActiveContacts": 52,
+        "maxContactForceDifferenceN": 0.9636241561081533,
+        "maxContactTorqueDifferenceNm": 0.30031567774210544,
+        "maxHubForceDifferenceN": 1.346470358547549,
+        "maxHubTorqueDifferenceNm": 0.6315384584566459
+      },
+      {
+        "slipRatio": 0.15,
+        "camberDegrees": 2.0,
+        "lateralVelocityMps": 0.5,
+        "thermalAndWear": false,
+        "maxActiveContacts": 47,
+        "maxContactForceDifferenceN": 0.7350613135887443,
+        "maxContactTorqueDifferenceNm": 0.23054272390902497,
+        "maxHubForceDifferenceN": 1.1754147082863255,
+        "maxHubTorqueDifferenceNm": 1.0360049002299547
+      },
+      {
+        "slipRatio": 0.10,
+        "camberDegrees": 0.0,
+        "lateralVelocityMps": 0.0,
+        "thermalAndWear": true,
+        "maxActiveContacts": 43,
+        "maxContactForceDifferenceN": 0.18387782147539156,
+        "maxContactTorqueDifferenceNm": 0.058233967784971696,
+        "maxHubForceDifferenceN": 0.45528685543132497,
+        "maxHubTorqueDifferenceNm": 0.7913394747609317
+      }
+    ]
+  },
+  "rawEvidenceDirectory": "tyres/output/tyre-build/sport225-full-comparison-20261206",
+  "rawEvidenceFiles": ["first-source-comparison.json", "first-source-runtime.json", "first-source-runtime-matlab.json"]
+}

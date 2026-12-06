@@ -3,36 +3,9 @@
 from __future__ import annotations
 
 from .qsa_geometry import geometry_from_tgm
-from .runtime_r1_patch_material_tables import f32, read_d_cases, load_multiplier
+from .runtime_r1_patch_material_tables import f32, read_d_cases, load_multiplier, patch_arc_regions
 from .runtime_source_area import source_material_areas
 from .runtime_source_thermal import source_thermal_materials
-from .thermal_material_regions import _lengths, _widths
-
-
-def _all_regions(points, crossings):
-    lengths = _lengths(points)
-    widths = _widths(lengths, *crossings)
-    node, fraction = 0, 0.0
-    result = []
-    for width in widths:
-        entries = []
-        for _half in range(2):
-            distance = width * 0.5
-            while True:
-                remaining = (1.0 - fraction) * lengths[node]
-                taken = min(distance, remaining)
-                step = (taken / remaining) * (1.0 - fraction)
-                entries.append((node, f32(step * 0.5 + fraction), f32(taken)))
-                if distance <= remaining:
-                    fraction += step
-                    break
-                distance -= remaining
-                node += 1
-                fraction = 0.0
-                if node >= len(lengths):
-                    raise ValueError('Arc traversal exceeded TGM geometry')
-        result.append((width, entries))
-    return result
 
 
 def sidewall_tables(model, tgm_path, *, patch_cases=None):
@@ -40,7 +13,7 @@ def sidewall_tables(model, tgm_path, *, patch_cases=None):
     areas = source_material_areas(model)
     geometry = geometry_from_tgm(model)
     points = tuple(n.outer[:2] for n in geometry)
-    regions = _all_regions(points, areas['crossings'])
+    regions = patch_arc_regions(points, areas['crossings'])
     thermal = source_thermal_materials(model)['materials']
     d = read_d_cases(tgm_path, len(model.nodes)) if patch_cases is None else patch_cases
     multiplier = load_multiplier(model)
@@ -52,6 +25,7 @@ def sidewall_tables(model, tgm_path, *, patch_cases=None):
         scale = f32(area * multiplier)
         values = [0.0] * 1716
         for node, midpoint, length in entries:
+            midpoint, length = f32(midpoint), f32(length)
             for row in range(156):
                 at = node * 156 + row
                 for case, dcase in enumerate(d):

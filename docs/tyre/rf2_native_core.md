@@ -5,12 +5,12 @@ Der erste gemeinsame Build liefert `rf2_native_core.dll` und optional
 Struktur- und Patch-Auswertung, den modernen TGM-Codec, die Runtime52-Aufbereitung
 sowie die geprüften Rechenkerne für Ring, Gas und vorbereitete Borsten.
 
-`tyreBuild` und `tyreTest` erfordern noch die vollständige TGM-Initialisierung,
-die Steuerung der Struktur- und Kontaktlastfälle, ein endlich erzeugtes
-Mehrpunktgitter und den gekoppelten Fahrprüfstand. Die einzelnen Rechenkerne
-verwenden die vorhandenen Python-Ergebnisse und rFactor-Aufnahmen als
-Vergleichsdaten. Die erhaltenen Sport225- und R1-Läufe belegen jeweils
-verschiedene Teilstrecken.
+`tyreBuild` berechnet aus der Sport225-TGM ein Strukturgitter und die 110
+Patch-Tests. Der Solver hält seine Arbeitsbuffer in C, während die
+Fallvorbereitung und die Checkpoint-Verwaltung in Python laufen.
+`tyreTest` führt R1-Prüfserien über einen MEX-Aufruf aus. Ein vorbereitetes
+Serienpaket enthält die TGM-Tabellen, die der C-Lauf über alle Fälle
+wiederverwendet. [Laufzeiten und numerische Vergleiche](tyre_benchmark_20261206.md)
 
 ## Bauen und in MATLAB aufrufen
 
@@ -18,7 +18,18 @@ Der Build verwendet Windows x64, MinGW-w64 und strikte Gleitkommaoptionen.
 Das Manifest enthält die SHA-256-Werte der Quellen, Compiler und Artefakte.
 
 ```powershell
-python -B tyres/tools/build_rf2_native_core.py --compiler 'C:/Program Files/GNU Octave/Octave-10.1.0/mingw64/bin/gcc.exe' --out tyres/output/native-core --matlab-root 'C:/Program Files/MATLAB/R2025b'
+$rf2Compiler = 'C:/Program Files/GNU Octave/Octave-10.1.0/mingw64/bin/gcc.exe'
+python -B tyres/tools/build_rf2_native_core.py --compiler $rf2Compiler --out tyres/output/native-core --matlab-root 'C:/Program Files/MATLAB/R2025b' --optimization O3
+```
+
+Der Sport225-Pfad braucht zusätzlich die folgenden seriellen Hilfsbibliotheken.
+Die Build-Skripte erwarten freie Ausgabepfade.
+
+```powershell
+$rf2Support = 'tyres/output/reconstruction/native'
+python -B tyres/tools/build_rf2_bulk.py --compiler $rf2Compiler --out "$rf2Support/rf2_bulk.dll"
+python -B tyres/tools/build_rf2_bulk_batch.py --compiler $rf2Compiler --out "$rf2Support/rf2_bulk_batch.dll"
+python -B tyres/tools/build_rf2_qsa_fast.py --compiler $rf2Compiler --out "$rf2Support/rf2_qsa_fast.dll"
 ```
 
 ```matlab

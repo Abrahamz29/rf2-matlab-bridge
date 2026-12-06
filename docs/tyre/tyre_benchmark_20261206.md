@@ -25,8 +25,8 @@ enthält fünf gleich konfigurierte Fälle.
 | **MATLAB R2025b mit wiederverwendeter Kontaktgeometrie und vorbereiteten Reibtabellen** | **9,671 s je Fall** |
 | Davon gekoppelter Solver und Ergebnissammlung | 8,092 s je Fall |
 
-Der schnellste MATLAB-Vergleich benötigte etwa **124- bis 173-mal so
-viel Zeit wie tTool**. Mit den zusätzlichen C-Kernen für Kontaktlast, Lookup,
+In diesen frühen MATLAB-Messreihen benötigte der schnellste Hybridaufruf
+etwa **124- bis 173-mal so viel Zeit wie tTool**. Mit den zusätzlichen C-Kernen für Kontaktlast, Lookup,
 Ring und Gas sinkt die MATLAB-Zeit gegenüber `hybrid_c_bristle` um rund
 46 %. Die dritte Reihe verlagert auch Kontaktgeometrie, Dämpfungslast,
 Segmentbewegung und das Aktualisieren der Kollisionshierarchie nach C.
@@ -250,6 +250,27 @@ Der native Acht-Punkte-Gesamtlauf hat alle 150 Tests in 42:43,26 bis
 elf Patch-Fälle mit gültigen Prüfsummen. Das interne Zeitprotokoll enthält
 149 Einträge mit zusammen 2.481,477 s. Die beobachtete Wandzeit deckt alle
 150 Tests ab. [Native Gesamtzeit und Protokollabdeckung](../../references/rf2-reconstruction/sport225-native-full-timing-20261206.json)
+
+Die erste vollständige Quellrechnung desselben Rasters benötigte mit dem
+früheren Strukturregler 2 h 37 min 59,57 s einschließlich Vorbereitung,
+Checkpoints und Export. Davon entfielen 991,58 s auf die Strukturrechnung
+und 8.487,99 s auf die anschließende Patch-Phase samt Export. Das entspricht
+der 3,67- bis 3,70-fachen nativen Wandzeit. Alle 110 Patch-Tests endeten
+bei derselben Schrittzahl wie tTool, zusammen nach 1.543.900 Schritten.
+Die maximale Abweichung der Normalkraft betrug 0,00650 N, die des
+Luftvolumens 5,50 × 10⁻¹⁰ m³. 8.908 von 84.084 Patch-D-Werten waren bitgleich.
+[Vollständiger Quelllauf und Laufzeitprüfung](../../references/rf2-reconstruction/sport225-first-full-source-20261206.json)
+
+MATLAB `tyreTest` hat die daraus erzeugte TGM in drei Fällen mit je 64
+Schritten geladen. Die Zustandsprüfsummen, Kräfte und Momente des C-Kerns
+waren bitgleich zum Python-Referenzpfad. Die Serie enthielt Längsschlupf,
+einen Fall mit 2° Sturz und 0,5 m/s Quergeschwindigkeit sowie einen Fall mit
+Wärme und Verschleiß. Der gesamte MATLAB-Aufruf dauerte 2,987 s. Mit dem
+nativen tTool-Export als Eingabe für denselben eigenen Prüfstand wichen die
+Kontaktkräfte bei diesen drei Fällen höchstens um 0,964 N ab. Die größte
+Abweichung unmittelbar an der Nabe betrug 1,347 N. Der Vergleich misst
+den Einfluss der zwei gespeicherten TGMs auf denselben transienten Solver.
+[Prüfprogramme und Rohwerte](../../references/rf2-reconstruction/sport225-first-full-source-20261206.json)
 
 Die zehn konvergierten MID-Patchtests desselben Acht-Punkte-Rasters
 weichen um höchstens **0,00213 N** in der Normalkraft und
