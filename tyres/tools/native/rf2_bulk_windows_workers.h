@@ -16,20 +16,13 @@ typedef struct {
     int status;
 } rf2_bulk_lane;
 
-typedef struct {
-    const double *positions, *velocities, *links;
-    double *forces;
-    int profile_count, layers, sections;
-    double inner_pressure, outer_pressure;
-} rf2_section_job;
-
 struct rf2_bulk_workers {
     rf2_bulk_job job;
     unsigned mxcsr, lanes, stopping;
     int unusable;
     uint8_t *topology_stamps;
-    rf2_section_job section_job;
-    int (*section_range)(const rf2_section_job *, uint32_t, uint32_t);
+    const void *section_job;
+    int (*section_range)(const void *, uint32_t, uint32_t);
     rf2_bulk_lane workers[RF2_PATCH_MAX_WORKER_LANES - 1];
 };
 
@@ -147,7 +140,7 @@ static int rf2_bulk_range(const rf2_bulk_job *job, uint32_t begin, uint32_t end)
 
 static int rf2_worker_range(rf2_bulk_workers *team, uint32_t begin, uint32_t end)
 {
-    if (team->section_range) return team->section_range(&team->section_job, begin, end);
+    if (team->section_range) return team->section_range(team->section_job, begin, end);
     return rf2_bulk_range(&team->job, begin, end);
 }
 

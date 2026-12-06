@@ -4,18 +4,6 @@
 #include "rf2_bulk_batch.c"
 #include "rf2_qsa_stages.c"
 
-#ifdef RF2_PATCH_WINDOWS_WORKERS
-static int rf2_ordered_section_range(const rf2_section_job *job, uint32_t first, uint32_t last)
-{
- int n=job->profile_count, l=job->layers, s=job->sections;
- if(rf2_link_range(job->positions,job->velocities,job->forces,job->links,n,l,s,first,last,1))
-  return -101;
- if(rf2_pressure_range(job->positions,job->forces,n,l,s,job->inner_pressure,
-      job->outer_pressure,first,last,1)) return -102;
- return 0;
-}
-#endif
-
 static int patch_weight(int s,int S,uint32_t edge,double fraction,double*w){
  uint32_t other=(uint32_t)S-edge;
  if((uint32_t)s<=edge||other<=(uint32_t)s){
@@ -23,6 +11,128 @@ static int patch_weight(int s,int S,uint32_t edge,double fraction,double*w){
  }
  return 0;
 }
+
+typedef struct {
+ const double *p,*v,*m,*g,*loads,*reciprocals,*links;
+ const double *anchor_targets,*anchor_k,*plane_k,*normal;
+ double *f,*contact;
+ int N,L,S;
+ uint32_t edge;
+ double cutoff,fraction,inner_pressure,outer_pressure,plane_offset;
+} rf2_force_sections;
+
+static int rf2_initial_force_range(const void *opaque,uint32_t begin,uint32_t end){
+ const rf2_force_sections *job=opaque;
+ const int N=job->N,L=job->L,S=job->S,first=(int)begin,last=(int)end;
+ const double *p=job->p,*m=job->m,*g=job->g,*loads=job->loads,*reciprocals=job->reciprocals;
+ const double cutoff=job->cutoff,fraction=job->fraction;
+ const uint32_t edge=job->edge;
+ double *f=job->f,*contact=job->contact;
+ double angular=loads[0],blend=loads[1];
+ double angular_discrete=(angular*(double)S)*0.15915494309189535;
+ const int nodes_per_section=N*L;
+ for(int s=first;s<last;s++){
+  const int base=s*nodes_per_section;
+  const int neighbors_base[4]={
+   (s+2>=S ? s+2-S : s+2)*nodes_per_section,
+   (s+1==S ? 0 : s+1)*nodes_per_section,
+   (s==0 ? S-1 : s-1)*nodes_per_section,
+   (s<2 ? S+s-2 : s-2)*nodes_per_section
+  };
+  double weight=0.;
+  const int selected=patch_weight(s,S,edge,fraction,&weight);
+  for(int l=0;l<L;l++)for(int n=0;n<N;n++){
+   const int local=l*N+n,i=base+local,j=3*i;
+   double x=p[j],y=p[j+1],z=p[j+2],mass=m[i];
+   const int neighbors[4]={neighbors_base[0]+local,neighbors_base[1]+local,
+                           neighbors_base[2]+local,neighbors_base[3]+local};
+   double centrifugal=(angular*angular)*mass;
+   double discrete=-(angular_discrete*angular_discrete)*mass,stencil[3];
+   for(int c=0;c<3;c++){
+    double a=p[3*neighbors[0]+c],b=p[3*neighbors[1]+c];
+    double d=p[3*neighbors[2]+c],e=p[3*neighbors[3]+c];
+    stencil[c]=a*0.16666666666666666+b*0.3333333333333333+
+              ((d*0.3333333333333333+e*0.16666666666666666)-p[j+c]);
+   }
+   double fy=centrifugal*y,fz=centrifugal*z;
+   double fx=(discrete*stencil[0])*blend;
+   fy=(stencil[1]*discrete-fy)*blend+fy;
+   fz=(stencil[2]*discrete-fz)*blend+fz;
+   if(l==L-1&&g[n]<cutoff){
+    if(selected){
+     double scale=(weight*mass)*reciprocals[3];
+     fz=fz+scale*loads[3];fy=fy+scale*0.;fx=scale*loads[2]+fx;
+    }
+    double scale=mass*reciprocals[7];
+    fx=fx+loads[4]*scale;fy=fy+loads[5]*scale;fz=fz+loads[6]*scale;
+    double xx=x*x;
+    if((y*y+z*z)*mass>0.){
+     scale=(loads[7]*reciprocals[4])*mass;
+     fx=fx+scale*0.;fy=fy+scale*-z;fz=fz+scale*y;
+    }
+    if((xx+z*z)*mass>0.){
+     scale=(loads[8]*reciprocals[5])*mass;
+     fx=fx+scale*z;fy=fy+scale*0.;fz=fz+scale*-x;
+    }
+    if((xx+y*y)*mass>0.){
+     scale=(loads[9]*reciprocals[6])*mass;
+     fz=fz+scale*0.;fx=fx+scale*-y;fy=fy+scale*x;
+    }
+   }
+   f[j]=fx;f[j+1]=fy;f[j+2]=fz;contact[i]=0.;
+  }
+ }
+ return 0;
+}
+
+static int rf2_finish_force_range(const rf2_force_sections *job,uint32_t begin,uint32_t end){
+ const int N=job->N,L=job->L,S=job->S,first=(int)begin,last=(int)end;
+ const double *p=job->p,*anchor_k=job->anchor_k,*anchor_targets=job->anchor_targets;
+ const double *plane_k=job->plane_k,*normal=job->normal,plane_offset=job->plane_offset;
+ double *f=job->f,*contact=job->contact;
+ for(int s=first;s<last;s++)for(int n=0;n<N;n++)if(anchor_k[n]!=0.){
+  double k=anchor_k[n];
+  for(int l=0;l<L;l++){
+   int j=3*idx(s,l,n,N,L,S);
+   f[j]=(anchor_targets[j]-p[j])*k+f[j];
+   f[j+1]=k*(anchor_targets[j+1]-p[j+1])+f[j+1];
+   f[j+2]=k*(anchor_targets[j+2]-p[j+2])+f[j+2];
+  }
+ }
+ for(int s=first;s<last;s++)for(int n=0;n<N;n++){
+  int i=idx(s,L-1,n,N,L,S),j=3*i;
+  double depth=plane_offset-((p[j+1]*normal[1]+p[j]*normal[0])+p[j+2]*normal[2]);
+  if(depth>0.){
+   double magnitude=depth*plane_k[n];contact[i]=magnitude;
+   for(int c=0;c<3;c++)f[j+c]=magnitude*normal[c]+f[j+c];
+  }
+ }
+ for(int j=3*first*L*N;j<3*last*L*N;j++)if(!isfinite(f[j]))return -103;
+ return 0;
+}
+
+#ifdef RF2_PATCH_WINDOWS_WORKERS
+static int rf2_full_force_range(const void *opaque,uint32_t first,uint32_t last){
+ const rf2_force_sections *job=opaque;
+ const int n=job->N,l=job->L,s=job->S;
+ if(rf2_link_range(job->p,job->v,job->f,job->links,n,l,s,first,last,1))
+  return -101;
+ if(rf2_pressure_range(job->p,job->f,n,l,s,job->inner_pressure,
+      job->outer_pressure,first,last,1)) return -102;
+ return rf2_finish_force_range(job,first,last);
+}
+
+static int rf2_force_dispatch(rf2_bulk_workers *workers,const rf2_force_sections *job,
+                             int (*range)(const void *,uint32_t,uint32_t)){
+ workers->mxcsr=_mm_getcsr();
+ workers->section_job=job;
+ workers->section_range=range;
+ int code=rf2_worker_dispatch(workers,0,(uint32_t)job->S);
+ workers->section_range=NULL;
+ workers->section_job=NULL;
+ return code;
+}
+#endif
 
 static int rf2_qsa_fast_force_impl(int N,int L,int S,
  const double*p,const double*v,const double*m,const double*g,
@@ -50,59 +160,25 @@ static int rf2_qsa_fast_force_impl(int N,int L,int S,
   }
  }
  for(int c=0;c<8;c++)reciprocals[c]=1./sums[c];
- double angular=loads[0],blend=loads[1];
- double angular_discrete=(angular*(double)S)*0.15915494309189535;
- for(int i=0;i<count;i++){
-  int s=i/(L*N),l=(i/N)%L,n=i%N,j=3*i;
-  double x=p[j],y=p[j+1],z=p[j+2],mass=m[i];
-  int neighbors[4]={idx(s+2,l,n,N,L,S),idx(s+1,l,n,N,L,S),
-                    idx(s-1,l,n,N,L,S),idx(s-2,l,n,N,L,S)};
-  double centrifugal=(angular*angular)*mass;
-  double discrete=-(angular_discrete*angular_discrete)*mass,stencil[3];
-  for(int c=0;c<3;c++){
-   double a=p[3*neighbors[0]+c],b=p[3*neighbors[1]+c];
-   double d=p[3*neighbors[2]+c],e=p[3*neighbors[3]+c];
-   stencil[c]=a*0.16666666666666666+b*0.3333333333333333+
-             ((d*0.3333333333333333+e*0.16666666666666666)-p[j+c]);
-  }
-  double fy=centrifugal*y,fz=centrifugal*z;
-  double fx=(discrete*stencil[0])*blend;
-  fy=(stencil[1]*discrete-fy)*blend+fy;
-  fz=(stencil[2]*discrete-fz)*blend+fz;
-  if(l==L-1&&g[n]<cutoff){
-   double weight=0.;
-   if(patch_weight(s,S,edge,fraction,&weight)){
-    double scale=(weight*mass)*reciprocals[3];
-    fz=fz+scale*loads[3];fy=fy+scale*0.;fx=scale*loads[2]+fx;
-   }
-   double scale=mass*reciprocals[7];
-   fx=fx+loads[4]*scale;fy=fy+loads[5]*scale;fz=fz+loads[6]*scale;
-   double xx=x*x;
-   if((y*y+z*z)*mass>0.){
-    scale=(loads[7]*reciprocals[4])*mass;
-    fx=fx+scale*0.;fy=fy+scale*-z;fz=fz+scale*y;
-   }
-   if((xx+z*z)*mass>0.){
-    scale=(loads[8]*reciprocals[5])*mass;
-    fx=fx+scale*z;fy=fy+scale*0.;fz=fz+scale*-x;
-   }
-   if((xx+y*y)*mass>0.){
-    scale=(loads[9]*reciprocals[6])*mass;
-    fz=fz+scale*0.;fx=fx+scale*-y;fy=fy+scale*x;
-   }
-  }
-  f[j]=fx;f[j+1]=fy;f[j+2]=fz;contact[i]=0.;
- }
+ rf2_force_sections sections={
+  .p=p,.v=v,.m=m,.g=g,.loads=loads,.reciprocals=reciprocals,.links=links,
+  .anchor_targets=anchor_targets,.anchor_k=anchor_k,.plane_k=plane_k,.normal=normal,
+  .f=f,.contact=contact,.N=N,.L=L,.S=S,.edge=edge,.cutoff=cutoff,.fraction=fraction,
+  .inner_pressure=inner_pressure,.outer_pressure=outer_pressure,.plane_offset=plane_offset
+ };
+#ifdef RF2_PATCH_WINDOWS_WORKERS
+ if(workers){
+  if(rf2_force_dispatch(workers,&sections,rf2_initial_force_range))return -307;
+ }else
+#endif
+ rf2_initial_force_range(&sections,0,(uint32_t)S);
  /* The bulk wrapper permits initial==out: its first copy is elementwise. */
  int error=rf2_bulk_batch_impl(count,cell_count,indices,p,reference,scales,records,
                                maps,f,f,refresh,ends,0,prepared,workers);
  if(error)return error;
 #ifdef RF2_PATCH_WINDOWS_WORKERS
  if(workers){
-  workers->section_job=(rf2_section_job){p,v,links,f,N,L,S,inner_pressure,outer_pressure};
-  workers->section_range=rf2_ordered_section_range;
-  error=rf2_worker_dispatch(workers,0,(uint32_t)S);
-  workers->section_range=NULL;
+  error=rf2_force_dispatch(workers,&sections,rf2_full_force_range);
   if(error){
    if(workers->unusable)return -307;
    /* Reproduce the original public failure code and partial output. This
@@ -112,31 +188,14 @@ static int rf2_qsa_fast_force_impl(int N,int L,int S,
      reference,scales,records,maps,ends,links,anchor_targets,anchor_k,plane_k,normal,
      plane_offset,inner_pressure,outer_pressure,refresh,f,contact,reciprocals,prepared,NULL);
   }
+  return 0;
  }else
 #endif
  {
  error=rf2_link_stage(p,v,f,links,N,L,S);if(error)return -101;
  error=rf2_pressure_stage(p,f,N,L,S,inner_pressure,outer_pressure);if(error)return -102;
  }
- for(int s=0;s<S;s++)for(int n=0;n<N;n++)if(anchor_k[n]!=0.){
-  double k=anchor_k[n];
-  for(int l=0;l<L;l++){
-   int j=3*idx(s,l,n,N,L,S);
-   f[j]=(anchor_targets[j]-p[j])*k+f[j];
-   f[j+1]=k*(anchor_targets[j+1]-p[j+1])+f[j+1];
-   f[j+2]=k*(anchor_targets[j+2]-p[j+2])+f[j+2];
-  }
- }
- for(int s=0;s<S;s++)for(int n=0;n<N;n++){
-  int i=idx(s,L-1,n,N,L,S),j=3*i;
-  double depth=plane_offset-((p[j+1]*normal[1]+p[j]*normal[0])+p[j+2]*normal[2]);
-  if(depth>0.){
-   double magnitude=depth*plane_k[n];contact[i]=magnitude;
-   for(int c=0;c<3;c++)f[j+c]=magnitude*normal[c]+f[j+c];
-  }
- }
- for(int j=0;j<3*count;j++)if(!isfinite(f[j]))return -103;
- return 0;
+ return rf2_finish_force_range(&sections,0,(uint32_t)S);
 }
 
 __declspec(dllexport) int rf2_qsa_fast_force(int N,int L,int S,

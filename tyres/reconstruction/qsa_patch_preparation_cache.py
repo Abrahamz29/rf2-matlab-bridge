@@ -43,7 +43,7 @@ def _copy_inputs(inputs, angular_speed):
 
 
 class PatchPreparationCache:
-    def __init__(self, model, structural_records):
+    def __init__(self, model, structural_records, *, source_preparation=None):
         model.require_valid()
         self._model = model
         self._source_sha256 = model.sha256
@@ -53,6 +53,7 @@ class PatchPreparationCache:
         self._nodes = len(geometry_from_tgm(model))
         self._sections = _section_count_from_tgm(model)
         self._force_defaults = (patch_test_forces_from_tgm(model), patch_test_forces_v2(model))
+        self._source_preparation = source_preparation
         self._templates = {}
         self.hits = self.misses = 0
 
@@ -70,11 +71,21 @@ class PatchPreparationCache:
                          sort_keys=True, separators=(",", ":"), allow_nan=False)
         template = self._templates.get(key)
         if template is None:
-            fn = prepare_fixed_force_patch_source_test if case >= 7 else prepare_patch_source_test
-            prepared, reference_settings, reference_sweep = fn(self._model, base,
-                structural_records=self._profiles, case=case, test=test, normal=normal)
-            if settings != reference_settings or sweep != reference_sweep:
-                raise ValueError("Cached settings construction differs from source setup")
+            prepared = None
+            if self._source_preparation is not None:
+                # The original Patch reset discards the initial force/width getter.
+                # Only the mesh is shared; each return below restores its commanded
+                # signed force, plane, gas, ramp and damping from this test.
+                neutral = {**settings, "patch_force": (0., 0.)}
+                candidate = self._source_preparation.prepare(self._model, neutral, axisymmetric=False)
+                if any(mesh.groups is candidate.state.bulk_groups for mesh in self._source_preparation.meshes.values()):
+                    prepared = candidate
+            if prepared is None:
+                fn = prepare_fixed_force_patch_source_test if case >= 7 else prepare_patch_source_test
+                prepared, reference_settings, reference_sweep = fn(self._model, base,
+                    structural_records=self._profiles, case=case, test=test, normal=normal)
+                if settings != reference_settings or sweep != reference_sweep:
+                    raise ValueError("Cached settings construction differs from source setup")
             template = replace(prepared, assembly_inputs=_seal_inputs(prepared.assembly_inputs))
             self._templates[key] = template
             self.misses += 1

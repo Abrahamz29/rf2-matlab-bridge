@@ -252,15 +252,17 @@ RF2_PATCH_API int rf2_patch_advance(rf2_patch_workspace *w,int max_steps){
    boundary_mean=mean;boundary_error=error;
    boundary_progress=progress;
    if(complete)break;
-   for(int getter=0;getter<getters_per_block;getter++){
+   if(getters_per_block){
     code=rf2_qsa_fast_force_impl(N,L,S,p,v,m,g,cutoff,edge,fraction,loads,
          cell_count,indices,reference,scales,records,maps,ends,links,
          anchor_targets,anchor_k,plane_k,normal,plane_offset,
          inner_pressure,outer_pressure,0,next_f,contact,reciprocals,w->prepared,w->workers);
     if(code)break;
-    swap=old;old=next_f;next_f=swap;getters++;
+    /* Both getters see identical inputs and leave the rotation records
+       untouched. Copy the first result into the second getter's buffer. */
+    memcpy(old,next_f,(size_t)count*3*sizeof(*old));
+    getters+=getters_per_block;
    }
-   if(code)break;
   }
  }
 

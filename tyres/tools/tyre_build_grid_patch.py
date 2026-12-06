@@ -47,10 +47,29 @@ PATCH_START_POLICIES = ("reference", "equilibrium", "continuation")
 PACKING_SOURCE = "tyres/tools/tyre_build_grid_patch_packing.py"
 REPORT_SOURCE = "tyres/tools/tyre_build_cli.py"
 _INVENTORY_SOURCE = "tyres/reconstruction/qsa_native_inventory.py"
+_PRE_FORCE_SECTOR_INVENTORY = {
+    "85ed8d673f7e2c11a718ac60a6e501c5bf2d5080fad684a5ab069c2b85ba07dd",
+    "e060431ecc5dbe0126ab0c18cc32f617c07e6aa62112dffe8e088dec26d37038",
+}
 _IO_MODULES = ("tyres/tools/tyre_build_native_sidecar.py", "tyres/tools/tyre_build_patch_terminal.py",
                _INVENTORY_SOURCE)
 _FAST_MODULES = (*_IO_MODULES, "tyres/tools/tyre_build_patch_static.py", "tyres/tools/tyre_build_patch_reuse.py")
 _CONTINUATION_SOURCE = "tyres/tools/tyre_build_patch_continuation.py"
+_PREPARATION_SOURCE = "tyres/reconstruction/qsa_patch_preparation_cache.py"
+_PRE_NATIVE_PATCH_MESH = {
+    "tyres/tools/tyre_build_grid_patch.py": {
+        "de5b0cefa2efaf31aac12900deaabd890bfc5c14cf400a357dbf5589c607bdd7",
+        "b5864999e29e40a7511d28c31fd0c0c8f6afbecd575851cea989cbc02f6acfa2",
+    },
+    "tyres/tools/tyre_build_grid_patch_resident.py": {
+        "77309f26c3f231e448893e1d4999263a0b22297f12b392cae6aee228e716e91e",
+        "7a1d5d40b31deca33849118859a5186894224b293f33e5afa732aaf685795004",
+    },
+    _PREPARATION_SOURCE: {
+        "754e0a3dc7867e6cd83dd272b3561d527b603480d26ad01938954402867bd3eb",
+        "b5e1781eccf6033a5c016eb318cf2c7f5ab505aa97a279ddbe4fb743673bf073",
+    },
+}
 
 # The former adapters only differ in policy dispatch and reporting. Keep
 # their native, V6 and source identities bound when reading previous jobs.
@@ -181,6 +200,7 @@ class GridSource:
     history: AdaptiveHistory
     identity: dict
     angles: object = None
+    preparation: object = None
 
 
 def admit_structure(structural_result, library, *, start_policy="reference"):
@@ -194,6 +214,7 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
     workspace = PatchWorkspaceLibrary(library)
     model, conditions = tyre_build_grid.source_grid(report["sourceTgm"])
     provenance = report["provenance"]
+    preparation = None
     if "structuralEquilibrium" in provenance:
         if start_policy == "reference":
             raise ValueError("An equilibrium structure requires an explicit candidate Patch policy")
@@ -261,6 +282,8 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
         structuralManifestSha256=manifest_sha, nativeLibrarySha256=workspace.binary_sha256,
         nativeManifestSha256=workspace.manifest_sha256, crtSha256=PE_SHA, structuralTests=count,
         sources={path: sha(ROOT / path) for path in files})
+    if preparation is not None:
+        identity["patchSourcePreparation"] = dict(preparation.identity)
     workspace.fast_io = FastPatchIO.open(library, angles)
     if workspace.fast_io is not None:
         identity["fastPatchIo"] = workspace.fast_io.identity
@@ -274,16 +297,30 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
         if start_policy == "continuation":
             identity["sources"][_CONTINUATION_SOURCE] = sha(ROOT / _CONTINUATION_SOURCE)
     base.update(time_scale_s=controls["calibration"]["timeScaleSeconds"], ramp=final["ramp"], damping=final["damping"])
-    return GridSource(grid, workspace, base, AdaptiveHistory(**controls["adaptiveHistory"]), identity, angles)
+    return GridSource(grid, workspace, base, AdaptiveHistory(**controls["adaptiveHistory"]), identity, angles, preparation)
 
 
 def _matches_grid(identity, expected):
     if identity == expected:
         return True
-    if expected.get("patchStartPolicy") == "continuation":
-        return False
     sources = identity.get("sources") if isinstance(identity, dict) else None
-    if not isinstance(sources, dict):
+    if not isinstance(sources, dict) or "patchSourcePreparation" in identity:
+        return False
+    # Older Patch jobs did not use this constructor. Keep the existing known
+    # archive combinations and every other source, binary and structural hash.
+    cache_hash = sources.get(_PREPARATION_SOURCE)
+    if not isinstance(cache_hash, str) or cache_hash not in _PRE_NATIVE_PATCH_MESH[_PREPARATION_SOURCE]:
+        return False
+    expected = dict(expected, sources={**expected["sources"], _PREPARATION_SOURCE: cache_hash})
+    expected.pop("patchSourcePreparation", None)
+    if _INVENTORY_SOURCE in sources:
+        inventory_hash = sources[_INVENTORY_SOURCE]
+        if not isinstance(inventory_hash, str) or inventory_hash not in _PRE_FORCE_SECTOR_INVENTORY:
+            return False
+        expected["sources"][_INVENTORY_SOURCE] = inventory_hash
+    if all(isinstance(sources.get(p), str) and sources[p] in hashes for p, hashes in _PRE_NATIVE_PATCH_MESH.items()):
+        return identity == dict(expected, sources={**expected["sources"], **{p: sources[p] for p in _PRE_NATIVE_PATCH_MESH}})
+    if expected.get("patchStartPolicy") == "continuation":
         return False
     own_path = "tyres/tools/tyre_build_grid_patch.py"
     own_sha = sources.get(own_path)

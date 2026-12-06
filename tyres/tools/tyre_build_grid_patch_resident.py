@@ -96,7 +96,8 @@ class ResidentGridPatch:
             if solver_libraries["numpy"] is not None and solver_libraries["scipy"] is not None:
                 from tyres.tools.tyre_build_patch_continuation import PatchContinuationSolver
                 self.equilibrium = PatchContinuationSolver(include_tangential=True)
-        self._preparation = PatchPreparationCache(self.source.grid.model, self.source.grid.profiles)
+        self._preparation = PatchPreparationCache(self.source.grid.model, self.source.grid.profiles,
+                                                 source_preparation=self.source.preparation)
         self._workers = workers
         self._identity = json.dumps(self.source.identity, sort_keys=True)
         self._base = json.dumps(self.source.base, sort_keys=True)
@@ -280,7 +281,14 @@ class ResidentGridPatch:
     def native_arguments(self, prepared):
         # Repacking the previous fast.packed would invalidate its borrowed
         # buffers before reset can validate/commit. Keep both graphs alive here.
-        bulk = CachedPatchBulkBatch(legacy.NATIVE / "rf2_bulk_batch.dll", self._packed_meshes)
+        mesh = None
+        if self.source.preparation is not None:
+            mesh = next((item for item in self.source.preparation.meshes.values()
+                         if item.groups is prepared.state.bulk_groups), None)
+        # A V6 resume can carry refreshed cell rotations. Only the exact initial
+        # group object owns the constructor's packed records.
+        bulk = mesh.private_copy() if mesh is not None else CachedPatchBulkBatch(
+            legacy.NATIVE / "rf2_bulk_batch.dll", self._packed_meshes)
         inputs = {**prepared.prepared.assembly_inputs, "bulk_batch_kernel": bulk}
         fast = legacy.FastQsaBackend(legacy.NATIVE / "rf2_qsa_fast.dll",
                                      state=prepared.state, assembly_inputs=inputs)

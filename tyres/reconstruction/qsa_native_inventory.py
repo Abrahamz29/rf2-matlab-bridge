@@ -22,6 +22,16 @@ _PREVIOUS = {
     "rf2_qsa_patch_static.c": "1c23cc7f19d4de584d611e72cab3aa6193a2aefe2ced3f1ddec672c24b7b9dd0",
 }
 
+# The complete 3e3534b release inventory. The force passes and the worker
+# context changed together; never combine either with an earlier revision.
+_BEFORE_FORCE_SECTORS = {
+    **_PREVIOUS,
+    "rf2_qsa_fast.c": "02a8eaa0cfaceb74fa7bdc21543ab38c13bae4c76f5a5e40bcd71bb2dd3e42f4",
+    "rf2_qsa_stages.c": "1f36245ece29a08ca6f582f469601b2583b19ce6f12cfcfa7cdb0a45633bf7ce",
+    "rf2_bulk_windows_workers.h": "65bbb65f8f98e1ccc7012eba63a0edf910afe0631ece242ac168700f3c8bc54a",
+    "rf2_qsa_axisymmetric.c": "d7b92e7a450106490810173220e8f84083c18f55424898d5aa96de4ac2aa79c4",
+}
+
 
 def matches_native_sources(recorded, source_dir, names):
     """Caller still verifies the actual DLL hash and any manifest key-set contract."""
@@ -31,4 +41,7 @@ def matches_native_sources(recorded, source_dir, names):
     actual = {name: recorded.get(name) for name in expected}
     if expected == actual:
         return True
-    return bool(actual) and all(name in _PREVIOUS and value == _PREVIOUS[name] for name, value in actual.items())
+    return bool(actual) and any(
+        all(name in inventory and value == inventory[name] for name, value in actual.items())
+        for inventory in (_BEFORE_FORCE_SECTORS, _PREVIOUS)
+    )
