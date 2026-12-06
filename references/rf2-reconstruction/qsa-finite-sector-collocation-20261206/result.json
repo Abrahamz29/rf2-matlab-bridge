@@ -1,0 +1,1304 @@
+{
+  "scope": "One complete full-grid F_y then M_y pair at one grid point and partial second construction.",
+  "reference": {
+    "report": "tyres\\output\\target43-current-3e3534b\\jobs\\tpb85b911c_3c57_4fd1_ad93_3a49b844920f\\structure.json",
+    "reportSha256": "a6949598dab0cf1f8a40fd2f70a53aa987b79b3938e487f89e7d0bfa45e0d148",
+    "tgm": "tyres\\output\\target43-current-3e3534b\\benchmark-source.tgm",
+    "tgmSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+    "condition": {
+      "gauge_pressure": 234100.0,
+      "temperature": 353.15,
+      "rotation_squared": 0.0
+    }
+  },
+  "secondConstruction": {
+    "report": "tyres\\output\\laufzeitanalyse-20261206\\cold-structure\\production\\r1-full-binder-34864-reference-91000.json",
+    "reportSha256": "8941820671657292e9eb990f3b44fe962a70af1f71707d3e14cbcf2df295d7b9",
+    "tgm": "tyres\\scenarios\\qsa_matrix_validation\\r1_210k_348k_0omega.tgm",
+    "tgmSha256": "8b642f6b8db4c43ab1095771b571314d1a0be33559ec11e15da544ef67456347",
+    "condition": {
+      "gauge_pressure": 210000.0,
+      "temperature": 348.15,
+      "rotation_squared": 0.0
+    }
+  },
+  "archivedRegularCoreSha256": "79aad4b0edabf10cbdb7bdcfb07733de45f1037f4d46ba94e10c36b5acf03a3b",
+  "localExactAndCompactBaseSources": {
+    "rf2_bulk.c": "a94da8f824fd1afac3a8390fde45ebfc5fae2d445a7e1f567cb5e99a81d8f987",
+    "rf2_bulk_batch.c": "c3bfb6da70e6687c8e828871695533aa2df8ca612b30d0078173a3321b550f7d",
+    "rf2_bulk_windows_workers.h": "29702b72fb187dcb5d1efe5ab6c5b1fff4772b915d062ca53705010d327dd613",
+    "rf2_qsa_fast.c": "558a59d63ff1157a13e3205178a1110a9680b839d97a76ec64005f4b5de68a3d",
+    "rf2_qsa_fast_block_v3.c": "c1fcde7c7939db9ab20af316f7f2a6cbace46229dc536a721a06ad1a76405a78",
+    "rf2_qsa_fast_block_v4.c": "78cafb631efd29c78cfe56d8e83e25a3b7255db06406b9b231b93fc280af7b38",
+    "rf2_qsa_patch_workspace.c": "cc52b992c42741d7c54ffba6c4b152edab8343da1acc9fca60eeec988805fb20",
+    "rf2_qsa_patch_workspace.h": "18dce868fc605c46aef4cdf7faecea1c2175b5dd81a2449b63a1902b95897735",
+    "rf2_qsa_stages.c": "1f36245ece29a08ca6f582f469601b2583b19ce6f12cfcfa7cdb0a45633bf7ce"
+  },
+  "generatedCompactUnitSha256": "b6d7e7898a91b236d94e54eebfcd54ea97947d240873b8ea85377e7b1c1ce586",
+  "workerCount": 6,
+  "temporalRefreshSteps": 32,
+  "lastRegularStepsPer100": 8,
+  "sentinel": {
+    "absoluteFractionOfControllerTolerance": 0.1,
+    "relativeFractionOfPeakNodeForce": 0.0001
+  },
+  "sourceArtifacts": {
+    "hook.h": "8f83e55678bfedbf76959e316d2401e09e28dbb6b933ed719677e937c2351fce",
+    "build.py": "1195a6d342825de6bb38b181ea257d99bcf3bed8d0b4dd8845f7969cdcf4bd6d"
+  },
+  "primaryFiniteEndpoints": {
+    "input": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\target43-current-3e3534b\\benchmark-source.tgm",
+    "sourceSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+    "referenceCore": "79aad4b0edabf10cbdb7bdcfb07733de45f1037f4d46ba94e10c36b5acf03a3b",
+    "condition": {
+      "gauge_pressure": 234100.0,
+      "temperature": 353.15,
+      "rotation_squared": 0.0
+    },
+    "referenceMatrices": {
+      "C": [
+        [
+          2.0864029297093752e-06,
+          0.0,
+          0.0,
+          1.0297635522253062e-07,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          5.092807164952667e-07,
+          -4.119183489848437e-14,
+          0.0,
+          -2.4659272441623808e-08,
+          2.3364800446622885e-10
+        ],
+        [
+          0.0,
+          4.119183489848437e-14,
+          5.092807164952667e-07,
+          0.0,
+          -2.3364800446622885e-10,
+          -2.4659272441623808e-08
+        ],
+        [
+          5.262657077345896e-08,
+          0.0,
+          0.0,
+          7.69027226818519e-06,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          -2.284600728252029e-08,
+          -2.8275065838899273e-10,
+          0.0,
+          2.116717007794513e-05,
+          2.782642886995005e-12
+        ],
+        [
+          0.0,
+          2.8275065838899273e-10,
+          -2.284600728252029e-08,
+          0.0,
+          -2.782642886995005e-12,
+          2.116717007794513e-05
+        ]
+      ],
+      "K": [
+        [
+          479455.744417329,
+          0.0,
+          0.0,
+          -6420.137457922937,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1963656.2638354788,
+          0.45657115378503477,
+          0.0,
+          2287.6149555975007,
+          -21.675050217687097
+        ],
+        [
+          0.0,
+          -0.456571153785035,
+          1963656.263835479,
+          0.0,
+          21.675050217687097,
+          2287.614955597501
+        ],
+        [
+          -3281.0426973705166,
+          0.0,
+          0.0,
+          130078.34247387086,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          2119.4002354896697,
+          26.230697476257358,
+          0.0,
+          47245.44024137475,
+          0.000952847801975826
+        ],
+        [
+          0.0,
+          -26.230697476257358,
+          2119.4002354896697,
+          0.0,
+          -0.0009528478019758224,
+          47245.44024137475
+        ]
+      ]
+    },
+    "results": [
+      {
+        "method": "guarded",
+        "cases": [
+          {
+            "loadCase": 3,
+            "regularSteps": 12400,
+            "candidateSteps": 12400,
+            "regularFinalForceN": 0.017985685187355695,
+            "candidateFinalForceN": 0.015181818948667087,
+            "thresholdN": 0.019311250722447982,
+            "maximumRingCenterDeltaM": 2.4432123579791053e-07,
+            "maximumRingRotationDeltaRad": 9.492646967720021e-08,
+            "regularRing": {
+              "center": [
+                9.864871146459273e-06,
+                0.00023042407489543647,
+                -1.8637246890177573e-11
+              ],
+              "rotation": [
+                1.1097491264584062e-09,
+                -1.1157088528814355e-05,
+                1.0571404637268642e-07
+              ]
+            },
+            "candidateRing": {
+              "center": [
+                9.864250691868461e-06,
+                0.00023066839613123438,
+                -1.882799963639327e-11
+              ],
+              "rotation": [
+                1.0735951944417992e-09,
+                -1.1252014998491556e-05,
+                1.065378996461453e-07
+              ]
+            },
+            "projected": 1718,
+            "trialNativeSeconds": 10.380760800035205,
+            "rejected32StepIntervals": 385,
+            "fullOracleExcessAmongAccepted": 632,
+            "computedHexFractionDuringIntegration": 1.0
+          },
+          {
+            "loadCase": 4,
+            "regularSteps": 12400,
+            "candidateSteps": 12500,
+            "regularFinalForceN": 0.014251043798718815,
+            "candidateFinalForceN": 0.018056493717334504,
+            "thresholdN": 0.019311250722447982,
+            "maximumRingCenterDeltaM": 1.9866138593730496e-08,
+            "maximumRingRotationDeltaRad": 1.85950678768124e-05,
+            "regularRing": {
+              "center": [
+                9.866265475348373e-06,
+                -3.2302114547432437e-06,
+                -3.997829486218921e-08
+              ],
+              "rotation": [
+                5.516321541779326e-10,
+                0.0029928395979542024,
+                3.9343964207296237e-10
+              ]
+            },
+            "candidateRing": {
+              "center": [
+                9.865010153377335e-06,
+                -3.2500775933369742e-06,
+                -4.0214122322336335e-08
+              ],
+              "rotation": [
+                4.369844695218899e-10,
+                0.003011434665831015,
+                3.481706158536545e-10
+              ]
+            },
+            "projected": 1776,
+            "trialNativeSeconds": 10.245863799995277,
+            "rejected32StepIntervals": 386,
+            "fullOracleExcessAmongAccepted": 1317,
+            "computedHexFractionDuringIntegration": 1.0
+          }
+        ],
+        "usesCandidateCarryFromPreviousFullTest": false,
+        "diagonalStiffnessErrorsPercent": [
+          0.0,
+          -0.1058803002790988,
+          -0.10588030027911065,
+          0.0,
+          -0.6174437097817393,
+          -0.6174437097817548
+        ],
+        "rawC30mPerNm": 5.262657077345896e-08,
+        "allThreeAxisCasesFromOriginal": true,
+        "nativeForceOnlyGettersPreserved": true,
+        "matrices": {
+          "C": [
+            [
+              2.0864029297093752e-06,
+              0.0,
+              0.0,
+              1.0297635522253062e-07,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              5.098207125615573e-07,
+              -4.161343448746072e-14,
+              0.0,
+              -2.4869077864574984e-08,
+              2.354688757687805e-10
+            ],
+            [
+              0.0,
+              4.161343448746072e-14,
+              5.098207125615573e-07,
+              0.0,
+              -2.354688757687805e-10,
+              -2.4869077864574984e-08
+            ],
+            [
+              5.262657077345896e-08,
+              0.0,
+              0.0,
+              7.69027226818519e-06,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              -2.2986512618888123e-08,
+              -2.8441857268730537e-10,
+              0.0,
+              2.1298685634150842e-05,
+              2.462472979492428e-12
+            ],
+            [
+              0.0,
+              2.8441857268730537e-10,
+              -2.2986512618888123e-08,
+              0.0,
+              -2.462472979492428e-12,
+              2.1298685634150842e-05
+            ]
+          ],
+          "K": [
+            [
+              479455.744417329,
+              0.0,
+              0.0,
+              -6420.137457922937,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1961577.1386868805,
+              0.46011231161095434,
+              0.0,
+              2290.4049335371083,
+              -21.68605936561178
+            ],
+            [
+              0.0,
+              -0.4601123116109538,
+              1961577.1386868805,
+              0.0,
+              21.686059365611783,
+              2290.4049335371083
+            ],
+            [
+              -3281.0426973705166,
+              0.0,
+              0.0,
+              130078.34247387086,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              2117.0234802043246,
+              26.194777595624835,
+              0.0,
+              46953.72624244569,
+              0.0017524340841314936
+            ],
+            [
+              0.0,
+              -26.194777595624824,
+              2117.0234802043246,
+              0.0,
+              -0.0017524340841314865,
+              46953.726242445686
+            ]
+          ]
+        }
+      },
+      {
+        "method": "compact",
+        "cases": [
+          {
+            "loadCase": 3,
+            "regularSteps": 12400,
+            "candidateSteps": 12600,
+            "regularFinalForceN": 0.017985685187355695,
+            "candidateFinalForceN": 0.014615762213954608,
+            "thresholdN": 0.019311250722447982,
+            "maximumRingCenterDeltaM": 8.340141430397793e-07,
+            "maximumRingRotationDeltaRad": 2.3518064653303125e-07,
+            "regularRing": {
+              "center": [
+                9.864871146459273e-06,
+                0.00023042407489543647,
+                -1.8637246890177573e-11
+              ],
+              "rotation": [
+                1.1097491264584062e-09,
+                -1.1157088528814355e-05,
+                1.0571404637268642e-07
+              ]
+            },
+            "candidateRing": {
+              "center": [
+                9.864116396627279e-06,
+                0.00023125808903847625,
+                -1.1753048851249349e-09
+              ],
+              "rotation": [
+                -9.108215736993481e-09,
+                -1.0921907882281324e-05,
+                9.817320619002498e-08
+              ]
+            },
+            "projected": 9170,
+            "trialNativeSeconds": 10.497910099977162,
+            "rejected32StepIntervals": 147,
+            "fullOracleExcessAmongAccepted": null,
+            "computedHexFractionDuringIntegration": 0.5801314077543586
+          },
+          {
+            "loadCase": 4,
+            "regularSteps": 12400,
+            "candidateSteps": 12400,
+            "regularFinalForceN": 0.014251043798718815,
+            "candidateFinalForceN": 0.014673659088865662,
+            "thresholdN": 0.019311250722447982,
+            "maximumRingCenterDeltaM": 4.7511561484229973e-08,
+            "maximumRingRotationDeltaRad": 1.7234044210308677e-06,
+            "regularRing": {
+              "center": [
+                9.866265475348373e-06,
+                -3.2302114547432437e-06,
+                -3.997829486218921e-08
+              ],
+              "rotation": [
+                5.516321541779326e-10,
+                0.0029928395979542024,
+                3.9343964207296237e-10
+              ]
+            },
+            "candidateRing": {
+              "center": [
+                9.849022266627529e-06,
+                -3.1826998932590137e-06,
+                -3.441817723601429e-08
+              ],
+              "rotation": [
+                -2.224323343426193e-08,
+                0.0029911161935331715,
+                -4.070626483570332e-08
+              ]
+            },
+            "projected": 8663,
+            "trialNativeSeconds": 12.430429200001527,
+            "rejected32StepIntervals": 229,
+            "fullOracleExcessAmongAccepted": null,
+            "computedHexFractionDuringIntegration": 0.5999828133262823
+          }
+        ],
+        "usesCandidateCarryFromPreviousFullTest": false,
+        "diagonalStiffnessErrorsPercent": [
+          0.0,
+          -0.3608422530241745,
+          -0.36084225302419815,
+          0.0,
+          0.05741647514373194,
+          0.05741647514373194
+        ],
+        "rawC30mPerNm": 5.262657077345896e-08,
+        "allThreeAxisCasesFromOriginal": true,
+        "nativeForceOnlyGettersPreserved": true,
+        "matrices": {
+          "C": [
+            [
+              2.0864029297093752e-06,
+              0.0,
+              0.0,
+              1.0297635522253062e-07,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              5.11124045238269e-07,
+              -2.5976457289388405e-12,
+              0.0,
+              -2.4139478803626068e-08,
+              2.1698132372575137e-10
+            ],
+            [
+              0.0,
+              2.5976457289388405e-12,
+              5.11124045238269e-07,
+              0.0,
+              -2.1698132372575137e-10,
+              -2.4139478803626068e-08
+            ],
+            [
+              5.262657077345896e-08,
+              0.0,
+              0.0,
+              7.69027226818519e-06,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              -2.2509976810558848e-08,
+              -2.434261468023794e-10,
+              0.0,
+              2.115498112050218e-05,
+              -2.8789930192189154e-10
+            ],
+            [
+              0.0,
+              2.434261468023794e-10,
+              -2.2509976810558848e-08,
+              0.0,
+              2.8789930192189154e-10,
+              2.115498112050218e-05
+            ]
+          ],
+          "K": [
+            [
+              479455.744417329,
+              0.0,
+              0.0,
+              -6420.137457922937,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1956570.5623314045,
+              10.12506245493628,
+              0.0,
+              2232.599561806208,
+              -20.026115389963426
+            ],
+            [
+              0.0,
+              -10.125062454936282,
+              1956570.5623314043,
+              0.0,
+              20.026115389963426,
+              2232.599561806208
+            ],
+            [
+              -3281.0426973705166,
+              0.0,
+              0.0,
+              130078.34247387086,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              2081.890254486142,
+              22.55297321655012,
+              0.0,
+              47272.56690782749,
+              0.6477162352647701
+            ],
+            [
+              0.0,
+              -22.55297321655012,
+              2081.890254486142,
+              0.0,
+              -0.64771623526477,
+              47272.56690782749
+            ]
+          ]
+        }
+      },
+      {
+        "method": "chained",
+        "cases": [
+          {
+            "loadCase": 3,
+            "regularSteps": 12400,
+            "candidateSteps": 12600,
+            "regularFinalForceN": 0.017985685187355695,
+            "candidateFinalForceN": 0.014615762213954608,
+            "thresholdN": 0.019311250722447982,
+            "maximumRingCenterDeltaM": 8.340141430397793e-07,
+            "maximumRingRotationDeltaRad": 2.3518064653303125e-07,
+            "regularRing": {
+              "center": [
+                9.864871146459273e-06,
+                0.00023042407489543647,
+                -1.8637246890177573e-11
+              ],
+              "rotation": [
+                1.1097491264584062e-09,
+                -1.1157088528814355e-05,
+                1.0571404637268642e-07
+              ]
+            },
+            "candidateRing": {
+              "center": [
+                9.864116396627279e-06,
+                0.00023125808903847625,
+                -1.1753048851249349e-09
+              ],
+              "rotation": [
+                -9.108215736993481e-09,
+                -1.0921907882281324e-05,
+                9.817320619002498e-08
+              ]
+            },
+            "projected": 9170,
+            "trialNativeSeconds": 13.599064700014424,
+            "rejected32StepIntervals": 147,
+            "fullOracleExcessAmongAccepted": null,
+            "computedHexFractionDuringIntegration": 0.5801314077543586
+          },
+          {
+            "loadCase": 4,
+            "regularSteps": 12400,
+            "candidateSteps": 12400,
+            "regularFinalForceN": 0.014251043798718815,
+            "candidateFinalForceN": 0.014673659088865662,
+            "thresholdN": 0.019311250722447982,
+            "maximumRingCenterDeltaM": 4.7511561484229973e-08,
+            "maximumRingRotationDeltaRad": 1.7234044210308677e-06,
+            "regularRing": {
+              "center": [
+                9.866265475348373e-06,
+                -3.2302114547432437e-06,
+                -3.997829486218921e-08
+              ],
+              "rotation": [
+                5.516321541779326e-10,
+                0.0029928395979542024,
+                3.9343964207296237e-10
+              ]
+            },
+            "candidateRing": {
+              "center": [
+                9.849022266627529e-06,
+                -3.1826998932590137e-06,
+                -3.441817723601429e-08
+              ],
+              "rotation": [
+                -2.224323343426193e-08,
+                0.0029911161935331715,
+                -4.070626483570332e-08
+              ]
+            },
+            "projected": 8663,
+            "trialNativeSeconds": 11.020005200000014,
+            "rejected32StepIntervals": 229,
+            "fullOracleExcessAmongAccepted": null,
+            "computedHexFractionDuringIntegration": 0.5999828133262823
+          }
+        ],
+        "usesCandidateCarryFromPreviousFullTest": true,
+        "diagonalStiffnessErrorsPercent": [
+          0.0,
+          -0.3608422530241745,
+          -0.36084225302419815,
+          0.0,
+          0.05741647514373194,
+          0.05741647514373194
+        ],
+        "rawC30mPerNm": 5.262657077345896e-08,
+        "allThreeAxisCasesFromOriginal": true,
+        "nativeForceOnlyGettersPreserved": true,
+        "matrices": {
+          "C": [
+            [
+              2.0864029297093752e-06,
+              0.0,
+              0.0,
+              1.0297635522253062e-07,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              5.11124045238269e-07,
+              -2.5976457289388405e-12,
+              0.0,
+              -2.4139478803626068e-08,
+              2.1698132372575137e-10
+            ],
+            [
+              0.0,
+              2.5976457289388405e-12,
+              5.11124045238269e-07,
+              0.0,
+              -2.1698132372575137e-10,
+              -2.4139478803626068e-08
+            ],
+            [
+              5.262657077345896e-08,
+              0.0,
+              0.0,
+              7.69027226818519e-06,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              -2.2509976810558848e-08,
+              -2.434261468023794e-10,
+              0.0,
+              2.115498112050218e-05,
+              -2.8789930192189154e-10
+            ],
+            [
+              0.0,
+              2.434261468023794e-10,
+              -2.2509976810558848e-08,
+              0.0,
+              2.8789930192189154e-10,
+              2.115498112050218e-05
+            ]
+          ],
+          "K": [
+            [
+              479455.744417329,
+              0.0,
+              0.0,
+              -6420.137457922937,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1956570.5623314045,
+              10.12506245493628,
+              0.0,
+              2232.599561806208,
+              -20.026115389963426
+            ],
+            [
+              0.0,
+              -10.125062454936282,
+              1956570.5623314043,
+              0.0,
+              20.026115389963426,
+              2232.599561806208
+            ],
+            [
+              -3281.0426973705166,
+              0.0,
+              0.0,
+              130078.34247387086,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              2081.890254486142,
+              22.55297321655012,
+              0.0,
+              47272.56690782749,
+              0.6477162352647701
+            ],
+            [
+              0.0,
+              -22.55297321655012,
+              2081.890254486142,
+              0.0,
+              -0.64771623526477,
+              47272.56690782749
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "matchedInterleaved": [
+    {
+      "case": 3,
+      "steps": 800,
+      "order": [
+        "regular-local",
+        "compact",
+        "compact",
+        "regular-local"
+      ],
+      "seconds": {
+        "regular-local": [
+          0.8780141000170261,
+          0.8918830999755301
+        ],
+        "compact": [
+          0.7774202000000514,
+          0.7196442999993451
+        ]
+      },
+      "medianSeconds": {
+        "regular-local": 0.8849485999962781,
+        "compact": 0.7485322499996983
+      },
+      "localAndArchivedRegularStateAndControllerIdentical": true,
+      "concurrentHostLoad": true
+    },
+    {
+      "case": 4,
+      "steps": 800,
+      "order": [
+        "compact",
+        "regular-local",
+        "regular-local",
+        "compact"
+      ],
+      "seconds": {
+        "regular-local": [
+          0.9025882999994792,
+          0.9460027999593876
+        ],
+        "compact": [
+          0.7203095000004396,
+          0.7321873999899253
+        ]
+      },
+      "medianSeconds": {
+        "regular-local": 0.9242955499794334,
+        "compact": 0.7262484499951825
+      },
+      "localAndArchivedRegularStateAndControllerIdentical": true,
+      "concurrentHostLoad": true
+    }
+  ],
+  "archivedCoreInterleaved": [
+    {
+      "case": 3,
+      "steps": 800,
+      "order": [
+        "current",
+        "compact",
+        "compact",
+        "current"
+      ],
+      "seconds": {
+        "current": [
+          1.4231638999772258,
+          0.6739199999719858
+        ],
+        "compact": [
+          0.6856283000088297,
+          0.5440647000214085
+        ]
+      },
+      "medianSeconds": {
+        "current": 1.0485419499746058,
+        "compact": 0.6148465000151191
+      },
+      "source": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\target43-current-3e3534b\\benchmark-source.tgm",
+      "regularAndCandidateCoMeasuredWithAnotherCPUJob": true
+    },
+    {
+      "case": 4,
+      "steps": 800,
+      "order": [
+        "compact",
+        "current",
+        "current",
+        "compact"
+      ],
+      "seconds": {
+        "current": [
+          1.1716332000214607,
+          1.1592594000394456
+        ],
+        "compact": [
+          0.5071830000379123,
+          0.6907917999778874
+        ]
+      },
+      "medianSeconds": {
+        "current": 1.1654463000304531,
+        "compact": 0.5989874000078999
+      },
+      "source": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\target43-current-3e3534b\\benchmark-source.tgm",
+      "regularAndCandidateCoMeasuredWithAnotherCPUJob": true
+    }
+  ],
+  "secondConstruction400": {
+    "regular": {
+      "end": {
+        "ring": {
+          "center": [
+            -6.521212493375211e-12,
+            9.90672508441578e-07,
+            -1.971894292330946e-08
+          ],
+          "rotation": [
+            -2.566451524754345e-13,
+            1.9610090509482825e-09,
+            3.4367080373699898e-09
+          ]
+        },
+        "positionsSha256": "93c4afbb908d12151e31ff9490afeb0e3ca8028103cd5cd6243cfabeaec3d51a",
+        "ramp": 0.5679999999999925,
+        "damping": 0.9965763264636825,
+        "adaptiveHistory": {
+          "counter": 91400,
+          "previous_mean": 3.8975319340507335,
+          "previous_previous_mean": 3.935615993519416,
+          "reference_mean": 3.8975319340507335,
+          "stagnant_samples": 0
+        },
+        "velocitiesSha256": "5712c8f22eb1d2c1b31f065e9c960390b950852dcc2382e51cc3620c782d8bea"
+      },
+      "marker": {
+        "at": 400,
+        "ramp": 0.5679999999999925,
+        "mean": 3.8975319340507335,
+        "force": 22.67723804376193,
+        "limit": 0.01640996890820712,
+        "complete": false
+      },
+      "steps": 400
+    },
+    "candidate": {
+      "end": {
+        "ring": {
+          "center": [
+            3.809861591660945e-11,
+            9.941242724851353e-07,
+            -1.521139186077623e-08
+          ],
+          "rotation": [
+            4.3168694962256454e-11,
+            3.6036496099624416e-09,
+            1.0902712981869804e-08
+          ]
+        },
+        "positionsSha256": "f7e2e67c6457fed20018fefff59a3d79ccaf3c8fd51a66c564757b43277d655a",
+        "velocitiesSha256": "031779bf85ce980e9f626cc689d6470228d8a48c8b2365a05400e54299891678"
+      },
+      "marker": {
+        "at": 400,
+        "ramp": 0.5679999999999925,
+        "mean": 3.898223954283985,
+        "force": 22.347327691201937,
+        "limit": 0.01640996890820712,
+        "complete": false
+      },
+      "steps": 400,
+      "regular": 363,
+      "projected": 37,
+      "rejectedBlocks": 12
+    }
+  },
+  "collocationOracle400": [
+    {
+      "case": 3,
+      "steps": 400,
+      "identicalStateAndController": true,
+      "end": {
+        "ring": {
+          "center": [
+            9.949224226909186e-06,
+            3.975802858738844e-06,
+            -1.865236455756598e-10
+          ],
+          "rotation": [
+            1.342438336617672e-09,
+            6.416509858658934e-10,
+            8.60632871324188e-11
+          ]
+        },
+        "positionsSha256": "6477c6579775fb73747580fb384ba0c3e126f97172180e8d901ea4d8af503986",
+        "velocitiesSha256": "b1cea6f6114507560381038136864d0858875dbb6645ecb53e42563cb88e883a"
+      },
+      "fullOracleExcessAmongAccepted": 1,
+      "projected": 357
+    },
+    {
+      "case": 4,
+      "steps": 400,
+      "identicalStateAndController": true,
+      "end": {
+        "ring": {
+          "center": [
+            9.949150864934016e-06,
+            -2.2379128430014936e-10,
+            -2.5816162364408675e-10
+          ],
+          "rotation": [
+            5.705893761489995e-10,
+            2.4691365993673944e-05,
+            -3.1629836244455696e-10
+          ]
+        },
+        "positionsSha256": "6d4cc1d73a12491bf6003216a286db04278e890f809046c9253e245f8868b99d",
+        "velocitiesSha256": "a0ac5d1faf135304e08ef694391d9908786a27079eb0164aaf6ed50d972b1f82"
+      },
+      "fullOracleExcessAmongAccepted": 0,
+      "projected": 357
+    }
+  ],
+  "exactRegularHoldouts": [
+    {
+      "shape": [
+        122,
+        2,
+        49
+      ],
+      "fullCase": 3,
+      "windows": [
+        {
+          "start": 1,
+          "end": 8,
+          "sectors": 32,
+          "total": 122,
+          "rmsErrorFraction": 1.690082816804748e-08,
+          "nonsampledPairs": 45,
+          "exceedingPairs": 0,
+          "withoutReplacementHoldouts95": null,
+          "withoutReplacementHoldouts99": null,
+          "maximumNodeErrorN": 1.6022605954276273e-06,
+          "maximumNodeForceN": 107.86911836346238,
+          "rmsChangeFraction": 1.4129693467602895e-08
+        },
+        {
+          "start": 33,
+          "end": 48,
+          "sectors": 32,
+          "total": 122,
+          "rmsErrorFraction": 4.257746057720578e-07,
+          "nonsampledPairs": 45,
+          "exceedingPairs": 0,
+          "withoutReplacementHoldouts95": null,
+          "withoutReplacementHoldouts99": null,
+          "maximumNodeErrorN": 2.3621788723025747e-05,
+          "maximumNodeForceN": 39.00034046623491,
+          "rmsChangeFraction": 6.027199213754273e-07
+        },
+        {
+          "start": 65,
+          "end": 80,
+          "sectors": 32,
+          "total": 122,
+          "rmsErrorFraction": 2.1882224460530556e-07,
+          "nonsampledPairs": 45,
+          "exceedingPairs": 0,
+          "withoutReplacementHoldouts95": null,
+          "withoutReplacementHoldouts99": null,
+          "maximumNodeErrorN": 1.67803811848562e-05,
+          "maximumNodeForceN": 91.47764324484503,
+          "rmsChangeFraction": 8.394944966790813e-07
+        },
+        {
+          "start": 129,
+          "end": 154,
+          "sectors": 32,
+          "total": 122,
+          "rmsErrorFraction": 6.167441878441806e-07,
+          "nonsampledPairs": 45,
+          "exceedingPairs": 0,
+          "withoutReplacementHoldouts95": null,
+          "withoutReplacementHoldouts99": null,
+          "maximumNodeErrorN": 3.1390671789691e-05,
+          "maximumNodeForceN": 68.56440058374932,
+          "rmsChangeFraction": 8.039269970869894e-07
+        },
+        {
+          "start": 257,
+          "end": 278,
+          "sectors": 32,
+          "total": 122,
+          "rmsErrorFraction": 3.1570699892951757e-07,
+          "nonsampledPairs": 45,
+          "exceedingPairs": 0,
+          "withoutReplacementHoldouts95": null,
+          "withoutReplacementHoldouts99": null,
+          "maximumNodeErrorN": 1.4735129193925329e-05,
+          "maximumNodeForceN": 67.61742105162442,
+          "rmsChangeFraction": 8.782432573262865e-07
+        },
+        {
+          "start": 513,
+          "end": 536,
+          "sectors": 32,
+          "total": 122,
+          "rmsErrorFraction": 6.877390418103189e-07,
+          "nonsampledPairs": 45,
+          "exceedingPairs": 0,
+          "withoutReplacementHoldouts95": null,
+          "withoutReplacementHoldouts99": null,
+          "maximumNodeErrorN": 4.285735448686153e-05,
+          "maximumNodeForceN": 14.970972131204833,
+          "rmsChangeFraction": 1.5886850011008944e-06
+        },
+        {
+          "start": 961,
+          "end": 984,
+          "sectors": 32,
+          "total": 122,
+          "rmsErrorFraction": 1.6323333300475999e-06,
+          "nonsampledPairs": 45,
+          "exceedingPairs": 0,
+          "withoutReplacementHoldouts95": null,
+          "withoutReplacementHoldouts99": null,
+          "maximumNodeErrorN": 5.595769936943427e-05,
+          "maximumNodeForceN": 4.925800271777623,
+          "rmsChangeFraction": 3.397606682274661e-06
+        }
+      ]
+    },
+    {
+      "shape": [
+        122,
+        2,
+        49
+      ],
+      "fullCase": 4,
+      "windows": [
+        {
+          "start": 1,
+          "end": 8,
+          "sectors": 32,
+          "total": 122,
+          "rmsErrorFraction": 6.8312413754191495e-09,
+          "nonsampledPairs": 45,
+          "exceedingPairs": 0,
+          "withoutReplacementHoldouts95": null,
+          "withoutReplacementHoldouts99": null,
+          "maximumNodeErrorN": 1.7464000263325113e-06,
+          "maximumNodeForceN": 107.86911836341926,
+          "rmsChangeFraction": 5.7111764718831556e-09
+        },
+        {
+          "start": 33,
+          "end": 48,
+          "sectors": 32,
+          "total": 122,
+          "rmsErrorFraction": 1.4635997460045486e-07,
+          "nonsampledPairs": 45,
+          "exceedingPairs": 0,
+          "withoutReplacementHoldouts95": null,
+          "withoutReplacementHoldouts99": null,
+          "maximumNodeErrorN": 2.0033048269212388e-05,
+          "maximumNodeForceN": 39.0003381543758,
+          "rmsChangeFraction": 2.0718690938586565e-07
+        },
+        {
+          "start": 65,
+          "end": 80,
+          "sectors": 32,
+          "total": 122,
+          "rmsErrorFraction": 1.9165795223235624e-06,
+          "nonsampledPairs": 45,
+          "exceedingPairs": 0,
+          "withoutReplacementHoldouts95": null,
+          "withoutReplacementHoldouts99": null,
+          "maximumNodeErrorN": 0.0009926601840615152,
+          "maximumNodeForceN": 91.4773044428506,
+          "rmsChangeFraction": 7.352841525971718e-06
+        },
+        {
+          "start": 129,
+          "end": 154,
+          "sectors": 32,
+          "total": 122,
+          "rmsErrorFraction": 3.254210245424033e-06,
+          "nonsampledPairs": 45,
+          "exceedingPairs": 0,
+          "withoutReplacementHoldouts95": null,
+          "withoutReplacementHoldouts99": null,
+          "maximumNodeErrorN": 0.0008117502091120159,
+          "maximumNodeForceN": 68.5639406125802,
+          "rmsChangeFraction": 4.241894807014964e-06
+        },
+        {
+          "start": 257,
+          "end": 278,
+          "sectors": 32,
+          "total": 122,
+          "rmsErrorFraction": 4.004856030861144e-06,
+          "nonsampledPairs": 45,
+          "exceedingPairs": 0,
+          "withoutReplacementHoldouts95": null,
+          "withoutReplacementHoldouts99": null,
+          "maximumNodeErrorN": 0.0007210727641431237,
+          "maximumNodeForceN": 67.62738914989231,
+          "rmsChangeFraction": 1.1140685340849623e-05
+        },
+        {
+          "start": 513,
+          "end": 536,
+          "sectors": 32,
+          "total": 122,
+          "rmsErrorFraction": 5.160105783909561e-06,
+          "nonsampledPairs": 45,
+          "exceedingPairs": 0,
+          "withoutReplacementHoldouts95": null,
+          "withoutReplacementHoldouts99": null,
+          "maximumNodeErrorN": 0.00028205364471512427,
+          "maximumNodeForceN": 14.968519774312265,
+          "rmsChangeFraction": 1.191840760263304e-05
+        },
+        {
+          "start": 961,
+          "end": 984,
+          "sectors": 32,
+          "total": 122,
+          "rmsErrorFraction": 6.3902521078979215e-06,
+          "nonsampledPairs": 45,
+          "exceedingPairs": 0,
+          "withoutReplacementHoldouts95": null,
+          "withoutReplacementHoldouts99": null,
+          "maximumNodeErrorN": 0.00012037207489715803,
+          "maximumNodeForceN": 4.953144231439098,
+          "rmsChangeFraction": 1.3280127474474563e-05
+        }
+      ]
+    },
+    {
+      "shape": [
+        210,
+        2,
+        69
+      ],
+      "fullCase": 3,
+      "windows": [
+        {
+          "start": 1,
+          "end": 8,
+          "sectors": 54,
+          "total": 210,
+          "rmsErrorFraction": 1.9580873062674914e-09,
+          "nonsampledPairs": 78,
+          "exceedingPairs": 0,
+          "withoutReplacementHoldouts95": null,
+          "withoutReplacementHoldouts99": null,
+          "maximumNodeErrorN": 4.1225638442307673e-07,
+          "maximumNodeForceN": 56.7061245448306,
+          "rmsChangeFraction": 1.4177003698585531e-09
+        },
+        {
+          "start": 33,
+          "end": 48,
+          "sectors": 54,
+          "total": 210,
+          "rmsErrorFraction": 0.08217492866097287,
+          "nonsampledPairs": 78,
+          "exceedingPairs": 78,
+          "withoutReplacementHoldouts95": 1,
+          "withoutReplacementHoldouts99": 1,
+          "maximumNodeErrorN": 75.90785931224836,
+          "maximumNodeForceN": 879.8807376300998,
+          "rmsChangeFraction": 0.0825878571618573
+        },
+        {
+          "start": 65,
+          "end": 80,
+          "sectors": 54,
+          "total": 210,
+          "rmsErrorFraction": 4.622785283250331,
+          "nonsampledPairs": 78,
+          "exceedingPairs": 78,
+          "withoutReplacementHoldouts95": 1,
+          "withoutReplacementHoldouts99": 1,
+          "maximumNodeErrorN": 3806.0057212058537,
+          "maximumNodeForceN": 638.9107316225933,
+          "rmsChangeFraction": 0.06102330156901402
+        },
+        {
+          "start": 129,
+          "end": 154,
+          "sectors": 54,
+          "total": 210,
+          "rmsErrorFraction": 0.0660425552665772,
+          "nonsampledPairs": 78,
+          "exceedingPairs": 78,
+          "withoutReplacementHoldouts95": 1,
+          "withoutReplacementHoldouts99": 1,
+          "maximumNodeErrorN": 18.193739317934583,
+          "maximumNodeForceN": 114.20125162900656,
+          "rmsChangeFraction": 0.14212687385034592
+        },
+        {
+          "start": 257,
+          "end": 278,
+          "sectors": 54,
+          "total": 210,
+          "rmsErrorFraction": 0.0035545262027405268,
+          "nonsampledPairs": 78,
+          "exceedingPairs": 78,
+          "withoutReplacementHoldouts95": 1,
+          "withoutReplacementHoldouts99": 1,
+          "maximumNodeErrorN": 0.4874493102555506,
+          "maximumNodeForceN": 17.630862337662414,
+          "rmsChangeFraction": 0.013273929171921802
+        },
+        {
+          "start": 513,
+          "end": 536,
+          "sectors": 54,
+          "total": 210,
+          "rmsErrorFraction": 0.0009565283854305424,
+          "nonsampledPairs": 78,
+          "exceedingPairs": 78,
+          "withoutReplacementHoldouts95": 1,
+          "withoutReplacementHoldouts99": 1,
+          "maximumNodeErrorN": 0.0776840506166541,
+          "maximumNodeForceN": 23.384966527413578,
+          "rmsChangeFraction": 0.005119678797891557
+        },
+        {
+          "start": 961,
+          "end": 984,
+          "sectors": 54,
+          "total": 210,
+          "rmsErrorFraction": 0.0010963150355705262,
+          "nonsampledPairs": 78,
+          "exceedingPairs": 78,
+          "withoutReplacementHoldouts95": 1,
+          "withoutReplacementHoldouts99": 1,
+          "maximumNodeErrorN": 0.06125473576497895,
+          "maximumNodeForceN": 4.066213953899566,
+          "rmsChangeFraction": 0.0069671931877627775
+        }
+      ]
+    }
+  ]
+}
