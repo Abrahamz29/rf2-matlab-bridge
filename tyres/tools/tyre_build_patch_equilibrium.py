@@ -18,6 +18,8 @@ import weakref
 
 from tyres.reconstruction.qsa_patch_resident import DP, ResidentPatch
 from tyres.reconstruction.qsa_patch_warm_start_v1 import positions_sha256
+from tyres.tools.tyre_build_backend import sha
+from tyres.tools.tyre_build_patch_observation import TESTS_PER_CASE
 from tyres.tools.tyre_build_patch_reuse import PublishedEquilibria
 from tyres.tools.tyre_build_patch_static import static_library
 
@@ -681,6 +683,40 @@ def _confirm(session, entry, bulk, arguments, force, x, f, diag):
         return proposed, finished
 
 
+def _predict_normal_conditions(session, entry, force, graph, factor, positions, diagnostics):
+    """Apply one available factor to the other normal equations at this depth."""
+    np = force.np
+    depth = entry.provenance["ordinal"]
+    conditions = session.source.grid.patch_conditions
+    point = np.asarray(positions, dtype=np.float64).ravel()
+    started = monotonic()
+    deadline = min(force.deadline, started + 5.)
+    predicted = {}
+    for case, condition in enumerate(conditions[1:], 1):
+        if condition == conditions[0] or monotonic() >= deadline:
+            continue
+        ordinal = case * TESTS_PER_CASE + depth
+        try:
+            prepared, settings, sweep = session._test_inputs(ordinal, session.source.base)
+            if settings["target_x"] or settings["target_z"]:
+                continue
+            target = replace(entry, prepared=prepared, settings=settings, sweep=sweep,
+                             state=prepared.state, contact=prepared.plane_magnitudes,
+                             history=session.source.history)
+            with ExitStack() as lifetime:
+                stats = dict(forceCalls=0, factorizations=0)
+                _, _, residual = _bind_static(session, target, np, stats, deadline, lifetime)
+                residual.start = point
+                x, _, _ = _broyden(residual, graph, factor,
+                                    deadline=min(deadline, monotonic() + .6), updates=24)
+                x.flags.writeable = False
+                predicted[ordinal] = (_coefficient_digest(residual), x)
+        except (_Rejected, ArithmeticError, ValueError, MemoryError):
+            continue
+    diagnostics.update(predictedTests=len(predicted), predictionSeconds=monotonic() - started)
+    return predicted
+
+
 class PatchEquilibriumSolver:
     """Single-session candidate; at most one authenticated ancestor LU is retained."""
 
@@ -689,13 +725,35 @@ class PatchEquilibriumSolver:
         self._graph = None
         self._accepted = None
         self._published = PublishedEquilibria()
+        self._predictions = {}
+        self._pending_predictions = None
         if type(include_tangential) is not bool:
             raise ValueError("include_tangential must be true or false")
         self._include_tangential = include_tangential
 
     def remember_terminal(self, session, path, report, report_sha):
         """Track an uninterrupted chain of terminals admitted after publication."""
+        self._check_prediction_chain(session, report["provenance"])
         self._published.remember(session, path, report, report_sha)
+        pending, self._pending_predictions = self._pending_predictions, None
+        if pending is None:
+            return
+        source_ordinal, source_positions, candidates = pending
+        if (source_ordinal != report["ordinal"] or not report["complete"]
+                or report["provenance"]["positionBranch"] != "certified_patch_equilibrium"
+                or report["provenance"]["selectedPositionsSha256"] != source_positions):
+            return
+        retained = sum(candidate[1].nbytes for candidate in self._predictions.values())
+        for ordinal, (coefficients, positions) in candidates.items():
+            if retained + positions.nbytes > 48 * 1024**2:
+                break
+            self._predictions[ordinal] = (coefficients, positions, source_ordinal, path, report_sha)
+            retained += positions.nbytes
+
+    def _check_prediction_chain(self, session, provenance):
+        if (self._published.owner is None or self._published.owner() is not session
+                or self._published.tip != (provenance["ordinal"] - 1, provenance["previous"])):
+            self._predictions.clear()
 
     def _unloaded_positions(self, session, entry, force, diagnostics):
         if not any(force.config.loads[2:4]) or entry.position_proof.get("cache_used"):
@@ -720,6 +778,8 @@ class PatchEquilibriumSolver:
         independent C check. A running native/SciPy call is checked on return.
         Diagnostic times use seconds and include unsuccessful candidate work.
         """
+        self._pending_predictions = None
+        self._check_prediction_chain(session, entry.provenance)
         with ExitStack() as resources:
             return self._try_candidate(session, entry, max_seconds, max_steps, resources)
 
@@ -761,6 +821,7 @@ class PatchEquilibriumSolver:
             diag.update(numpyVersion=np.__version__, scipyVersion=scipy.__version__)
             _check_deadline(deadline)
             ordinal = entry.provenance["ordinal"]
+            prediction = self._predictions.pop(ordinal, None)
             continuation_attempted = False
             same_attempted = False
             # Rebind independent storage after a failed reused solve or pilot.
@@ -776,6 +837,8 @@ class PatchEquilibriumSolver:
                 if any(force.config.loads[2:4]) and not self._include_tangential:
                     raise _Rejected("tangential load cases use the reference start")
                 digest = _coefficient_digest(force)
+                if prediction is not None and prediction[0] != digest:
+                    prediction = None
                 diag["staticCoefficientsSha256"] = digest
                 if not any(force.config.loads[2:4]):
                     diag["unloadedEquationSha256"] = _coefficient_digest(
@@ -787,17 +850,34 @@ class PatchEquilibriumSolver:
                     _MeshGraph.verify_topology(np, c, incidence)
                     self._graph = _MeshGraph(np, *key[:4], deadline)
                     self._graph_key = key
-                same = None if same_attempted else self._published.find(session, entry, digest)
-                reused = same is None and prior is not None and prior.allows(session, entry, digest)
+                same = (None if same_attempted or prediction is not None
+                        else self._published.find(session, entry, digest))
+                reused = (prediction is None and same is None and prior is not None
+                          and prior.allows(session, entry, digest))
                 unloaded = (
                     None
-                    if continuation_attempted or reused or same is not None
+                    if continuation_attempted or reused or same is not None or prediction is not None
                     else self._unloaded_positions(session, entry, force, diag)
                 )
                 try:
                     started = monotonic()
                     try:
-                        if same is not None:
+                        if prediction is not None:
+                            _, x, source_ordinal, source_path, source_sha = prediction
+                            try:
+                                source_matches = sha(source_path) == source_sha
+                            except OSError:
+                                source_matches = False
+                            if not source_matches:
+                                raise _Rejected("normal predictor source report changed")
+                            f = force(x)
+                            diag["staticResidualN"] = _merit(np, f)
+                            if diag["staticResidualN"] > c.threshold:
+                                raise _Rejected("normal predictor fails the current static residual")
+                            diag["predictionAnchorOrdinal"] = source_ordinal
+                            diag["predictionAnchorReportSha256"] = source_sha
+                            basis, factor, anchor = "cross_condition_inverse", None, ordinal
+                        elif same is not None:
                             basis = "identical_equation"
                             same_attempted = True
                             source, positions = same
@@ -849,6 +929,10 @@ class PatchEquilibriumSolver:
                     finally:
                         diag["nativeGateSeconds"] += monotonic() - started
                 except _Rejected as err:
+                    if prediction is not None:
+                        diag["normalPredictionRejected"] = str(err)
+                        prediction = None
+                        continue
                     if same is not None:
                         diag["identicalEquationRejected"] = str(err)
                         continue
@@ -869,6 +953,11 @@ class PatchEquilibriumSolver:
                         positions_sha256(finished.state.positions),
                         factor,
                     )
+                    if (ordinal < TESTS_PER_CASE and hasattr(session, "_test_inputs")
+                            and not any(force.config.loads[2:4])):
+                        candidates = _predict_normal_conditions(
+                            session, entry, force, self._graph, factor, finished.state.positions, diag)
+                        self._pending_predictions = ordinal, positions_sha256(proposal.positions), candidates
                 bundle, progress = proposal, finished
                 diag.update(
                     selected="equilibrium",

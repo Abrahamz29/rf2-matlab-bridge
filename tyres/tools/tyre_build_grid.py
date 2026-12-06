@@ -29,6 +29,7 @@ CASE_LIMIT = 60000
 CONDITION_KEYS = ("gauge_pressure", "temperature", "rotation_squared")
 _PREVIOUS_GRID_ADAPTERS = {
     "gridBackendSha256": {
+        "bf61b086484cc467950c5094abc9e9715d94980d0b9f81e1567c825d44e98e77",
         "d6bb69531aeba4ab25ea6cee3629958809fb2da512dc62964c6618c67690ffbd",
         "5d8c538cb92c0611c30f330b26c6ce6b685ff39c27ef78d83b598a54001e8aae",
         "1f4ccb7ff7108ca833a487eda317b61684fd0d0e0c03c31717ccf55b045b7d55",
@@ -55,6 +56,7 @@ _PRE_GENERIC_EQUILIBRIUM = frozenset({
     # Formatting-only precursor used for the published 7:12 benchmark.
     "baaee248f11ee0fbd4c642cc97374f610183a207ea297d664e2bde2eb17dd35c",
 })
+_PRE_STATIC_RESIDUAL_EQUILIBRIUM = "8a69aa0acecdb809f6354fd1a42fbfb4ffe640ba39a94511c74c5e584880e439"
 
 
 def grid_solver_identity(model, workspace, accelerator=None, *, source_preparation=None):
@@ -97,9 +99,11 @@ def matches_solver_identity(actual, expected):
         if not isinstance(solver, str):
             return False
         archived_solver = dict(expected["structuralEquilibrium"], solverSha256=solver)
+        if solver in _PRE_GENERIC_EQUILIBRIUM or solver == _PRE_STATIC_RESIDUAL_EQUILIBRIUM:
+            archived_solver.pop("staticResidual", None)
         if solver in _PRE_GENERIC_EQUILIBRIUM:
             archived_solver.pop("sourcePreparation", None)
-        elif solver != expected["structuralEquilibrium"]["solverSha256"]:
+        elif solver not in (expected["structuralEquilibrium"]["solverSha256"], _PRE_STATIC_RESIDUAL_EQUILIBRIUM):
             return False
         elif "sourcePreparation" in archived_solver:
             preparation = equilibrium.get("sourcePreparation")

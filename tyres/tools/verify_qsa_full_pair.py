@@ -167,6 +167,12 @@ def _continuation_steps(entry, accepted_ancestors, *, policy="continuation"):
             index = diag["factorSourceOrdinal"]
             if type(index) is not int or index not in accepted_ancestors or index >= ordinal:
                 raise ValueError(f"Unverified continuation factor ancestor at {ordinal}")
+        if policy == "equilibrium" and diag.get("candidateBasis") == "cross_condition_inverse":
+            index = diag.get("predictionAnchorOrdinal")
+            anchor_sha = diag.get("predictionAnchorReportSha256")
+            if (not case or type(index) is not int or index != test
+                    or not _sha256(anchor_sha) or accepted_ancestors.get(index) != anchor_sha):
+                raise ValueError(f"Unverified normal-prediction ancestor at {ordinal}")
     accepted = selected == "equilibrium"
     if accepted:
         completion = entry["completion"]

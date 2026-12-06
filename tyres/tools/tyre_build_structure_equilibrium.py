@@ -1,19 +1,26 @@
 """Source-only Newton candidates with native structural convergence checks."""
 
 import ctypes as ct
+from contextlib import ExitStack
+from dataclasses import replace
 from pathlib import Path
 from time import monotonic
+from types import SimpleNamespace
 
 import numpy as np
 import scipy
 from scipy.linalg import solve_banded
+from scipy.linalg.lapack import get_lapack_funcs
 from scipy.sparse.linalg import LinearOperator, gmres
 
 from tyres.reconstruction.native_axisymmetric import NativeAxisymmetric
-from tyres.reconstruction.qsa_patch_resident import ResidentPatch
+from tyres.reconstruction.qsa_patch_resident import (
+    AdaptiveHistory, Config, DP, Initial, PatchContactProgress, ResidentPatch, View,
+)
 from tyres.reconstruction.qsa_structural_preparation_cache import StructuralPreparationCache
 from tyres.tools.tyre_build_structure_mesh import load_source_preparation
 from tyres.tools.tyre_build_backend import bind_backend, sha, source_calibration
+from tyres.tools import tyre_build_native_sidecar, tyre_build_patch_static
 
 
 def _time_left(deadline):
@@ -184,6 +191,118 @@ class PhysicalResidual:
         return self.out.copy()
 
 
+class _PreparedPhysicalResidual:
+    """Keep independently owned native scratch for each prescribed load vector."""
+
+    def __init__(self, resident, deadline, library, workers, stack):
+        self.resident, self.deadline = resident, deadline
+        self.cfg = resident.config
+        self.S, self.L, self.N = self.cfg.S, self.cfg.L, self.cfg.N
+        self.dll, self.workers, self.stack = library.dll, workers, stack
+        self.v = np.zeros(3 * resident.view.count)
+        self.by_load = {}
+        self.scalar = None
+        self.calls = 0
+
+    def _scratch(self):
+        # A Fourier stencil temporarily zeros selected forces and torques.
+        # Each C handle is admitted against its own full immutable load vector.
+        loads = tuple(self.cfg.loads)
+        if loads not in self.by_load:
+            cfg = Config.from_buffer_copy(self.cfg)
+            initial = Initial(0, 0xFFFFFFFF, 0, 0, 0., 0., 0., 1., 1.)
+            handle = ct.c_void_p()
+            source = self.resident.view
+            if self.dll.rf2_patch_create(ct.byref(cfg), ct.byref(initial), source.positions,
+                    source.velocities, source.forces, source.contact, source.records, ct.byref(handle)):
+                raise ValueError("Static structural scratch allocation failed")
+            self.stack.callback(self.dll.rf2_patch_destroy, handle)
+            view = View()
+            if (self.dll.rf2_patch_set_worker_count(handle, self.workers)
+                    or self.dll.rf2_patch_get_view(handle, ct.byref(view))):
+                raise ValueError("Static structural scratch setup failed")
+            self.by_load[loads] = (
+                handle, np.ctypeslib.as_array(view.forces, shape=(3 * view.count,)),
+                np.ctypeslib.as_array(view.contact, shape=(view.count,)),
+                np.ctypeslib.as_array(view.records, shape=(230 * view.cell_count,)),
+            )
+        return self.by_load[loads]
+
+    def __call__(self, x):
+        _time_left(self.deadline)
+        self.calls += 1
+        if self.scalar is None:
+            try:
+                handle, forces, self.contact, self.records = self._scratch()
+                if self.dll.rf2_patch_static_force(handle, self.resident.view.count,
+                                                    x.ctypes.data_as(DP), self.cfg.loads):
+                    raise ValueError("Static structural assembly rejected the trial")
+                return forces.copy()
+            except (ValueError, MemoryError):
+                self.scalar = PhysicalResidual(self.resident, self.deadline)
+        force = self.scalar(x)
+        self.contact, self.records = self.scalar.contact, self.scalar.records
+        return force
+
+
+class _ConfirmedRotationGroups:
+    """Snapshot native rotations before workspace closure and expand groups on access."""
+
+    def __init__(self, groups, records, cell_count):
+        self.groups = groups
+        native = np.ctypeslib.as_array(records, shape=(230 * cell_count,))
+        self.rotations = native.reshape(cell_count, 10, 23)[:, :, :9].copy()
+
+    def __len__(self):
+        return len(self.groups)
+
+    def _materialize(self):
+        if self.rotations is not None:
+            rotations = iter(self.rotations)
+
+            def updated(cell):
+                records = tuple(replace(record, rotation=tuple(row.tolist()))
+                                for record, row in zip(cell.tetra_records, next(rotations), strict=True))
+                return replace(cell, tetra_records=records)
+
+            self.groups = tuple(tuple(updated(cell) for cell in group) for group in self.groups)
+            self.rotations = None
+        return self.groups
+
+    def __iter__(self):
+        return iter(self._materialize())
+
+    def __getitem__(self, index):
+        return self._materialize()[index]
+
+
+def _confirmed_progress(trial):
+    # Only an accepted terminal block can transfer an independently owned state.
+    # A partial or unrefreshed workspace retains the ordinary adapter semantics.
+    if not trial.recent_completion or not trial.recent_completion.complete or not trial.refreshes:
+        return trial.materialize()
+    trial._read_view()
+    view = trial.view
+    packed = trial.fast.packed
+    ct.memmove(packed.records, view.records, ct.sizeof(packed.records))
+    groups = _ConfirmedRotationGroups(trial.state.bulk_groups, view.records, view.cell_count)
+    packed.groups = groups
+
+    def vectors(pointer):
+        values = iter(pointer[:3 * view.count])
+        return tuple(zip(values, values, values))
+
+    state = replace(trial.state, positions=vectors(view.positions), velocities=vectors(view.velocities),
+                    forces=vectors(view.forces), bulk_groups=groups, ramp=view.control[0],
+                    damping=view.control[1], patch_force=trial.feedback.patch_force,
+                    width_parameter=trial.feedback.width_parameter, step_counter=view.status[4] & 0xFFFFFFFF)
+    current, previous, prior, reference, stagnant = view.history
+    history = AdaptiveHistory(int(current), previous, prior, reference, int(stagnant))
+    trial.state, trial.refreshes = state, 0
+    return PatchContactProgress(state, tuple(view.contact[:view.count]), history, trial.steps,
+                                trial.recent_completion, "converged_block", trial.getter_calls)
+
+
 class FourierTangent:
     def __init__(self, model, x):
         self.S, self.N, self.L = model.S, model.N, model.L
@@ -216,6 +335,22 @@ class FourierTangent:
             self.bands = np.fft.rfft(stencil, axis=0)
         finally:
             model.cfg.loads[:] = original.tolist()
+        self.factors = None
+        try:
+            factor, self.backsolve = get_lapack_funcs(("gbtrf", "gbtrs"), (self.bands,))
+            factors = []
+            for band in self.bands:
+                # LAPACK reserves the leading lower-band rows for pivot fill.
+                ab = np.zeros((3 * self.bw + 1, self.n), dtype=band.dtype, order="F")
+                ab[self.bw:] = band
+                lu, pivots, status = factor(ab, self.bw, self.bw, overwrite_ab=True)
+                if status:
+                    break
+                factors.append((lu, pivots))
+            else:
+                self.factors = factors
+        except (ValueError, TypeError, MemoryError):
+            pass
 
     def local(self, global_vector):
         p = global_vector.reshape(self.S, self.L, self.N, 3).transpose(0, 2, 1, 3)
@@ -243,12 +378,20 @@ class FourierTangent:
 
     def solve(self, f):
         rhs = np.fft.rfft(self.local(f), axis=0)
-        modes = np.array(
-            [
-                solve_banded((self.bw, self.bw), band, vec, check_finite=False)
-                for band, vec in zip(self.bands, rhs)
-            ]
-        )
+        if self.factors is not None:
+            modes = np.empty_like(rhs)
+            try:
+                for k, (lu, pivots) in enumerate(self.factors):
+                    solution, status = self.backsolve(lu, self.bw, self.bw, rhs[k,:,None].copy(),
+                                                      pivots, overwrite_b=True)
+                    if status:
+                        raise ValueError("LAPACK band backsolve failed")
+                    modes[k] = solution[:, 0]
+            except (ValueError, TypeError):
+                self.factors = None
+        if self.factors is None:
+            modes = np.array([solve_banded((self.bw, self.bw), band, vec, check_finite=False)
+                              for band, vec in zip(self.bands, rhs)])
         return self.cartesian(np.fft.irfft(modes, n=self.S, axis=0))
 
     def product(self, v):
@@ -268,6 +411,7 @@ class StructureEquilibrium:
             raise ValueError("The reduced-ramp confirmation option must be boolean")
         self.retry_reduced_ramp = retry_reduced_ramp
         self.source = None
+        self.static = None
         self.point = None
         self.unloaded = self.unloaded_mesh = self.tangent = None
         self.identity = dict(
@@ -289,6 +433,17 @@ class StructureEquilibrium:
         self.identity.pop("sourcePreparation", None)
         if self.source is not None:
             self.identity["sourcePreparation"] = self.source.identity
+        self.identity.pop("staticResidual", None)
+        try:
+            self.static = tyre_build_patch_static.static_library(SimpleNamespace(path=core))
+        except (OSError, ValueError, AttributeError):
+            self.static = None
+        if self.static is not None:
+            self.identity["staticResidual"] = dict(
+                binarySha256=self.static.binary_sha256, manifestSha256=self.static.manifest_sha256,
+                adapterSha256=sha(tyre_build_patch_static.__file__),
+                loaderSha256=sha(tyre_build_native_sidecar.__file__),
+            )
 
     def calibrate(self, model, base):
         if self.source is None:
@@ -423,7 +578,14 @@ class StructureEquilibrium:
             raise ValueError("Insufficient step budget for a full native confirmation")
         if point != self.point or self.unloaded_mesh is None:
             raise ValueError("No certified unloaded seed in this invocation")
-        model = PhysicalResidual(resident, deadline)
+        with ExitStack() as scratch:
+            model = (PhysicalResidual(resident, deadline) if self.static is None else
+                     _PreparedPhysicalResidual(resident, deadline, self.static, workers, scratch))
+            return self._full_candidate(model, workspace, bind_options, schedule, workers,
+                                        max_steps, stats, deadline)
+
+    def _full_candidate(self, model, workspace, bind_options, schedule, workers, max_steps,
+                        stats, deadline):
         x = self.unloaded_mesh.copy()
         t = monotonic()
         if self.tangent is None:
@@ -528,4 +690,4 @@ class StructureEquilibrium:
                 raise ValueError(
                     "Original full-grid controller declined the candidate"
                 )
-            return gate, trial.materialize()
+            return gate, _confirmed_progress(trial)

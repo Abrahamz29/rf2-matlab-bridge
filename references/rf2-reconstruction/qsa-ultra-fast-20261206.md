@@ -1,5 +1,8 @@
 # Experimenteller QSA-Modus `ultra_fast`
 
+Der aktuelle Sport225-Kaltlauf benötigt **146,17 s**.
+[Aktueller Messstand](qsa-ultra-normal-prediction-20261206.md)
+
 `tyreBuild` stellt den Gleichgewichtspfad als eigenen experimentellen
 Modus für finite QSA-Raster bereit. Er berechnet die Startlagen aus der
 eingelesenen Geometrie, den Materialien und den physikalischen

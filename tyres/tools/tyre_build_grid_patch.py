@@ -56,6 +56,11 @@ _IO_MODULES = ("tyres/tools/tyre_build_native_sidecar.py", "tyres/tools/tyre_bui
 _FAST_MODULES = (*_IO_MODULES, "tyres/tools/tyre_build_patch_static.py", "tyres/tools/tyre_build_patch_reuse.py")
 _CONTINUATION_SOURCE = "tyres/tools/tyre_build_patch_continuation.py"
 _PREPARATION_SOURCE = "tyres/reconstruction/qsa_patch_preparation_cache.py"
+_BEFORE_EQUILIBRIUM_PATCH_PREPARATION = {
+    "cdd3a9c791ddad08f6b36f189a99dedbaedfff2b5a5ea84bd3d014e233de0d44",
+    "c4a2e58bc7713886f22098c14883a85b56dcf99d2d680e1b4a138b5539bd002f",
+}
+_TANGENTIAL_EQUILIBRIUM_SOLVER = "01f2c5b1e21ae65c4081f30e8bdbcf3a382850b35177015ddcd2cf68240b1310"
 _BEFORE_PARALLEL_CASES = {
     "tyres/tools/tyre_build_grid_patch.py": {
         "9d4b91f36a57d27ec32e2a086523728c747b50fcaa75939fcaf6a9d1bfa6b16c",
@@ -239,10 +244,14 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
         if start_policy == "reference":
             raise ValueError("An equilibrium structure requires an explicit candidate Patch policy")
         from tyres.tools.tyre_build_structure_equilibrium import StructureEquilibrium
-        expected = tyre_build_grid.grid_solver_identity(model, workspace, StructureEquilibrium())
+        accelerator = StructureEquilibrium()
+        expected = tyre_build_grid.grid_solver_identity(model, workspace, accelerator)
         if (report.get("engine") != "native_verified_equilibrium_structure" or
                 report.get("structuralEquilibrium", {}).get("identity") != provenance["structuralEquilibrium"]):
             raise ValueError("Accelerated structure report or computed identity differs")
+        if (start_policy == "equilibrium" and accelerator.source is not None
+                and provenance["structuralEquilibrium"].get("sourcePreparation") == accelerator.source.identity):
+            preparation = accelerator.source
     elif "structuralSourcePreparation" in provenance:
         from tyres.tools.tyre_build_structure_mesh import load_source_preparation
         preparation = load_source_preparation(library)
@@ -304,6 +313,8 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
         sources={path: sha(ROOT / path) for path in files})
     if preparation is not None:
         identity["patchSourcePreparation"] = dict(preparation.identity)
+        if "structuralEquilibrium" in provenance:
+            identity["patchSourcePreparationOrigin"] = "structuralEquilibrium"
     workspace.fast_io = FastPatchIO.open(library, angles)
     if workspace.fast_io is not None:
         identity["fastPatchIo"] = workspace.fast_io.identity
@@ -320,12 +331,30 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
     return GridSource(grid, workspace, base, AdaptiveHistory(**controls["adaptiveHistory"]), identity, angles, preparation)
 
 
-def _matches_grid(identity, expected):
+def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     if identity == expected:
         return True
     sources = identity.get("sources") if isinstance(identity, dict) else None
     own_path = "tyres/tools/tyre_build_grid_patch.py"
     if isinstance(sources, dict):
+        if "patchSourcePreparationOrigin" in identity:
+            return False  # Known previous writers did not publish this field.
+        # Earlier equilibrium writers used Python for this specific structural
+        # lineage. Reconstruct their expected inventory only at known writers.
+        nested_preparation = expected.get("patchSourcePreparationOrigin") == "structuralEquilibrium"
+        if nested_preparation and "patchSourcePreparation" not in identity:
+            expected = dict(expected)
+            expected.pop("patchSourcePreparationOrigin")
+            expected.pop("patchSourcePreparation")
+        old_writer = sources.get(own_path)
+        if isinstance(old_writer, str) and old_writer in _BEFORE_EQUILIBRIUM_PATCH_PREPARATION:
+            archived = {**expected["sources"], own_path: old_writer}
+            eq_path = "tyres/tools/tyre_build_patch_equilibrium.py"
+            if (archived_equilibrium_export and nested_preparation and "patchSourcePreparation" not in identity
+                    and identity.get("patchStartPolicy") == "equilibrium"
+                    and sources.get(eq_path) == _TANGENTIAL_EQUILIBRIUM_SOLVER):
+                archived[eq_path] = _TANGENTIAL_EQUILIBRIUM_SOLVER
+            return identity == dict(expected, sources=archived)
         for inventory in (_BEFORE_WARM_CACHE, _BEFORE_PARALLEL_CASES):
             if all(isinstance(sources.get(path), str) and sources[path] in hashes
                    for path, hashes in inventory.items()):
@@ -407,12 +436,14 @@ def _matches_grid(identity, expected):
     return identity == dict(previous, sources=previous_sources)
 
 
-def _read_test(path, source, *, terminal):
+def _read_test(path, source, *, terminal, archived_equilibrium_export=False):
     path = Path(path).resolve(strict=True)
     report = _read(path)
     provenance = report["provenance"]
     ordinal = report["ordinal"]
-    if (report.get("kind") != KIND or not _matches_grid(provenance["grid"], source.identity)
+    matches = _matches_grid(provenance["grid"], source.identity,
+                            archived_equilibrium_export=archived_equilibrium_export)
+    if (report.get("kind") != KIND or not matches
             or provenance["tgm_sha256"] != source.grid.model.sha256
             or report.get("sourceOnly") is not True or report.get("nativeSolvedInputUsed") is not False
             or type(ordinal) is not int or not 0 <= ordinal < TOTAL or provenance["ordinal"] != ordinal
@@ -685,7 +716,10 @@ def _publish_progress(session, out, admitted, progress, *, total_getters, setup_
 def export_grid_patch(*, structural_result, latest, out, library, start_policy="reference"):
     """Assemble LookupV2/PatchV1 only after all 110 checkpoints converge."""
     source = admit_structure(structural_result, library, start_policy=start_policy)
-    row = _read_test(latest, source, terminal=True)
+    row = _read_test(latest, source, terminal=True, archived_equilibrium_export=True)
+    # The export records the final writer's authenticated identity. Earlier
+    # terminals must belong to that same chain or one of its exact predecessors.
+    source = replace(source, identity=row[1]["provenance"]["grid"])
     observations = []
     for ordinal in range(TOTAL - 1, -1, -1):
         path, report, _, _ = row

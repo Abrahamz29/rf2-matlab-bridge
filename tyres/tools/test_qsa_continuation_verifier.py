@@ -87,6 +87,20 @@ class ContinuationVerifier(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify._continuation_steps(dict(accepted, patchSteps=200, invocationSteps=200), {}, policy="equilibrium")
 
+    def test_ultra_fast_requires_the_confirmed_same_depth_prediction_ancestor(self):
+        target = segment(selected="equilibrium", pilot=100)
+        target.update(ordinal=10, case=1)
+        target["positionSelection"].update(case=1, requested_auto_id=50)
+        source = "e" * 64
+        target["equilibrium"].update(method="sparse_patch_equilibrium_reuse_v1",
+                                     candidateBasis="cross_condition_inverse",
+                                     predictionAnchorOrdinal=0, predictionAnchorReportSha256=source)
+        self.assertEqual(verify._continuation_steps(target, {0: source}, policy="equilibrium"),
+                         ("equilibrium", 100, 100))
+        for ancestors in ({}, {0: "d" * 64}, {10: source}):
+            with self.subTest(ancestors), self.assertRaises(ValueError):
+                verify._continuation_steps(target, ancestors, policy="equilibrium")
+
     def test_ultra_fast_work_and_selections_only_in_this_invocation(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
