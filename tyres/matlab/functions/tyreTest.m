@@ -15,6 +15,7 @@ function [result, bericht] = tyreTest(model, programme, options)
 % 'hybrid_c_collision' also computes the ordered collision candidates in C.
 % 'hybrid_c_pool' also prunes and admits contacts in C.
 % 'hybrid_c_thermal' adds the prepared C bristle heat and wear phases.
+% 'hybrid_c_friction' adds the C WLF and pressure-factor kernels.
 %
 % Programme units are SI: nominal_radius_m, deflection_m (UI radius minus
 % prescribed hub height), longitudinal_velocity_m_s, lateral_velocity_m_s,
@@ -26,6 +27,9 @@ function [result, bericht] = tyreTest(model, programme, options)
 % goal_load_n and free_rolling opt into experimental dynamic hub motion.
 % The admitted physics is the verified R1 TGM or a physically identical
 % re-encoding, on dry flat ground at 2400 Hz.
+% For an experimental calculated tyre, supply options.calculatedPolicy with
+% cp_boundary_policy, initializer_wear_scale and rotation_counter. The
+% programme must stay within the calculated TGM's stored operating grid.
 % Outputs include native xyz force/torque histories and coupled state. This
 % interim implementation runs one Python process and supports C lookup,
 % ring, gas, contact load and bristle calculations.
@@ -37,19 +41,26 @@ end
 if isempty(programme) || ~isvector(programme)
     error('tyreTest:Programme','Provide one programme struct or a vector of test cases.');
 end
+expectedCalculated = '';
 if isstruct(model)
     if ~isscalar(model) || ~isfield(model,'sourceTgm')
         error('tyreTest:Model','Model struct requires sourceTgm.');
     end
-    if isfield(model,'runtimeReady') && ~isequal(model.runtimeReady,true)
+    if isfield(options,'calculatedPolicy') && isfield(model,'lookupReady') && ...
+            isequal(model.lookupReady,true) && isfield(model,'calculatedTgm') && ...
+            isfield(model,'calculatedTgmSha256')
+        expectedCalculated = char(model.calculatedTgmSha256);
+        model = model.calculatedTgm;
+    elseif isfield(model,'runtimeReady') && ~isequal(model.runtimeReady,true)
         error('tyreTest:IncompleteModel','This build artifact is not runtime-ready; tyreTest cannot consume a structural-only build.');
+    else
+        model = model.sourceTgm;
     end
-    model = model.sourceTgm;
 end
 if ~(ischar(model) || (isstring(model) && isscalar(model))) || ~isfile(model)
     error('tyreTest:Model','An existing TGM path is required.');
 end
-allowed = {'backend','nativeLibrary','pythonExecutable'};
+allowed = {'backend','nativeLibrary','pythonExecutable','calculatedPolicy'};
 unknown = setdiff(fieldnames(options),allowed);
 if ~isempty(unknown)
     error('tyreTest:Option','Unsupported option: %s',strjoin(unknown,', '));
@@ -63,6 +74,9 @@ else
 end
 if isempty(executable) || ~isfile(executable)
     error('tyreTest:Python','Set options.pythonExecutable to an existing Python executable or configure pyenv.');
+end
+if ~isempty(expectedCalculated)
+    options.expectedCalculatedSha256 = expectedCalculated;
 end
 root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
 script = fullfile(root,'tyres','tools','tyre_test_runtime.py');
@@ -104,11 +118,17 @@ for k = 1:numel(result)
     result(k).timing.matlab_process_includes_startup_and_json = true;
     result(k).timing.matlab_process_case_count = numel(result);
     if nargout > 1
+        if isempty(result(k).model.calculatedPreparation)
+            testedScope = {'Verified R1 on dry flat ground at 2400 Hz.', ...
+                'Native straight reference and bounded lateral, camber and signed-slip cases.'};
+        else
+            testedScope = {'Experimental calculated tyre on dry flat ground at 2400 Hz.', ...
+                'Pressure, carcass temperature and squared rotation stay within the stored grid.'};
+        end
         bericht(k) = struct('status',result(k).status,'backend',result(k).backend, ...
             'nativeOnly',result(k).native_only,'timings',result(k).timing, ...
             'modelProvenance',result(k).model,'programme',result(k).programme, ...
-            'testedScope',{{'Pinned R1 TGM, dry flat ground, prescribed hub motion, 2400 Hz.', ...
-            'Native straight reference and bounded lateral, camber and signed-slip cases.'}}, ...
+            'testedScope',{testedScope}, ...
             'limitations',{result(k).limitations}); %#ok<AGROW>
     end
 end

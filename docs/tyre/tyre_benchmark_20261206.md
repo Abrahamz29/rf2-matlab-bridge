@@ -59,6 +59,14 @@ Kräfte und Momente wie `hybrid_c_pool`. Der Median von 12,146 s wurde bei
 zwei parallelen Quell-QSA-Läufen gemessen.
 [Messung mit zusätzlichem C-Wärmekern](../../references/rf2-reconstruction/r1-fixed-hub-benchmark-thermal-20261206.json)
 
+Die C-Variante für WLF und Druckfaktor wurde auch im gekoppelten Lauf
+gemessen. Je drei alternierende Läufe mit derselben O3-DLL ergaben
+8,18 s Solverzeit mit `hybrid_c_pool` und 8,61 s mit
+`hybrid_c_friction`. Über alle 2.886 Schritte stimmten die Zustandsprüfsummen
+und Ausgaben exakt überein. `hybrid_c_pool` bleibt die schnellste gemessene
+Variante für diesen Prüfstand.
+[Alternierende Reibungs-Messung](../../references/rf2-reconstruction/r1-friction-preparation-paired-20261206.json)
+
 MATLAB startet pro Aufruf einen Python-Prozess und speichert den kompletten
 Verlauf. tTool schreibt aggregierte Ergebnisse aus einem bereits gestarteten
 Prüfstand. Der Zeitbereich ergibt sich aus den UTC-Zeitstempeln vor und

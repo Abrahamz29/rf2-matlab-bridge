@@ -39,14 +39,20 @@ def read_d_cases(tgm_path, nodes):
                 'NFX','PFX','NFZ','PFZ')
     if tuple(cases) != expected:
         raise ValueError('PatchV1 case order changed')
+    return decode_d_payloads((native_bytes(decode_star85(data)) for data in cases.values()), nodes)
+
+
+def decode_d_payloads(payloads, nodes):
+    """Unpack the eleven runtime D tables from admitted little-endian bytes."""
     output = []
-    for transport in cases.values():
-        data = native_bytes(decode_star85(transport))
+    for data in payloads:
         if len(data) == nodes * 12 * 7 * 4:
             data = expand_payload(data, nodes=nodes)
         if len(data) != nodes * 12 * 13 * 4:
             raise ValueError('PatchV1 D shape mismatch')
         output.append(struct.unpack('<' + str(nodes * 156) + 'f', data))
+    if len(output) != 11:
+        raise ValueError('Eleven PatchV1 D payloads required')
     return tuple(output)
 
 
@@ -90,7 +96,7 @@ def load_multiplier(model):
     return values[0] if values else 1.0  # 0b2580.c param_1[0x11]
 
 
-def material_tables(model, tgm_path, *, load_vs_deflection_multiplier=None):
+def material_tables(model, tgm_path, *, load_vs_deflection_multiplier=None, patch_cases=None):
     """Construct seven 12×13×11 float32 tables without native inputs.
 
     Each eleven-value runtime row stores MID, then ten case differences to MID.
@@ -102,7 +108,7 @@ def material_tables(model, tgm_path, *, load_vs_deflection_multiplier=None):
     areas = source_material_areas(model)
     points = tuple(n.outer[:2] for n in geometry)
     regions = arc_contributions(points, areas['crossings'])
-    d = read_d_cases(tgm_path, len(model.nodes))
+    d = read_d_cases(tgm_path, len(model.nodes)) if patch_cases is None else patch_cases
     multiplier = (load_multiplier(model) if load_vs_deflection_multiplier is None
                   else float(load_vs_deflection_multiplier))
     if not math.isfinite(multiplier) or multiplier < 0:

@@ -35,14 +35,14 @@ def _all_regions(points, crossings):
     return result
 
 
-def sidewall_tables(model, tgm_path):
+def sidewall_tables(model, tgm_path, *, patch_cases=None):
     """Produce both 1716-float sidewall tables without native inputs."""
     areas = source_material_areas(model)
     geometry = geometry_from_tgm(model)
     points = tuple(n.outer[:2] for n in geometry)
     regions = _all_regions(points, areas['crossings'])
     thermal = source_thermal_materials(model)['materials']
-    d = read_d_cases(tgm_path, len(model.nodes))
+    d = read_d_cases(tgm_path, len(model.nodes)) if patch_cases is None else patch_cases
     multiplier = load_multiplier(model)
     output = []
     for material in (0, 8):

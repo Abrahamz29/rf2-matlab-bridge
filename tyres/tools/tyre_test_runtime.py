@@ -29,8 +29,8 @@ PROGRAMME_FIELDS = {
     'gas_temperature_k', 'thermal_enabled',
     'wear_enabled', 'rigid_ring_enabled', 'goal_load_n', 'free_rolling', 'hub_rotation_counter',
 }
-OPTION_FIELDS = {'backend', 'nativeLibrary'}
-POOL_BACKENDS = ('hybrid_c_pool', 'hybrid_c_thermal')
+OPTION_FIELDS = {'backend', 'nativeLibrary', 'calculatedPolicy', 'expectedCalculatedSha256'}
+POOL_BACKENDS = ('hybrid_c_pool', 'hybrid_c_thermal', 'hybrid_c_friction')
 COLLISION_BACKENDS = ('hybrid_c_collision', *POOL_BACKENDS)
 CONTACT_BACKENDS = ('hybrid_c_contact', *COLLISION_BACKENDS)
 PATCH_BACKENDS = ('hybrid_c_patch', *CONTACT_BACKENDS)
@@ -39,6 +39,9 @@ C_BACKENDS = ('hybrid_c_bristle', *PRIMITIVE_BACKENDS)
 
 
 def create_c_adapter(backend, dll):
+    if backend == 'hybrid_c_friction':
+        from runtime_c_contact_backend import CRuntimeFrictionPrimitives
+        return CRuntimeFrictionPrimitives(dll)
     if backend == 'hybrid_c_thermal':
         from runtime_c_contact_backend import CRuntimeThermalPrimitives
         return CRuntimeThermalPrimitives(dll)
@@ -72,6 +75,36 @@ def _state_digest(state):
         h.update(key.encode())
         h.update(state.sides[key])
     return h.hexdigest()
+
+
+def _initialize_scene(tgm, scenario, backend, adapter, options):
+    digest = hashlib.sha256(tgm.read_bytes()).hexdigest()
+    policy_fields = options.get('calculatedPolicy')
+    expected = options.get('expectedCalculatedSha256')
+    if expected is not None and (expected != digest or policy_fields is None):
+        raise ValueError('Calculated TGM differs from the selected build artifact')
+    scene_options = {'scenario': scenario}
+    coupled_c = backend in PRIMITIVE_BACKENDS
+    if policy_fields is not None:
+        from runtime_calculated_transient import InitializationPolicy, from_calculated_tgm
+        if not isinstance(policy_fields, dict):
+            raise ValueError('calculatedPolicy must be an object with explicit constructor controls')
+        _unknown(policy_fields, {'cp_boundary_policy', 'initializer_wear_scale', 'rotation_counter',
+                                 'patch_fraction_bounds'}, 'calculatedPolicy')
+        policy = InitializationPolicy(**policy_fields)
+        if coupled_c:
+            scene_options['lookup_factory'] = lambda document: adapter.prepare_lookup(document, boundary_policy=None)
+        scene, state, preparation = from_calculated_tgm(tgm, policy=policy, **scene_options)
+        return scene, state, None, preparation
+    if coupled_c:
+        scene_options['lookup_factory'] = adapter.prepare_lookup
+    if digest == SUPPORTED_R1_SHA256:
+        scene, state = from_tgm(tgm, **scene_options)
+        return scene, state, None, None
+    from runtime_calculated_model import from_equivalent_r1
+    scene, state, identity = from_equivalent_r1(tgm, **scene_options)
+    return scene, state, identity, None
+
 
 def run(request, *, observer=None):
     """Run from TGM only; observer is a test hook, never a native input source."""
@@ -114,15 +147,8 @@ def run(request, *, observer=None):
         if not options.get('nativeLibrary'):
             raise ValueError('C backends require nativeLibrary from build_rf2_native_core.py')
         adapter = create_c_adapter(backend, options['nativeLibrary'])
-    scene_options = {'scenario': scenario}
-    if backend in PRIMITIVE_BACKENDS:
-        scene_options['lookup_factory'] = adapter.prepare_lookup
-    identity = None
-    if hashlib.sha256(tgm.read_bytes()).hexdigest() == SUPPORTED_R1_SHA256:
-        scene, state = from_tgm(tgm, **scene_options)
-    else:
-        from runtime_calculated_model import from_equivalent_r1
-        scene, state, identity = from_equivalent_r1(tgm, **scene_options)
+    scene, state, identity, calculated = _initialize_scene(tgm, scenario, backend, adapter, options)
+    scenario = scene.scenario
     if backend in PRIMITIVE_BACKENDS:
         adapter.bind_scene(scene)
     setup_seconds = time.perf_counter() - setup_start
@@ -184,6 +210,9 @@ def run(request, *, observer=None):
                    history_transitions=adapter.transitions) if adapter else None)
     if identity:
         sources.append(Path(__file__).with_name('runtime_calculated_model.py'))
+    if calculated:
+        sources.extend(Path(__file__).with_name(name) for name in (
+            'runtime_calculated_model.py', 'runtime_calculated_transient.py'))
     c_scope = 'C backend ports prepared bristle dispatch and transition history only; remaining coupled physics is Python.'
     if backend in PRIMITIVE_BACKENDS:
         native['kernel_calls'] = dict(adapter.kernel_calls)
@@ -207,14 +236,23 @@ def run(request, *, observer=None):
     if backend in POOL_BACKENDS:
         native['c_phases'].append('collision_prune_admission')
         c_scope = 'C also executes active-contact pruning and admission. Python handles material preparation, heat/wear and ring caller corrections.'
+    if backend == 'hybrid_c_friction':
+        native['c_phases'].extend(('bristle_logspeed_wlf', 'bristle_pressure_factor'))
+        sources.extend(ROOT / 'tyres/reconstruction' / name for name in (
+            'native_friction_prepare.py', 'runtime_logspeed.py', 'runtime_friction.py'))
+        c_scope = 'C also executes the bristle WLF and pressure branches. Python still drives the coupled step, remaining material preparation, heat and wear.'
     if backend == 'hybrid_c_thermal':
         native['c_phases'].extend(('bristle_heat_wear','sector_depth_transfer'))
         sources.append(Path(__file__).with_name('runtime_c_heat_wear.py'))
         c_scope = 'C also executes prepared bristle heat/wear and the sector depth-transfer kernel. Python handles material preparation, the rest of the sector update and caller corrections.'
+    if calculated and backend in PRIMITIVE_BACKENDS:
+        native['c_phases'].remove('gas_pressure')
+        c_scope += ' This grid uses checked C interpolation with a Python gas iteration that checks every pressure probe.'
     controls = dict(goal_load_n=goal,free_rolling=free,hub_rotation_counter=int(rotation),
                     mode='experimental_dynamic_hub' if dynamic_hub else 'prescribed_hub')
     return dict(schema=1,status='completed',backend=backend,native_only=False,
-        model=dict(sourceTgm=str(tgm),sha256=scene.force.model.sha256,semanticAdmission=identity),
+        model=dict(sourceTgm=str(tgm),sha256=scene.force.model.sha256,
+                   semanticAdmission=identity,calculatedPreparation=calculated),
         programme={**asdict(scenario),**controls},steps=steps,dt_s=scene.force.dt,
         nominal_slip_angle_deg=math.degrees(math.atan2(
             scenario.lateral_velocity_m_s,scenario.longitudinal_velocity_m_s)),
@@ -238,7 +276,8 @@ def run(request, *, observer=None):
         native=native,
         source_hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sources},
         limitations=[
-            'Verified R1 physics, dry flat ground and 2400 Hz.',
+            ('Experimental calculated-tyre physics, strict stored-grid bounds, dry flat ground and 2400 Hz.'
+             if calculated else 'Verified R1 physics, dry flat ground and 2400 Hz.'),
             'Lateral speed and camber are bounded. Target load and free rolling use experimental source hub dynamics with a declared initial repair phase.',
             c_scope,
             'Reference v4 uses defined contact-removal scratch; warm256 native internal-state parity is partial.',

@@ -63,6 +63,22 @@ class CRuntimePoolPrimitives(CRuntimeCollisionPrimitives):
                 self.kernel_calls['collision_pool_updates'] = self.segment_geometry.pool_updates
 
 
+class CRuntimeFrictionPrimitives(CRuntimePoolPrimitives):
+    def __init__(self, dll):
+        super().__init__(dll)
+        from tyres.reconstruction.native_friction_prepare import NativeFrictionPreparation
+        self.friction_preparation = NativeFrictionPreparation(dll)
+
+    @contextmanager
+    def installed(self):
+        from unittest.mock import patch
+        from tyres.reconstruction import runtime_bristle_inputs, runtime_first_bristle
+        with super().installed(), patch.object(runtime_first_bristle, 'log_speed_coordinate',
+                self.friction_preparation.log_speed_coordinate), patch.object(
+                runtime_bristle_inputs, 'pressure_factor', self.friction_preparation.pressure_factor):
+            yield self
+
+
 class CRuntimeThermalPrimitives(CRuntimePoolPrimitives):
     def __init__(self, dll):
         super().__init__(dll)

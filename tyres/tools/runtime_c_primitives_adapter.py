@@ -15,6 +15,7 @@ from pathlib import Path
 
 from runtime_c_bristle_adapter import CBristleAdapter
 from tyres.reconstruction.lookup_query import _query_axes, R1_BOUNDARY_POLICY
+from tyres.reconstruction.runtime_gas_pressure import update_gas_pressure
 from tyres.reconstruction.runtime_ring_coupling import RingCouplingResult
 from tyres.reconstruction.runtime_ring_frame import ring_frame_step
 
@@ -81,9 +82,11 @@ class CRuntimePrimitives(CBristleAdapter):
                                  ring_coupling=0,ring_integration=0)
         self._lookup = None
         self._cp = None
+        self._bounded_axes = None
+        self._bounded_cp = None
 
-    def prepare_lookup(self, document):
-        axes,_ = _query_axes(document,R1_BOUNDARY_POLICY)
+    def prepare_lookup(self, document, *, boundary_policy=R1_BOUNDARY_POLICY):
+        axes,_ = _query_axes(document,boundary_policy)
         rows = document['table']
         if any(len(row)!=52 or any(not math.isfinite(v) or F(v).value!=v for v in row) for row in rows):
             raise ValueError('Finite exact-float32 runtime52 source table required')
@@ -94,6 +97,8 @@ class CRuntimePrimitives(CBristleAdapter):
                            for a,p in zip(axes,self._axis_values)))
         self._lookup = Lookup(c_axes,len(rows),self._table_values)
         _checked(self.lib.rf2_rt_lookup_validate(ct.byref(self._lookup)),'lookup validation')
+        self._bounded_axes = (tuple((axis.values[0], axis.values[-1]) for axis in axes)
+                              if boundary_policy is None else None)
         return self.lookup
 
     def bind_scene(self, scene):
@@ -102,10 +107,14 @@ class CRuntimePrimitives(CBristleAdapter):
         self._cp_axis = _array([v for row in scene.cp.axis for v in row])
         self._cp_values = _array(scene.cp.values)
         self._cp = HeatCapacity(len(scene.cp.values),self._cp_axis,self._cp_values,_array(scene.cp.boundary_policy))
+        self._bounded_cp = scene.cp if self._bounded_axes is not None else None
 
     def lookup(self, query):
         if self._lookup is None or len(query)!=3:
             raise ValueError('Prepared C lookup and three query values required')
+        if self._bounded_axes is not None and not all(
+                lower <= value <= upper for value, (lower, upper) in zip(query, self._bounded_axes, strict=True)):
+            raise ValueError('Outside stored grid: native extrapolation settings not established')
         output = (F*52)()
         coefficients = (D*4)()
         _checked(self.lib.rf2_rt_lookup_query(ct.byref(self._lookup),_array(query),output,coefficients),'lookup')
@@ -120,6 +129,11 @@ class CRuntimePrimitives(CBristleAdapter):
                    carcass_temperature, rotation_squared, contact_normal_load):
         if self._cp is None or self._lookup is None or type(thermal_enabled) is not bool:
             raise ValueError('Bound C scene and explicit thermal flag required')
+        if self._bounded_cp is not None:
+            return update_gas_pressure(state,thermal_enabled=thermal_enabled,cp=self._bounded_cp,
+                gas_factor_1268=gas_factor,carcass_temperature=carcass_temperature,
+                rotation_squared=rotation_squared,contact_normal_load=contact_normal_load,
+                volume_coefficients=lambda p,t,w: self.lookup((p,t,w))['coefficients_float64']).state
         source = Gas(state.volume_m3,state.amount_mol,state.temperature_k,state.absolute_pressure_pa)
         result = Gas()
         _checked(self.lib.rf2_rt_gas_update(ct.byref(source),int(thermal_enabled),ct.byref(self._cp),gas_factor,

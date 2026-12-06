@@ -1,0 +1,42 @@
+{
+  "steps": 481,
+  "allCarriedAndReportedValuesIdentical": true,
+  "results": [
+    {
+      "backend": "hybrid_c_pool",
+      "processSeconds": 8.46875,
+      "solveSeconds": 7.599953699973412,
+      "finalState": "e6d57a75deaea24b4ac210d701d5ab04005f238bd8c2e463c908a7a18a6cea4d"
+    },
+    {
+      "backend": "hybrid_c_friction",
+      "processSeconds": 9.359375,
+      "solveSeconds": 8.60588230000576,
+      "finalState": "e6d57a75deaea24b4ac210d701d5ab04005f238bd8c2e463c908a7a18a6cea4d"
+    },
+    {
+      "backend": "hybrid_c_friction",
+      "processSeconds": 9.546875,
+      "solveSeconds": 8.658544600009918,
+      "finalState": "e6d57a75deaea24b4ac210d701d5ab04005f238bd8c2e463c908a7a18a6cea4d"
+    },
+    {
+      "backend": "hybrid_c_pool",
+      "processSeconds": 9.078125,
+      "solveSeconds": 8.184129799949005,
+      "finalState": "e6d57a75deaea24b4ac210d701d5ab04005f238bd8c2e463c908a7a18a6cea4d"
+    },
+    {
+      "backend": "hybrid_c_pool",
+      "processSeconds": 9.15625,
+      "solveSeconds": 8.314926499966532,
+      "finalState": "e6d57a75deaea24b4ac210d701d5ab04005f238bd8c2e463c908a7a18a6cea4d"
+    },
+    {
+      "backend": "hybrid_c_friction",
+      "processSeconds": 9.484375,
+      "solveSeconds": 8.612489600025583,
+      "finalState": "e6d57a75deaea24b4ac210d701d5ab04005f238bd8c2e463c908a7a18a6cea4d"
+    }
+  ]
+}

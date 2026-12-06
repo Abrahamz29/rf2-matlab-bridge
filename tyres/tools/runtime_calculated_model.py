@@ -23,6 +23,7 @@ from tyres.reconstruction.tgm_input import load_tgm,strict_numbers
 from tyres.reconstruction.runtime_table import samples_from_geometry,build_runtime_table
 from tyres.reconstruction.lookup_query import AXIS_ORDER,query_lookup
 from tyres.reconstruction.runtime_r1_material_allocation import build_material_allocation,MATERIAL_STRIDE,PATCH_OFFSET
+from tyres.reconstruction.runtime_r1_patch_material_tables import decode_d_payloads
 from tyres.reconstruction.runtime_patch_axis_controls import patch_axis_controls
 from tyres.reconstruction.runtime_contact_load import patch_weights,patch_half_load
 
@@ -212,7 +213,8 @@ def prepare_calculated_model(path):
     table=build_runtime_table(schema['lookup']['records'],samples,**options)
     if len(table)!=math.prod(len(v) for v in model.axes.values()) or any(len(row)!=52 or not all(math.isfinite(v) for v in row) for row in table):
         raise ValueError('Incomplete finite prepared runtime table')
-    allocation=build_material_allocation(model,payload.source_path)
+    patch_cases=decode_d_payloads((d for _,_,d in payload.patch_bytes), len(model.nodes))
+    allocation=build_material_allocation(model,payload.source_path,patch_cases=patch_cases)
     material_tables=tuple(struct.unpack_from('<1716f',allocation,i*MATERIAL_STRIDE+PATCH_OFFSET) for i in range(9))
     for i in range(9):
         _finite_payload(allocation[i*MATERIAL_STRIDE:i*MATERIAL_STRIDE+PATCH_OFFSET],'d')

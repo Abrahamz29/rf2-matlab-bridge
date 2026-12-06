@@ -49,7 +49,7 @@ def compare(directory, provenance_path, matlab_path):
             ("thermal_enabled", "wear_enabled", "rigid_ring_enabled")) or
             matlab["backend"] not in ("hybrid_c_bristle", "hybrid_c_primitives",
                                       "hybrid_c_patch", "hybrid_c_contact", "hybrid_c_collision",
-                                      "hybrid_c_pool", "hybrid_c_thermal")):
+                                      "hybrid_c_pool", "hybrid_c_thermal", "hybrid_c_friction")):
         raise ValueError("Expected the five measured coupled fixed-hub hybrid runs.")
 
     expected = {
