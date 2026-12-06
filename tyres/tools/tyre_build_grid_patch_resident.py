@@ -24,9 +24,9 @@ from time import monotonic
 from types import MappingProxyType
 
 from tyres.tools import tyre_build_grid_patch as legacy
+from tyres.tools.tyre_build_grid_patch_packing import CachedPatchBulkBatch
 from tyres.reconstruction.qsa_patch_preparation_cache import PatchPreparationCache
 from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS, ResidentPatch
-from tyres.tools.tyre_build_grid_patch_packing import CachedPatchBulkBatch
 
 
 def _freeze(value):
@@ -81,10 +81,15 @@ class ResidentGridPatch:
     A fresh process verifies and decodes the checkpoint from disk.
     """
 
-    def __init__(self, structural_result, library, *, workers=1):
+    def __init__(self, structural_result, library, *, workers=1, start_policy="reference"):
         if type(workers) is not int or not 1 <= workers <= MAX_WORKERS:
             raise ValueError(f"Patch workers must be an integer in 1..{MAX_WORKERS}")
-        self.source = legacy.admit_structure(structural_result, library)
+        self.source = legacy.admit_structure(structural_result, library, start_policy=start_policy)
+        self.start_policy = start_policy
+        self.equilibrium = None
+        if start_policy == "equilibrium":
+            from tyres.tools.tyre_build_patch_equilibrium import PatchEquilibriumSolver
+            self.equilibrium = PatchEquilibriumSolver(include_tangential=True)
         self._preparation = PatchPreparationCache(self.source.grid.model, self.source.grid.profiles)
         self._workers = workers
         self._identity = json.dumps(self.source.identity, sort_keys=True)
@@ -105,6 +110,12 @@ class ResidentGridPatch:
                           terminal_cache_hits=0, native_creates=0, native_resets=0,
                           native_advances=0, native_workers=workers,
                           preparation_hits=0, preparation_misses=0)
+
+    @property
+    def workers(self):
+        return self._workers
+
+    terminal_fingerprints = staticmethod(_fingerprints)
 
     def __enter__(self):
         return self
@@ -180,6 +191,8 @@ class ResidentGridPatch:
         frozen = (path, _freeze(row[1]), row[2], _freeze(row[3]))
         self._retain(_Terminal(frozen, _terminal_start(state.positions, state.ramp, state.damping), stamps))
         self.stats["terminal_publications"] += 1
+        if self.equilibrium is not None:
+            self.equilibrium.remember_terminal(self, path, report, report_sha)
 
     def _linked(self, link):
         if not isinstance(link, (dict, MappingProxyType)) or set(link) != {
@@ -240,25 +253,21 @@ class ResidentGridPatch:
             initializedAdaptiveCounter=history.counter)
         state = replace(prepared.state, positions=selected.positions)
         contact, steps, previous_getters, resumed_sha = prepared.plane_magnitudes, 0, 0, None
+        entry = PreparedContact(prepared, settings, sweep, state, history, provenance,
+                                selected.proof, contact, steps, previous_getters, resumed_sha)
         if retained:
-            # The report's previously admitted packing identity may be older.
-            # Rebuild and verify every case-specific field with that identity.
-            checkpoint_provenance = dict(provenance, grid=retained[1]["provenance"]["grid"])
+            checkpoint_provenance = dict(entry.provenance, grid=retained[1]["provenance"]["grid"])
             state, contact, history, steps = legacy.load(retained[2], prepared.state,
                                                        expected_provenance=checkpoint_provenance)
             if steps >= legacy.STEPS_PER_TEST:
                 raise ValueError("The unconverged Patch test reached its step limit")
-            previous_getters = retained[1]["totalGetterCalls"]
-            resumed_sha = retained[1]["checkpointManifestSha256"]
-        self._prepared = PreparedContact(prepared, settings, sweep, state, history, provenance,
-                                         selected.proof, contact, steps, previous_getters, resumed_sha)
+            entry = replace(entry, state=state, contact=contact, history=history, steps=steps,
+                            previous_getters=retained[1]["totalGetterCalls"],
+                            resumed_manifest_sha256=retained[1]["checkpointManifestSha256"])
+        self._prepared = entry
         return self._prepared
 
-    def open_test(self, prepared):
-        """Bind/reset once per test, retaining C allocation across successors."""
-        if prepared is not self._prepared or self._resident is not None:
-            raise ValueError("Only the current admitted preparation can open a test")
-        self._check_source()
+    def native_arguments(self, prepared):
         # Repacking the previous fast.packed would invalidate its borrowed
         # buffers before reset can validate/commit. Keep both graphs alive here.
         bulk = CachedPatchBulkBatch(legacy.NATIVE / "rf2_bulk_batch.dll", self._packed_meshes)
@@ -270,6 +279,14 @@ class ResidentGridPatch:
             state=prepared.state, contact=prepared.contact, history=prepared.history, steps=prepared.steps,
             gas=prepared.prepared.gas, step_factor=settings["step_factor"],
             time_scale_s=settings["time_scale_s"], goal_load_n=settings["goal_load_n"])
+        return bulk, arguments
+
+    def open_test(self, prepared):
+        """Bind/reset once per test, retaining C allocation across successors."""
+        if prepared is not self._prepared or self._resident is not None:
+            raise ValueError("Only the current admitted preparation can open a test")
+        self._check_source()
+        bulk, arguments = self.native_arguments(prepared)
         if self._parked is None:
             self._resident = ResidentPatch(self.source.workspace, **arguments)
             self._resident.set_worker_count(self._workers)

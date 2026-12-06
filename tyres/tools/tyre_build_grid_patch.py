@@ -30,7 +30,7 @@ from tyres.reconstruction.qsa_patch_case_producer import SolvedPatchTest
 from tyres.reconstruction.qsa_patch_resident import PatchWorkspaceLibrary
 from tyres.reconstruction.qsa_patch_source_setup import prepare_patch_source_test
 from tyres.reconstruction.qsa_patch_source_setup_v2 import prepare_fixed_force_patch_source_test
-from tyres.reconstruction.qsa_patch_warm_start_v1 import PatchPositionCache, select_patch_start_positions
+from tyres.reconstruction.qsa_patch_warm_start_v1 import PatchPositionCache, positions_sha256, select_patch_start_positions
 from tyres.tools import tyre_build_grid
 from tyres.tools.patch_contact_checkpoint_v6 import load, save
 from tyres.tools.tyre_build_backend import NATIVE, sha, source_controls, vectors_sha
@@ -42,8 +42,10 @@ from tyres.tools.tyre_build_patch_observation import PE, PE_SHA, observe
 TOTAL = 110
 STEPS_PER_TEST = 60000
 KIND = "qsa_grid_patch"
+PATCH_START_POLICIES = ("reference", "equilibrium")
 PACKING_SOURCE = "tyres/tools/tyre_build_grid_patch_packing.py"
 REPORT_SOURCE = "tyres/tools/tyre_build_cli.py"
+
 
 # The 6bfd944 adapters construct the same model from newly packed arrays.
 # Accept their LF and CRLF source hashes while binding all other provenance.
@@ -67,6 +69,20 @@ _PRE_HANDOFF_ADAPTERS = {
         "2ea182cee072ca60c7263cf463bb7e3e7243abf70854360f3225f49eea615d8b",
     },
 }
+_PRE_SOLVE_MODE_ADAPTERS = {
+    "tyres/tools/tyre_build_grid_patch.py": {
+        "98d84a5c2376a013e466b0e5ed46584e8d7959c99fed1a5528bf9a05118b491e",
+        "ddb53a164ca8ce39b76218100e5e20b73a6762d60bce653309f9d66bb801b436",
+    },
+    "tyres/tools/tyre_build_grid_patch_resident.py": {
+        "3fc226f20934ea2ffe08e31427ccb79473d7556a40df8af5f82d14f44762efd0",
+        "82db7d2ca846487e0b4517b613d184a453a08c0c8a8e0e4edc06cec835fac017",
+    },
+    REPORT_SOURCE: {
+        "7bdc33fd484316687f522af014cbdf0467e0bd4eaee87b84bc3013ca6fcba73f",
+        "697f289ee306d8a0d99166a0a35928acd0411c82063f932f11cb454fc8d2e95b",
+    },
+}
 
 
 def _read(path):
@@ -87,7 +103,9 @@ class GridSource:
     identity: dict
 
 
-def admit_structure(structural_result, library):
+def admit_structure(structural_result, library, *, start_policy="reference"):
+    if start_policy not in PATCH_START_POLICIES:
+        raise ValueError(f"Unknown Patch start policy: {start_policy}")
     result_path = Path(structural_result).resolve(strict=True)
     report = _read(result_path)
     if (report.get("kind") != "qsa_grid_structure" or report.get("status") != "grid_structure_complete"
@@ -96,16 +114,25 @@ def admit_structure(structural_result, library):
     workspace = PatchWorkspaceLibrary(library)
     model, conditions = tyre_build_grid.source_grid(report["sourceTgm"])
     provenance = report["provenance"]
-    expected = tyre_build_grid.grid_solver_identity(model, workspace)
+    if "structuralEquilibrium" in provenance:
+        if start_policy != "equilibrium":
+            raise ValueError("An accelerated structure requires an explicit fast build")
+        from tyres.tools.tyre_build_structure_equilibrium import StructureEquilibrium
+        expected = tyre_build_grid.grid_solver_identity(model, workspace, StructureEquilibrium())
+        if (report.get("engine") != "native_verified_equilibrium_structure" or
+                report.get("structuralEquilibrium", {}).get("identity") != expected["structuralEquilibrium"]):
+            raise ValueError("Accelerated structure report or computed identity differs")
+    else:
+        expected = tyre_build_grid.grid_solver_identity(model, workspace)
     count = 5 * len(conditions)
-    if (provenance != expected or report["sourceSha256"] != model.sha256
+    if (not tyre_build_grid.matches_solver_identity(provenance, expected) or report["sourceSha256"] != model.sha256
             or report["pointCount"] != len(conditions) or report["currentTestIndex"] != count
             or report["conditions"] != list(conditions)
             or report["gridAxes"] != {axis: list(model.axes[axis]) for axis in AXES}):
         raise ValueError("Structural grid result, axes or solver identity differ")
     folder = Path(report["checkpointDirectory"]).resolve(strict=True)
     base, mass = source_controls(model)
-    controls, manifest_sha = tyre_build_grid._read_resume(folder, identity=expected, base=base, total_cases=count)
+    controls, manifest_sha = tyre_build_grid._read_resume(folder, identity=provenance, base=base, total_cases=count)
     entries = controls["gridTests"]
     if (controls["initialized"] or len(entries) != count or report["completedTests"] != entries
             or report["calibration"] != controls["calibration"] or report["structuralSteps"] != controls["structuralSteps"]
@@ -147,6 +174,12 @@ def admit_structure(structural_result, library):
         structuralManifestSha256=manifest_sha, nativeLibrarySha256=workspace.binary_sha256,
         nativeManifestSha256=workspace.manifest_sha256, crtSha256=PE_SHA, structuralTests=count,
         sources={path: sha(ROOT / path) for path in files})
+    if start_policy == "equilibrium":
+        from tyres.tools.tyre_build_patch_equilibrium import library_versions
+        name = "tyres/tools/tyre_build_patch_equilibrium.py"
+        identity["patchStartPolicy"] = start_policy
+        identity["patchSolverLibraries"] = library_versions()
+        identity["sources"][name] = sha(ROOT / name)
     base.update(time_scale_s=controls["calibration"]["timeScaleSeconds"], ramp=final["ramp"], damping=final["damping"])
     return GridSource(grid, workspace, base, AdaptiveHistory(**controls["adaptiveHistory"]), identity)
 
@@ -155,15 +188,21 @@ def _matches_grid(identity, expected):
     if identity == expected:
         return True
     sources = identity.get("sources") if isinstance(identity, dict) else None
-    if not isinstance(sources, dict):
+    if not isinstance(sources, dict) or "patchStartPolicy" in expected:
         return False
-    archived = _PRE_HANDOFF_ADAPTERS if PACKING_SOURCE in sources else _PRE_PACKING_ADAPTERS
+    if REPORT_SOURCE in sources:
+        archived = _PRE_SOLVE_MODE_ADAPTERS
+    elif PACKING_SOURCE in sources:
+        archived = _PRE_HANDOFF_ADAPTERS
+    else:
+        archived = _PRE_PACKING_ADAPTERS
     for name, hashes in archived.items():
         value = sources.get(name)
         if not isinstance(value, str) or value not in hashes:
             return False
     previous_sources = dict(expected["sources"])
-    previous_sources.pop(REPORT_SOURCE)
+    if REPORT_SOURCE not in sources:
+        previous_sources.pop(REPORT_SOURCE)
     if PACKING_SOURCE not in sources:
         previous_sources.pop(PACKING_SOURCE)
     previous_sources.update({name: sources[name] for name in archived})
@@ -297,14 +336,16 @@ def _prepare_contact(source, previous):
 
 
 def run_grid_patch(*, structural_result, out, library, previous_report=None, resume=None,
-                   max_steps=10000, max_seconds=120., session=None, workers=1):
+                   max_steps=10000, max_seconds=120., session=None, workers=1, start_policy=None):
     """Run one native-order test and save its V6 checkpoint and result report."""
     started = monotonic()
     if session is None:
         from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
-        with ResidentGridPatch(structural_result, library, workers=workers) as session:
+        with ResidentGridPatch(structural_result, library, workers=workers,
+                               start_policy="reference" if start_policy is None else start_policy) as session:
             return _run_resident_patch(session, out, previous_report, resume, max_steps, max_seconds, started)
-    if (session.source.identity["structuralResultSha256"] != sha(Path(structural_result))
+    if (start_policy is not None and start_policy != session.start_policy) or (
+            session.source.identity["structuralResultSha256"] != sha(Path(structural_result))
             or session.source.workspace.path != Path(library).resolve(strict=True)):
         raise ValueError("The resident Patch session belongs to a different grid result or library")
     return _run_resident_patch(session, out, previous_report, resume, max_steps, max_seconds, started)
@@ -317,15 +358,37 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
     admitted = session.prepare(previous_report=previous_report, resume=resume)
     prepared, settings, sweep = admitted.prepared, admitted.settings, admitted.sweep
     provenance = admitted.provenance
+    position_selection = admitted.position_proof
     ordinal = provenance["ordinal"]
     case, test = divmod(ordinal, 10)
-    session.open_test(admitted)
     solver_start = monotonic()
-    try:
-        progress = session.advance(max_steps=max_steps, max_seconds=max_seconds)
-        total_getters = session.total_getter_calls
-    finally:
-        session.close_test()
+    progress = None
+    diagnostics = None
+    reference_budget = max_seconds
+    if (session.equilibrium is not None and not admitted.steps
+            and max_steps >= 100 and max_seconds > 2.):
+        attempt = session.equilibrium.try_candidate(session, admitted,
+            max_seconds=max_seconds - 1., max_steps=max_steps)
+        diagnostics = attempt.diagnostics
+        trial_seconds = monotonic() - solver_start
+        reference_budget = max(1., max_seconds - trial_seconds)
+        if attempt.progress is not None:
+            progress = attempt.progress
+            seed_digest = positions_sha256(attempt.bundle.positions)
+            provenance = dict(provenance, positionBranch="certified_patch_equilibrium",
+                              selectedPositionsSha256=seed_digest)
+            position_selection = dict(position_selection, branch="certified_patch_equilibrium",
+                                      selected_sha256=seed_digest)
+    if progress is None:
+        session.open_test(admitted)
+        solver_start = monotonic()
+        try:
+            progress = session.advance(max_steps=max_steps, max_seconds=reference_budget)
+            total_getters = session.total_getter_calls
+        finally:
+            session.close_test()
+    else:
+        total_getters = progress.getter_calls
     checkpoint_start = monotonic()
     out.mkdir(parents=True, exist_ok=False)
     folder = out / "state.checkpoint"
@@ -344,8 +407,10 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
         totalGetterCalls=total_getters, stateCheckpoint=str(folder),
         checkpointManifestSha256=sha(folder / "manifest.json"), provenance=provenance,
         resumedFromManifestSha256=admitted.resumed_manifest_sha256,
-        positionSelection=admitted.position_proof, planeOffsetM=settings["plane_offset"],
+        positionSelection=position_selection, planeOffsetM=settings["plane_offset"],
         nominalDeflectionStepM=sweep["nominal_deflection_step_m"], runtimeReady=False)
+    if diagnostics is not None:
+        report["equilibrium"] = diagnostics
     observation_start = monotonic()
     if complete:
         angles = load_atan_table(PE)
@@ -369,9 +434,9 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
     return report
 
 
-def export_grid_patch(*, structural_result, latest, out, library):
+def export_grid_patch(*, structural_result, latest, out, library, start_policy="reference"):
     """Assemble LookupV2/PatchV1 only after all 110 checkpoints converge."""
-    source = admit_structure(structural_result, library)
+    source = admit_structure(structural_result, library, start_policy=start_policy)
     row = _read_test(latest, source, terminal=True)
     observations = []
     for ordinal in range(TOTAL - 1, -1, -1):
@@ -426,8 +491,10 @@ if __name__ == "__main__":
     parser.add_argument("--max-steps", type=int, default=10000)
     parser.add_argument("--max-seconds", type=float, default=120.)
     parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--start-policy", choices=PATCH_START_POLICIES, default="reference")
     args = parser.parse_args()
-    common = dict(structural_result=args.structural_result, out=args.out, library=args.library)
+    common = dict(structural_result=args.structural_result, out=args.out, library=args.library,
+                  start_policy=args.start_policy)
     if args.export_latest is not None:
         report = export_grid_patch(**common, latest=args.export_latest)
         print(json.dumps({key: report[key] for key in ("kind", "calculatedTgm", "completedPatchTests")}))

@@ -14,6 +14,10 @@ function [model, bericht] = tyreBuild(tgm, lastfaelle, options)
 % Sport225 grid can start Patch from a complete qsa_grid_structure result.
 % Finite grids default to four workers in each non-axisymmetric phase.
 % options.structureWorkers and options.patchWorkers accept 1..8.
+% For qsa_full, options.solveMode accepts 'reference' (default) or 'fast'.
+% A singleton requested with 'fast' uses the reference solver. The model
+% and bericht report solveModeRequested, solveModeEffective and
+% solveModeFallbackReason (empty when the requested mode runs).
 % The admitted Sport225 singleton may produce a diagnostic TGM. A finite
 % calculated lookup reports lookupReady=true separately from runtimeReady.
 arguments
@@ -36,7 +40,7 @@ fullBuild = kind == "qsa_full";
 gridStructure = kind == "qsa_grid_structure";
 if fullBuild
     allowed = [setdiff(allowed,{'resumeCheckpoint'}), ...
-        {'nativeLibrary','resumeFull','patchWorkers','structureWorkers'}];
+        {'nativeLibrary','resumeFull','patchWorkers','structureWorkers','solveMode'}];
 elseif gridStructure
     allowed = {'maxSteps','maxSeconds','pythonExecutable','outputDirectory', ...
         'resumeCheckpoint','nativeLibrary','structureWorkers'};
@@ -98,6 +102,14 @@ if fullBuild || gridStructure
     end
 end
 if fullBuild
+    if isfield(options,'solveMode')
+        mode = options.solveMode;
+        if ~(isStringScalar(mode) || (ischar(mode) && isrow(mode))) || ...
+                ~any(strcmp(mode,{'reference','fast'}))
+            error('tyreBuild:UnsupportedSolveMode','solveMode must be reference or fast.');
+        end
+        request.solveMode = char(mode);
+    end
     if isfield(options,'patchWorkers')
         validateattributes(options.patchWorkers,{'numeric'},{'scalar','integer','>=',1,'<=',8});
         request.patchWorkers = uint32(options.patchWorkers);
@@ -152,7 +164,8 @@ if isfield(model,'structuralController')
     bericht.structuralController = model.structuralController;
 end
 for diagnostic = {'structuralTiming','structuralPreparationCache','structureWorkers', ...
-        'patchTiming','patchWorkspace','patchInvocationSteps'}
+        'patchTiming','patchWorkspace','patchInvocationSteps', ...
+        'solveModeRequested','solveModeEffective','solveModeFallbackReason'}
     field = diagnostic{1};
     if isfield(model,field), bericht.(field) = model.(field); end
 end

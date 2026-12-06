@@ -1,0 +1,478 @@
+"""Source-only Newton candidates with native structural convergence checks."""
+
+import ctypes as ct
+from pathlib import Path
+from time import monotonic
+
+import numpy as np
+import scipy
+from scipy.linalg import solve_banded
+from scipy.sparse.linalg import LinearOperator, gmres
+
+from tyres.reconstruction.native_axisymmetric import NativeAxisymmetric
+from tyres.reconstruction.qsa_patch_resident import ResidentPatch
+from tyres.tools.tyre_build_backend import sha, source_calibration
+
+
+def _time_left(deadline):
+    remaining = deadline - monotonic()
+    if remaining <= 0.0:
+        raise ValueError("Structural candidate exceeded its time budget")
+    return remaining
+
+
+class StaticResidual:
+    def __init__(self, adapter, deadline):
+        self.calls = 0
+        self.adapter = adapter
+        self.deadline = deadline
+        mesh = adapter.mesh
+        shape = (mesh.sections, mesh.layers, mesh.profile_count, 3)
+        self.positions = np.ctypeslib.as_array(
+            adapter._state.positions, shape=(3 * adapter.count,)
+        ).reshape(shape)
+        self.forces = np.ctypeslib.as_array(
+            adapter._state.forces, shape=(3 * adapter.count,)
+        ).reshape(shape)
+        self.source = self.positions[0].transpose(1, 0, 2).copy().ravel()
+        self.settings = adapter._settings
+        self.s = mesh.neighbor_sine
+        self.c = mesh.neighbor_cosine
+        self.n = mesh.profile_count
+        self.l = mesh.layers
+        self.stride = 3 * self.l
+        self.nodes = np.arange(self.source.size) // self.stride
+        self.local_rows = [
+            np.flatnonzero(abs(self.nodes - p) <= 1) for p in range(self.n)
+        ]
+
+    def __call__(self, x):
+        _time_left(self.deadline)
+        self.calls += 1
+        a = self.adapter
+        p = x.reshape(self.n, self.l, 3).transpose(1, 0, 2)
+        self.positions[0] = p
+        for sector, sine in ((1, self.s), (-1, -self.s)):
+            self.positions[sector, :, :, 0] = p[:, :, 0]
+            self.positions[sector, :, :, 1] = p[:, :, 1] * self.c - p[:, :, 2] * sine
+            self.positions[sector, :, :, 2] = p[:, :, 1] * sine + p[:, :, 2] * self.c
+        # A zero-duration native step with counter at UINT32_MAX rebuilds every
+        # corotated tetrahedron from the proposed geometry, without moving it.
+        self.forces.fill(0.0)
+        a._state.counter = 0xFFFFFFFF
+        a._settings.time_scale = 0.0
+        status = a.library.rf2_axisymmetric_step(
+            ct.byref(a.mesh), ct.byref(a._settings), ct.byref(a._state)
+        )
+        if status:
+            raise ValueError(f"Native force assembly rejected trial, status {status}")
+        return self.forces[0].transpose(1, 0, 2).copy().ravel()
+
+    def jacobian(self, x, f):
+        # Coupling is local across adjacent profile nodes for all mechanical
+        # terms. Case 2's global torque normalization is treated explicitly.
+        delta = 1.0e-8
+        n = len(x)
+        bw = 2 * self.stride - 1
+        band = np.zeros((2 * bw + 1, n))
+        for color in range(3 * self.stride):
+            cols = np.arange(color, n, 3 * self.stride)
+            xp = x.copy()
+            xp[cols] += delta
+            df = (self(xp) - f) / delta
+            for col in cols:
+                rows = self.local_rows[self.nodes[col]]
+                band[bw + rows - col, col] = df[rows]
+        return bw, band
+
+
+def merit(f):
+    a = np.linalg.norm(f.reshape(-1, 3), axis=1)
+    return float(a.max() + a.mean())
+
+
+def equilibrate(func, x, from_equilibrium, trajectory=None, max_iterations=35):
+    f = func(x)
+    history = [merit(f)]
+    for iteration in range(max_iterations):
+        if history[-1] < 2.0e-6:
+            break
+        bw, J = func.jacobian(x, f)
+        dx = solve_banded((bw, bw), J, -f, check_finite=False)
+        length = min(1.0, 0.0015 / max(abs(dx))) if from_equilibrium else 1.0
+        objective = np.linalg.norm(f)
+        for _ in range(14):
+            trial = x + length * dx
+            ft = func(trial)
+            if from_equilibrium or np.linalg.norm(ft) < objective:
+                break
+            length *= 0.5
+        else:
+            break
+        x, f = trial, ft
+        history.append(merit(f))
+        if trajectory is not None:
+            trajectory.append(x.copy())
+    return x, history
+
+
+class PhysicalResidual:
+    def __init__(self, resident, deadline):
+        self.deadline = deadline
+        self.cfg = resident.config
+        self.core = resident.library.dll
+        self.S, self.L, self.N = self.cfg.S, self.cfg.L, self.cfg.N
+        num = self.S * self.L * self.N
+        self.contact = np.zeros(num)
+        self.v = np.zeros(num * 3)
+        self.out = np.zeros(num * 3)
+        self.recip = np.zeros(8)
+        self.records = np.ctypeslib.as_array(
+            resident.view.records, shape=(230 * self.cfg.cell_count,)
+        ).copy()
+        self.f = self.core["rf2_qsa_fast_force"]
+        p = ct.c_void_p
+        d = ct.c_double
+        u = ct.c_uint32
+        i = ct.c_int
+        self.f.argtypes = (
+            [i, i, i] + [p] * 4 + [d, u, d, p, u] + [p] * 11 + [d, d, d, i, p, p, p]
+        )
+        self.calls = 0
+
+    def __call__(self, x):
+        _time_left(self.deadline)
+        self.calls += 1
+        g = self.cfg
+        err = self.f(
+            g.N,
+            g.L,
+            g.S,
+            x.ctypes.data,
+            self.v.ctypes.data,
+            g.m,
+            g.g,
+            g.cutoff,
+            g.edge,
+            g.fraction,
+            g.loads,
+            g.cell_count,
+            g.indices,
+            g.reference,
+            g.scales,
+            self.records.ctypes.data,
+            g.maps,
+            g.ends,
+            g.links,
+            g.anchor_targets,
+            g.anchor_k,
+            g.plane_k,
+            g.normal,
+            g.plane_offset,
+            g.inner_pressure,
+            g.outer_pressure,
+            1,
+            self.out.ctypes.data,
+            self.contact.ctypes.data,
+            self.recip.ctypes.data,
+        )
+        if err:
+            raise ValueError(err)
+        return self.out.copy()
+
+
+class FourierTangent:
+    def __init__(self, model, x):
+        self.S, self.N, self.L = model.S, model.N, model.L
+        self.w = 3 * self.L
+        self.n = self.w * self.N
+        self.bw = 2 * self.w - 1
+        theta = 2 * np.pi * np.arange(self.S) / self.S
+        self.cos = np.cos(theta)[:, None, None]
+        self.sin = np.sin(theta)[:, None, None]
+        self.local_ids = np.arange(self.n)
+        original = np.array(model.cfg.loads)
+        model.cfg.loads[2:] = [0.0] * 8
+        try:
+            baseline = model(x)
+            stencil = np.zeros((self.S, 2 * self.bw + 1, self.n))
+            for col0 in range(3 * self.w):
+                cols = np.arange(col0, self.n, 3 * self.w)
+                cols_native = (cols // self.w) + (cols % self.w // 3) * self.N
+                trial = x.copy()
+                trial[3 * cols_native + cols % 3] += 1.0e-8
+                delta = self.local(model(trial) - baseline) / 1.0e-8
+                for col in cols:
+                    rows = self.local_ids[
+                        abs(self.local_ids // self.w - col // self.w) <= 1
+                    ]
+                    for ds in (-2, -1, 0, 1, 2):
+                        stencil[ds, self.bw + rows - col, col] = delta[ds, rows]
+            self.bands = np.fft.rfft(stencil, axis=0)
+        finally:
+            model.cfg.loads[:] = original.tolist()
+
+    def local(self, global_vector):
+        p = global_vector.reshape(self.S, self.L, self.N, 3).transpose(0, 2, 1, 3)
+        return np.stack(
+            (
+                p[..., 0],
+                p[..., 1] * self.cos + p[..., 2] * self.sin,
+                -p[..., 1] * self.sin + p[..., 2] * self.cos,
+            ),
+            axis=-1,
+        ).reshape(self.S, self.n)
+
+    def cartesian(self, loc):
+        p = loc.reshape(self.S, self.N, self.L, 3)
+        return np.ascontiguousarray(
+            np.stack(
+                (
+                    p[..., 0],
+                    p[..., 1] * self.cos - p[..., 2] * self.sin,
+                    p[..., 1] * self.sin + p[..., 2] * self.cos,
+                ),
+                axis=-1,
+            ).transpose(0, 2, 1, 3)
+        ).ravel()
+
+    def solve(self, f):
+        rhs = np.fft.rfft(self.local(f), axis=0)
+        modes = np.array(
+            [
+                solve_banded((self.bw, self.bw), band, vec, check_finite=False)
+                for band, vec in zip(self.bands, rhs)
+            ]
+        )
+        return self.cartesian(np.fft.irfft(modes, n=self.S, axis=0))
+
+    def product(self, v):
+        rhs = np.fft.rfft(self.local(v), axis=0)
+        vals = np.zeros_like(rhs)
+        for offset in range(-self.bw, self.bw + 1):
+            cols = np.arange(max(0, -offset), min(self.n, self.n - offset))
+            vals[:, cols + offset] += (
+                self.bands[:, self.bw + offset, cols] * rhs[:, cols]
+            )
+        return self.cartesian(np.fft.irfft(vals, n=self.S, axis=0))
+
+
+class StructureEquilibrium:
+    calibrate = staticmethod(source_calibration)
+
+    def __init__(self):
+        self.point = None
+        self.unloaded = self.unloaded_mesh = self.tangent = None
+        self.identity = dict(
+            schemaVersion=1,
+            method="banded_and_fourier_newton_with_native_confirmation",
+            solverSha256=sha(Path(__file__)),
+            numpyVersion=np.__version__,
+            scipyVersion=scipy.__version__,
+            axisGateSteps=1000,
+            fullGateSteps=100,
+            fallback="native_controller_from_original_start",
+        )
+
+    def try_axis(
+        self, point, case, pipeline, schedule, library, options, stats, *, deadline
+    ):
+        return self._attempt(
+            self.axis,
+            (point, case, pipeline, schedule, library, options),
+            stats,
+            deadline,
+        )
+
+    def try_full(
+        self,
+        point,
+        resident,
+        workspace,
+        bind_options,
+        schedule,
+        workers,
+        stats,
+        *,
+        deadline,
+    ):
+        return self._attempt(
+            self.full,
+            (point, resident, workspace, bind_options, schedule, workers),
+            stats,
+            deadline,
+        )
+
+    def _attempt(self, solve, args, stats, deadline):
+        try:
+            if _time_left(deadline) <= 1.0:
+                raise ValueError("Insufficient time to check a structural candidate")
+            result = solve(*args, stats, deadline)
+        except (
+            ValueError,
+            ArithmeticError,
+            RuntimeError,
+            np.linalg.LinAlgError,
+            MemoryError,
+        ) as error:
+            stats["reason"] = str(error) or type(error).__name__
+            return None
+        stats.update(status="accepted", reason=None)
+        return result
+
+    def axis(self, point, case, pipeline, schedule, library, options, stats, deadline):
+        if case == 0:
+            self.point = point
+            self.unloaded = self.unloaded_mesh = self.tangent = None
+        elif point != self.point or self.unloaded is None:
+            raise ValueError("No certified unloaded seed in this invocation")
+        trial = NativeAxisymmetric(
+            library, pipeline.prepared, pipeline.state, pipeline.contact
+        )
+        func = StaticResidual(trial, deadline)
+        x0 = func.source.copy() if case == 0 else self.unloaded.copy()
+        x, history = equilibrate(func, x0, case != 0)
+        err = merit(func(x))
+        stats.update(
+            method="axisymmetric_banded_newton",
+            nonlinearIterations=len(history) - 1,
+            forceAssemblies=func.calls,
+            freshResidualN=err,
+        )
+        if not np.isfinite(err) or err > 2.0e-6:
+            raise ValueError(
+                "Fresh axisymmetric residual exceeds the experimental tolerance"
+            )
+        # Set the entire candidate mesh before running the native display schedule.
+        trial.apply_display(7)
+        full = func.positions.copy().ravel() if case == 0 else None
+        trial._state.counter = pipeline.state.step_counter
+        trial._state.ramp, trial._state.damping = (
+            pipeline.state.ramp,
+            pipeline.state.damping,
+        )
+        gate = schedule.axis(
+            trial,
+            pipeline.history,
+            **options,
+            max_steps=1000,
+            max_seconds=_time_left(deadline),
+        )
+        stats.update(
+            gateSteps=gate.steps,
+            gateResidualN=None if gate.metric is None else gate.metric.combined_error,
+        )
+        if (
+            gate.stopped != "converged_block"
+            or gate.steps != 1000
+            or not gate.metric
+            or not gate.metric.complete
+        ):
+            raise ValueError(
+                "Original 1000-step axisymmetric controller declined the candidate"
+            )
+        if case == 0:
+            self.unloaded, self.unloaded_mesh = x.copy(), full
+        return trial, gate
+
+    def full(
+        self,
+        point,
+        resident,
+        workspace,
+        bind_options,
+        schedule,
+        workers,
+        stats,
+        deadline,
+    ):
+        if point != self.point or self.unloaded_mesh is None:
+            raise ValueError("No certified unloaded seed in this invocation")
+        model = PhysicalResidual(resident, deadline)
+        x = self.unloaded_mesh.copy()
+        t = monotonic()
+        if self.tangent is None:
+            self.tangent = FourierTangent(model, x)
+            stats["tangentSeconds"] = monotonic() - t
+        else:
+            stats["tangentSeconds"] = 0.0
+        tangent = self.tangent
+        krylov = []
+        for step in range(15):
+            force = model(x)
+            err = merit(force)
+            if not np.isfinite(err) or err > 1.0e5:
+                raise ValueError("Nonfinite or excessive full-grid residual")
+            if err < 2.0e-5:
+                break
+            if step == 0:
+                dx = tangent.solve(-force)
+            else:
+
+                def product(vec):
+                    direction = tangent.solve(vec)
+                    size = 2.0e-9 / max(abs(direction).max(), 1.0e-30)
+                    return (
+                        model(x + size * direction) - model(x - size * direction)
+                    ) / (2 * size)
+
+                op = LinearOperator((x.size, x.size), matvec=product, dtype=float)
+                inner = []
+                values, info = gmres(
+                    op,
+                    -force,
+                    restart=12,
+                    maxiter=2,
+                    rtol=0.035,
+                    atol=0.0,
+                    callback=lambda v: inner.append(float(v)),
+                    callback_type="pr_norm",
+                )
+                if info != 0 or not np.all(np.isfinite(values)):
+                    raise ValueError("Krylov convergence failed")
+                krylov.append(len(inner))
+                dx = tangent.solve(values)
+            x += dx * min(1.0, 0.0015 / max(abs(dx).max(), 1.0e-30))
+        force = model(x)
+        err = merit(force)
+        stats.update(
+            method="full_fourier_newton_gmres",
+            nonlinearIterations=step,
+            krylovIterations=krylov,
+            forceAssemblies=model.calls,
+            freshResidualN=err,
+        )
+        if not np.isfinite(err) or err > 2.0e-5:
+            raise ValueError(
+                "Fresh full-grid residual exceeds the experimental tolerance"
+            )
+        # The candidate owns a second workspace. The ordinary solver and its
+        # initial records remain available until the candidate gate succeeds.
+        with ResidentPatch(workspace, **bind_options) as trial:
+            for dest, array in (
+                (trial.view.positions, x),
+                (trial.view.velocities, model.v),
+                (trial.view.forces, force),
+                (trial.view.contact, model.contact),
+                (trial.view.records, model.records),
+            ):
+                ct.memmove(dest, array.ctypes.data, array.nbytes)
+            trial.set_worker_count(workers)
+            gate = schedule.workspace(
+                trial, max_steps=100, max_seconds=_time_left(deadline)
+            )
+            metric = gate.last_metric
+            stats.update(
+                gateSteps=gate.steps,
+                gateResidualN=None if metric is None else metric.combined_error,
+            )
+            if (
+                gate.stopped != "converged_block"
+                or gate.steps != 100
+                or not metric
+                or not metric.complete
+            ):
+                raise ValueError(
+                    "Original 100-step full-grid controller declined the candidate"
+                )
+            return gate, trial.materialize()

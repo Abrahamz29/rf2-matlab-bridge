@@ -27,15 +27,32 @@ from tyres.tools.tyre_build_checkpoint import finite_tree, restore, settings_dig
 CASE_LIMIT = 60000
 AXIS_BASELINE = ("234100", "353.15", "0")
 CONDITION_KEYS = ("gauge_pressure", "temperature", "rotation_squared")
+_REFERENCE_GRID_BACKENDS = frozenset({
+    "d6bb69531aeba4ab25ea6cee3629958809fb2da512dc62964c6618c67690ffbd",
+    "5d8c538cb92c0611c30f330b26c6ce6b685ff39c27ef78d83b598a54001e8aae",
+})
 
 
-def grid_solver_identity(model, workspace):
-    return dict(schemaVersion=1, sourceSha256=model.sha256, sourceOnly=True,
+def grid_solver_identity(model, workspace, accelerator=None):
+    identity = dict(schemaVersion=1, sourceSha256=model.sha256, sourceOnly=True,
         nativeLibrarySha256=workspace.binary_sha256, gridBackendSha256=sha(__file__),
         residentAdapterSha256=sha(qsa_patch_resident.__file__),
         scheduleAdapterSha256=sha(native_structural_schedule.__file__),
         preparationAdapterSha256=sha(qsa_structural_preparation_cache.__file__),
         provenance=build_provenance("native", workspace.path))
+    if accelerator is not None:
+        identity["structuralEquilibrium"] = accelerator.identity
+    return identity
+
+
+def matches_solver_identity(actual, expected):
+    if actual == expected:
+        return True
+    if not isinstance(actual, dict) or "structuralEquilibrium" in expected:
+        return False
+    previous = actual.get("gridBackendSha256")
+    return (isinstance(previous, str) and previous in _REFERENCE_GRID_BACKENDS
+            and actual == dict(expected, gridBackendSha256=previous))
 
 
 def source_grid(path):
@@ -64,11 +81,12 @@ def source_grid(path):
     return model, tuple(dict(zip(CONDITION_KEYS, condition)) for condition in product(*axes))
 
 
-def _read_resume(folder, *, identity, base, total_cases):
+def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False):
     folder = Path(folder).resolve(strict=True)
     manifest_path = folder / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if manifest["identity"] != identity:
+    actual = manifest["identity"]
+    if actual != identity and not (allow_legacy and matches_solver_identity(actual, identity)):
         raise ValueError("Grid checkpoint source or solver differs")
     for name in ("control.json", "state.json.gz"):
         if manifest["files"][name] != sha(folder / name):
@@ -121,7 +139,7 @@ def _save_checkpoint(folder, *, identity, base, pipeline, calibration, completed
     return str(folder.resolve())
 
 
-def run_grid(request, *, checkpoint_dir, progress=None):
+def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None):
     started = monotonic()
     if request.get("kind") != "qsa_grid_structure" or set(request) - {
             "kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds", "resumeCheckpoint", "structureWorkers"}:
@@ -139,15 +157,18 @@ def run_grid(request, *, checkpoint_dir, progress=None):
     library = Path(request["nativeLibrary"]).resolve(strict=True)
     workspace = PatchWorkspaceLibrary(library)
     schedule = NativeStructuralSchedule(library)
-    identity = grid_solver_identity(model, workspace)
+    identity = grid_solver_identity(model, workspace, accelerator)
     base, mass = source_controls(model)
     resume = request.get("resumeCheckpoint")
     total_cases = 5 * len(conditions)
-    controls, parent = _read_resume(resume, identity=identity, base=base, total_cases=total_cases) if resume else (None, None)
-    calibration = controls["calibration"] if controls else source_calibration(model, base)
+    controls, parent = _read_resume(resume, identity=identity, base=base, total_cases=total_cases,
+                                    allow_legacy=accelerator is None) if resume else (None, None)
+    calibrate_source = accelerator.calibrate if accelerator is not None else source_calibration
+    calibration = controls["calibration"] if controls else calibrate_source(model, base)
     base["time_scale_s"] = calibration["timeScaleSeconds"]
     completed = controls["gridTests"] if controls else []
-    preparation = StructuralPreparationCache()
+    preparation = (StructuralPreparationCache() if accelerator is None else
+                   StructuralPreparationCache(max_templates=min(4, 2 * len({c["temperature"] for c in conditions}))))
     pipeline = StructuralPipeline(model, base, total_mass=mass, condition=conditions[0], prepare=preparation,
         adaptive_history=AdaptiveHistory(0, 0., 0., 0., 0), display_counter=0,
         rounding_policy="nearest_even", bulk_force_kernel=NativeHexForce(NATIVE / "rf2_bulk.dll"))
@@ -183,13 +204,27 @@ def run_grid(request, *, checkpoint_dir, progress=None):
         limit = min(CASE_LIMIT, case_steps + max_steps - (steps - initial_steps))
         if limit == case_steps:
             break
+        gate_steps = 1000 if pipeline.symmetric else 100
+        trial = None
+        if accelerator is not None:
+            trial = dict(status="fallback", reason="boundary budget or continued native state")
+        can_try = trial is not None and case_steps == 0 and limit >= gate_steps
         if pipeline.symmetric:
             solver = NativeAxisymmetric(library, pipeline.prepared, pipeline.state, pipeline.contact)
             solve_started = monotonic()
             preparation_seconds += solve_started - prepare_started
-            stage = schedule.axis(solver, pipeline.history, step_factor=settings["step_factor"],
-                time_scale=settings["time_scale_s"], total_mass=mass, display_counter=pipeline.display_counter,
-                max_steps=limit-case_steps, max_seconds=max(1e-9, max_seconds-(solve_started-started)))
+            options = dict(step_factor=settings["step_factor"], time_scale=settings["time_scale_s"],
+                           total_mass=mass, display_counter=pipeline.display_counter)
+            if can_try:
+                candidate = accelerator.try_axis(point, case, pipeline, schedule, library, options, trial,
+                                                 deadline=started + max_seconds)
+                if candidate is not None:
+                    solver, stage = candidate
+            else:
+                candidate = None
+            if candidate is None:
+                stage = schedule.axis(solver, pipeline.history, **options, max_steps=limit-case_steps,
+                    max_seconds=max(1e-9, max_seconds - ((monotonic() if can_try else solve_started) - started)))
             observe_started = monotonic()
             solver_seconds += observe_started - solve_started
             case_steps, metric = stage.steps, stage.metric
@@ -202,28 +237,37 @@ def run_grid(request, *, checkpoint_dir, progress=None):
             pipeline.state, pipeline.contact = solver.get_state()
         else:
             _, fast = bind_backend(pipeline, bulk)
-            with ResidentPatch(workspace, fast=fast, state=pipeline.state, contact=pipeline.contact,
+            binding = dict(fast=fast, state=pipeline.state, contact=pipeline.contact,
                     history=pipeline.history, steps=case_steps, gas=pipeline.prepared.gas,
                     step_factor=settings["step_factor"], time_scale_s=settings["time_scale_s"],
-                    goal_load_n=settings["goal_load_n"], getters_per_block=2) as solver:
+                    goal_load_n=settings["goal_load_n"], getters_per_block=2)
+            with ResidentPatch(workspace, **binding) as solver:
                 solver.set_worker_count(workers)
                 solve_started = monotonic()
                 preparation_seconds += solve_started - prepare_started
-                stage = schedule.workspace(solver, max_steps=limit-case_steps,
-                    max_seconds=max(1e-9, max_seconds-(solve_started-started)))
+                candidate = accelerator.try_full(point, solver, workspace, binding, schedule, workers, trial,
+                    deadline=started + max_seconds) if can_try else None
+                if candidate is None:
+                    stage = schedule.workspace(solver, max_steps=limit-case_steps,
+                        max_seconds=max(1e-9, max_seconds - ((monotonic() if can_try else solve_started) - started)))
+                else:
+                    stage, result = candidate
                 observe_started = monotonic()
                 solver_seconds += observe_started - solve_started
                 case_steps, metric = stage.steps, stage.last_metric
-                result = solver.materialize()
+                if candidate is None:
+                    result = solver.materialize()
             pipeline.state, pipeline.contact, pipeline.history = result.state, result.contact, result.history
             if metric and metric.complete:
                 pipeline.last_completion = metric
                 observation = pipeline.observe(case)
         observation_seconds += monotonic() - observe_started
         steps += case_steps - initial_case_steps
-        boundary = 1000 if pipeline.symmetric else 100
-        if case_steps % boundary == 0 and metric and metric.complete:
-            completed.append(dict(observation, autoTest=auto_test, pointIndex=point, steps=case_steps))
+        if case_steps % gate_steps == 0 and metric and metric.complete:
+            entry = dict(observation, autoTest=auto_test, pointIndex=point, steps=case_steps)
+            if trial is not None:
+                entry["structuralEquilibrium"] = dict(trial, solverSeconds=observe_started - solve_started)
+            completed.append(entry)
             pipeline.initialized = False
         if progress:
             progress(dict(completedTestCount=len(completed), totalTestCount=total_cases,
@@ -237,7 +281,8 @@ def run_grid(request, *, checkpoint_dir, progress=None):
         "structure_unconverged" if pipeline.initialized and case_steps == CASE_LIMIT else "bounded_partial")
     state = pipeline.state
     report = dict(schemaVersion=1, kind=request["kind"], status=status, runtimeReady=False,
-        engine="native_case_scheduler_resident_c_structure", axisymmetricEngine="native", fullStructuralEngine="resident",
+        engine=("native_case_scheduler_resident_c_structure" if accelerator is None else
+                "native_verified_equilibrium_structure"), axisymmetricEngine="native", fullStructuralEngine="resident",
         structuralController="native_display_phase_two_force_getters",
         sourceTgm=model.source, sourceSha256=model.sha256, nativeSolvedInputUsed=False,
         calibration=calibration, calibrationReused=controls is not None, provenance=identity,
@@ -253,6 +298,10 @@ def run_grid(request, *, checkpoint_dir, progress=None):
         structureWorkers=workers,
         structuralPreparationCache=dict(hits=preparation.hits, misses=preparation.misses))
     report["computeSeconds"] = monotonic() - started
+    if accelerator is not None:
+        accepted = sum(row["structuralEquilibrium"]["status"] == "accepted" for row in completed)
+        report["structuralEquilibrium"] = dict(identity=accelerator.identity, accepted=accepted,
+                                               fallback=len(completed) - accepted)
     if state is not None and steps:
         checkpoint_started = monotonic()
         report["checkpointDirectory"] = _save_checkpoint(checkpoint_dir, identity=identity, base=base,

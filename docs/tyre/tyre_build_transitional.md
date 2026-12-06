@@ -167,6 +167,28 @@ The final C reducer needs all 110 converged observations to write the
 calculated TGM and Runtime52 table. A finite lookup reports
 `lookupReady=true`. Coupled transient support is tracked by `runtimeReady`.
 
+For `qsa_full`, `options.solveMode='fast'` selects the verified equilibrium
+solver for the eight-point Sport225 grid. The default is `reference`. The
+fast mode uses the Python interpreter's NumPy and SciPy installations on
+the CPU. It first solves for a candidate geometry, then runs the existing C
+controller under the original loads and stopping criterion. A rejected
+candidate returns to the ordinary C integration for that test.
+
+```matlab
+opts = struct('nativeLibrary', nativeDll, 'solveMode', 'fast', ...
+              'structureWorkers', 6, 'patchWorkers', 6);
+[model, report] = tyreBuild(sourceTgm, struct('kind', 'qsa_full'), opts);
+```
+
+`solveModeRequested`, `solveModeEffective` and `solveModeFallbackReason`
+describe the selected workflow in the MATLAB output. A singleton, a grid
+outside the measured pressure, temperature and squared-speed points or an
+unavailable dependency selects `reference`. The native worker kernel uses
+the same Windows x64 SSE2 and AVX2 selection in both modes. Resume a fast
+build with the same solver sources and Python dependencies. Use the
+reference mode when comparing exact TGM or Runtime52 values.
+[Complete timing and physics comparisons](../../references/rf2-reconstruction/sport225-fast-build-20261206.md)
+
 The eight-point verification grid completed all 40 structural tests.
 The first MID Patch test converged using those eight computed profiles
 and their terminal adaptive history. For a completed native and source

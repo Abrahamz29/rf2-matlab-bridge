@@ -47,7 +47,12 @@ def main():
     if args.out.exists() or checkpoint.exists():
         raise FileExistsError('Fresh report/checkpoint required')
     request = json.loads(args.request.read_text(encoding='utf-8-sig'))
+    if 'solveMode' in request and request.get('kind') != 'qsa_full':
+        raise ValueError('solveMode is only supported for qsa_full')
     if request.get('kind') == 'qsa_full':
+        mode = request.get('solveMode', 'reference')
+        if mode not in ('reference', 'fast'):
+            raise ValueError('solveMode must be reference or fast')
         from tyres.reconstruction.tgm_input import load_tgm
         model = load_tgm(request['tgm']).require_valid()
         if any(len(axis) > 1 for axis in model.axes.values()):
@@ -55,7 +60,10 @@ def main():
             report = build_grid_full(request, job=args.out.parent)
         else:
             from tyres.tools.tyre_build_full import build_full
+            request.pop('solveMode', None)
             report = build_full(request, job=args.out.parent)
+            report.update(solveModeRequested=mode, solveModeEffective='reference',
+                          solveModeFallbackReason='fast_requires_finite_grid' if mode == 'fast' else '')
     elif request.get('kind') == 'qsa_grid_structure':
         from tyres.tools.tyre_build_grid import run_grid
         report = run_grid(request, checkpoint_dir=checkpoint,
