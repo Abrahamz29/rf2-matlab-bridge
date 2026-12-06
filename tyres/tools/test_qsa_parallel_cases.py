@@ -1,11 +1,13 @@
 """Regression checks for the native-state comparison at a case handoff."""
 
 import ctypes
+from concurrent.futures import ThreadPoolExecutor
+from time import monotonic
 from types import SimpleNamespace
 import unittest
 
 from tyres.reconstruction.qsa_patch_resident import Config, DP, UP, View
-from tyres.tools.tyre_build_parallel_cases import _native_signature
+from tyres.tools.tyre_build_parallel_cases import ParallelPatchCases, _CaseWork, _native_signature
 
 
 def _native(history_counter=0):
@@ -53,6 +55,40 @@ class ParallelCaseStateTest(unittest.TestCase):
                 candidate = _native()
                 getattr(getattr(candidate, owner), field)[0] = different
                 self.assertNotEqual(_native_signature(baseline), _native_signature(candidate))
+
+    def test_full_buffer_pauses_worker_until_main_takes_result(self):
+        manager = object.__new__(ParallelPatchCases)
+        manager.deadline = monotonic() + 10.
+        manager.worker_budget = 8
+        manager.workers = 4
+        work = _CaseWork(1, 1)
+        manager.ahead = work
+        work.results.put("completed")
+        try:
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                work.future = pool.submit(manager._wait_for_room, work)
+                self.assertTrue(work.buffer_full.wait(2.))
+                self.assertEqual(manager.foreground_workers(), 8)
+                self.assertEqual(manager._take(work), "completed")
+                self.assertTrue(work.future.result(timeout=2.))
+                self.assertFalse(work.buffer_full.is_set())
+        finally:
+            work.cancelled.set()
+            work.buffer_drained.set()
+
+    def test_cancellation_releases_worker_waiting_to_publish(self):
+        manager = object.__new__(ParallelPatchCases)
+        manager.deadline = monotonic() + 10.
+        manager._fallbacks = {}
+        work = _CaseWork(2, 1)
+        manager.active = work
+        work.results.put("completed")
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(manager._wait_for_room, work)
+            self.assertTrue(work.buffer_full.wait(2.))
+            manager._reject("native_initial_state_differs")
+            self.assertFalse(future.result(timeout=2.))
+            self.assertIsNone(manager.active)
 
 
 if __name__ == "__main__":

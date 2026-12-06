@@ -4,11 +4,12 @@ from concurrent.futures import ThreadPoolExecutor
 import ctypes
 from dataclasses import dataclass, field, replace
 import hashlib
-from queue import Empty, Full, Queue
+from queue import Empty, Queue
 import struct
-from threading import Event, Lock
+from threading import Event, Lock, local
 from time import monotonic
 
+from tyres.tools.tyre_build_backend import sha
 from tyres.tools.tyre_build_grid_patch import (
     PATCH_CASES, STEPS_PER_TEST, TESTS_PER_CASE, publish_resident_patch_progress,
 )
@@ -31,17 +32,21 @@ def _native_signature(resident):
         "anchor_k": (profile, 8), "plane_k": (profile, 8),
     }
     digest = hashlib.sha256()
+
+    def update(address, size):
+        digest.update((ctypes.c_ubyte * size).from_address(address))
+
     address = ctypes.addressof(config)
     for name, kind in config._fields_:
         if name in arrays:
             length, size = arrays[name]
-            digest.update(ctypes.string_at(getattr(config, name), length * size))
+            update(ctypes.cast(getattr(config, name), ctypes.c_void_p).value, length * size)
         else:
             offset = getattr(type(config), name).offset
-            digest.update(ctypes.string_at(address + offset, ctypes.sizeof(kind)))
+            update(address + offset, ctypes.sizeof(kind))
     for name, length in (("positions", 3 * count), ("velocities", 3 * count),
                          ("forces", 3 * count), ("contact", count), ("records", 230 * cells)):
-        digest.update(ctypes.string_at(getattr(view, name), length * 8))
+        update(ctypes.cast(getattr(view, name), ctypes.c_void_p).value, length * 8)
     for name in ("control", "metric", "status"):
         digest.update(bytes(getattr(view, name)))
     # C uses only history_counter & 3. The other regulator values and the
@@ -67,6 +72,8 @@ class _CaseWork:
     case: int
     capacity: int
     cancelled: Event = field(default_factory=Event)
+    buffer_drained: Event = field(default_factory=Event)
+    buffer_full: Event = field(default_factory=Event)
     future: object = None
 
     def __post_init__(self):
@@ -87,8 +94,10 @@ class ParallelPatchCases:
         self.active = self.ahead = None
         self.pool = None
         self._counter_lock = Lock()
+        self._worker_state = local()
+        self._worker_sessions = set()
         self._counts = dict(casesStarted=0, verifiedCases=0, reusedTests=0, reusedSteps=0,
-                            verificationSteps=0, speculativeSteps=0)
+                            verificationSteps=0, speculativeSteps=0, workerAdmissions=0)
         self._fallbacks = {}
         grid = session.source.grid
         reference = grid.reference
@@ -115,8 +124,12 @@ class ParallelPatchCases:
         for work in (self.active, self.ahead):
             if work is not None:
                 work.cancelled.set()
+                work.buffer_drained.set()
         if self.pool is not None:
             self.pool.shutdown(wait=True, cancel_futures=True)
+        for workspace in self._worker_sessions:
+            workspace.close_test(release=True)
+        self._worker_sessions.clear()
 
     def _time_left(self):
         return self.deadline - monotonic()
@@ -134,19 +147,46 @@ class ParallelPatchCases:
 
     def foreground_workers(self):
         ahead = self.ahead
-        reserved = self.workers if ahead is not None and not ahead.future.done() else 0
+        reserved = self.workers if (ahead is not None and not ahead.future.done()
+                                    and not ahead.buffer_full.is_set()) else 0
         return self.worker_budget - reserved
 
     def _continue(self, work):
         return not work.cancelled.is_set() and self._time_left() > 0.
 
+    def _workspace(self):
+        existing = getattr(self._worker_state, "workspace", None)
+        if existing is not None:
+            if sha(self.structure) != existing.source.identity["structuralResultSha256"]:
+                raise ValueError("The structural result changed between speculative Patch cases")
+            return existing
+        workspace = ResidentGridPatch(self.structure, self.library, workers=self.workers)
+        if workspace.source.identity != self.session.source.identity:
+            raise ValueError("A speculative workspace must use the same admitted sources")
+        self._worker_state.workspace = workspace
+        with self._counter_lock:
+            self._worker_sessions.add(workspace)
+            self._counts["workerAdmissions"] += 1
+        return workspace
+
+    def _wait_for_room(self, work):
+        while work.results.full() and self._continue(work):
+            work.buffer_drained.clear()
+            if not work.results.full():
+                break
+            work.buffer_full.set()
+            work.buffer_drained.wait(timeout=.1)
+        work.buffer_full.clear()
+        return self._continue(work)
+
     def _solve_case(self, work):
-        with ResidentGridPatch(self.structure, self.library, workers=self.workers) as solver:
-            if solver.source.identity != self.session.source.identity:
-                raise ValueError("A speculative workspace must use the same admitted sources")
+        if not self._continue(work):
+            return
+        solver = self._workspace()
+        try:
             latest = earlier = None
             for test in range(TESTS_PER_CASE):
-                if not self._continue(work):
+                if not self._wait_for_room(work):
                     return
                 start = monotonic()
                 ordinal = work.case * TESTS_PER_CASE + test
@@ -172,13 +212,16 @@ class ParallelPatchCases:
                         admitted.history.counter, progress, integration - start, monotonic() - integration)
                 finally:
                     solver.close_test()
-                while self._continue(work):
-                    try:
-                        work.results.put(candidate, timeout=.1)
-                        break
-                    except Full:
-                        continue
+                if self._continue(work):
+                    work.results.put_nowait(candidate)
                 earlier, latest = latest, progress
+        except Exception:
+            # A failed native reset can leave an unusable worker team.
+            solver.close_test(release=True)
+            with self._counter_lock:
+                self._worker_sessions.discard(solver)
+            self._worker_state.workspace = None
+            raise
 
     def _start_case(self, case):
         if not self.pool or case >= PATCH_CASES or self._time_left() < 1:
@@ -191,21 +234,26 @@ class ParallelPatchCases:
     def _take(self, work):
         while self._time_left() >= 1:
             try:
-                return work.results.get(timeout=min(.1, self._time_left()))
+                received = work.results.get(timeout=min(.1, self._time_left()))
             except Empty:
                 if work.future.done():
                     # Preserve any last endpoint put just before the worker exited.
                     try:
-                        return work.results.get_nowait()
+                        received = work.results.get_nowait()
                     except Empty:
                         work.future.result()
                         return None
+                else:
+                    continue
+            work.buffer_drained.set()
+            return received
         return None
 
     def _reject(self, reason):
         work, self.active = self.active, None
         self._fallbacks[work.case] = reason
         work.cancelled.set()
+        work.buffer_drained.set()
 
     def try_publish(self, ordinal, out, *, previous_report, resume):
         """Return a canonical report or let the caller run its normal serial path."""

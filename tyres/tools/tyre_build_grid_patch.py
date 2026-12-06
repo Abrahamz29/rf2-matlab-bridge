@@ -66,6 +66,16 @@ _BEFORE_PARALLEL_CASES = {
         "7f72e3763431ed93a295b6e1ebd5413b4a29a92d7d487799508d57ae05035eaf",
     },
 }
+_BEFORE_WARM_CACHE = {
+    "tyres/tools/tyre_build_grid_patch.py": {
+        "862a86a8e70b4320d659c6e8dae2d9a5b7e43b8db2382ec9175e280deadc6b26",
+        "33eb62a0686fc20a12769651147df927a2b2a50930f36fcff89b31e7a6bbe45d",
+    },
+    "tyres/tools/tyre_build_grid_patch_resident.py": {
+        "f0152b8a24d306c281287b52dc89dba05cf08d9b0bbc1aeffdbcd5528461238f",
+        "a10a525e425123cc9135be80d40a0680f5c8550dac413fd1a986dd5a7dfd1c35",
+    },
+}
 _PRE_NATIVE_PATCH_MESH = {
     "tyres/tools/tyre_build_grid_patch.py": {
         "de5b0cefa2efaf31aac12900deaabd890bfc5c14cf400a357dbf5589c607bdd7",
@@ -315,11 +325,12 @@ def _matches_grid(identity, expected):
         return True
     sources = identity.get("sources") if isinstance(identity, dict) else None
     own_path = "tyres/tools/tyre_build_grid_patch.py"
-    if isinstance(sources, dict) and all(
-            isinstance(sources.get(path), str) and sources[path] in hashes
-            for path, hashes in _BEFORE_PARALLEL_CASES.items()):
-        archived = {path: sources[path] for path in _BEFORE_PARALLEL_CASES}
-        return identity == dict(expected, sources={**expected["sources"], **archived})
+    if isinstance(sources, dict):
+        for inventory in (_BEFORE_WARM_CACHE, _BEFORE_PARALLEL_CASES):
+            if all(isinstance(sources.get(path), str) and sources[path] in hashes
+                   for path, hashes in inventory.items()):
+                archived = {path: sources[path] for path in inventory}
+                return identity == dict(expected, sources={**expected["sources"], **archived})
     if not isinstance(sources, dict) or "patchSourcePreparation" in identity:
         return False
     # Older Patch jobs did not use this constructor. Keep the existing known

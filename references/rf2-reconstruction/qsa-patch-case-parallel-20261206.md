@@ -86,5 +86,36 @@ und setzte denselben Einstich auf Schritt 4.500 fort. Spekulativ
 gerechnete Schritte wurden separat gezählt. Im anschließenden
 MATLAB-Kaltlauf stimmten die ersten 24 Patchtests einschließlich
 kanonischer Zähler, Beobachtungen und Zustandsdaten mit der seriellen
-Referenz überein. Die Gesamtzeit der parallelen Ausführung wird separat
-gemessen. [Wechsel von parallel zu seriell](../../tyres/output/parallel-case-resume-54dc/verified.json) · [Präfixvergleich des Kaltlaufs](../../tyres/output/target43-parallel-case-cold/verified-patch-prefix.json)
+Referenz überein. Im vollständigen Lauf wurden **alle 100
+vorausberechneten Patchtests übernommen**. Dafür fielen insgesamt
+80 zusätzliche Prüfschritte an. Alle 40 Struktur- und 110
+Patchbeobachtungen, die Exporte und die 21 Fahrprogramme waren bitgleich.
+[Wechsel von parallel zu seriell](../../tyres/output/parallel-case-resume-54dc/verified.json) · [Paralleler MATLAB-Kaltlauf](../../tyres/output/target43-parallel-case-cold/cold-result.json) · [Unabhängiger Export- und Fahrvergleich](../../tyres/output/target43-parallel-case-cold/full-pair-with-drive.json)
+
+Der vollständige Aufruf dauerte 1.211,83 s mit acht Patch-Workern und
+1.243,90 s im separaten seriellen Lauf mit sechs Patch-Workern. Die
+Patchphase dauerte 1.047,61 s parallel und 1.044,14 s seriell. Der
+Unterschied in der Gesamtdauer entstand im Strukturabschnitt bei
+unterschiedlicher Nebenlast. Ein weiterer kurzer A/B mit insgesamt
+acht Workern benötigte 1,014 s seriell und 1,104 s parallel für je 500
+Schritte in zwei Fällen. Die Option bleibt gezielt auswählbar.
+[A/B mit gleicher Workerzahl](../../tyres/output/patch-worker-cache-4563c6f/equal-workers.json)
+
+Eine anschließende Änderung verwendet zugelassene Worker-Workspaces
+über mehrere Fälle und liest den nativen Zustandsdigest ohne
+Zwischenkopie. Bei sechs Fallstarts in wechselnden Druck-, Temperatur-
+und Lastzuständen sank die Summe der Anlaufzeiten von 15,55 auf 5,69 s.
+Alle sechs nativen Zustandsdigests blieben gleich. Eine volle
+Warteschlange hält den betreffenden Worker vor dem nächsten Test an.
+Der Kaltlauf oben wurde vor dieser Änderung gemessen.
+[Workspace-A/B](../../tyres/output/patch-worker-cache-4563c6f/verified.json)
+
+In einer Prüfung durchlief ein einziger Worker-Workspace zwei verschiedene
+Patchfälle mit insgesamt 27.200 regulären C-Schritten. Beide Fälle bestanden
+die Übergabeprüfung. Ihre nativen Zustandsbytes und Beobachtungen stimmten
+mit der abgeschlossenen Referenz überein.
+[Fallwechselprüfung](../../tyres/output/patch-worker-cache-completed-4563c6f/verified.json)
+
+Der aktuelle Exporter las außerdem alle 110 Ergebnisse des vorigen
+Kaltlaufs ein und erzeugte dieselben TGM- und Runtime52-Bytes.
+[Erneuter Export](../../tyres/output/target43-parallel-case-cold/reexport-with-workspace-cache/verified.json)

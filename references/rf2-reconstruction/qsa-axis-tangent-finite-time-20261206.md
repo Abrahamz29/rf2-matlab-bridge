@@ -24,6 +24,22 @@ Kraftberechnungen gegenüber 98.000. Beim R1 waren es 37.217 gegenüber
 Durch einen kürzeren Anlauf stieg die Sport225-Abweichung in C30 auf
 +8,19 %. Mit echten Kräften an jeder vierten Reglerprobe änderte sich
 C30 um −31,56 %. Regelmäßige Kraftproben können daher einen Fehler der
-zwischenliegenden Bahn verdecken. Weitere Rasterpunkte mit Rotation
-und Druckänderung sowie die gekoppelten Vollgitter- und Patchtests
-bleiben offen. Die Methode wird im Labor geprüft.
+zwischenliegenden Bahn verdecken.
+
+Der Folgetest vom 6. Dezember 2026 rechnete das vollständige Sport225-Strukturraster
+mit allen 40 Lasttests. Die 24 axialsymmetrischen Tests verwendeten die Tangente.
+Die 16 übrigen liefen mit dem Vollnetz und ergaben unveränderte Beobachtungen.
+Alle Stoppschrittzahlen stimmten. Über acht Druck-, Temperatur- und
+Drehzahlpunkte änderte sich C30 um höchstens 0,141 %, K30 um höchstens
+0,138 %. Einschließlich der Proben und Rückläufe benötigten die axialen
+Tests 490.550 statt 749.000 volle Kraftauswertungen. Die Strukturzeit lag
+bei 161,45 s gegenüber 163,15 s im separaten, unter anderer Nebenlast
+gemessenen Referenzlauf.
+[Strukturraster und Reproduktion](../../tyres/output/target43-axis-total-grid/README.md)
+
+Beim unabhängigen R1-Punkt mit 210 kPa Überdruck, 348,15 K und
+20.400 s⁻² Drehzahlquadrat blieben die drei Stoppschrittzahlen gleich.
+C30 änderte sich um +0,002173 %, die native Integration benötigte
+3,761 s gegenüber 7,018 s. Die Patch- und Fahrprogrammvergleiche stehen
+für diese Methode noch aus.
+[R1-Vergleich](../../tyres/output/target43-axis-total-grid/r1spin-compare.json)

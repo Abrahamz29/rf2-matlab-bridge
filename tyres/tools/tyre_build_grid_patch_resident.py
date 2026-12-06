@@ -15,11 +15,15 @@ arrays stay alive until reset succeeds. Leaving the context frees the workspace.
 """
 from __future__ import annotations
 
+from array import array
 from collections import OrderedDict
 from dataclasses import asdict, dataclass, replace
+import hashlib
+import itertools
 import json
 import math
 from pathlib import Path
+import sys
 from time import monotonic
 from types import MappingProxyType
 
@@ -28,6 +32,7 @@ from tyres.tools.tyre_build_grid_patch_packing import CachedPatchBulkBatch
 from tyres.tools.tyre_build_patch_terminal import converged_progress
 from tyres.reconstruction.qsa_patch_preparation_cache import PatchPreparationCache
 from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS, ResidentPatch
+from tyres.reconstruction.qsa_patch_warm_start_v1 import _positions, PatchWarmStart, patch_auto_id
 
 
 def _freeze(value):
@@ -43,10 +48,55 @@ def _fingerprints(path, folder):
                  (path, folder / "manifest.json", folder / "state.json.gz", folder / "control.json"))
 
 
-def _terminal_start(positions, ramp, damping):
-    # These are the only dynamic fields used to prepare a successor. For an
-    # explicit full diagnostic read, _terminal_positions verifies all fields.
-    return MappingProxyType(dict(positions=tuple(map(tuple, positions)), ramp=ramp, damping=damping))
+def _xyz_digest(rows):
+    words = array("d", itertools.chain.from_iterable(rows))
+    if sys.byteorder != "little":
+        words.byteswap()
+    return hashlib.sha256(words).hexdigest()
+
+
+@dataclass(frozen=True)
+class _Coordinates:
+    rows: tuple
+    digest: str
+
+    @classmethod
+    def verified(cls, positions):
+        rows = _positions(positions, name="Patch coordinates")
+        return cls(rows, _xyz_digest(rows))
+
+
+def _select_verified(case, test, structural_count, fresh, latest, earlier):
+    """Canonical native-order sequence; predecessor IDs and V6 files are verified by prepare."""
+    auto_id = patch_auto_id(case, test, structural_test_count=structural_count)
+    proof = dict(case=case, test=test, requested_auto_id=auto_id, structural_test_count=structural_count,
+                 node_count=len(fresh.rows), fresh_sha256=fresh.digest, native_route="0x14099f260.c:2343-2501")
+    if test == 0:
+        return PatchWarmStart(fresh.rows, "fresh_test0",
+                              dict(proof, branch="fresh_test0", selected_sha256=fresh.digest, cache_used=False))
+    if latest is None or latest.row[1]["ordinal"] != auto_id - structural_count - 1:
+        raise ValueError("Latest terminal ID must be the immediate predecessor")
+    current = latest.coordinates
+    if len(current.rows) != len(fresh.rows):
+        raise ValueError("Latest terminal position count differs from reset mesh")
+    prior = earlier.coordinates if earlier is not None else None
+    index_valid = earlier is not None and earlier.row[1]["ordinal"] == latest.row[1]["ordinal"] - 1
+    shape_valid = prior is not None and len(prior.rows) == len(fresh.rows)
+    if index_valid and shape_valid:
+        # Keep the separate binary64 multiplication and subtraction, including signed zeros.
+        rows = tuple((2.0 * a[0] - b[0], 2.0 * a[1] - b[1], 2.0 * a[2] - b[2])
+                     for a, b in zip(current.rows, prior.rows, strict=True))
+        if not all(map(math.isfinite, itertools.chain.from_iterable(rows))):
+            raise ValueError("Extrapolated Patch position is nonfinite")
+        branch, selected = "extrapolated_two_terminal", _Coordinates(rows, _xyz_digest(rows))
+    else:
+        branch = "restored_latest_test1" if test == 1 else "restored_latest_cache_fallback"
+        selected = current
+    proof.update(branch=branch, cache_used=True, latest_auto_id=auto_id - 1, latest_sha256=current.digest,
+                 previous_auto_id=structural_count + earlier.row[1]["ordinal"] if earlier else None,
+                 previous_sha256=prior.digest if prior else None, cache_index_valid=index_valid,
+                 cache_shape_valid=shape_valid, selected_sha256=selected.digest)
+    return PatchWarmStart(selected.rows, branch, proof)
 
 
 @dataclass(frozen=True)
@@ -54,6 +104,13 @@ class _Terminal:
     row: tuple
     state: object
     fingerprints: tuple
+    coordinates: _Coordinates
+
+    @classmethod
+    def verified(cls, row, positions, ramp, damping, fingerprints):
+        coordinates = _Coordinates.verified(positions)
+        state = MappingProxyType(dict(positions=coordinates.rows, ramp=ramp, damping=damping))
+        return cls(row, state, fingerprints, coordinates)
 
 
 @dataclass(frozen=True)
@@ -102,6 +159,7 @@ class ResidentGridPatch:
         self._identity = json.dumps(self.source.identity, sort_keys=True)
         self._base = json.dumps(self.source.base, sort_keys=True)
         self._terminals = {}
+        self._fresh_origin = self._fresh_coordinates = None
         self._published_fingerprints = {}
         self._packed_meshes = OrderedDict()
         self._bulk = None
@@ -164,8 +222,8 @@ class ResidentGridPatch:
             state = legacy._terminal_positions(row, self.source)
             if _fingerprints(path, row[2]) != before:
                 raise ValueError("Terminal files changed during admission")
-            retained = _Terminal((row[0], _freeze(row[1]), row[2], _freeze(row[3])),
-                                 _terminal_start(state["positions"], state["ramp"], state["damping"]), before)
+            retained = _Terminal.verified((row[0], _freeze(row[1]), row[2], _freeze(row[3])),
+                state["positions"], state["ramp"], state["damping"], before)
             self.stats["terminal_decodes"] += 1
         link = dict(report=str(path), reportSha256=retained.fingerprints[0],
                     manifestSha256=retained.row[1]["checkpointManifestSha256"])
@@ -210,7 +268,7 @@ class ResidentGridPatch:
             raise ValueError("Published terminal files changed before cache admission")
         self._published_fingerprints[path] = stamps
         frozen = (path, _freeze(row[1]), row[2], _freeze(row[3]))
-        self._retain(_Terminal(frozen, _terminal_start(state.positions, state.ramp, state.damping), stamps))
+        self._retain(_Terminal.verified(frozen, state.positions, state.ramp, state.damping, stamps))
         self.stats["terminal_publications"] += 1
         if self.equilibrium is not None:
             self.equilibrium.remember_terminal(self, path, report, report_sha)
@@ -221,28 +279,20 @@ class ResidentGridPatch:
             raise ValueError("A consecutive Patch predecessor link is required")
         return self.terminal(link["report"], expected_link=link)
 
-    def _test_inputs(self, ordinal, base, positions=None, earlier_positions=None):
-        source = self.source
+    def _test_inputs(self, ordinal, base):
         case, test = divmod(ordinal, legacy.TESTS_PER_CASE)
         prepared, settings, sweep = self._preparation.prepare(base, case=case, test=test,
             normal=legacy.PLANE_NORMAL)
         self.stats['preparation_hits'] = self._preparation.hits
         self.stats['preparation_misses'] = self._preparation.misses
-        count = source.identity["structuralTests"]
-        cache = None
-        if test:
-            cache = legacy.PatchPositionCache(count + ordinal - 1, positions,
-                count + ordinal - 2 if earlier_positions is not None else None, earlier_positions)
-        selected = legacy.select_patch_start_positions(case=case, test=test,
-            structural_test_count=count, fresh_positions=prepared.state.positions, cache=cache)
-        return prepared, settings, sweep, selected
+        return prepared, settings, sweep
 
     def prepare_case_proposal(self, ordinal, latest, earlier):
         """Prepare local C work from the source grid and the same case's solved tests."""
         self._check_source()
         if self._resident is not None or not 0 <= ordinal < legacy.TOTAL:
             raise ValueError("A proposal needs an idle workspace and a valid Patch test")
-        _, test = divmod(ordinal, legacy.TESTS_PER_CASE)
+        case, test = divmod(ordinal, legacy.TESTS_PER_CASE)
         if (latest is None) != (test == 0) or (earlier is None) != (test < 2):
             raise ValueError("A proposal needs its own consecutive same-case endpoints")
         base = self.source.base
@@ -250,9 +300,12 @@ class ResidentGridPatch:
         if latest is not None:
             base = {**base, "ramp": latest.state.ramp, "damping": latest.state.damping}
             history = latest.history
-        prepared, settings, sweep, selected = self._test_inputs(ordinal, base,
-            latest.state.positions if latest is not None else None,
-            earlier.state.positions if earlier is not None else None)
+        prepared, settings, sweep = self._test_inputs(ordinal, base)
+        count = self.source.identity["structuralTests"]
+        cache = None if latest is None else legacy.PatchPositionCache(count + ordinal - 1, latest.state.positions,
+            count + ordinal - 2 if earlier is not None else None, earlier.state.positions if earlier is not None else None)
+        selected = legacy.select_patch_start_positions(case=case, test=test,
+            structural_test_count=count, fresh_positions=prepared.state.positions, cache=cache)
         # An empty provenance means this preparation cannot publish a V6.
         self._prepared = PreparedContact(prepared, settings, sweep,
             replace(prepared.state, positions=selected.positions), history, {},
@@ -290,8 +343,14 @@ class ResidentGridPatch:
         earlier = self._linked(previous.row[1]["provenance"]["previous"]) if test >= 2 else None
         if earlier and earlier.row[1]["ordinal"] != ordinal - 2:
             raise ValueError("Warm position cache is not consecutive")
-        prepared, settings, sweep, selected = self._test_inputs(ordinal, base,
-            previous.state["positions"] if test else None, earlier.state["positions"] if earlier else None)
+        prepared, settings, sweep = self._test_inputs(ordinal, base)
+        fresh = prepared.state.positions
+        if self._fresh_coordinates is None or self._fresh_origin is not fresh:
+            self._fresh_coordinates = _Coordinates.verified(fresh)
+            # Only exact immutable source tuples may reuse a previous validation.
+            self._fresh_origin = fresh if type(fresh) is tuple and all(type(row) is tuple for row in fresh) else None
+        selected = _select_verified(case, test, source.identity["structuralTests"],
+                                    self._fresh_coordinates, previous, earlier)
         # Source preparation can take time; recheck the files supplying ancestry
         # before emitting its unchanged legacy link/provenance.
         if previous:
