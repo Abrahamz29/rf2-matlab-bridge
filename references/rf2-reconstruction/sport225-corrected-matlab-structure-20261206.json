@@ -1,0 +1,568 @@
+{
+  "schemaVersion": 1,
+  "kind": "sport225_corrected_matlab_native_structure_comparison",
+  "inputs": {
+    "sourceTgm": {
+      "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\sport225-grid-structure-20261206\\sport225-2x2x2-uncalculated.tgm",
+      "sha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1"
+    },
+    "matlabRequest": {
+      "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\corrected-production-20261206\\matlab-job\\tpcb0d7c73_f15b_43bc_b679_81c076ec9100\\request.json",
+      "sha256": "0d9d06d1598a916e2e21c81a67eac32ee75ffb7384e6df8de7f8ade982ec75bf"
+    },
+    "matlabLauncher": {
+      "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\corrected-production-20261206\\launch_production.m",
+      "sha256": "4a2ebbc0741fa87824fed4114fe36fe195b4893127698cd3072cfeb2af10928e"
+    },
+    "matlabStructure": {
+      "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\corrected-production-20261206\\matlab-job\\tpcb0d7c73_f15b_43bc_b679_81c076ec9100\\structure.json",
+      "sha256": "47f3c6a96aacf71c711c4a2113d85ce97dfcfcfa32b725c7fbe52ddeed907f7c"
+    },
+    "matlabCheckpointManifest": {
+      "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\corrected-production-20261206\\matlab-job\\tpcb0d7c73_f15b_43bc_b679_81c076ec9100\\structure.checkpoint\\manifest.json",
+      "sha256": "2b6f6d57f3efc9d3af7c7b19536a5fadab4c8836fd6fbf9072ecdf57b93b04ce"
+    },
+    "dll": {
+      "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyrecore-calculated-20261206\\rf2_native_core.dll",
+      "sha256": "1484a375831651023ad30399b8b358a4c7f1ada8a0257c014ad3292b3c3a3ec1"
+    },
+    "independentCorrectedDiagnostic": {
+      "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\native-grid-benchmark-20261206\\getter-schedule-verification.json",
+      "sha256": "9829561a5490bd0143b8aac8b1dff0a2e2e25342fa282865a6a064d4b705267b"
+    },
+    "nativeLoaderTgm": {
+      "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\native-grid-benchmark-20261206\\spg8.tgm",
+      "sha256": "5a2aa309a6e7e17ed0002d91995c3505ee6852e2e7cce4766031000885c388e8"
+    },
+    "nativeSnapshotMetadata": {
+      "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\native-grid-benchmark-20261206\\durable-readonly\\completed-040.json",
+      "sha256": "56a4c4be0ca4d54dd6f4779de3b7b6066bd6cf624a353053265883b91e74a9d3"
+    },
+    "nativeSnapshotBinary": {
+      "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\native-grid-benchmark-20261206\\durable-readonly\\completed-040.bin",
+      "sha256": "7ece1321aa069e9a2dd95ebbf141cb1439a51b6e23ea3c32094fccb0d1d617e7"
+    },
+    "nativeIdentity": {
+      "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\native-grid-benchmark-20261206\\durable-readonly\\identity.json",
+      "sha256": "f59b11aae055c4c1dba03905cb70491c0552105c4ebaaea7892453e6df4a807b"
+    },
+    "nativeCompactLookupSha256": "e45e349aaaa0d2424242d92dd2c9185f7d0fbb6e81fb808b38ea8518984dffae",
+    "nativeOriginalStructuralLog": {
+      "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\native-grid-benchmark-20261206\\structural-native-live.log",
+      "sha256": "a55551a53b9a65ed0d924b07636dd4e865f0fabbf28aea06cfbe78898dc6efd8"
+    },
+    "fullNativeTimingEvidence": {
+      "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\native-grid-benchmark-20261206\\native-final-timing-coverage.json",
+      "sha256": "f873aa7db49ea54c840323a6bfdc66a8265558b61001b7444eaf6d65b11b0177"
+    },
+    "verifiedProductionComparison": {
+      "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\corrected-production-20261206\\matlab-structure-native-validated.json",
+      "sha256": "fce9ceb0900fb9eeb489847d61570d1680c8661f31911cf38477241cd9e77470"
+    },
+    "perFieldProductionComparison": {
+      "path": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\corrected-production-20261206\\matlab-structure-native-field-comparison.json",
+      "sha256": "ec3bb615242eb8db81268840265f55f3ecac53044e7efc21fc4502bf39b39f79"
+    }
+  },
+  "validation": {
+    "sourceStructureFresh": true,
+    "diagnosticIndependent": true,
+    "observationsBitwiseEqualToDiagnostic": 40,
+    "completedCount": 40,
+    "perTestCountsEqualToDiagnostic": 40,
+    "rawNativeCountMatches": 39,
+    "firstTestExtraNativeLoggedIterations": 26,
+    "nativeStructureIntegratorStepsFromController": 946500,
+    "nativeStructureLoggedIterations": 946526,
+    "matlabStructureSteps": 946500,
+    "finalDisplayCounter": 773,
+    "nativeDisplayCounterAtSnapshot": 773,
+    "nativeAllEightRecordsDifferFromLoaderSeed": true,
+    "nativeVolumeFieldsCompared": false
+  },
+  "timingSeconds": {
+    "matlabStructureWall": 1563.951628300012,
+    "matlabStructureCompute": 1562.3793443000177,
+    "diagnosticStructureWall": 1986.1175496000214,
+    "nativeStructuralLoggedInternal": 340.74943,
+    "nativeLoggedStructuralTests": 40,
+    "nativeStructuralWallObservationLower": 265.807012,
+    "nativeStructuralWallObservationUpper": 353.035205,
+    "nativeFullWallObserved": {
+      "startUtc": [
+        "2026-12-06T09:33:37.812Z",
+        "2026-12-06T09:33:38.299Z"
+      ],
+      "observedLower": 2563.256528,
+      "observedUpper": 2586.332555,
+      "autosaveUpper": 2584.510896
+    },
+    "nativeFullInternalCoverage": {
+      "timingRecords": 149,
+      "expectRecords": 150,
+      "lastLogged": 148,
+      "completeCoverage": false,
+      "coveredInternalAutomatedSeconds": 2481.47723,
+      "fullInternalAutomatedSeconds": null,
+      "coveredStructuralSeconds": 340.74943,
+      "coveredPatchSeconds": 2140.7278,
+      "coveredInternalIterationSeconds": 2456.28818,
+      "coveredLoggedIterations": 2476226,
+      "originalLiveLogSha256": "d365b5234bf18fe3aa62611eecf7a98e53ac1434b8e85385a36e82c69f6703a7",
+      "archivedLogSha256": "d365b5234bf18fe3aa62611eecf7a98e53ac1434b8e85385a36e82c69f6703a7",
+      "liveLogArchiveIdentical": true
+    }
+  },
+  "maxima": {
+    "profileCoordinatesMeters": 9.43689570931383e-16,
+    "profileDirections": 7.480127628411992e-14,
+    "baseline": 8.165172014562994e-16,
+    "diagonal": {
+      "point": 1,
+      "word": 19,
+      "row": 3,
+      "column": 3,
+      "native": 147762.90785294442,
+      "sourceMinusNative": 1.288705965038389,
+      "relativeToNative": 8.721444263406931e-06
+    },
+    "coupling": {
+      "point": 1,
+      "word": 18,
+      "row": 3,
+      "column": 0,
+      "native": -4883.923602946116,
+      "sourceMinusNative": 0.890033899100672,
+      "relativeToNative": 0.00018223747369098468
+    },
+    "profileWordsExact": 804,
+    "profileWordsCompared": 1568
+  },
+  "residual": {
+    "nativeAxialResponsesAreInferred": true,
+    "point1SourceMinusInferredNative": {
+      "Fx": {
+        "centerMeters": -2.179246366695864e-15,
+        "rotationRadians": 3.1090852548737447e-16
+      },
+      "Mx": {
+        "centerMeters": -1.8287553437708039e-09,
+        "rotationRadians": -8.432216799260893e-09
+      }
+    },
+    "point7SourceMinusInferredNative": {
+      "Fx": {
+        "centerMeters": 5.97167714583291e-15,
+        "rotationRadians": 9.474571734807702e-17
+      },
+      "Mx": {
+        "centerMeters": -8.86297017730958e-12,
+        "rotationRadians": -9.239226354471053e-12
+      }
+    },
+    "largestDiagonalAwayFromPoints1And7": 1.5827827155590057e-06,
+    "largestCouplingAwayFromPoints1And7": 1.1203974281670526e-07
+  },
+  "points": [
+    {
+      "point": 0,
+      "condition": {
+        "gauge_pressure": 234100.0,
+        "temperature": 353.15,
+        "rotation_squared": 0.0
+      },
+      "steps": [
+        20000,
+        48000,
+        30000,
+        12400,
+        12400
+      ],
+      "nativeLoggedSteps": [
+        20026,
+        48000,
+        30000,
+        12400,
+        12400
+      ],
+      "nativeAutomatedSeconds": [
+        2.03348,
+        4.95946,
+        3.09671,
+        16.6835,
+        16.3843
+      ],
+      "baselineMaxAbs": 3.1182558423656505e-19,
+      "profileCoordinateMaxAbsMeters": 0.0,
+      "profileDirectionMaxAbs": 0.0,
+      "profileBitwiseExact": 196,
+      "inverseMaxDiagonal": {
+        "word": 12,
+        "row": 0,
+        "column": 0,
+        "native": 479455.74441574625,
+        "sourceMinusNative": 1.5827827155590057e-06,
+        "relativeToNative": 3.301207116597901e-12
+      },
+      "inverseMaxCoupling": {
+        "word": 13,
+        "row": 0,
+        "column": 3,
+        "native": -6420.137457888766,
+        "sourceMinusNative": -3.417062544031069e-08,
+        "relativeToNative": 5.322413369564761e-12
+      },
+      "inverseOtherThanAxialBlockMaxAbs": 4.092726157978177e-12
+    },
+    {
+      "point": 1,
+      "condition": {
+        "gauge_pressure": 234100.0,
+        "temperature": 353.15,
+        "rotation_squared": 1600.0
+      },
+      "steps": [
+        22000,
+        47000,
+        29000,
+        12400,
+        12600
+      ],
+      "nativeLoggedSteps": [
+        22000,
+        47000,
+        29000,
+        12400,
+        12600
+      ],
+      "nativeAutomatedSeconds": [
+        2.32281,
+        4.79865,
+        3.00669,
+        16.5667,
+        16.8124
+      ],
+      "baselineMaxAbs": 4.440892098500626e-16,
+      "profileCoordinateMaxAbsMeters": 9.43689570931383e-16,
+      "profileDirectionMaxAbs": 5.312417172831374e-14,
+      "profileBitwiseExact": 3,
+      "inverseMaxDiagonal": {
+        "word": 19,
+        "row": 3,
+        "column": 3,
+        "native": 147762.90785294442,
+        "sourceMinusNative": 1.288705965038389,
+        "relativeToNative": 8.721444263406931e-06
+      },
+      "inverseMaxCoupling": {
+        "word": 18,
+        "row": 3,
+        "column": 0,
+        "native": -4883.923602946116,
+        "sourceMinusNative": 0.890033899100672,
+        "relativeToNative": 0.00018223747369098468
+      },
+      "inverseOtherThanAxialBlockMaxAbs": 2.293594567742696e-12
+    },
+    {
+      "point": 2,
+      "condition": {
+        "gauge_pressure": 234100.0,
+        "temperature": 363.15,
+        "rotation_squared": 0.0
+      },
+      "steps": [
+        15000,
+        48000,
+        25000,
+        12500,
+        12800
+      ],
+      "nativeLoggedSteps": [
+        15000,
+        48000,
+        25000,
+        12500,
+        12800
+      ],
+      "nativeAutomatedSeconds": [
+        1.56418,
+        4.92986,
+        2.55862,
+        16.5552,
+        16.9503
+      ],
+      "baselineMaxAbs": 2.0816681711721685e-17,
+      "profileCoordinateMaxAbsMeters": 0.0,
+      "profileDirectionMaxAbs": 0.0,
+      "profileBitwiseExact": 196,
+      "inverseMaxDiagonal": {
+        "word": 19,
+        "row": 3,
+        "column": 3,
+        "native": 118839.94426368256,
+        "sourceMinusNative": 7.275957614183426e-11,
+        "relativeToNative": 6.1224848759938e-16
+      },
+      "inverseMaxCoupling": {
+        "word": 13,
+        "row": 0,
+        "column": 3,
+        "native": -5797.157704950994,
+        "sourceMinusNative": -1.0913936421275139e-11,
+        "relativeToNative": 1.882635763376632e-15
+      },
+      "inverseOtherThanAxialBlockMaxAbs": 7.275957614183426e-12
+    },
+    {
+      "point": 3,
+      "condition": {
+        "gauge_pressure": 234100.0,
+        "temperature": 363.15,
+        "rotation_squared": 1600.0
+      },
+      "steps": [
+        25000,
+        43000,
+        30000,
+        12200,
+        12400
+      ],
+      "nativeLoggedSteps": [
+        25000,
+        43000,
+        30000,
+        12200,
+        12400
+      ],
+      "nativeAutomatedSeconds": [
+        2.57794,
+        4.44613,
+        3.05417,
+        16.5907,
+        16.4812
+      ],
+      "baselineMaxAbs": 8.165172014562994e-16,
+      "profileCoordinateMaxAbsMeters": 7.216449660063518e-16,
+      "profileDirectionMaxAbs": 6.011857678345223e-14,
+      "profileBitwiseExact": 5,
+      "inverseMaxDiagonal": {
+        "word": 12,
+        "row": 0,
+        "column": 0,
+        "native": 480332.0008156922,
+        "sourceMinusNative": 4.2747706174850464e-07,
+        "relativeToNative": 8.899616536532437e-13
+      },
+      "inverseMaxCoupling": {
+        "word": 13,
+        "row": 0,
+        "column": 3,
+        "native": -7371.862022313825,
+        "sourceMinusNative": 6.560094334417954e-08,
+        "relativeToNative": 8.898829514932945e-12
+      },
+      "inverseOtherThanAxialBlockMaxAbs": 1.4551915228366852e-11
+    },
+    {
+      "point": 4,
+      "condition": {
+        "gauge_pressure": 245100.0,
+        "temperature": 353.15,
+        "rotation_squared": 0.0
+      },
+      "steps": [
+        15000,
+        46000,
+        23000,
+        12400,
+        12200
+      ],
+      "nativeLoggedSteps": [
+        15000,
+        46000,
+        23000,
+        12400,
+        12200
+      ],
+      "nativeAutomatedSeconds": [
+        1.55827,
+        4.73154,
+        2.38736,
+        16.52,
+        16.3651
+      ],
+      "baselineMaxAbs": 2.964334073981783e-19,
+      "profileCoordinateMaxAbsMeters": 0.0,
+      "profileDirectionMaxAbs": 0.0,
+      "profileBitwiseExact": 196,
+      "inverseMaxDiagonal": {
+        "word": 12,
+        "row": 0,
+        "column": 0,
+        "native": 487394.17235316586,
+        "sourceMinusNative": -7.721246220171452e-07,
+        "relativeToNative": 1.5841892780319572e-12
+      },
+      "inverseMaxCoupling": {
+        "word": 13,
+        "row": 0,
+        "column": 3,
+        "native": -6793.378803472233,
+        "sourceMinusNative": 1.1203974281670526e-07,
+        "relativeToNative": 1.6492491594821636e-11
+      },
+      "inverseOtherThanAxialBlockMaxAbs": 9.094947017729282e-13
+    },
+    {
+      "point": 5,
+      "condition": {
+        "gauge_pressure": 245100.0,
+        "temperature": 353.15,
+        "rotation_squared": 1600.0
+      },
+      "steps": [
+        23000,
+        42000,
+        29000,
+        12200,
+        12200
+      ],
+      "nativeLoggedSteps": [
+        23000,
+        42000,
+        29000,
+        12200,
+        12200
+      ],
+      "nativeAutomatedSeconds": [
+        2.44799,
+        4.32135,
+        3.01864,
+        16.2751,
+        16.3243
+      ],
+      "baselineMaxAbs": 4.440892098500626e-16,
+      "profileCoordinateMaxAbsMeters": 9.43689570931383e-16,
+      "profileDirectionMaxAbs": 7.480127628411992e-14,
+      "profileBitwiseExact": 2,
+      "inverseMaxDiagonal": {
+        "word": 12,
+        "row": 0,
+        "column": 0,
+        "native": 498685.30573653296,
+        "sourceMinusNative": -2.4959444999694824e-07,
+        "relativeToNative": 5.005049218931965e-13
+      },
+      "inverseMaxCoupling": {
+        "word": 18,
+        "row": 3,
+        "column": 0,
+        "native": -5282.38672991588,
+        "sourceMinusNative": 5.04942363477312e-08,
+        "relativeToNative": 9.558981371387645e-12
+      },
+      "inverseOtherThanAxialBlockMaxAbs": 2.7284841053187847e-12
+    },
+    {
+      "point": 6,
+      "condition": {
+        "gauge_pressure": 245100.0,
+        "temperature": 363.15,
+        "rotation_squared": 0.0
+      },
+      "steps": [
+        13000,
+        44000,
+        31000,
+        12300,
+        12300
+      ],
+      "nativeLoggedSteps": [
+        13000,
+        44000,
+        31000,
+        12300,
+        12300
+      ],
+      "nativeAutomatedSeconds": [
+        1.33176,
+        4.58039,
+        3.19046,
+        16.3549,
+        16.2212
+      ],
+      "baselineMaxAbs": 3.4936510838575283e-19,
+      "profileCoordinateMaxAbsMeters": 0.0,
+      "profileDirectionMaxAbs": 0.0,
+      "profileBitwiseExact": 196,
+      "inverseMaxDiagonal": {
+        "word": 19,
+        "row": 3,
+        "column": 3,
+        "native": 124252.97517633329,
+        "sourceMinusNative": -5.820766091346741e-11,
+        "relativeToNative": 4.684609026935746e-16
+      },
+      "inverseMaxCoupling": {
+        "word": 13,
+        "row": 0,
+        "column": 3,
+        "native": -6412.384605362553,
+        "sourceMinusNative": -4.547473508864641e-12,
+        "relativeToNative": 7.091704239108923e-16
+      },
+      "inverseOtherThanAxialBlockMaxAbs": 7.275957614183426e-12
+    },
+    {
+      "point": 7,
+      "condition": {
+        "gauge_pressure": 245100.0,
+        "temperature": 363.15,
+        "rotation_squared": 1600.0
+      },
+      "steps": [
+        24000,
+        47000,
+        30000,
+        12100,
+        12100
+      ],
+      "nativeLoggedSteps": [
+        24000,
+        47000,
+        30000,
+        12100,
+        12100
+      ],
+      "nativeAutomatedSeconds": [
+        2.47669,
+        4.84844,
+        3.12024,
+        16.2474,
+        16.0553
+      ],
+      "baselineMaxAbs": 4.440892098500626e-16,
+      "profileCoordinateMaxAbsMeters": 7.216449660063518e-16,
+      "profileDirectionMaxAbs": 6.283862319378386e-14,
+      "profileBitwiseExact": 10,
+      "inverseMaxDiagonal": {
+        "word": 19,
+        "row": 3,
+        "column": 3,
+        "native": 138852.51906218842,
+        "sourceMinusNative": 0.0011939902324229479,
+        "relativeToNative": 8.598981426388028e-09
+      },
+      "inverseMaxCoupling": {
+        "word": 18,
+        "row": 3,
+        "column": 0,
+        "native": -4282.984890093752,
+        "sourceMinusNative": 0.004263039000761637,
+        "relativeToNative": 9.953429932993112e-07
+      },
+      "inverseOtherThanAxialBlockMaxAbs": 7.275957614183426e-12
+    }
+  ]
+}

@@ -38,15 +38,16 @@ def dry_terrain(text: str):
     return fields, 'Realtime DryTerrainEffect'
 
 
-def controls(tgm: Path) -> dict:
+def controls(tgm: Path, *, patch_cases=None) -> dict:
     text = tgm.read_text(encoding='latin-1')
     # The R1 text has no assignments for InclinationExtrapolation or
     # DryTerrainEffect. 0b2580 establishes their exact constructor defaults.
     dry, dry_origin = dry_terrain(text)
     inclination = scalar(text, 'InclinationExtrapolation', default=1.0)
     deflection_step = scalar(text, 'DeflectionStepSize')
-    patch = inspect(tgm)['patch_cases']
-    mid, = (case for case in patch if case['name'] == 'MID')
+    if patch_cases is None:
+        patch_cases = inspect(tgm)['patch_cases']
+    mid, = (case for case in patch_cases if case['name'] == 'MID')
     angular_step = mid['r_f64'][1]
     if deflection_step <= 0 or angular_step <= 0:
         raise ValueError('Positive PatchV1 depth/angular step required')

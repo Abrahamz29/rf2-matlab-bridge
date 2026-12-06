@@ -18,6 +18,10 @@ function [result, bericht] = tyreTest(model, programme, options)
 % 'hybrid_c_friction' adds the C WLF and pressure-factor kernels.
 % 'hybrid_c_sector' executes the sector frame over the raw state in C.
 % 'hybrid_c_force' also executes the entire ordered contact force phase in C.
+% 'native_c_r1_series' runs the R1 series in a single rf2NativeCore MEX call.
+% Pass the MEX file as options.nativeLibrary. With options.preparedSeries,
+% tyreTest reuses a prepared series and executes without starting Python.
+% Set options.returnTrajectory=false to return only the native summaries.
 %
 % Programme units are SI: nominal_radius_m, deflection_m (UI radius minus
 % prescribed hub height), longitudinal_velocity_m_s, lateral_velocity_m_s,
@@ -61,6 +65,10 @@ if isstruct(model)
 end
 if ~(ischar(model) || (isstring(model) && isscalar(model))) || ~isfile(model)
     error('tyreTest:Model','An existing TGM path is required.');
+end
+if isfield(options,'backend') && isequal(string(options.backend),"native_c_r1_series")
+    [result, bericht] = rf2RunR1Series(model,programme,options);
+    return
 end
 allowed = {'backend','nativeLibrary','pythonExecutable','calculatedPolicy'};
 unknown = setdiff(fieldnames(options),allowed);

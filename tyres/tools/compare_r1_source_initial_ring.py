@@ -24,6 +24,13 @@ def source_initial_state(tgm: Path, *, rotation_counter: int,
                          gauge_pressure_pa=150000.0, temperature_k=298.15):
     constants = source_constants(tgm, gauge_pressure_pa=gauge_pressure_pa,
                                   temperature_k=temperature_k)
+    return ring_from_constants(constants, rotation_counter=rotation_counter,
+        nominal_radius_m=nominal_radius_m, deflection_m=deflection_m,
+        longitudinal_velocity_m_s=longitudinal_velocity_m_s, slip_ratio=slip_ratio)
+
+
+def ring_from_constants(constants, *, rotation_counter, nominal_radius_m, deflection_m,
+                        longitudinal_velocity_m_s, slip_ratio):
     if nominal_radius_m <= 0 or not all(map(math.isfinite, (
             nominal_radius_m, deflection_m, longitudinal_velocity_m_s, slip_ratio))):
         raise ValueError('Finite driven-wheel scene and positive nominal radius required')

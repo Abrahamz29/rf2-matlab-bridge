@@ -11,8 +11,8 @@ from pathlib import Path
 import math
 import struct
 
-from runtime_r1_engine_v3 import (from_tgm as from_tgm_v3, advance,
-                                  straight_hub_motion)
+from runtime_r1_engine_v3 import (from_tgm as from_tgm_v3, from_prepared as from_prepared_v3,
+                                  advance, straight_hub_motion)
 from tyres.reconstruction.runtime_r1_scenario import R1OperatingPoint
 from tyres.reconstruction.tgm_input import strict_numbers
 
@@ -30,6 +30,14 @@ def _history_table(model) -> tuple[float, ...]:
 
 def from_tgm(tgm: Path, *, scenario: R1OperatingPoint = R1OperatingPoint(),
              **kwargs):
+    return _constructor_history(*from_tgm_v3(tgm, scenario=scenario, **kwargs))
+
+
+def from_prepared(prepared, **kwargs):
+    return _constructor_history(*from_prepared_v3(prepared, **kwargs))
+
+
+def _constructor_history(scene, state):
     """Build from TGM/scene, then perform the native constructor warm writes.
 
     `9ae430.c:948` first zeros pool history; `:1122–1132` copies the TGM
@@ -38,7 +46,7 @@ def from_tgm(tgm: Path, *, scenario: R1OperatingPoint = R1OperatingPoint(),
     each of the 72×7 contact histories when wear is enabled. The R1 initial
     sector temperatures are uniform and equal to the declared gas start K.
     """
-    scene, state = from_tgm_v3(tgm, scenario=scenario, **kwargs)
+    scenario = scene.scenario
     table = _history_table(scene.force.model)
     header = bytearray(state.header)
     struct.pack_into('<32d', header, 0xb68, *table)

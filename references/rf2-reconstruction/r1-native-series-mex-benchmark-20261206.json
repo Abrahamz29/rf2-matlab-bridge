@@ -1,0 +1,518 @@
+{
+  "schema": 1,
+  "measuredDate": "2026-12-06",
+  "matlabVersion": "25.2.0.3177638 (R2025b) Update 5",
+  "sourceTgmSha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "nativeArtifacts": {
+    "rf2_native_core.dll": "1933a4abcb82301049e496ba79f4cec9202f9ca4eaa427835bb6e23f94ad5833",
+    "rf2NativeCore.mexw64": "0b7efad92a6dff2dd9413e4151a9064766f500d015875b5859f087e457b87cb9"
+  },
+  "physicalSteps": 481,
+  "samplePhysicalSteps": [
+    2,
+    481
+  ],
+  "configuredOneCaseWithPreparedPackage": [
+    {
+      "solveSeconds": 0.046801399905234575,
+      "setupSeconds": 2.5800021830946207e-05,
+      "matlabSeconds": 1.8187008,
+      "physicsSeconds": 0.04658149980241433,
+      "trajectorySeconds": 0.0002199001028202474,
+      "jsonEncodeSeconds": 0,
+      "jsonWriteSeconds": 0,
+      "matlabJsonReadSeconds": 0,
+      "matlabPreparationSeconds": 1.7337415,
+      "nativeModelSetupSeconds": 0.000139,
+      "mexMaterializationSeconds": 0.000114,
+      "matlabMexSeconds": 0.0523683,
+      "preparationCacheHit": false,
+      "meanForceNativeXYZ_N": [
+        -0.038374862319782155,
+        2066.3218502647574,
+        -1768.0791679003112
+      ],
+      "meanTorqueNativeXYZ_Nm": [
+        496.09405785781735,
+        0.2772294240333657,
+        0.026652765531142278
+      ],
+      "meanHubForceNativeXYZ_N": [
+        -0.03544758883540563,
+        2071.3350115746903,
+        -1768.751538440182
+      ],
+      "meanHubTorqueNativeXYZ_Nm": [
+        497.55467858302114,
+        0.27955867145371227,
+        0.03196225427476239
+      ]
+    },
+    {
+      "solveSeconds": 0.045333300018683076,
+      "setupSeconds": 2.5699962861835957e-05,
+      "matlabSeconds": 0.0637673,
+      "physicsSeconds": 0.04510049970122054,
+      "trajectorySeconds": 0.0002328003174625337,
+      "jsonEncodeSeconds": 0,
+      "jsonWriteSeconds": 0,
+      "matlabJsonReadSeconds": 0,
+      "matlabPreparationSeconds": 0.0135006,
+      "nativeModelSetupSeconds": 9.2e-05,
+      "mexMaterializationSeconds": 8.1e-05,
+      "matlabMexSeconds": 0.0479133,
+      "preparationCacheHit": true,
+      "meanForceNativeXYZ_N": [
+        -0.038374862319782155,
+        2066.3218502647574,
+        -1768.0791679003112
+      ],
+      "meanTorqueNativeXYZ_Nm": [
+        496.09405785781735,
+        0.2772294240333657,
+        0.026652765531142278
+      ],
+      "meanHubForceNativeXYZ_N": [
+        -0.03544758883540563,
+        2071.3350115746903,
+        -1768.751538440182
+      ],
+      "meanHubTorqueNativeXYZ_Nm": [
+        497.55467858302114,
+        0.27955867145371227,
+        0.03196225427476239
+      ]
+    },
+    {
+      "solveSeconds": 0.04381900007138029,
+      "setupSeconds": 2.1899992134422064e-05,
+      "matlabSeconds": 0.0655705,
+      "physicsSeconds": 0.04361170023912564,
+      "trajectorySeconds": 0.0002072998322546482,
+      "jsonEncodeSeconds": 0,
+      "jsonWriteSeconds": 0,
+      "matlabJsonReadSeconds": 0,
+      "matlabPreparationSeconds": 0.0179065,
+      "nativeModelSetupSeconds": 0.000101,
+      "mexMaterializationSeconds": 7.3e-05,
+      "matlabMexSeconds": 0.0463651,
+      "preparationCacheHit": true,
+      "meanForceNativeXYZ_N": [
+        -0.038374862319782155,
+        2066.3218502647574,
+        -1768.0791679003112
+      ],
+      "meanTorqueNativeXYZ_Nm": [
+        496.09405785781735,
+        0.2772294240333657,
+        0.026652765531142278
+      ],
+      "meanHubForceNativeXYZ_N": [
+        -0.03544758883540563,
+        2071.3350115746903,
+        -1768.751538440182
+      ],
+      "meanHubTorqueNativeXYZ_Nm": [
+        497.55467858302114,
+        0.27955867145371227,
+        0.03196225427476239
+      ]
+    },
+    {
+      "solveSeconds": 0.045782099943608046,
+      "setupSeconds": 1.8600025214254856e-05,
+      "matlabSeconds": 0.0621707,
+      "physicsSeconds": 0.04531820019474253,
+      "trajectorySeconds": 0.000463899748865515,
+      "jsonEncodeSeconds": 0,
+      "jsonWriteSeconds": 0,
+      "matlabJsonReadSeconds": 0,
+      "matlabPreparationSeconds": 0.0117486,
+      "nativeModelSetupSeconds": 8.4e-05,
+      "mexMaterializationSeconds": 7.2e-05,
+      "matlabMexSeconds": 0.0481995,
+      "preparationCacheHit": true,
+      "meanForceNativeXYZ_N": [
+        -0.038374862319782155,
+        2066.3218502647574,
+        -1768.0791679003112
+      ],
+      "meanTorqueNativeXYZ_Nm": [
+        496.09405785781735,
+        0.2772294240333657,
+        0.026652765531142278
+      ],
+      "meanHubForceNativeXYZ_N": [
+        -0.03544758883540563,
+        2071.3350115746903,
+        -1768.751538440182
+      ],
+      "meanHubTorqueNativeXYZ_Nm": [
+        497.55467858302114,
+        0.27955867145371227,
+        0.03196225427476239
+      ]
+    },
+    {
+      "solveSeconds": 0.038354899908881634,
+      "setupSeconds": 2.0499981474131346e-05,
+      "matlabSeconds": 0.0631927,
+      "physicsSeconds": 0.03818260005209595,
+      "trajectorySeconds": 0.00017229985678568482,
+      "jsonEncodeSeconds": 0,
+      "jsonWriteSeconds": 0,
+      "matlabJsonReadSeconds": 0,
+      "matlabPreparationSeconds": 0.0162094,
+      "nativeModelSetupSeconds": 9.2e-05,
+      "mexMaterializationSeconds": 7.4e-05,
+      "matlabMexSeconds": 0.0410049,
+      "preparationCacheHit": true,
+      "meanForceNativeXYZ_N": [
+        -0.038374862319782155,
+        2066.3218502647574,
+        -1768.0791679003112
+      ],
+      "meanTorqueNativeXYZ_Nm": [
+        496.09405785781735,
+        0.2772294240333657,
+        0.026652765531142278
+      ],
+      "meanHubForceNativeXYZ_N": [
+        -0.03544758883540563,
+        2071.3350115746903,
+        -1768.751538440182
+      ],
+      "meanHubTorqueNativeXYZ_Nm": [
+        497.55467858302114,
+        0.27955867145371227,
+        0.03196225427476239
+      ]
+    },
+    {
+      "solveSeconds": 0.04184540011920035,
+      "setupSeconds": 2.169999061152339e-05,
+      "matlabSeconds": 0.0523255,
+      "physicsSeconds": 0.041658700443804264,
+      "trajectorySeconds": 0.00018669967539608479,
+      "jsonEncodeSeconds": 0,
+      "jsonWriteSeconds": 0,
+      "matlabJsonReadSeconds": 0,
+      "matlabPreparationSeconds": 0.0075226,
+      "nativeModelSetupSeconds": 6.9e-05,
+      "mexMaterializationSeconds": 6.8e-05,
+      "matlabMexSeconds": 0.0442084,
+      "preparationCacheHit": true,
+      "meanForceNativeXYZ_N": [
+        -0.038374862319782155,
+        2066.3218502647574,
+        -1768.0791679003112
+      ],
+      "meanTorqueNativeXYZ_Nm": [
+        496.09405785781735,
+        0.2772294240333657,
+        0.026652765531142278
+      ],
+      "meanHubForceNativeXYZ_N": [
+        -0.03544758883540563,
+        2071.3350115746903,
+        -1768.751538440182
+      ],
+      "meanHubTorqueNativeXYZ_Nm": [
+        497.55467858302114,
+        0.27955867145371227,
+        0.03196225427476239
+      ]
+    },
+    {
+      "solveSeconds": 0.04428260010899976,
+      "setupSeconds": 2.0099978428333998e-05,
+      "matlabSeconds": 0.0550866,
+      "physicsSeconds": 0.044050700147636235,
+      "trajectorySeconds": 0.0002318999613635242,
+      "jsonEncodeSeconds": 0,
+      "jsonWriteSeconds": 0,
+      "matlabJsonReadSeconds": 0,
+      "matlabPreparationSeconds": 0.007766,
+      "nativeModelSetupSeconds": 0.00011,
+      "mexMaterializationSeconds": 0.000106,
+      "matlabMexSeconds": 0.0468594,
+      "preparationCacheHit": true,
+      "meanForceNativeXYZ_N": [
+        -0.038374862319782155,
+        2066.3218502647574,
+        -1768.0791679003112
+      ],
+      "meanTorqueNativeXYZ_Nm": [
+        496.09405785781735,
+        0.2772294240333657,
+        0.026652765531142278
+      ],
+      "meanHubForceNativeXYZ_N": [
+        -0.03544758883540563,
+        2071.3350115746903,
+        -1768.751538440182
+      ],
+      "meanHubTorqueNativeXYZ_Nm": [
+        497.55467858302114,
+        0.27955867145371227,
+        0.03196225427476239
+      ]
+    }
+  ],
+  "configuredOneCaseFromSourceThenCached": [
+    {
+      "solveSeconds": 0.04958390002138913,
+      "setupSeconds": 2.440001117065549e-05,
+      "matlabSeconds": 1.1738018,
+      "physicsSeconds": 0.04933469998650253,
+      "trajectorySeconds": 0.0002492000348865986,
+      "jsonEncodeSeconds": 0,
+      "jsonWriteSeconds": 0,
+      "matlabJsonReadSeconds": 0,
+      "matlabPreparationSeconds": 1.1211632,
+      "nativeModelSetupSeconds": 0.000167,
+      "mexMaterializationSeconds": 6.8e-05,
+      "matlabMexSeconds": 0.0519795,
+      "preparationCacheHit": false,
+      "meanForceNativeXYZ_N": [
+        -0.038374862319782155,
+        2066.3218502647574,
+        -1768.0791679003112
+      ],
+      "meanTorqueNativeXYZ_Nm": [
+        496.09405785781735,
+        0.2772294240333657,
+        0.026652765531142278
+      ],
+      "meanHubForceNativeXYZ_N": [
+        -0.03544758883540563,
+        2071.3350115746903,
+        -1768.751538440182
+      ],
+      "meanHubTorqueNativeXYZ_Nm": [
+        497.55467858302114,
+        0.27955867145371227,
+        0.03196225427476239
+      ]
+    },
+    {
+      "solveSeconds": 0.03919140010839328,
+      "setupSeconds": 1.7600017599761486e-05,
+      "matlabSeconds": 0.0494747,
+      "physicsSeconds": 0.03901870007393882,
+      "trajectorySeconds": 0.0001727000344544649,
+      "jsonEncodeSeconds": 0,
+      "jsonWriteSeconds": 0,
+      "matlabJsonReadSeconds": 0,
+      "matlabPreparationSeconds": 0.0061923,
+      "nativeModelSetupSeconds": 0.00011,
+      "mexMaterializationSeconds": 0.000136,
+      "matlabMexSeconds": 0.0416546,
+      "preparationCacheHit": true,
+      "meanForceNativeXYZ_N": [
+        -0.038374862319782155,
+        2066.3218502647574,
+        -1768.0791679003112
+      ],
+      "meanTorqueNativeXYZ_Nm": [
+        496.09405785781735,
+        0.2772294240333657,
+        0.026652765531142278
+      ],
+      "meanHubForceNativeXYZ_N": [
+        -0.03544758883540563,
+        2071.3350115746903,
+        -1768.751538440182
+      ],
+      "meanHubTorqueNativeXYZ_Nm": [
+        497.55467858302114,
+        0.27955867145371227,
+        0.03196225427476239
+      ]
+    }
+  ],
+  "configuredFiveCasePreparedSeries": [
+    {
+      "matlabSeconds": 0.2755739,
+      "preparationSeconds": 0.053082,
+      "mexSeconds": 0.2151932,
+      "sharedModelSetupSeconds": 8.5e-05,
+      "caseSetupSeconds": 0.00023010000586509705,
+      "physicsSeconds": 0.2055164998746477,
+      "trajectorySeconds": 0.0010028001270256937,
+      "materializationSeconds": 0.00029600000000000004,
+      "preparationCacheHit": false
+    },
+    {
+      "matlabSeconds": 0.260454,
+      "preparationSeconds": 0.0147881,
+      "mexSeconds": 0.2447844,
+      "sharedModelSetupSeconds": 8.9e-05,
+      "caseSetupSeconds": 0.00013770000077784061,
+      "physicsSeconds": 0.23180139838950709,
+      "trajectorySeconds": 0.0009218013728968799,
+      "materializationSeconds": 0.000291,
+      "preparationCacheHit": true
+    },
+    {
+      "matlabSeconds": 0.2562947,
+      "preparationSeconds": 0.0131935,
+      "mexSeconds": 0.2421001,
+      "sharedModelSetupSeconds": 8e-05,
+      "caseSetupSeconds": 0.00014279992319643497,
+      "physicsSeconds": 0.2320571998716332,
+      "trajectorySeconds": 0.0010196002549491823,
+      "materializationSeconds": 0.000607,
+      "preparationCacheHit": true
+    },
+    {
+      "matlabSeconds": 0.2571387,
+      "preparationSeconds": 0.0134581,
+      "mexSeconds": 0.2428235,
+      "sharedModelSetupSeconds": 9.4e-05,
+      "caseSetupSeconds": 0.0001406000228598714,
+      "physicsSeconds": 0.2337175002321601,
+      "trajectorySeconds": 0.0009310996974818408,
+      "materializationSeconds": 0.000239,
+      "preparationCacheHit": true
+    },
+    {
+      "matlabSeconds": 0.2565311,
+      "preparationSeconds": 0.0131335,
+      "mexSeconds": 0.2424654,
+      "sharedModelSetupSeconds": 8.5e-05,
+      "caseSetupSeconds": 0.00018770003225654364,
+      "physicsSeconds": 0.23187249951297417,
+      "trajectorySeconds": 0.0009318010415881872,
+      "materializationSeconds": 0.00029,
+      "preparationCacheHit": true
+    },
+    {
+      "matlabSeconds": 0.2790466,
+      "preparationSeconds": 0.0132384,
+      "mexSeconds": 0.2651864,
+      "sharedModelSetupSeconds": 9.1e-05,
+      "caseSetupSeconds": 0.00017980003030970693,
+      "physicsSeconds": 0.255650001054164,
+      "trajectorySeconds": 0.001042898918967694,
+      "materializationSeconds": 0.00026399999999999997,
+      "preparationCacheHit": true
+    }
+  ],
+  "pathManagedFiveCasePreparedSeries": [
+    {
+      "matlabSeconds": 0.3658786,
+      "preparationSeconds": 0.1110218,
+      "mexSeconds": 0.2079089,
+      "sharedModelSetupSeconds": 0.00011,
+      "caseSetupSeconds": 0.0001648000325076282,
+      "physicsSeconds": 0.19823740079300478,
+      "trajectorySeconds": 0.000995099195279181,
+      "materializationSeconds": 0.000298,
+      "preparationCacheHit": false
+    },
+    {
+      "matlabSeconds": 0.3182003,
+      "preparationSeconds": 0.0655561,
+      "mexSeconds": 0.213771,
+      "sharedModelSetupSeconds": 9.2e-05,
+      "caseSetupSeconds": 0.0001756999990902841,
+      "physicsSeconds": 0.20444130012765527,
+      "trajectorySeconds": 0.0009984999778680503,
+      "materializationSeconds": 0.00039499999999999995,
+      "preparationCacheHit": true
+    },
+    {
+      "matlabSeconds": 0.3102191,
+      "preparationSeconds": 0.0622812,
+      "mexSeconds": 0.21269,
+      "sharedModelSetupSeconds": 0.000116,
+      "caseSetupSeconds": 0.0002150000655092299,
+      "physicsSeconds": 0.2032879006001167,
+      "trajectorySeconds": 0.0010114992037415504,
+      "materializationSeconds": 0.000273,
+      "preparationCacheHit": true
+    },
+    {
+      "matlabSeconds": 0.3279195,
+      "preparationSeconds": 0.0702077,
+      "mexSeconds": 0.2182902,
+      "sharedModelSetupSeconds": 0.000124,
+      "caseSetupSeconds": 0.0001838000025600195,
+      "physicsSeconds": 0.20858879905426875,
+      "trajectorySeconds": 0.001120701082982123,
+      "materializationSeconds": 0.00039999999999999996,
+      "preparationCacheHit": true
+    },
+    {
+      "matlabSeconds": 0.3067846,
+      "preparationSeconds": 0.062654,
+      "mexSeconds": 0.2072861,
+      "sharedModelSetupSeconds": 0.000146,
+      "caseSetupSeconds": 0.0001832999405451119,
+      "physicsSeconds": 0.1964559002663009,
+      "trajectorySeconds": 0.0010569995502009988,
+      "materializationSeconds": 0.00031099999999999997,
+      "preparationCacheHit": true
+    },
+    {
+      "matlabSeconds": 0.2966295,
+      "preparationSeconds": 0.0614683,
+      "mexSeconds": 0.1998399,
+      "sharedModelSetupSeconds": 0.000116,
+      "caseSetupSeconds": 0.00023260008310899138,
+      "physicsSeconds": 0.19018509978195652,
+      "trajectorySeconds": 0.0008948998874984682,
+      "materializationSeconds": 0.000324,
+      "preparationCacheHit": true
+    }
+  ],
+  "all529CarriedFramesAndSamplesBitwiseExact": true,
+  "rawReferenceCases": [
+    {
+      "package": "tyres\\output\\tyrecore-r1-mex-preparation-20261206\\fixed481.prepared.json",
+      "case": 0,
+      "steps": 481,
+      "controlled_hub": false,
+      "raw_frames_exact": true,
+      "all_sample_bits_exact": true,
+      "series_trace_and_final_exact": true,
+      "header_sha256": "481828cedd408dc947e6f1d568afd06dc0d2cc50b157a507c05bac656e76edaa",
+      "pool_sha256": "300f509148c418d83a59193af63bd4cbf5ebdfd02d94380c35ca8df10d1631e4"
+    },
+    {
+      "package": "tyres\\output\\tyrecore-r1-mex-preparation-20261206\\mixed.prepared.json",
+      "case": 0,
+      "steps": 16,
+      "controlled_hub": false,
+      "raw_frames_exact": true,
+      "all_sample_bits_exact": true,
+      "series_trace_and_final_exact": true,
+      "header_sha256": "004415a0a2665a1f31523f0d9ef5cee59712f6a46b92327aba40171e0ccd6f35",
+      "pool_sha256": "3029a9b467666b3b311f2b2e9577cd88e60469f0f7c3106abb89da119dce794f"
+    },
+    {
+      "package": "tyres\\output\\tyrecore-r1-mex-preparation-20261206\\mixed.prepared.json",
+      "case": 1,
+      "steps": 16,
+      "controlled_hub": true,
+      "raw_frames_exact": true,
+      "all_sample_bits_exact": true,
+      "series_trace_and_final_exact": true,
+      "header_sha256": "f361a6058da2807f4afca29f5d5d8a5195c3474f3af0073bbb813400d92a99c9",
+      "pool_sha256": "42f9f59b7ec4cdd1b88134fe8ab461fdd3813c6d0d43af25a183dea52c561bc7"
+    },
+    {
+      "package": "tyres\\output\\tyrecore-r1-mex-preparation-20261206\\mixed.prepared.json",
+      "case": 2,
+      "steps": 16,
+      "controlled_hub": false,
+      "raw_frames_exact": true,
+      "all_sample_bits_exact": true,
+      "series_trace_and_final_exact": true,
+      "header_sha256": "7ed8f7f065a225ab2cca591aa565c3bfb133dda8ad2cb6d3c250eeb32c5cdec6",
+      "pool_sha256": "0211ac392ca73225807605c1333098d5f0d6d761cb460b51dd9ac4e3861976d1"
+    }
+  ],
+  "nativeTtoolTimingObservation": "Existing equivalent five-case tTool batch from launch to CSV, 0.279 to 0.391 s medians depending on timing bound."
+}

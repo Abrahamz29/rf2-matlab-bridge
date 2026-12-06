@@ -63,12 +63,11 @@ Die C-Variante für WLF und Druckfaktor wurde auch im gekoppelten Lauf
 gemessen. Je drei alternierende Läufe mit derselben O3-DLL ergaben
 8,18 s Solverzeit mit `hybrid_c_pool` und 8,61 s mit
 `hybrid_c_friction`. Über alle 2.886 Schritte stimmten die Zustandsprüfsummen
-und Ausgaben exakt überein. `hybrid_c_pool` bleibt die schnellste gemessene
-Variante für diesen Prüfstand.
+und Ausgaben exakt überein. In dieser Messreihe war `hybrid_c_pool` schneller.
 [Alternierende Reibungs-Messung](../../references/rf2-reconstruction/r1-friction-preparation-paired-20261206.json)
 
-MATLAB startet pro Aufruf einen Python-Prozess und speichert den kompletten
-Verlauf. tTool schreibt aggregierte Ergebnisse aus einem bereits gestarteten
+Die Hybridaufrufe starten pro Aufruf einen Python-Prozess und speichern den
+kompletten Verlauf. tTool schreibt aggregierte Ergebnisse aus einem bereits gestarteten
 Prüfstand. Der Zeitbereich ergibt sich aus den UTC-Zeitstempeln vor und
 nach dem UI-Klick. Die CSV-Schreibzeit markiert das Ende.
 
@@ -137,6 +136,48 @@ lag bei 0,056–0,078 s je Lastfall, aus einem Batch mit fünf Fällen abgeleite
 Der neue MATLAB-Aufruf benötigt weiterhin Python für Initialisierung und
 Zeitschrittsteuerung. [Messwerte und Reihenfolge](../../references/rf2-reconstruction/r1-contact-force-benchmark-20261206.json)
 
+## R1 als nativer MATLAB-MEX-Serienaufruf
+
+`native_c_r1_series` hält Reifenmodell, Kontaktpool, Cache, Wärme- und
+Ringzustand für die ganze Serie im C-Speicher. Jeder Fall startet von seinem
+eigenen vorbereiteten Zustand. Die einmalige Vorbereitung erzeugt die
+statischen R1-Daten und bereitet jeden unterschiedlichen Betriebspunkt vor.
+Der vorbereitete Serienaufruf verwendet direkt `rf2NativeCore`.
+
+| Median bei bereitstehendem MEX und vorbereiteten Daten | Ein Fall | Fünf Fälle |
+|---|---:|---:|
+| MATLAB-Datenbindung und Prüfung | 12,6 ms | 13,2 ms |
+| Solver | 43,8 ms | 232,1 ms |
+| Direkter MEX-Aufruf einschließlich Ergebnisausgabe | 46,6 ms | 242,8 ms |
+| Gesamtzeit aus `tyreTest` | 62,7 ms | 257,1 ms |
+
+Der Fünferbatch umfasst 2.405 Physikschritte. Seine fünf warmen Wiederholungen
+lagen zwischen 0,256 und 0,279 s. tTool benötigte für den entsprechenden Batch
+mit CSV-Ausgabe 0,279–0,391 s. MATLAB gab zu allen Fällen vollständige
+Zeitverläufe zurück. Der erste Aufruf aus der TGM benötigte 1,174 s inklusive
+Aufbereitung in einer bereits gestarteten MATLAB-Sitzung.
+[Rohmessungen und Parität](../../references/rf2-reconstruction/r1-native-series-mex-benchmark-20261206.json)
+
+Die 481 Schritte des Prüfstands und 48 Schritte aus drei weiteren Fällen
+stimmen bitgenau mit dem Referenzpfad überein. Geprüft wurden Kräfte, Momente,
+Nabenbewegung, Ring, Gas, vollständige Zustandsbuffer und Kontaktcache. Die
+Serienausgabe mit oder ohne Zeitverläufe liefert dieselben Kennwerte.
+[Nachweis zur numerischen Parität](../../references/rf2-reconstruction/runtime-series-c-bit-parity.md)
+
+```matlab
+addpath(fileparts(nativeMex));
+options = struct('backend','native_c_r1_series','nativeLibrary',nativeMex, ...
+    'preparedSeries',preparedJson,'firstSample',2);
+programme = struct('steps',481,'deflection_m',.045,'slip_ratio',.25);
+[result,report] = tyreTest(tgm,programme,options);
+```
+
+Für die erste Aufbereitung kann `tyreTest` mit `options.pythonExecutable`
+direkt aus der R1-TGM starten. Ein wiederverwendbares Serienpaket entsteht
+mit `prepare_r1_mex_series.py --input request.json --output prepared.json
+--first-sample 2`. Für reine Kennwerte kann `options.returnTrajectory=false`
+gesetzt werden.
+
 ## Sport225-Strukturrechnung
 
 Der vollständige Aufruf von `tyreBuild` benötigte **403,52 s** für
@@ -182,6 +223,23 @@ Steifigkeitsdiagonalen weichen um bis zu **2,53 %** ab. Einzelne
 Kopplungseinträge weichen relativ um bis zu **35,08 %** ab.
 [Zeitvergleich aller 40 Tests](../../references/rf2-reconstruction/sport225-eight-point-structure-timing-20261206.json),
 [Vergleich der acht Strukturrecords](../../references/rf2-reconstruction/sport225-eight-point-native-structure-20261206.json)
+
+Mit dem korrigierten Reglerablauf ergaben der MATLAB-Aufruf und ein
+unabhängiger Quelllauf dieselben 40 Beobachtungen und dieselben 946.500
+Integrationsschritte. MATLAB benötigte einschließlich Vorbereitung und
+Checkpoint 1.563,952 s. Der maximale Unterschied der Profilkoordinaten
+gegenüber dem nativen Raster liegt bei 9,44 × 10⁻¹⁶ m. Die größten relativen
+Abweichungen der inversen Matrix liegen bei 8,72 × 10⁻⁶ für einen
+Diagonaleintrag und 1,82 × 10⁻⁴ für einen Kopplungseintrag. Beide betreffen
+am selben rotierenden Gitterpunkt den Mx-Test. Das native Strukturintervall
+beträgt bei 40 vollständig protokollierten Tests 340,749 s.
+[Korrigierter Strukturvergleich](../../references/rf2-reconstruction/sport225-corrected-matlab-structure-20261206.json)
+
+Der native Acht-Punkte-Gesamtlauf hat alle 150 Tests in 42:43,26 bis
+43:04,51 min abgeschlossen. Der Endstand enthält acht Strukturrecords und
+elf Patch-Fälle mit gültigen Prüfsummen. Das interne Zeitprotokoll enthält
+149 Einträge mit zusammen 2.481,477 s. Die beobachtete Wandzeit deckt alle
+150 Tests ab. [Native Gesamtzeit und Protokollabdeckung](../../references/rf2-reconstruction/sport225-native-full-timing-20261206.json)
 
 Die zehn konvergierten MID-Patchtests desselben Acht-Punkte-Rasters
 weichen um höchstens **0,00213 N** in der Normalkraft und

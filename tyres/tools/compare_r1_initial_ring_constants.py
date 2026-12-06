@@ -17,16 +17,20 @@ from tyres.reconstruction.runtime_ring_damping import initial_ring_damping
 
 def source_constants(tgm: Path, *, gauge_pressure_pa: float, temperature_k: float):
     lookup, model = _source_query(tgm, (gauge_pressure_pa, temperature_k, 0.0))
+    return constants_from_lookup(model, lookup['runtime52'])
+
+
+def constants_from_lookup(model, runtime52):
     multipliers = _field(model, 'Realtime', 'MassInertiaMultiplier', 4)
     if multipliers != (1.0, 1.0, 1.0, 1.0):
         raise NotImplementedError('This R1 constructor check admits unit multipliers only')
     mass = _field(model, 'QuasiStaticAnalysis', 'RingMass', 1)[0]
     inertia = tuple(_field(model, 'QuasiStaticAnalysis', 'RingInertiaStandard', 3))
     ratios = tuple(_field(model, 'Realtime', 'TemporaryRingDamper', 6))
-    damping = initial_ring_damping(lookup['runtime52'], mass=mass,
+    damping = initial_ring_damping(runtime52, mass=mass,
                                    principal_inertia=inertia, damping_ratios=ratios)
     return dict(mass=mass, principal_inertia=inertia, stiffness=(1.0,) * 6,
-                damping=damping, runtime52=lookup['runtime52'], damping_ratios=ratios)
+                damping=damping, runtime52=runtime52, damping_ratios=ratios)
 
 
 def compare(folder: Path, *, gauge_pressure_pa=150000.0, temperature_k=298.15):

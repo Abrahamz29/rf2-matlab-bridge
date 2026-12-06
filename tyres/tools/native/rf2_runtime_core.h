@@ -53,6 +53,7 @@ RF2_RT_API int rf2_rt_lookup_validate(const rf2_rt_lookup *lookup);
    Either output may be NULL to avoid calculating an unused interpolation. */
 RF2_RT_API int rf2_rt_lookup_query(const rf2_rt_lookup *lookup, const double query[3],
                                  float runtime52[52], double coefficients[4]);
+RF2_RT_API int rf2_rt_heat_capacity_query(const rf2_rt_heat_capacity *table, double temperature, double *out);
 RF2_RT_API int rf2_rt_ring_impulse(const rf2_rt_ring *state, double dt,
                                  const double force[3], const double torque[3], rf2_rt_ring *out);
 RF2_RT_API int rf2_rt_ring_drift(const rf2_rt_ring *state, double dt, rf2_rt_ring *out);

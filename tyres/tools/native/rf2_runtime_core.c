@@ -195,6 +195,13 @@ static double cv_eval(const rf2_rt_heat_capacity *c,double t){
     if(f<0.)f=fmax(c->boundary[1],c->boundary[0]*f);else if(f>1.)f=fmin(c->boundary[3],(f-1.)*c->boundary[2]+1.);
     return (c->values[i+1]-c->values[i])*f+c->values[i];
 }
+int rf2_rt_heat_capacity_query(const rf2_rt_heat_capacity *table, double temperature, double *out) {
+    if (!out || !isfinite(temperature) || !cv_valid(table)) return -1;
+    double value = cv_eval(table, temperature);
+    if (!isfinite(value) || value <= 0.) return -2;
+    *out = value;
+    return 0;
+}
 static int lookup_volume(const rf2_rt_lookup *l,double p,double t,double w,double load,double *v){
     double q[3]={p-101325.,t,w},c[4];int code=rf2_rt_lookup_query(l,q,NULL,c);if(code)return code;
     *v=((c[3]*load+c[2])*load+c[1])*load+c[0];return isfinite(*v)&&*v>0.?0:-2;

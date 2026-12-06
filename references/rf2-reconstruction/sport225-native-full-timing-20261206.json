@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "checkedUtc": "2026-12-06T10:18:58.534279+00:00",
+  "nativeCompletion": {
+    "tests": 150,
+    "structural": 40,
+    "patch": 110,
+    "completePatchCases": 11,
+    "adaptiveSteps": 2490400,
+    "lastTestIntegrationSteps": 14200,
+    "lastIncompleteUtc": "2026-12-06T10:16:21.555528+00:00",
+    "firstCompleteUtc": "2026-12-06T10:16:44.144555+00:00",
+    "packetUtc": "2026-12-06T10:16:44.153360+00:00",
+    "packetSha256": "592797fa8da68c18163e1bb86de199487401a6c8e26744649174d71f1f8f7274",
+    "finishedAutosaveUtc": "2026-12-06T10:16:42.322896+00:00",
+    "finishedAutosaveSha256": "ea556848d084c394fd34c828b2d6c5b2fcb5eef45909130209ca6e02d638c16d",
+    "finishedAutosaveLookupRecords": 8,
+    "finishedAutosavePatchCases": 11,
+    "corroboratedByCrc": true
+  },
+  "wallSeconds": {
+    "startUtc": [
+      "2026-12-06T09:33:37.812Z",
+      "2026-12-06T09:33:38.299Z"
+    ],
+    "observedLower": 2563.256528,
+    "observedUpper": 2586.332555,
+    "autosaveUpper": 2584.510896
+  },
+  "internalTiming": {
+    "timingRecords": 149,
+    "expectRecords": 150,
+    "lastLogged": 148,
+    "completeCoverage": false,
+    "coveredInternalAutomatedSeconds": 2481.47723,
+    "fullInternalAutomatedSeconds": null,
+    "coveredStructuralSeconds": 340.74943,
+    "coveredPatchSeconds": 2140.7278,
+    "coveredInternalIterationSeconds": 2456.28818,
+    "coveredLoggedIterations": 2476226,
+    "originalLiveLogSha256": "d365b5234bf18fe3aa62611eecf7a98e53ac1434b8e85385a36e82c69f6703a7",
+    "archivedLogSha256": "d365b5234bf18fe3aa62611eecf7a98e53ac1434b8e85385a36e82c69f6703a7",
+    "liveLogArchiveIdentical": true
+  },
+  "comparisonWaiter": {
+    "name": "compare_final_restart_when_ready.py",
+    "reads": "durable-readonly-restart/performance.log",
+    "indicatesCoverageBy": "nativeInternalTimedTests",
+    "review": "Interpret nativeInternalSeconds as the logged prefix whenever nativeInternalTimedTests is less than 150."
+  }
+}

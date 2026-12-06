@@ -8,6 +8,8 @@
 #include <climits>
 #include <cstring>
 
+mxArray *rf2_r1_mex_series(const mxArray *model, const mxArray *cases, const mxArray *options);
+
 namespace {
 
 bool real_doubles(const mxArray *array)
@@ -414,6 +416,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         plhs[0] = prepare_lookup(prhs[1]);
     } else if (std::strcmp(command, "queryLookup") == 0 && nrhs == 4) {
         plhs[0] = query_lookup(prhs[1], prhs[2], prhs[3]);
+    } else if (std::strcmp(command, "runR1Series") == 0 && nrhs == 4) {
+        plhs[0] = rf2_r1_mex_series(prhs[1], prhs[2], prhs[3]);
     } else {
         mexErrMsgIdAndTxt("rf2:native:Usage", "Unknown command or incorrect argument count.");
     }
