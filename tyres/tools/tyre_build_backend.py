@@ -143,7 +143,7 @@ def vectors_sha(values):
     return hashlib.sha256(b''.join(struct.pack('<3d', *row) for row in values)).hexdigest()
 
 
-def build_provenance(axisymmetric_engine='python', axisymmetric_library=None):
+def build_provenance(axisymmetric_engine='python', axisymmetric_library=None, full_structural_engine='step'):
     from sport_case0_calibration_provenance import inventory
     physics = inventory(ROOT)
     extra = ('tyres/reconstruction/qsa_structural_pipeline.py',
@@ -155,6 +155,13 @@ def build_provenance(axisymmetric_engine='python', axisymmetric_library=None):
     physics['build_manifests']['tyres/output/reconstruction/native/rf2_bulk.build.json'] = sha(NATIVE / 'rf2_bulk.build.json')
     if axisymmetric_engine not in ('python', 'native'):
         raise ValueError('axisymmetricEngine must be python or native')
+    if full_structural_engine not in ('step', 'block'):
+        raise ValueError('fullStructuralEngine must be step or block')
+    full_block = None
+    if full_structural_engine == 'block':
+        full_block = dict(adapterSha256=sha(ROOT / 'tyres/reconstruction/qsa_fast_patch_block_v7.py'),
+            binarySha256=sha(NATIVE / 'rf2_qsa_fast_block_v4.dll'),
+            manifestSha256=sha(NATIVE / 'rf2_qsa_fast_block_v4.build.json'))
     axisymmetric = None
     if axisymmetric_engine == 'native':
         from tyres.reconstruction.native_axisymmetric import _bind
@@ -166,13 +173,14 @@ def build_provenance(axisymmetric_engine='python', axisymmetric_library=None):
         axisymmetric = dict(adapterSha256=sha(ROOT / 'tyres/reconstruction/native_axisymmetric.py'),
             binarySha256=sha(library), manifestSha256=sha(manifest_path))
     return dict(axisymmetricEngine=axisymmetric_engine, axisymmetricAdapter=axisymmetric,
+        fullStructuralEngine=full_structural_engine, fullStructuralAdapter=full_block,
         scenarioSha256=sha(SCENARIO), backendSha256=sha(__file__),
         checkpointImplementationSha256=sha(ROOT / 'tyres/tools/tyre_build_checkpoint.py'),
         physics=physics, nativeBinaries={p.name: sha(p) for p in (NATIVE / 'rf2_bulk.dll',
             NATIVE / 'rf2_bulk_batch.dll', NATIVE / 'rf2_qsa_fast.dll')})
 
 
-def bind_backend(pipeline, bulk_batch, axisymmetric_engine='python', axisymmetric_library=None):
+def bind_backend(pipeline, bulk_batch, axisymmetric_engine='python', axisymmetric_library=None, full_structural_engine='step'):
     inputs = pipeline.prepared.assembly_inputs
     if pipeline.symmetric:
         if axisymmetric_engine == 'native':
@@ -184,14 +192,18 @@ def bind_backend(pipeline, bulk_batch, axisymmetric_engine='python', axisymmetri
         return inputs, None
     inputs.pop('bulk_force_kernel', None)
     inputs['bulk_batch_kernel'] = bulk_batch
-    return inputs, FastQsaBackend(NATIVE / 'rf2_qsa_fast.dll',
+    fast = FastQsaBackend(NATIVE / 'rf2_qsa_fast.dll',
         state=pipeline.state, assembly_inputs=inputs)
+    if full_structural_engine == 'block':
+        from tyres.reconstruction.qsa_fast_patch_block_v7 import FastPatchBlockV7
+        return inputs, FastPatchBlockV7(fast=fast, block_dll=NATIVE / 'rf2_qsa_fast_block_v4.dll')
+    return inputs, fast
 
 
 def run(request, *, checkpoint_dir=None):
     started = monotonic()
     if set(request) - {'tgm', 'kind', 'maxSteps', 'maxSeconds', 'resumeCheckpoint',
-                       'axisymmetricEngine', 'axisymmetricLibrary'}:
+                       'axisymmetricEngine', 'axisymmetricLibrary', 'fullStructuralEngine'}:
         raise ValueError('Unsupported build request fields')
     if request.get('kind') != 'qsa_structure':
         raise ValueError('Only kind=qsa_structure is implemented; complete Brush generation is unavailable')
@@ -208,7 +220,8 @@ def run(request, *, checkpoint_dir=None):
     base, mass = source_controls(model)
     axisymmetric_engine = request.get('axisymmetricEngine', 'python')
     axisymmetric_library = request.get('axisymmetricLibrary')
-    provenance = build_provenance(axisymmetric_engine, axisymmetric_library)
+    full_structural_engine = request.get('fullStructuralEngine', 'step')
+    provenance = build_provenance(axisymmetric_engine, axisymmetric_library, full_structural_engine)
     resume = request.get('resumeCheckpoint')
     controls = None
     parent_manifest = None
@@ -234,7 +247,7 @@ def run(request, *, checkpoint_dir=None):
     metric = None
     if controls is not None:
         steps, case_steps, metric = restore(pipeline, controls, resume, model=model)
-        inputs, fast = bind_backend(pipeline, bulk_batch, axisymmetric_engine, axisymmetric_library)
+        inputs, fast = bind_backend(pipeline, bulk_batch, axisymmetric_engine, axisymmetric_library, full_structural_engine)
         trace.append(dict(event='resumed_fresh_source', testIndex=pipeline.case_index,
             globalSteps=steps, caseSteps=case_steps, parentManifestSha256=parent_manifest,
             parentSchemaVersion=parent_schema, adaptiveHistory=asdict(pipeline.history),
@@ -248,7 +261,7 @@ def run(request, *, checkpoint_dir=None):
                 # Verified virgin Case0 entry has two pre-force calls and no display frame.
                 pipeline.display_counter = 0
                 pipeline.state, pipeline.contact = prepare_case0_entry(pipeline.prepared)
-            inputs, fast = bind_backend(pipeline, bulk_batch, axisymmetric_engine, axisymmetric_library)
+            inputs, fast = bind_backend(pipeline, bulk_batch, axisymmetric_engine, axisymmetric_library, full_structural_engine)
             trace.append(dict(event='initialized', testIndex=pipeline.case_index,
                 globalSteps=steps, adaptiveHistory=asdict(pipeline.history),
                 ramp=pipeline.state.ramp, damping=pipeline.state.damping))
@@ -257,6 +270,7 @@ def run(request, *, checkpoint_dir=None):
             step_factor=settings['step_factor'], time_scale=settings['time_scale_s'],
             auto_damping=True, goal_load=settings['goal_load_n'])
         native_axisym = pipeline.symmetric and axisymmetric_engine == 'native'
+        native_full = not pipeline.symmetric and full_structural_engine == 'block'
         if native_axisym:
             count_steps = min(1000-case_steps%1000, max_steps-(steps-initial_steps))
             pipeline.history, metric = fast.advance(pipeline.history, count_steps,
@@ -264,12 +278,25 @@ def run(request, *, checkpoint_dir=None):
             steps += count_steps
             case_steps += count_steps
             pipeline.state, pipeline.contact = fast.get_state()
+        elif native_full:
+            target = min(case_steps + 100 - case_steps % 100,
+                         case_steps + max_steps - (steps - initial_steps))
+            progress = fast.advance(pipeline.state, pipeline.contact, pipeline.history,
+                assembly_inputs=inputs, gas=pipeline.prepared.gas,
+                step_factor=settings['step_factor'], time_scale_s=settings['time_scale_s'],
+                goal_load_n=settings['goal_load_n'], steps_done=case_steps, step_limit=target,
+                getters_per_block=0)
+            steps += progress.steps - case_steps
+            case_steps = progress.steps
+            pipeline.state, pipeline.contact, pipeline.history = progress.state, progress.contact, progress.history
+            metric = completion_metric(pipeline.state.forces, total_mass=mass,
+                full_state_count=len(pipeline.state.positions), axisymmetric=False)
         elif pipeline.symmetric:
             result = axisymmetric_step(pipeline.state, **common,
                 previous_plane_magnitudes=pipeline.contact, capture_stages=False, _validated=case_steps > 0)
         else:
             result = fast.step(pipeline.state, **common)
-        if not native_axisym:
+        if not native_axisym and not native_full:
             pipeline.state, pipeline.contact = result.state, result.assembly.plane_magnitudes
             steps += 1
             case_steps += 1
@@ -305,6 +332,7 @@ def run(request, *, checkpoint_dir=None):
     report = dict(schemaVersion=1, kind='qsa_structure', runtimeReady=False,
         engine='transitional_python_orchestration_c_kernels',
         axisymmetricEngine=axisymmetric_engine,
+        fullStructuralEngine=full_structural_engine,
         axisymmetricLibrary=str(Path(axisymmetric_library or AXISYMMETRIC_LIBRARY).resolve()) if axisymmetric_engine == 'native' else None,
         status='structure_complete' if pipeline.done else 'bounded_partial',
         sourceTgm=str(Path(model.source).resolve()), sourceSha256=model.sha256,

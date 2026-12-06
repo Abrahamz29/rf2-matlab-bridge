@@ -60,7 +60,8 @@ def completed_predecessor(result_path, tgm):
     if fingerprint != CONSTRUCTION_SHA:
         raise ValueError('Admitted singleton construction required')
     base, mass = source_controls(model)
-    provenance = build_provenance(result.get('axisymmetricEngine', 'python'), result.get('axisymmetricLibrary'))
+    provenance = build_provenance(result.get('axisymmetricEngine', 'python'),
+        result.get('axisymmetricLibrary'), result.get('fullStructuralEngine', 'step'))
     checkpoint = Path(result['checkpointDirectory'])
     controls, manifest_sha, _ = admit(checkpoint, model=model,
         construction_sha=fingerprint, fresh_base=base, provenance=provenance)

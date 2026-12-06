@@ -24,7 +24,7 @@ if ~isequal(fieldnames(lastfaelle), {'kind'})
     error('tyreBuild:UnsupportedCases', 'Only kind is accepted; the admitted TGM defines the QSA point.');
 end
 allowed = {'maxSteps','maxSeconds','pythonExecutable','outputDirectory','resumeCheckpoint', ...
-    'axisymmetricEngine','axisymmetricLibrary'};
+    'axisymmetricEngine','axisymmetricLibrary','fullStructuralEngine'};
 unknown = setdiff(fieldnames(options), allowed);
 if ~isempty(unknown)
     error('tyreBuild:UnknownOption','Unknown option: %s',unknown{1});
@@ -46,6 +46,13 @@ if isfield(options,'axisymmetricEngine')
         error('tyreBuild:UnsupportedEngine','axisymmetricEngine must be python or native.');
     end
     request.axisymmetricEngine = char(engine);
+end
+if isfield(options,'fullStructuralEngine')
+    engine = string(options.fullStructuralEngine);
+    if ~isscalar(engine) || ~any(engine == ["step","block"])
+        error('tyreBuild:UnsupportedEngine','fullStructuralEngine must be step or block.');
+    end
+    request.fullStructuralEngine = char(engine);
 end
 if isfield(options,'axisymmetricLibrary')
     library = string(options.axisymmetricLibrary);
@@ -77,7 +84,7 @@ cleanup = onCleanup(@() fclose(fid));
 fprintf(fid,'%s\n',jsonencode(request));
 clear cleanup;
 python = string(getOption(options,'pythonExecutable','python'));
-script = fullfile(root,'tyres','tools','tyre_build_backend.py');
+script = fullfile(root,'tyres','tools','tyre_build_cli.py');
 command = quoteArgument(python) + " " + quoteArgument(script) + ...
     " --request " + quoteArgument(requestPath) + " --out " + quoteArgument(resultPath);
 [status, log] = system(command);
@@ -88,6 +95,7 @@ model = jsondecode(fileread(resultPath));
 model.resultFile = char(resultPath);
 bericht = struct('runtimeReady',model.runtimeReady,'status',model.status, ...
     'engine',model.engine,'validationScope',model.validationScope, ...
+    'axisymmetricEngine',model.axisymmetricEngine,'fullStructuralEngine',model.fullStructuralEngine, ...
     'limitations',{model.limitations},'structuralSteps',model.structuralSteps, ...
     'invocationSteps',model.invocationSteps,'completedTestCount',numel(model.completedTests), ...
     'latestCompletion',model.latestCompletion,'computeSeconds',model.computeSeconds, ...

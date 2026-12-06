@@ -13,6 +13,7 @@ from time import monotonic
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tyres.tools.tyre_build_backend import run
+from tyres.tools.tyre_build_cli import write_report
 
 
 def main():
@@ -27,6 +28,7 @@ def main():
                         help='First Patch Test0 steps after genuine five-case completion; 0 disables')
     parser.add_argument('--axisymmetric-engine', choices=('python', 'native'), default='python')
     parser.add_argument('--axisymmetric-library', type=Path)
+    parser.add_argument('--full-structural-engine', choices=('step', 'block'), default='step')
     args = parser.parse_args()
     if not 1 <= args.total_seconds <= 86400:
         raise ValueError('total-seconds must be in 1..86400')
@@ -46,13 +48,14 @@ def main():
             break
         request = dict(tgm=str(args.tgm.resolve()), kind='qsa_structure',
             resumeCheckpoint=str(checkpoint), maxSteps=args.segment_steps,
-            maxSeconds=min(args.segment_seconds, remaining), axisymmetricEngine=args.axisymmetric_engine)
+            maxSeconds=min(args.segment_seconds, remaining), axisymmetricEngine=args.axisymmetric_engine,
+            fullStructuralEngine=args.full_structural_engine)
         if args.axisymmetric_library is not None:
             request['axisymmetricLibrary'] = str(args.axisymmetric_library.resolve())
         (segment / 'request.json').write_text(json.dumps(request, indent=2) + '\n')
         report = run(request, checkpoint_dir=segment / 'state.checkpoint')
         report_path = segment / 'result.json'
-        report_path.write_text(json.dumps(report, indent=2, allow_nan=False) + '\n')
+        write_report(report_path, report)
         checkpoint = Path(report['checkpointDirectory'])
         row = dict(segment=len(rows), status=report['status'],
             structuralSteps=report['structuralSteps'], invocationSteps=report['invocationSteps'],
