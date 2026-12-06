@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "date": "2026-12-06",
+  "matlab_version": "25.2.0.3177638 (R2025b) Update 5",
+  "matlab_report_sha256": "ab63ddfd21588d1c0df4ee69aa92b65569c7751609ddc5c1472ea6d696ea47d7",
+  "matlab_timing_sha256": "75530b06df6f51d378365a79dc0a50f9bef44cd49d99c961fb5f01c30368946e",
+  "source_tgm_sha256": "6e5ca448f1f5cbdb04ef8103bd0003df1fbd0b689802dd558c62254d03960153",
+  "construction_sha256": "58bfa9ea21d053fe8ada25a1340ae240b5e7ca4be21355692e59119abd5c60bf",
+  "matlab_structure_steps": 116800,
+  "matlab_structure_compute_s": 399.75437490001787,
+  "matlab_structure_wall_s": 403.5195396,
+  "exact_replay_of_recovered_structure": true,
+  "matlab_separately_run_patch_result_sha256": "4e8d3c99c1aea85fc94d2189490520385a7da0c7b24a82e0bd4ca2ac70f6ebc0",
+  "matlab_separately_run_patch_elapsed_s": 131.64703409996582,
+  "native_tgm_sha256": "eb5aebde5123541c0ff8765c2eb70e45a39962e6d4732af2f6d22fbf596e7506",
+  "native_executable_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "native_started_utc": [
+    "2026-12-06T07:50:29.820Z",
+    "2026-12-06T07:50:29.931Z"
+  ],
+  "native_performance_prefix_sha256": "abda32c1e1c9cd838e814649a54406e45655ebd6820bc17abd4585ce815894c7",
+  "native_calculate_dt_internal_s": 0.242506,
+  "native_structure_automated_internal_sum_s": 41.681110000000004,
+  "cases": [
+    {
+      "index": 0,
+      "name": "baseline",
+      "matlab_steps": 22000,
+      "matlab_residual_N": 0.00012518304481260486,
+      "matlab_threshold_N": 0.00019311250722447982,
+      "native_steps": 20000,
+      "native_automated_internal_s": 2.00571
+    },
+    {
+      "index": 1,
+      "name": "axial force",
+      "matlab_steps": 48000,
+      "matlab_residual_N": 0.00015137733549800016,
+      "matlab_threshold_N": 0.00019311250722447982,
+      "native_steps": 48000,
+      "native_automated_internal_s": 4.88033
+    },
+    {
+      "index": 2,
+      "name": "axial torque",
+      "matlab_steps": 22000,
+      "matlab_residual_N": 0.00016909109562319245,
+      "matlab_threshold_N": 0.00019311250722447982,
+      "native_steps": 30000,
+      "native_automated_internal_s": 3.04597
+    },
+    {
+      "index": 3,
+      "name": "transverse force",
+      "matlab_steps": 12400,
+      "matlab_residual_N": 0.017880928108564276,
+      "matlab_threshold_N": 0.019311250722447982,
+      "native_steps": 12400,
+      "native_automated_internal_s": 15.6812
+    },
+    {
+      "index": 4,
+      "name": "transverse torque",
+      "matlab_steps": 12400,
+      "matlab_residual_N": 0.014248441912196645,
+      "matlab_threshold_N": 0.019311250722447982,
+      "native_steps": 12400,
+      "native_automated_internal_s": 16.0679
+    },
+    {
+      "index": 5,
+      "name": "MID Patch Test0",
+      "matlab_steps": 13700,
+      "matlab_residual_N": 0.016966647910494348,
+      "matlab_threshold_N": 0.019311250722447982,
+      "native_steps": 13700,
+      "native_automated_internal_s": 18.3711
+    }
+  ],
+  "scope": "MATLAB measures from fresh construction through complete output. Native measures internal stages with a legacy-input TGM of the same construction. Native node/section/layer counts and all six completion records are verified. Initial case trajectories and timing boundaries differ. The MATLAB Patch timing is from a separately resumed source job."
+}

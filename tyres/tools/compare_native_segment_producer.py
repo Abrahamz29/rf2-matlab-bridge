@@ -16,7 +16,7 @@ from capture_rf2_qsa_snapshot import EXPECTED_SOURCE
 from tgm_input import load_tgm, strict_numbers
 
 
-def compare(directory, tgm, *, source_table=None):
+def compare(directory, tgm, *, source_table=None, producer=produce_segments):
     directory, tgm = Path(directory), Path(tgm)
     def read(name): return json.loads((directory / name).read_text(encoding='utf-8'))
     before, manifest, completion = (read(name) for name in
@@ -88,9 +88,8 @@ def compare(directory, tgm, *, source_table=None):
                                     captured_extension=decoded['extension'],
                                     extension_exact=(struct.pack('<d', extension) ==
                                                      struct.pack('<d', decoded['extension'])))
-    predicted = produce_segments(profiles, decoded['position'],
-                                 decoded['orientation'], decoded['angle_pairs'],
-                                 depth, extension, decoded['mapping'])
+    predicted = producer(profiles, decoded['position'], decoded['orientation'],
+                         decoded['angle_pairs'], depth, extension, decoded['mapping'])
     first = None
     exact = 0
     for slot, (p, n) in enumerate(zip(predicted, decoded['segments'])):

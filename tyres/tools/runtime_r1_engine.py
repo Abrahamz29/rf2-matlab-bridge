@@ -259,19 +259,29 @@ def from_capture_setup(folder: Path, *, scenario: R1OperatingPoint | None = None
 
 
 def _collision(scene: Scene, header: bytearray, pool: bytes,
-               active: tuple[int, ...], prepared, profiles, rotation_squared):
-    segments = produce_segments(profiles, prepared.position, prepared.orientation,
-                                scene.angles, scene.bristle_depth,
-                                math.sqrt(rotation_squared), scene.source_to_slot)
-    tree = refit_segment_bvh(scene.bvh_nodes, segments)
-    produced = []
-    counts = []
-    for vertices, primitive in scene.triangles:
-        candidate = candidates_from_bvh(vertices, tree, segments, scene.pool_ids)
-        counts.append(len(candidate['candidates']))
-        produced.extend(CollisionCandidate(x['pool_index'], x['depth'],
-                        tuple(x['point']), tuple(x['normal']), primitive)
-                        for x in candidate['candidates'])
+               active: tuple[int, ...], prepared, profiles, rotation_squared,
+               segment_geometry=None):
+    extension = math.sqrt(rotation_squared)
+    native_candidates = getattr(segment_geometry, 'frame_candidates', None)
+    if native_candidates is not None:
+        produced, counts = native_candidates(profiles, prepared.position,
+                                             prepared.orientation, extension)
+    else:
+        if segment_geometry is None:
+            segments = produce_segments(profiles, prepared.position, prepared.orientation,
+                                        scene.angles, scene.bristle_depth,
+                                        extension, scene.source_to_slot)
+            tree = refit_segment_bvh(scene.bvh_nodes, segments)
+        else:
+            segments, tree = segment_geometry.frame(profiles, prepared.position,
+                                                    prepared.orientation, extension)
+        produced, counts = [], []
+        for vertices, primitive in scene.triangles:
+            candidate = candidates_from_bvh(vertices, tree, segments, scene.pool_ids)
+            counts.append(len(candidate['candidates']))
+            produced.extend(CollisionCandidate(x['pool_index'], x['depth'],
+                            tuple(x['point']), tuple(x['normal']), primitive)
+                            for x in candidate['candidates'])
     prediction = bytearray(pool)
     depths = {i: struct.unpack_from('<d', prediction, i * 0x108 + 0xc0)[0]
               for i in active}
@@ -312,7 +322,7 @@ def _collision(scene: Scene, header: bytearray, pool: bytes,
                      capacity)
     struct.pack_into('<QQQ', header, 0xda0, *scene.query_vector)
     return bytes(prediction), active, dict(candidate_counts=counts,
-                                           segment_count=len(segments))
+                                           segment_count=len(scene.pool_ids))
 
 
 def _sector(scene: Scene, header: bytearray, pool: bytes,
@@ -423,7 +433,7 @@ def advance(scene: Scene, state: State, prescribed_hub_motion: CoupledBody,
     struct.pack_into('<52f', header, 0x1020, *runtime52)
     pool, active, collision_report = _collision(
         scene, header, state.pool, state.active, prepared.state,
-        lookup['node7'], rotation_squared)
+        lookup['node7'], rotation_squared, getattr(kernels, 'segment_geometry', None))
     pool, sides, gas_temperature, schedule = _sector(
         scene, header, pool, state.sides, state.header, state.gas)
     force = force_advance(

@@ -2,27 +2,33 @@ function [result, bericht] = tyreTest(model, programme, options)
 %TYRETEST Coupled transient R1 runtime with explicit reference/hybrid backend.
 % result = tyreTest(tgmPath, struct('steps',16), options)
 % [result, bericht] additionally returns timing, backend, scope and provenance.
-% model may alternatively be a struct with a sourceTgm field.
+% model may alternatively be a struct with a sourceTgm field. A vector of
+% programme structs runs independent cases in one process, in input order.
 % options.pythonExecutable is an existing Python executable; otherwise the
 % executable configured through pyenv is used. backend defaults to
-% 'python_reference'. The 'hybrid_c_bristle', 'hybrid_c_primitives' and
-% 'hybrid_c_patch' backends require nativeLibrary, a manifest-verified DLL
-% produced by build_rf2_native_core.py. 'hybrid_c_patch' also computes the
-% prepared contact half-load in C.
+% 'python_reference'. The 'hybrid_c_bristle', 'hybrid_c_primitives',
+% 'hybrid_c_patch', 'hybrid_c_contact' and 'hybrid_c_collision' backends
+% require nativeLibrary, a manifest-verified DLL from build_rf2_native_core.py.
+% 'hybrid_c_contact' includes contact geometry, normal load and BVH refitting.
+% 'hybrid_c_collision' also computes the ordered collision candidates in C.
 %
 % Programme units are SI: nominal_radius_m, deflection_m (UI radius minus
-% prescribed hub height), longitudinal_velocity_m_s, slip_ratio (UI nominal
-% slip), gauge_pressure_pa, gas_temperature_k (uniform initial temperature),
+% prescribed hub height), longitudinal_velocity_m_s, lateral_velocity_m_s,
+% camber_deg, slip_ratio (UI nominal slip), gauge_pressure_pa,
+% gas_temperature_k (uniform initial temperature),
 % thermal_enabled, wear_enabled, rigid_ring_enabled, steps. Default scene:
 % 20 m/s, .325 m radius, .045 m UI deflection, .25 slip, 150000 Pa, 298.15 K.
-% Only the pinned R1 TGM and dry flat straight motion at 2400 Hz are supported.
+% Only the pinned R1 TGM and dry flat fixed-height motion at 2400 Hz are supported.
 % Outputs include native xyz force/torque histories and coupled state. This
 % interim implementation runs one Python process and supports C lookup,
 % ring, gas, contact load and bristle calculations.
 arguments
     model
-    programme (1,1) struct = struct()
+    programme struct = struct()
     options (1,1) struct = struct()
+end
+if isempty(programme) || ~isvector(programme)
+    error('tyreTest:Programme','Provide one programme struct or a vector of test cases.');
 end
 if isstruct(model)
     if ~isscalar(model) || ~isfield(model,'sourceTgm')
@@ -56,7 +62,8 @@ script = fullfile(root,'tyres','tools','tyre_test_runtime.py');
 inputPath = [tempname '.json'];
 outputPath = [tempname '.json'];
 cleanup = onCleanup(@() removeTemporary(inputPath,outputPath));
-request = struct('model',char(model),'programme',programme,'options',options);
+request = struct('model',char(model),'options',options);
+request.programme = programme;
 fid = fopen(inputPath,'w','n','UTF-8');
 if fid < 0
     error('tyreTest:IO','Cannot create temporary request file.');
@@ -72,7 +79,7 @@ fclose(fid);
 % rather than interpolating model/programme data into a command.
 paths = {executable,script,inputPath,outputPath};
 for k = 1:numel(paths)
-    if any(ismember(paths{k},[char(10) char(13) '"' '%' '!' '&' '|' '<' '>' '^' char(96) '$']))
+    if any(ismember(paths{k},[newline char(13) '"' '%' '!' '&' '|' '<' '>' '^' char(96) '$']))
         error('tyreTest:Path','Shell control characters in executable/workspace/temp path are unsupported.');
     end
 end
@@ -84,15 +91,22 @@ if status ~= 0 || ~isfile(outputPath)
     error('tyreTest:Runtime','Runtime failed (%d):\n%s',status,message);
 end
 result = jsondecode(fileread(outputPath));
-result.timing.matlab_process_seconds = elapsed;
-result.timing.matlab_process_includes_startup_and_json = true;
+result = reshape(result,size(programme));
+for k = 1:numel(result)
+    result(k).timing.matlab_process_seconds = elapsed;
+    result(k).timing.matlab_process_includes_startup_and_json = true;
+    result(k).timing.matlab_process_case_count = numel(result);
+    if nargout > 1
+        bericht(k) = struct('status',result(k).status,'backend',result(k).backend, ...
+            'nativeOnly',result(k).native_only,'timings',result(k).timing, ...
+            'modelProvenance',result(k).model,'programme',result(k).programme, ...
+            'testedScope',{{'Pinned R1 TGM, dry flat ground, prescribed hub motion, 2400 Hz.', ...
+            'Native straight reference and bounded lateral, camber and signed-slip cases.'}}, ...
+            'limitations',{result(k).limitations}); %#ok<AGROW>
+    end
+end
 if nargout > 1
-    bericht = struct('status',result.status,'backend',result.backend, ...
-        'nativeOnly',result.native_only,'timings',result.timing, ...
-        'modelProvenance',result.model,'programme',result.programme, ...
-        'testedScope',{{'Pinned R1 TGM; dry flat ground; prescribed straight motion; 2400 Hz.', ...
-        'Three cold16 cases and one warm256 source/reference integration gate.'}}, ...
-        'limitations',{result.limitations});
+    bericht = reshape(bericht,size(programme));
 end
 end
 

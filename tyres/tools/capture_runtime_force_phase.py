@@ -29,9 +29,11 @@ class EpochMemory:
         raise ValueError(f'Uncaptured range {address:#x}+{size}: {label}')
 
 
-def decode_epoch(metadata,data,extra_pool_indices=()):
+def decode_epoch(metadata,data,extra_pool_indices=(),*,source_stored_cache=False,prepared_patch_tables=None):
     memory=EpochMemory(metadata,data);r=int(metadata['runtime'],16);read=memory.read
-    rc=read_runtime_contacts(read,r,include_patch_tables=True,include_friction_cache=True,include_thermal=True)
+    rc=read_runtime_contacts(read,r,include_patch_tables=True,include_friction_cache=True,include_thermal=True,
+                             source_stored_cache=source_stored_cache,
+                             prepared_patch_tables=prepared_patch_tables)
     active=tuple(c['pool_index'] for c in rc['contacts'])
     pool=struct.unpack('<Q',read(r+0x708,8,'pool'))[0]
     # Fullpool output is needed because removal invalidates active-list membership.

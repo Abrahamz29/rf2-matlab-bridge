@@ -190,6 +190,9 @@ def from_tgm(tgm: Path, *, scenario: R1OperatingPoint = R1OperatingPoint(),
         slip_ratio=scenario.slip_ratio,
         gauge_pressure_pa=scenario.gauge_pressure_pa,
         temperature_k=scenario.gas_temperature_k)
+    if scenario.lateral_velocity_m_s != 0. or scenario.camber_deg != 0.:
+        from tyres.reconstruction.runtime_r1_prescribed_motion import apply_prescribed_initial_controls
+        ring = apply_prescribed_initial_controls(ring,scenario)
     from runtime_r1_engine import _pack_ring
     _pack_ring(header, ring)
     gas = initialize_gas(evaluate_cubic(initial_lookup['coefficients_float64'], 0.0),

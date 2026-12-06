@@ -44,7 +44,8 @@ def compare(directory, provenance_path, matlab_path):
     programme = matlab["programme"]
     if (programme["steps"] != steps or not all(programme[name] for name in
             ("thermal_enabled", "wear_enabled", "rigid_ring_enabled")) or
-            matlab["backend"] not in ("hybrid_c_bristle", "hybrid_c_primitives", "hybrid_c_patch")):
+            matlab["backend"] not in ("hybrid_c_bristle", "hybrid_c_primitives",
+                                      "hybrid_c_patch", "hybrid_c_contact", "hybrid_c_collision")):
         raise ValueError("Expected the five measured coupled fixed-hub hybrid runs.")
 
     expected = {

@@ -7,14 +7,16 @@ from pathlib import Path
 import pickle
 import sys
 from dataclasses import asdict
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT),str(ROOT/'tyres/tools')]
-from tyre_test_runtime import C_BACKENDS, PRIMITIVE_BACKENDS, create_c_adapter, run
+from tyre_test_runtime import (C_BACKENDS, CONTACT_BACKENDS, PATCH_BACKENDS,
+                               PRIMITIVE_BACKENDS, create_c_adapter, run)
 from runtime_c_bristle_adapter import CBristleAdapter
 from compare_r1_v4_native import compare
 import compare_r1_v4_native as native_comparison
-from runtime_r1_engine_v4 import advance, straight_hub_motion
+from runtime_r1_engine_v4 import advance, from_tgm, straight_hub_motion
 from tyres.reconstruction.runtime_r1_scenario import R1OperatingPoint
 
 def verify_native(dll,tgm,backend='hybrid_c_bristle'):
@@ -66,6 +68,29 @@ def verify_native(dll,tgm,backend='hybrid_c_bristle'):
     assert native['max_ring_position_error_m'] < 1e-10
     return dict(captured_hub=captured_hub,source_hub=native)
 
+
+def verify_native_segments(dll, tgm):
+    from compare_native_segment_producer import compare as compare_segments
+    from runtime_c_segments import CSegments
+    from tyres.reconstruction.runtime_segment_bvh_refit import node_bytes, refit_segment_bvh
+
+    adapter = create_c_adapter('hybrid_c_contact', dll)
+    scene, _ = from_tgm(tgm, lookup_factory=adapter.prepare_lookup)
+
+    def producer(profiles, position, orientation, angles, depth, extension, mapping):
+        setup = SimpleNamespace(angles=angles, source_to_slot=mapping,
+                                bvh_nodes=scene.bvh_nodes, bristle_depth=depth)
+        kernel = CSegments(adapter.lib, setup)
+        segments, nodes = kernel.frame(profiles, position, orientation, extension)
+        assert node_bytes(nodes) == node_bytes(refit_segment_bvh(scene.bvh_nodes, segments))
+        return segments
+
+    capture = ROOT/'tyres/output/reconstruction/r1-native-segment-producer-v3-20261129'
+    report = compare_segments(capture, tgm, producer=producer)
+    assert report['exact_fields'] == report['compared_fields'] == 3024, report['first_divergence']
+    return report
+
+
 def verify(dll, out, backend='hybrid_c_bristle'):
     out.mkdir(parents=True,exist_ok=False)
     tgm = ROOT/'tyres/cache/tgm/BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm'
@@ -89,8 +114,16 @@ def verify(dll, out, backend='hybrid_c_bristle'):
         assert pickle.dumps(reference['result']) == pickle.dumps(hybrid['result'])
         assert pickle.dumps(reference['final_state']) == pickle.dumps(hybrid['final_state'])
         assert index == steps and sum(hybrid['native']['bristle_branches'].values()) > 0
-        if backend == 'hybrid_c_patch':
-            assert hybrid['native']['kernel_calls']['patch_half_load'] > 0
+        if backend in PATCH_BACKENDS:
+            calls = hybrid['native']['kernel_calls']
+            assert calls['patch_half_load'] > 0
+            assert 0 < calls['patch_material_uploads'] <= 7
+        if backend in CONTACT_BACKENDS:
+            calls = hybrid['native']['kernel_calls']
+            assert calls['segment_bvh_frames'] == steps and calls['geometry'] > 0
+            assert calls['normal_load'] > 0
+        if backend == 'hybrid_c_collision':
+            assert calls['collision_triangle_queries'] == 2 * steps
         (out/(name+'-hybrid.json')).write_text(json.dumps(hybrid,indent=2,allow_nan=False)+'\n')
         reports.append(dict(case=name,steps=steps,full_carried_state_bitwise_exact=True,
                             branches=hybrid['native']['bristle_branches']))
@@ -99,7 +132,8 @@ def verify(dll, out, backend='hybrid_c_bristle'):
     adapter = CBristleAdapter(dll)
     (out/'native-cold45.json').write_text(json.dumps(native,indent=2,allow_nan=False)+'\n')
     # Fail closed on unsupported requests before expensive scene initialization.
-    invalid = [dict(steps=0),dict(steps=1.5),dict(steps=True),dict(camber_rad=.1)]
+    invalid = [dict(steps=0),dict(steps=1.5),dict(steps=True),dict(camber_rad=.1),
+               dict(camber_deg=5.1),dict(lateral_velocity_m_s=3.1),dict(slip_ratio=-1.1)]
     for programme in invalid:
         try:
             run(dict(model=str(tgm),programme=programme))
@@ -114,12 +148,14 @@ def verify(dll, out, backend='hybrid_c_bristle'):
     else:
         raise AssertionError('native_only incorrectly accepted')
     report = dict(backend=backend,cases=reports,native_cold45_captured_hub_exact_physical_steps=16,
-                  native_cold45_steps=16,negative_cases_rejected=5,
+                  native_cold45_steps=16,negative_cases_rejected=len(invalid)+1,
                   native_cold45_source_hub_max_force_error_n=native['source_hub']['max_force_error_n'],
                   native_cold45_source_hub_max_torque_error_nm=native['source_hub']['max_torque_error_nm'],
                   timing_note='Verification observer hashing is included; use standalone run for timing.',
                   warm_native_note='Warm256 C/reference exactness inherits existing v4/native warm limitations; no stronger native claim.',
                   dll_sha256=adapter.sha256)
+    if backend in CONTACT_BACKENDS:
+        report['native_segment_frame'] = verify_native_segments(dll, tgm)
     (out/'report.json').write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report,indent=2))
 

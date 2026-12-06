@@ -6,7 +6,7 @@ arguments
     pythonExecutable (1,1) string
     outputFile (1,1) string
     repetitions (1,1) double {mustBeInteger, mustBePositive} = 5
-    backend (1,1) string {mustBeMember(backend,["hybrid_c_bristle","hybrid_c_primitives","hybrid_c_patch"])} = "hybrid_c_patch"
+    backend (1,1) string {mustBeMember(backend,["hybrid_c_bristle","hybrid_c_primitives","hybrid_c_patch","hybrid_c_contact","hybrid_c_collision"])} = "hybrid_c_patch"
 end
 if isfile(outputFile)
     error('rf2:BenchmarkOutputExists', 'Choose a new timing output path.');

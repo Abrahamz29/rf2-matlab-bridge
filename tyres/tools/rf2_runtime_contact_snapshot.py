@@ -2,11 +2,12 @@
 
 Uses the caller's existing read budget and process handle. Never writes memory.
 """
+from dataclasses import dataclass
 import math
 import struct
 
 
-def read_runtime_friction_cache(read,runtime,contacts):
+def read_runtime_friction_cache(read,runtime,contacts,*,source_stored_cache=False):
     """Opt-in named cache/terrain fields;512 is an offline allocation ceiling."""
     def scalar(address,fmt,label):return struct.unpack(fmt,read(address,struct.calcsize(fmt),label))
     capacity,count=scalar(runtime+0xdd0,'<2H','terrain cache capacity/count')
@@ -17,7 +18,7 @@ def read_runtime_friction_cache(read,runtime,contacts):
     permutation=scalar(allocation,'<'+str(capacity)+'H','terrain cache permutation')
     if set(permutation)!=set(range(capacity)):raise ValueError('Invalid terrain cache permutation')
     active=permutation[:count];records={};floats=[]
-    for index in active:
+    def decode_record(index):
         data=read(cache+index*0x60,0x60,'bounded terrain cache record')
         primitive,terrain=struct.unpack_from('<2Q',data)
         vertices=struct.unpack_from('<3Q',data,0x18)
@@ -31,15 +32,31 @@ def read_runtime_friction_cache(read,runtime,contacts):
             vertex_pointers=tuple(map(hex,vertices)),vertex_rgba=rgba,origin_xz=coefficients[:2],
             barycentric_coefficients=coefficients[2:],terrain_fields=terrain_fields,surface_index_58=surface)
         floats.extend((*coefficients,*terrain_fields.values()))
+    for index in active:
+        decode_record(index)
     associations=[]
     for contact in contacts:
         index=contact['cache_index_62']
         if index>=capacity:raise ValueError('Contact cache index outside allocated capacity')
         matches=[i for i in active if records[i]['primitive_pointer']==contact['primitive_pointer']]
-        if len(matches)>1:raise ValueError('Ambiguous duplicate primitive in active terrain cache')
-        if index in matches:resolved=index;status='stored_index_matches'
-        elif matches:resolved=matches[0];status='native_active_search_retarget'
-        else:resolved=None;status='unresolved_native_cache_initialization_required'
+        if source_stored_cache:
+            # Source 989870 first trusts a matching stored allocation index,
+            # independently of dd2's active permutation prefix. The allocation
+            # can retain duplicate stale primitive records after its sweep.
+            stored_primitive=scalar(cache+index*0x60,'<Q','source stored cache primitive')[0]
+            if hex(stored_primitive)==contact['primitive_pointer']:
+                if index not in records:decode_record(index)
+                resolved=index;status='source_stored_index_matches'
+            elif matches:
+                # Native search is ordered, not a uniqueness constraint.
+                resolved=matches[0];status='source_active_first_match_retarget'
+            else:resolved=None;status='unresolved_native_cache_initialization_required'
+        else:
+            # Keep the captured-input admission policy unchanged.
+            if len(matches)>1:raise ValueError('Ambiguous duplicate primitive in active terrain cache')
+            if index in matches:resolved=index;status='stored_index_matches'
+            elif matches:resolved=matches[0];status='native_active_search_retarget'
+            else:resolved=None;status='unresolved_native_cache_initialization_required'
         associations.append(dict(pool_index=contact['pool_index'],active_index=contact['active_index'],
             stored_cache_index=index,resolved_cache_index=resolved,primitive_pointer=contact['primitive_pointer'],status=status))
         floats.extend((contact['temperature_20'],contact['degradation_coordinate_f0'],contact['wear_grip_f8'],
@@ -63,7 +80,21 @@ def read_runtime_friction_cache(read,runtime,contacts):
                              'Named read-only fields; no atomic snapshot guarantee'])
 
 
-def read_runtime_patch_tables(read, runtime):
+@dataclass(frozen=True)
+class PreparedPatchTables:
+    material_base: int
+    rows: tuple
+
+
+def prepare_runtime_patch_tables(read, materials):
+    rows=tuple(struct.unpack('<1716f',read(materials+(i+1)*0x1cf8+0x228,6864,'bounded material patch table'))
+               for i in range(7))
+    if not all(math.isfinite(x) for row in rows for x in row):
+        raise ValueError('Nonfinite patch table')
+    return PreparedPatchTables(materials,rows)
+
+
+def read_runtime_patch_tables(read, runtime, *, prepared=None):
     """Explicit opt-in 48,048-byte table read plus named patch controls.
 
     Caller retains the existing process/source/idle gate and read budget.
@@ -74,12 +105,13 @@ def read_runtime_patch_tables(read, runtime):
     offsets=tuple(range(0x11b8,0x1240,8))+(0x12e8,0x12f0)
     fields={hex(offset):struct.unpack('<d',read(runtime+offset,8,'patch runtime control'))[0] for offset in offsets}
     diagnostics={hex(offset):struct.unpack('<d',read(runtime+offset,8,'normal load diagnostic sum'))[0] for offset in (0x12d8,0x12e0)}
-    tables=tuple(struct.unpack('<1716f',read(materials+(i+1)*0x1cf8+0x228,6864,'bounded material patch table')) for i in range(7))
-    if not all(math.isfinite(v) for v in (*fields.values(),*diagnostics.values(),*(x for row in tables for x in row))):
-        raise ValueError('Nonfinite patch table/control field')
+    if prepared is None:
+        prepared=prepare_runtime_patch_tables(read,materials)
+    if prepared.material_base!=materials or not all(math.isfinite(v) for v in (*fields.values(),*diagnostics.values())):
+        raise ValueError('Mismatched or nonfinite patch table/control field')
     if struct.unpack('<Q',read(runtime+0x1248,8,'patch material pointer revalidation'))[0]!=materials:
         raise RuntimeError('Patch material allocation changed during capture')
-    return dict(runtime_fields=fields,diagnostics=diagnostics,material_tables=tables,
+    return dict(runtime_fields=fields,diagnostics=diagnostics,material_tables=prepared.rows,
                 table_layout='7 materials x12depth x13angle x11conditions float32',
                 limitation='Not atomic; normalLoad is computed, not a captured persistent field')
 
@@ -191,7 +223,9 @@ def read_runtime_sector_thermal(read, runtime):
                              '64-record Cp ceiling is an offline admission bound, not a native maximum'])
 
 
-def read_runtime_contacts(read, runtime, *, include_patch_tables=False, include_friction_cache=False, include_thermal=False, include_sector_thermal=False):
+def read_runtime_contacts(read, runtime, *, include_patch_tables=False, include_friction_cache=False,
+                          include_thermal=False, include_sector_thermal=False, source_stored_cache=False,
+                          prepared_patch_tables=None):
     def values(offset, fmt, label):
         return struct.unpack(fmt, read(runtime+offset, struct.calcsize(fmt), label))
     pool_count = values(0x700,'<I','runtime contact pool count')[0]
@@ -296,8 +330,9 @@ def read_runtime_contacts(read, runtime, *, include_patch_tables=False, include_
                 limitations=['Named idle fields only; not an atomic snapshot',
                     'Projected points are native stack temporaries and are not captured',
                     'Stored anchors are not independent projected-point validation'])
-    if include_patch_tables:result['patch_lookup']=read_runtime_patch_tables(read,runtime)
+    if include_patch_tables:
+        result['patch_lookup']=read_runtime_patch_tables(read,runtime,prepared=prepared_patch_tables)
     if include_thermal:result['thermal_inputs']=read_runtime_thermal_inputs(read,runtime)
     if include_sector_thermal:result['sector_thermal_inputs']=read_runtime_sector_thermal(read,runtime)
-    if include_friction_cache:result['friction_cache']=read_runtime_friction_cache(read,runtime,contacts)
+    if include_friction_cache:result['friction_cache']=read_runtime_friction_cache(read,runtime,contacts,source_stored_cache=source_stored_cache)
     return result

@@ -15,9 +15,18 @@ from .runtime_source_wear import source_wear_tables
 from .runtime_contact_load import patch_weights,source_normal_damping_from_tgm
 
 
+def prepare_force_material_inputs(model, *, initializer_wear_scale=1.0):
+    """Source-derived material data shared by all invocations in one scene."""
+    return dict(source_thermal=source_thermal_materials(model),
+                source_wear=source_wear_tables(model, initializer_wear_scale=initializer_wear_scale),
+                friction_source=source_friction_inputs(model), areas=source_material_areas(model),
+                pressure=pressure_from_tgm(model), normal_source=source_normal_damping_from_tgm(model))
+
+
 def replay_force_phase(model, before_runtime_contacts, enter_runtime_contacts, *, dt,
                        initial_force, initial_torque, rsqrtss, initial_removal_state1=None,
-                       initializer_wear_scale=1.0, log_speed_table=None):
+                       initializer_wear_scale=1.0, log_speed_table=None,
+                       prepared_material_inputs=None):
     """Overlay dynamic onEnter data on bounded stable before constants.
 
     Required onEnter keys prevent accidentally using idle-before dynamics. The
@@ -28,8 +37,15 @@ def replay_force_phase(model, before_runtime_contacts, enter_runtime_contacts, *
               'axis_a','axis_b','axis_c','ring_center','patch_lookup','thermal_inputs')
     missing=[k for k in required if k not in enter_runtime_contacts]
     if missing:raise ValueError('Missing force-phase fields: '+', '.join(missing))
-    pre=deepcopy(before_runtime_contacts)
-    pre.update(deepcopy(enter_runtime_contacts))
+    if prepared_material_inputs is None:
+        pre=deepcopy(before_runtime_contacts)
+        pre.update(deepcopy(enter_runtime_contacts))
+        materials=prepare_force_material_inputs(model,initializer_wear_scale=initializer_wear_scale)
+    else:
+        # Live decoder produces a private per-call mapping. Replay reads it
+        # while the original tables stay resident in the owning static scene.
+        pre=dict(before_runtime_contacts, **enter_runtime_contacts)
+        materials=prepared_material_inputs
     contacts=pre['contacts']
     if [c['active_index'] for c in contacts]!=list(range(len(contacts))):
         raise ValueError('Force-phase contacts must be complete and in active-list order')
@@ -42,16 +58,14 @@ def replay_force_phase(model, before_runtime_contacts, enter_runtime_contacts, *
     runtime_patch={k.removeprefix('0x'):v for k,v in pre['patch_lookup']['runtime_fields'].items()}
     weights=patch_weights(absolute_pressure=spring['absolute_pressure'],carcass_temperature=temperature,angular_velocity=omega,runtime=runtime_patch)
     cache=pre['friction_cache']
-    source_thermal=source_thermal_materials(model)
-    # tTool7dc350 passes1.0 as9ae430 argument8; other callers must override.
-    source_wear=source_wear_tables(model,initializer_wear_scale=initializer_wear_scale)
-    friction_source=source_friction_inputs(model)
+    friction_source=materials['friction_source']
     if log_speed_table is not None:
         friction_source={**friction_source,'log_speed_kwargs':{
             **friction_source['log_speed_kwargs'],'table':tuple(log_speed_table)}}
-    context=dict(source_wear=source_wear,source_thermal=source_thermal,pre=pre,lookup={'reconstructed':pre['runtime52']},areas=source_material_areas(model),
-        spring=spring,temperature=temperature,r2=r2,friction_source=friction_source,pressure=pressure_from_tgm(model),
-        runtime_patch=runtime_patch,weights=weights,omega=omega,normal_inputs=normal,normal_source=source_normal_damping_from_tgm(model),
+    context=dict(pre=pre,lookup={'reconstructed':pre['runtime52']},areas=materials['areas'],
+        source_thermal=materials['source_thermal'],source_wear=materials['source_wear'],
+        spring=spring,temperature=temperature,r2=r2,friction_source=friction_source,pressure=materials['pressure'],
+        runtime_patch=runtime_patch,weights=weights,omega=omega,normal_inputs=normal,normal_source=materials['normal_source'],
         cache=cache,runtime_friction={k.removeprefix('0x'):v for k,v in cache['runtime_fields'].items()},rsqrtss=rsqrtss,dt=dt)
     scratch_state1=initial_removal_state1
     def replay(pool,index):
@@ -65,6 +79,7 @@ def replay_force_phase(model, before_runtime_contacts, enter_runtime_contacts, *
         return result
     result=replay_active_contacts([c['pool_index'] for c in contacts],replay,
                                   initial_force=initial_force,initial_torque=initial_torque)
+    source_thermal=materials['source_thermal']
     result['source_thermal_coverage']=dict(source_sha256=model.sha256,material_indices=tuple(range(1,8)),
         replaced_offsets=tuple(source_thermal['materials'][1]['fields']),
         runtime_offsets=tuple(source_thermal['runtime_fields']),

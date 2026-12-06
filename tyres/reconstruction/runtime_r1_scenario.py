@@ -46,18 +46,28 @@ class R1OperatingPoint:
     wear_enabled: bool = True
     rigid_ring_enabled: bool = True
     terrain: R1FlatTerrain = field(default_factory=R1FlatTerrain)
+    lateral_velocity_m_s: float = 0.0
+    camber_deg: float = 0.0
 
     def __post_init__(self):
         values = (self.nominal_radius_m, self.thermal_reference_radius_m,
                   self.deflection_m,
                   self.longitudinal_velocity_m_s, self.slip_ratio,
                   self.gauge_pressure_pa, self.gas_temperature_k,
-                  self.degradation_history_rate, *self.cp_boundary_policy)
+                  self.degradation_history_rate, self.lateral_velocity_m_s,
+                  self.camber_deg, *self.cp_boundary_policy)
         if (not all(math.isfinite(x) for x in values) or
                 self.nominal_radius_m <= 0 or self.thermal_reference_radius_m <= 0 or
                 self.deflection_m < 0 or
                 self.gas_temperature_k <= 0 or self.gauge_pressure_pa <= 0):
             raise ValueError('Finite positive R1 operating point required')
+        # Bounded forward-motion research subset, not a generic tTool domain.
+        if not (0. <= self.longitudinal_velocity_m_s <= 50. and
+                -1. <= self.slip_ratio <= 1. and
+                abs(self.lateral_velocity_m_s) <= 3. and abs(self.camber_deg) <= 5.):
+            raise ValueError('R1 subset requires speed 0..50 m/s, slip -1..1, lateral speed +/-3 m/s, camber +/-5 degrees')
+        if self.longitudinal_velocity_m_s == 0. and (self.lateral_velocity_m_s != 0. or self.camber_deg != 0.):
+            raise ValueError('Nonzero lateral/camber controls require positive longitudinal speed')
         if len(self.cp_boundary_policy) != 4:
             raise ValueError('Four Cp boundary policy values required')
         for flag in ('thermal_enabled', 'wear_enabled', 'rigid_ring_enabled'):

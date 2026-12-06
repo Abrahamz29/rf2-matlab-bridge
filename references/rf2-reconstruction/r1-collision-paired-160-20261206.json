@@ -1,0 +1,51 @@
+{
+  "steps": 160,
+  "rows": [
+    {
+      "backend": "hybrid_c_contact",
+      "wall_s": 11.621728899946902,
+      "cpu_s": 9.078125,
+      "digest": "816fd76b75661641801dfce6c16defb699ec9ff7e5b14dbf77db54c176d9595c"
+    },
+    {
+      "backend": "hybrid_c_collision",
+      "wall_s": 9.756264900031965,
+      "cpu_s": 7.75,
+      "digest": "816fd76b75661641801dfce6c16defb699ec9ff7e5b14dbf77db54c176d9595c"
+    },
+    {
+      "backend": "hybrid_c_collision",
+      "wall_s": 9.252094600000419,
+      "cpu_s": 7.78125,
+      "digest": "816fd76b75661641801dfce6c16defb699ec9ff7e5b14dbf77db54c176d9595c"
+    },
+    {
+      "backend": "hybrid_c_contact",
+      "wall_s": 10.322415500006173,
+      "cpu_s": 8.890625,
+      "digest": "816fd76b75661641801dfce6c16defb699ec9ff7e5b14dbf77db54c176d9595c"
+    },
+    {
+      "backend": "hybrid_c_contact",
+      "wall_s": 10.80962879996514,
+      "cpu_s": 8.96875,
+      "digest": "816fd76b75661641801dfce6c16defb699ec9ff7e5b14dbf77db54c176d9595c"
+    },
+    {
+      "backend": "hybrid_c_collision",
+      "wall_s": 10.288148799969349,
+      "cpu_s": 8.28125,
+      "digest": "816fd76b75661641801dfce6c16defb699ec9ff7e5b14dbf77db54c176d9595c"
+    }
+  ],
+  "median": {
+    "hybrid_c_contact": {
+      "cpu_s": 8.96875,
+      "wall_s": 10.80962879996514
+    },
+    "hybrid_c_collision": {
+      "cpu_s": 7.78125,
+      "wall_s": 9.756264900031965
+    }
+  }
+}

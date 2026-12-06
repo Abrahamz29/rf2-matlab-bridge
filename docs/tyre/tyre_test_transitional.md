@@ -38,15 +38,26 @@ programme = struct('steps',16,'deflection_m',.045,'slip_ratio',.25, ...
 options = struct('pythonExecutable', ...
     'C:/Users/Victor/AppData/Local/Python/pythoncore-3.14-64/python.exe', ...
     'backend','hybrid_c_bristle', ...
-    'nativeLibrary','tyres/output/tyretest-native-20261206/rf2_native_core.dll');
+    'nativeLibrary','tyres/output/tyretest-native-current/rf2_native_core.dll');
 [r,bericht] = tyreTest(tgm,programme,options);
 plot(r.result.time_s,r.result.force_N);
 ```
 
 The optional second output `bericht` exposes timings, backend, tested scope,
 limitations and model provenance. A one-output call retains the existing
-result. Select `options.backend='hybrid_c_primitives'` for the additional
-resident C phases; the same manifest-built DLL supports both backends.
+result. Pass a vector of programme structs to run independent cases in
+order in one Python process. Each case records its own setup and solver
+times. The MATLAB process time covers the complete batch.
+
+```matlab
+cases = repmat(programme,1,3);
+for k = 1:numel(cases)
+    cases(k).lateral_velocity_m_s = 2*(k-2);
+    cases(k).camber_deg = 0;
+end
+options.backend = 'hybrid_c_collision';
+[results,berichte] = tyreTest(tgm,cases,options);
+```
 
 Configure `pyenv` or supply an existing Python executable. The external process
 does not use MATLAB's embedded Python interface. A model struct containing
@@ -57,7 +68,7 @@ with this R1 runtime; there is no completed build-to-test pipeline yet.
 Use the shared builder for a fresh manifest-verified library:
 
 ```powershell
-python tyres/tools/build_rf2_native_core.py --compiler "C:/Program Files/GNU Octave/Octave-10.1.0/mingw64/bin/gcc.exe" --out tyres/output/tyretest-native-20261206
+python tyres/tools/build_rf2_native_core.py --compiler "C:/Program Files/GNU Octave/Octave-10.1.0/mingw64/bin/gcc.exe" --out tyres/output/tyretest-native-current
 ```
 
 The output directory must be new. The adapter checks both the DLL digest and
@@ -69,11 +80,12 @@ changed builds fail closed. No files are edited in the source TGM.
 Only TGM SHA256
 `df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1`
 is accepted. Programme fields are `steps`, `nominal_radius_m`, `deflection_m`,
-`longitudinal_velocity_m_s`, `slip_ratio`, `gauge_pressure_pa`,
+`longitudinal_velocity_m_s`, `lateral_velocity_m_s`, `camber_deg`,
+`slip_ratio`, `gauge_pressure_pa`,
 `gas_temperature_k`, `thermal_enabled`, `wear_enabled`,
-`rigid_ring_enabled`. Unknown fields fail, including camber and lateral slip.
-Finite operating-point validation is inherited from `R1OperatingPoint`.
-Changing an admitted parameter is not automatically a native-validated case.
+`rigid_ring_enabled`. See [prescribed controls](rf2_r1_prescribed_controls_20261206.md)
+for the range, units and force validations. The fixed-height cases use a
+prescribed hub speed and prescribed angular velocity.
 
 Defaults are 16 steps, .325 m nominal radius, .045 m UI deflection, 20 m/s,
 .25 nominal slip, 150000 Pa gauge, 298.15 K uniform start, with all three
@@ -199,3 +211,29 @@ modes passed. The verification report is
 `tyres/output/reconstruction/tyretest-patch-parity-20261206/report.json`.
 The [480-step timing benchmark](tyre_benchmark_20261206.md) compares the
 MATLAB entry points with tTool under the same prescribed R1 test settings.
+
+## Prepared contact geometry and collision hierarchy
+
+`hybrid_c_contact` adds [contact geometry and damping load](rf2_runtime_c_contact_geometry.md),
+moving segment endpoints and refitting of the existing segment BVH to the
+C phases. The angle table, slot mapping and BVH topology are validated
+once per scene. Collision traversal and admission continue through the
+existing runtime. The adapter exposes call counts for the new C phases.
+
+The three cold 16-step cases and warm 256-step case matched every carried
+state and reported output from Python. The captured-hub native case
+matched 16 of 16 physical steps. In a separate native collision frame all
+3,024 endpoint coordinates matched bit for bit, and the complete BVH
+refit matched the Python refit byte for byte.
+
+```powershell
+python tyres/tools/verify_tyre_test_runtime.py --dll tyres/output/tyrecore-contact-20261206/rf2_native_core.dll --backend hybrid_c_contact --out tyres/output/tyre-benchmark-20261206/verify-contact
+```
+
+`hybrid_c_collision` also traverses the BVH and tests the triangles in C.
+The C call returns ordered candidates directly to the existing admission
+phase. This avoids decoding the segment endpoints and tree into Python
+objects on each step. The scene keeps all seven material patch tables and
+the source-derived force material values resident for each case. The C
+adapter uploads at most seven tables. Both the archived source-state
+comparisons and the native cold16 gate are verified by the same tool.

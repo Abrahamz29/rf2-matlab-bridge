@@ -1,0 +1,318 @@
+{
+  "schema": 1,
+  "tgm_sha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "executable_sha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+  "ini_sha256": "381adfd8cdaaae3c0cdbb6b1283178b64649ef79ae993bf2f1f108c12609b9c8",
+  "input_csv_sha256": "7ce1ebbe655c4d57e2cb04c4bd8282a458d98db76a2270ce92cabfd52278f0bd",
+  "cases": [
+    {
+      "ordinal": 0,
+      "programme": {
+        "steps": 480,
+        "nominal_radius_m": 0.325,
+        "deflection_m": 0.045,
+        "longitudinal_velocity_m_s": 20.0,
+        "lateral_velocity_m_s": 0.0,
+        "camber_deg": 0.0,
+        "slip_ratio": 0.25,
+        "gauge_pressure_pa": 150000.0,
+        "gas_temperature_k": 298.15,
+        "thermal_enabled": true,
+        "wear_enabled": true,
+        "rigid_ring_enabled": true
+      },
+      "nominal_slip_angle_deg": 0.0,
+      "native_mean_forces_xyz_N": [
+        -0.0354476039,
+        2071.3349770833,
+        -1768.7514560417
+      ],
+      "native_export_torques_Nm": {
+        "Roll Resist": 497.55470625,
+        "Aligning": 0.2795586809,
+        "Overturning": -0.031962257
+      },
+      "matlab_backend": "hybrid_c_collision",
+      "matlab_mean_forces_xyz_N": [
+        -0.03858445270621384,
+        2067.1001627373325,
+        -1765.2966697941417
+      ],
+      "matlab_mean_torques_world_xyz_Nm": [
+        495.3145966835564,
+        0.2787339848308084,
+        0.025875576730244508
+      ],
+      "matlab_minus_native_force_xyz_N": [
+        -0.0031368488062138433,
+        -4.234814345967607,
+        3.4547862475583315
+      ]
+    },
+    {
+      "ordinal": 1,
+      "programme": {
+        "steps": 480,
+        "nominal_radius_m": 0.325,
+        "deflection_m": 0.045,
+        "longitudinal_velocity_m_s": 20.0,
+        "lateral_velocity_m_s": 2.0,
+        "camber_deg": 0.0,
+        "slip_ratio": 0.25,
+        "gauge_pressure_pa": 150000.0,
+        "gas_temperature_k": 298.15,
+        "thermal_enabled": true,
+        "wear_enabled": true,
+        "rigid_ring_enabled": true
+      },
+      "nominal_slip_angle_deg": 5.710593137499642,
+      "native_mean_forces_xyz_N": [
+        -1295.6155414583,
+        1936.4174041667,
+        -1276.0644927083
+      ],
+      "native_export_torques_Nm": {
+        "Roll Resist": 359.5884666667,
+        "Aligning": 15.4676229995,
+        "Overturning": 339.4838710208
+      },
+      "matlab_backend": "hybrid_c_collision",
+      "matlab_mean_forces_xyz_N": [
+        -1293.0094009480972,
+        1932.4286966695736,
+        -1273.3236132240354
+      ],
+      "matlab_mean_torques_world_xyz_Nm": [
+        357.55157235997893,
+        19.088678885033755,
+        -334.5590576622988
+      ],
+      "matlab_minus_native_force_xyz_N": [
+        2.6061405102027493,
+        -3.98870749712637,
+        2.7408794842644966
+      ]
+    },
+    {
+      "ordinal": 2,
+      "programme": {
+        "steps": 480,
+        "nominal_radius_m": 0.325,
+        "deflection_m": 0.045,
+        "longitudinal_velocity_m_s": 20.0,
+        "lateral_velocity_m_s": -2.0,
+        "camber_deg": 0.0,
+        "slip_ratio": 0.25,
+        "gauge_pressure_pa": 150000.0,
+        "gas_temperature_k": 298.15,
+        "thermal_enabled": true,
+        "wear_enabled": true,
+        "rigid_ring_enabled": true
+      },
+      "nominal_slip_angle_deg": -5.710593137499642,
+      "native_mean_forces_xyz_N": [
+        1299.4186589583,
+        1936.2175395833,
+        -1279.1462166667
+      ],
+      "native_export_torques_Nm": {
+        "Roll Resist": 360.4564166667,
+        "Aligning": -15.4504568562,
+        "Overturning": -340.5626015208
+      },
+      "matlab_backend": "hybrid_c_collision",
+      "matlab_mean_forces_xyz_N": [
+        1296.856671143915,
+        1932.2382798864264,
+        -1276.4395159640228
+      ],
+      "matlab_mean_torques_world_xyz_Nm": [
+        358.4286172747686,
+        -19.10268164643544,
+        335.62271801614327
+      ],
+      "matlab_minus_native_force_xyz_N": [
+        -2.56198781438502,
+        -3.979259696873669,
+        2.7067007026771535
+      ]
+    },
+    {
+      "ordinal": 3,
+      "programme": {
+        "steps": 480,
+        "nominal_radius_m": 0.325,
+        "deflection_m": 0.045,
+        "longitudinal_velocity_m_s": 20.0,
+        "lateral_velocity_m_s": 0.0,
+        "camber_deg": 3.0,
+        "slip_ratio": 0.25,
+        "gauge_pressure_pa": 150000.0,
+        "gas_temperature_k": 298.15,
+        "thermal_enabled": true,
+        "wear_enabled": true,
+        "rigid_ring_enabled": true
+      },
+      "nominal_slip_angle_deg": 0.0,
+      "native_mean_forces_xyz_N": [
+        1.0754000921,
+        2198.2980895833,
+        -1907.4351316667
+      ],
+      "native_export_torques_Nm": {
+        "Roll Resist": 536.493925,
+        "Aligning": -18.8406318098,
+        "Overturning": 23.8533162083
+      },
+      "matlab_backend": "hybrid_c_collision",
+      "matlab_mean_forces_xyz_N": [
+        1.0457249626347003,
+        2193.8046073249466,
+        -1903.6521858010487
+      ],
+      "matlab_mean_torques_world_xyz_Nm": [
+        534.1848547318679,
+        -19.203308529340493,
+        -24.37074354322726
+      ],
+      "matlab_minus_native_force_xyz_N": [
+        -0.02967512946529971,
+        -4.493482258353652,
+        3.7829458656512998
+      ]
+    },
+    {
+      "ordinal": 4,
+      "programme": {
+        "steps": 480,
+        "nominal_radius_m": 0.325,
+        "deflection_m": 0.045,
+        "longitudinal_velocity_m_s": 20.0,
+        "lateral_velocity_m_s": 0.0,
+        "camber_deg": -3.0,
+        "slip_ratio": 0.25,
+        "gauge_pressure_pa": 150000.0,
+        "gas_temperature_k": 298.15,
+        "thermal_enabled": true,
+        "wear_enabled": true,
+        "rigid_ring_enabled": true
+      },
+      "nominal_slip_angle_deg": 0.0,
+      "native_mean_forces_xyz_N": [
+        0.2631613529,
+        2198.8940375,
+        -1906.8260864583
+      ],
+      "native_export_torques_Nm": {
+        "Roll Resist": 536.29709375,
+        "Aligning": 18.8967502827,
+        "Overturning": -24.271011875
+      },
+      "matlab_backend": "hybrid_c_collision",
+      "matlab_mean_forces_xyz_N": [
+        0.29120576426144373,
+        2194.408896860177,
+        -1902.9095721967412
+      ],
+      "matlab_mean_torques_world_xyz_Nm": [
+        533.963491190195,
+        19.238402087809153,
+        24.770662141453883
+      ],
+      "matlab_minus_native_force_xyz_N": [
+        0.028044411361443755,
+        -4.485140639823385,
+        3.9165142615588593
+      ]
+    },
+    {
+      "ordinal": 5,
+      "programme": {
+        "steps": 480,
+        "nominal_radius_m": 0.325,
+        "deflection_m": 0.045,
+        "longitudinal_velocity_m_s": 20.0,
+        "lateral_velocity_m_s": 0.0,
+        "camber_deg": 0.0,
+        "slip_ratio": -0.25,
+        "gauge_pressure_pa": 150000.0,
+        "gas_temperature_k": 298.15,
+        "thermal_enabled": true,
+        "wear_enabled": true,
+        "rigid_ring_enabled": true
+      },
+      "nominal_slip_angle_deg": 0.0,
+      "native_mean_forces_xyz_N": [
+        0.029294082,
+        1931.8296395833,
+        1745.3065791667
+      ],
+      "native_export_torques_Nm": {
+        "Roll Resist": -488.6527657708,
+        "Aligning": -0.0267279278,
+        "Overturning": -0.058030482
+      },
+      "matlab_backend": "hybrid_c_collision",
+      "matlab_mean_forces_xyz_N": [
+        0.029582082140136103,
+        1927.7132565857814,
+        1741.5910114294204
+      ],
+      "matlab_mean_torques_world_xyz_Nm": [
+        -488.24536469472395,
+        -0.03530786164095967,
+        0.06799263894525365
+      ],
+      "matlab_minus_native_force_xyz_N": [
+        0.00028800014013610417,
+        -4.116382997518485,
+        -3.715567737279571
+      ]
+    },
+    {
+      "ordinal": 6,
+      "programme": {
+        "steps": 480,
+        "nominal_radius_m": 0.325,
+        "deflection_m": 0.045,
+        "longitudinal_velocity_m_s": 20.0,
+        "lateral_velocity_m_s": 2.0,
+        "camber_deg": 3.0,
+        "slip_ratio": -0.25,
+        "gauge_pressure_pa": 150000.0,
+        "gas_temperature_k": 298.15,
+        "thermal_enabled": true,
+        "wear_enabled": true,
+        "rigid_ring_enabled": true
+      },
+      "nominal_slip_angle_deg": 5.710593137499642,
+      "native_mean_forces_xyz_N": [
+        -478.2788195833,
+        1961.122075,
+        1703.6273520833
+      ],
+      "native_export_torques_Nm": {
+        "Roll Resist": -476.895302375,
+        "Aligning": 12.1920580433,
+        "Overturning": 150.209265625
+      },
+      "matlab_backend": "hybrid_c_collision",
+      "matlab_mean_forces_xyz_N": [
+        -477.20535106339196,
+        1956.9917120434188,
+        1699.97681845626
+      ],
+      "matlab_mean_torques_world_xyz_Nm": [
+        -476.45832920228764,
+        11.24953058223806,
+        -148.5258667411657
+      ],
+      "matlab_minus_native_force_xyz_N": [
+        1.0734685199080332,
+        -4.130362956581166,
+        -3.6505336270399766
+      ]
+    }
+  ],
+  "scope": "Fixed-height R1 mean forces. Native output is CSV aggregation. MATLAB torque is world-axis about the ring; tTool torque has its own telemetry convention."
+}

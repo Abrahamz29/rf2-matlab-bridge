@@ -14,10 +14,14 @@ FLAGS = ("-O2", "-fno-fast-math", "-ffp-contract=off", "-fno-tree-vectorize",
          "-msse2", "-mno-avx")
 CORE_SOURCES = ("rf2_qsa_reduction.c", "rf2_tgm_codec.c", "rf2_lookup_prepare.c",
                 "rf2_runtime_core.c", "rf2_runtime_bristle.c", "rf2_runtime_patch_load.c",
-                "rf2_qsa_patch_workspace.c", "rf2_qsa_patch_prepare.c", "rf2_qsa_axisymmetric.c")
+                "rf2_runtime_segments.c", "rf2_runtime_contact_geometry.c",
+                "rf2_qsa_patch_workspace.c", "rf2_qsa_patch_prepare.c", "rf2_qsa_axisymmetric.c",
+                "rf2_qsa_calculated_output.c")
 CORE_HEADERS = ("rf2_qsa_reduction.h", "rf2_tgm_codec.h", "rf2_lookup_prepare.h",
                 "rf2_runtime_core.h", "rf2_runtime_bristle.h", "rf2_runtime_patch_load.h",
-                "rf2_qsa_patch_workspace.h", "rf2_qsa_patch_prepare.h", "rf2_qsa_axisymmetric.h")
+                "rf2_runtime_segments.h", "rf2_runtime_contact_geometry.h",
+                "rf2_qsa_patch_workspace.h", "rf2_qsa_patch_prepare.h", "rf2_qsa_axisymmetric.h",
+                "rf2_qsa_calculated_output.h")
 INCLUDED_C = ("rf2_qsa_fast_block_v4.c", "rf2_qsa_fast_block_v3.c",
               "rf2_qsa_fast.c", "rf2_bulk_batch.c", "rf2_bulk.c", "rf2_qsa_stages.c")
 

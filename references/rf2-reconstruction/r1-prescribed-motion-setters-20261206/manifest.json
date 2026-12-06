@@ -1,0 +1,17 @@
+{
+  "analysis_pe": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\reconstruction\\modmode-runtime\\modmode.analysis.pe",
+  "sha256": "f691415989272ff52276cfda631dd4cb81d723d6a6d6c3abac9768f8c95f55fa",
+  "constants": {
+    "0x14100b148": 3.141592653589793,
+    "0x14100a8c0": 0.005555555555555556,
+    "0x14100b518": 180.0,
+    "0x14100ad78": 0.3183098861837907
+  },
+  "retrieved": "2026-12-06",
+  "files": {
+    "camber.asm": "1928b76ddd3165f3e75ebb51d57ef2fa97f5424a94c3cb02675a3602e2b32d14",
+    "euler_matrix.asm": "3059f15a2149222615d526e63aa4b785046a10923fdbe4523ca84a202b4d2b96",
+    "lateral_velocity.asm": "a772fc8d725c9acfd34b12a094afa6be250e8229bb0510a8765187a96065ce16",
+    "rotation.asm": "00d0cde8e8f7f84f65fac6432e36ac4626f39de510bc786f191ee23c1f87ec69"
+  }
+}

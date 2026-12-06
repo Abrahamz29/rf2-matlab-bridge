@@ -6,6 +6,7 @@ does not read files or consult any native force-leave packet.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cached_property
 import json
 from pathlib import Path
 import struct
@@ -15,9 +16,10 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tyres/tools')]
 from capture_runtime_force_phase import decode_epoch
 from compose_r1_linked_force_pool import pack_force_pool
+from rf2_runtime_contact_snapshot import prepare_runtime_patch_tables
 from tyres.reconstruction.native_sse import load_rsqrtss
 from tyres.reconstruction.runtime_contact_torque_tail import apply_contact_torque_tail
-from tyres.reconstruction.runtime_force_phase import replay_force_phase
+from tyres.reconstruction.runtime_force_phase import prepare_force_material_inputs, replay_force_phase
 from tyres.reconstruction.runtime_lazy_friction_cache import (
     replay_lazy_cache, finalize_cache)
 from tyres.reconstruction.runtime_r1_scenario import R1FlatTerrain
@@ -39,6 +41,23 @@ class StaticForceScene:
     material_base: int
     default_rgba_address: int
     dt: float
+
+    @cached_property
+    def patch_material_tables(self):
+        (base, data), = ((base, data) for label, base, data in self.static_ranges
+                         if label == 'nine materials')
+
+        def read(address, size, label):
+            start = address - base
+            if not 0 <= start <= len(data) - size:
+                raise ValueError(f'Static material range outside allocation: {label}')
+            return data[start:start + size]
+
+        return prepare_runtime_patch_tables(read, base)
+
+    @cached_property
+    def material_inputs(self):
+        return prepare_force_material_inputs(self.model)
 
     @classmethod
     def from_capture_setup(cls, folder: Path, *, terrain: R1FlatTerrain | None = None):
@@ -84,13 +103,9 @@ class StaticForceScene:
 
 def _decode(scene: StaticForceScene, header: bytes, pool: bytes,
             active: tuple[int, ...], permutation: tuple[int, ...],
-            cache_allocation: bytes, *, cache_decode_count: int | None = None):
+            cache_allocation: bytes):
     if len(header) != 0x1408 or len(pool) != 504 * 0x108:
         raise ValueError('Full source runtime header and pool required')
-    if cache_decode_count is not None:
-        header = bytearray(header)
-        struct.pack_into('<H', header, 0xdd2, cache_decode_count)
-        header = bytes(header)
     rows = [('runtime', scene.runtime_address, header),
             ('whole contact pool', scene.pool_address, pool),
             ('active list', scene.active_address, struct.pack(
@@ -108,7 +123,8 @@ def _decode(scene: StaticForceScene, header: bytes, pool: bytes,
         raw.extend(value)
     metadata = dict(runtime=hex(scene.runtime_address), phase='989870_enter',
                     invocation=0, total_bytes=len(raw), ranges=mapped)
-    return decode_epoch(metadata, bytes(raw))
+    return decode_epoch(metadata, bytes(raw),source_stored_cache=True,
+                        prepared_patch_tables=scene.patch_material_tables)
 
 
 def advance(scene: StaticForceScene, *, header: bytes, pool: bytes,
@@ -129,24 +145,18 @@ def advance(scene: StaticForceScene, *, header: bytes, pool: bytes,
     patched_pool = bytearray(pool)
     for index, cache_index in cache['contact_cache_indices'].items():
         struct.pack_into('<H', patched_pool, index * 0x108 + 0x62, cache_index)
-    # The offline reader only exposes dd2's active permutation prefix. Native
-    # 989870 first accepts a contact's stored +0x62 index by direct primitive
-    # identity, even after the post-call sweep set dd2=0. Decode all initialized
-    # cache records to preserve this direct-address path for the source replay.
-    decode_count = 0
-    for index in permutation:
-        if struct.unpack_from('<Q', cache['allocation'], index * 0x60)[0] == 0:
-            break
-        decode_count += 1
+    # Keep dd2's true active prefix. The source-only decoder resolves a
+    # matching stored +0x62 allocation index directly, including stale records
+    # outside that prefix, instead of making initialized storage look active.
     prepared = _decode(scene, bytes(patched_header), bytes(patched_pool), active,
-                       permutation, cache['allocation'],
-                       cache_decode_count=max(cache['active_count'], decode_count))
+                       permutation, cache['allocation'])
     source = replay_force_phase(
         scene.model, prepared['runtime_contacts'], prepared['runtime_contacts'],
         dt=scene.dt, initial_force=prepared['force'],
         initial_torque=prepared['torque'],
         initial_removal_state1=initial_removal_state1,
         log_speed_table=log_speed_table,
+        prepared_material_inputs=scene.material_inputs,
         rsqrtss=load_rsqrtss(SSE) if rsqrtss is None else rsqrtss)
     scratch = initial_removal_state1
     for row in source['contacts']:

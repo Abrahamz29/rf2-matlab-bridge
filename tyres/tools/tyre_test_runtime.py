@@ -13,22 +13,32 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT/'tyres/tools')]
-from runtime_r1_engine_v4 import from_tgm, advance, straight_hub_motion
+from runtime_r1_engine_v4 import from_tgm, advance
+from tyres.reconstruction.runtime_r1_prescribed_motion import prescribed_hub_motion
 from tyres.reconstruction.runtime_r1_scenario import R1OperatingPoint
 from tyres.reconstruction.runtime_r1_static_descriptors import FlatGroundDescriptor
 from runtime_c_bristle_adapter import CBristleAdapter
 
 PROGRAMME_FIELDS = {
     'steps', 'nominal_radius_m', 'deflection_m', 'longitudinal_velocity_m_s',
-    'slip_ratio', 'gauge_pressure_pa', 'gas_temperature_k', 'thermal_enabled',
+    'lateral_velocity_m_s', 'camber_deg', 'slip_ratio', 'gauge_pressure_pa',
+    'gas_temperature_k', 'thermal_enabled',
     'wear_enabled', 'rigid_ring_enabled',
 }
 OPTION_FIELDS = {'backend', 'nativeLibrary'}
-PRIMITIVE_BACKENDS = ('hybrid_c_primitives', 'hybrid_c_patch')
+CONTACT_BACKENDS = ('hybrid_c_contact', 'hybrid_c_collision')
+PATCH_BACKENDS = ('hybrid_c_patch', *CONTACT_BACKENDS)
+PRIMITIVE_BACKENDS = ('hybrid_c_primitives', *PATCH_BACKENDS)
 C_BACKENDS = ('hybrid_c_bristle', *PRIMITIVE_BACKENDS)
 
 
 def create_c_adapter(backend, dll):
+    if backend == 'hybrid_c_collision':
+        from runtime_c_contact_backend import CRuntimeCollisionPrimitives
+        return CRuntimeCollisionPrimitives(dll)
+    if backend == 'hybrid_c_contact':
+        from runtime_c_contact_backend import CRuntimeContactPrimitives
+        return CRuntimeContactPrimitives(dll)
     if backend == 'hybrid_c_patch':
         from runtime_c_patch_load import CRuntimePatchPrimitives
         return CRuntimePatchPrimitives(dll)
@@ -92,10 +102,11 @@ def run(request, *, observer=None):
     start = time.perf_counter()
     with adapter.installed() if adapter else nullcontext():
         for step in range(1,steps+1):
+            hub = prescribed_hub_motion(scene,step,scene.force.dt)
             if backend in PRIMITIVE_BACKENDS:
-                state, row = advance(scene,state,straight_hub_motion(scene,step,scene.force.dt),scene.force.dt,kernels=adapter)
+                state, row = advance(scene,state,hub,scene.force.dt,kernels=adapter)
             else:
-                state, row = advance(scene,state,straight_hub_motion(scene,step,scene.force.dt),scene.force.dt)
+                state, row = advance(scene,state,hub,scene.force.dt)
             arrays['time_s'].append(step*scene.force.dt)
             arrays['hub_time_s'].append((step-1)*scene.force.dt)
             arrays['force_N'].append(row['force'])
@@ -119,7 +130,12 @@ def run(request, *, observer=None):
     sources = [Path(__file__),Path(__file__).with_name('runtime_c_bristle_adapter.py'),
                Path(__file__).with_name('runtime_r1_engine_v4.py'),
                Path(__file__).with_name('runtime_r1_engine_v3.py'),
-               Path(__file__).with_name('runtime_r1_engine.py')]
+               Path(__file__).with_name('runtime_r1_engine.py'),
+               Path(__file__).with_name('runtime_r1_force_kernel.py'),
+               Path(__file__).with_name('rf2_runtime_contact_snapshot.py'),
+               ROOT/'tyres/reconstruction/runtime_force_phase.py',
+               ROOT/'tyres/reconstruction/runtime_r1_prescribed_motion.py',
+               ROOT/'tyres/reconstruction/runtime_r1_scenario.py']
     native = (dict(library=str(adapter.path),sha256=adapter.sha256,bristle_branches=dict(adapter.branches),
                    history_transitions=adapter.transitions) if adapter else None)
     c_scope = 'C backend ports prepared bristle dispatch and transition history only; remaining coupled physics is Python.'
@@ -130,16 +146,28 @@ def run(request, *, observer=None):
         sources.append(Path(__file__).with_name('runtime_c_primitives_adapter.py'))
         sources.append(ROOT/'tyres/reconstruction/runtime_ring_frame.py')
         c_scope = 'C executes lookup, gas pressure, ring coupling/integration and prepared bristles; collision, material preparation, heat/wear and ring caller corrections remain Python.'
-    if backend == 'hybrid_c_patch':
+    if backend in PATCH_BACKENDS:
         native['c_phases'].append('patch_half_load')
         sources.append(Path(__file__).with_name('runtime_c_patch_load.py'))
         c_scope = 'C executes lookup, gas pressure, ring coupling/integration, patch half-load interpolation and prepared bristles. Python handles collision, material preparation, heat/wear and ring caller corrections.'
+    if backend in CONTACT_BACKENDS:
+        native['c_phases'].extend(('contact_geometry','normal_contact_load','segments','segment_bvh_refit'))
+        sources.extend(Path(__file__).with_name(name) for name in (
+            'runtime_c_contact_backend.py','runtime_c_contact_geometry.py','runtime_c_segments.py'))
+        c_scope = 'C also executes prepared contact geometry, normal load, moving segments and BVH refitting. Python handles collision traversal and admission, material preparation, heat/wear and ring caller corrections.'
+    if backend == 'hybrid_c_collision':
+        native['c_phases'].append('collision_candidates')
+        c_scope = 'C also executes BVH traversal and collision triangle tests. Python handles collision admission, material preparation, heat/wear and ring caller corrections.'
     return dict(schema=1,status='completed',backend=backend,native_only=False,
         model=dict(sourceTgm=str(tgm),sha256=scene.force.model.sha256),
         programme=asdict(scenario),steps=steps,dt_s=scene.force.dt,
+        nominal_slip_angle_deg=math.degrees(math.atan2(
+            scenario.lateral_velocity_m_s,scenario.longitudinal_velocity_m_s)),
         coordinates=dict(force='native world xyz: x lateral, y up, +z opposite the prescribed positive-speed travel',
-            torque='native world xyz about ring center; x spin axis',
-            slip='nominal UI slip: omega_x=-V*(1+slip_ratio)/nominal_radius_m',
+            torque='native world xyz about ring center',
+            slip='nominal UI slip: spin=-V*(1+slip_ratio)/nominal_radius_m about the cambered hub x-axis',
+            camber='degrees; positive camber tilts the hub x-axis toward world +y',
+            lateral='m/s; positive lateral velocity translates the hub toward world +x',
             deflection='UI offset: prescribed hub height=nominal_radius_m-deflection_m',
             sample='post-step state at time_s; prescribed hub input at hub_time_s'),
         ground=asdict(FlatGroundDescriptor()),ambient_temperature_K=298.15,
@@ -152,8 +180,8 @@ def run(request, *, observer=None):
         native=native,
         source_hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sources},
         limitations=[
-            'Only the pinned R1 TGM, dry flat ground, fixed height, prescribed straight motion, 2400 Hz.',
-            'No camber/lateral-slip/load-controller interface; no generic tyre or endurance claim.',
+            'Only the pinned R1 TGM, dry flat ground, fixed height, prescribed hub motion and 2400 Hz.',
+            'Lateral speed and camber are bounded prescribed inputs. No load or free-rolling controller.',
             c_scope,
             'Reference v4 uses defined contact-removal scratch; warm256 native internal-state parity is partial.',
             'No fitted brush-model parameters are produced; outputs are transient physical state and forces.'])
@@ -164,9 +192,16 @@ def main():
     p.add_argument('--output',required=True,type=Path)
     args = p.parse_args()
     request = json.loads(args.input.read_text(encoding='utf-8-sig'))
-    report = run(request)
+    programmes = request.get('programme')
+    if isinstance(programmes, list):
+        if not programmes:
+            raise ValueError('Provide at least one test case')
+        report = [run(dict(request, programme=case)) for case in programmes]
+        print(f"{report[0]['backend']}: {len(report)} independent cases completed")
+    else:
+        report = run(request)
+        print(f"{report['backend']}: {report['steps']} steps completed")
     args.output.write_text(json.dumps(report,indent=2,allow_nan=False)+'\n',encoding='utf-8')
-    print(f"{report['backend']}: {report['steps']} steps completed")
 
 if __name__ == '__main__':
     main()
