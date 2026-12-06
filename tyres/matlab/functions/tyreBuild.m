@@ -23,7 +23,8 @@ end
 if ~isequal(fieldnames(lastfaelle), {'kind'})
     error('tyreBuild:UnsupportedCases', 'Only kind is accepted; the admitted TGM defines the QSA point.');
 end
-allowed = {'maxSteps','maxSeconds','pythonExecutable','outputDirectory','resumeCheckpoint'};
+allowed = {'maxSteps','maxSeconds','pythonExecutable','outputDirectory','resumeCheckpoint', ...
+    'axisymmetricEngine','axisymmetricLibrary'};
 unknown = setdiff(fieldnames(options), allowed);
 if ~isempty(unknown)
     error('tyreBuild:UnknownOption','Unknown option: %s',unknown{1});
@@ -39,6 +40,22 @@ request = struct('tgm',info.Name,'kind','qsa_structure', ...
     'maxSeconds',getOption(options,'maxSeconds',120));
 validateattributes(request.maxSteps, {'numeric'}, {'scalar','integer','>=',1,'<=',1000000});
 validateattributes(request.maxSeconds, {'numeric'}, {'scalar','finite','>=',1,'<=',86400});
+if isfield(options,'axisymmetricEngine')
+    engine = string(options.axisymmetricEngine);
+    if ~isscalar(engine) || ~any(engine == ["python","native"])
+        error('tyreBuild:UnsupportedEngine','axisymmetricEngine must be python or native.');
+    end
+    request.axisymmetricEngine = char(engine);
+end
+if isfield(options,'axisymmetricLibrary')
+    library = string(options.axisymmetricLibrary);
+    if ~isscalar(library) || ~isfile(library)
+        error('tyreBuild:MissingLibrary','axisymmetricLibrary must be an existing library file.');
+    end
+    [ok, libraryInfo] = fileattrib(library);
+    if ~ok, error('tyreBuild:MissingLibrary','Cannot resolve library.'); end
+    request.axisymmetricLibrary = libraryInfo.Name;
+end
 if isfield(options,'resumeCheckpoint')
     resume = string(options.resumeCheckpoint);
     if ~isscalar(resume) || ~isfolder(resume)

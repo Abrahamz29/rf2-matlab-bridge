@@ -43,6 +43,7 @@ from tyres.tools.tyre_build_checkpoint import admit, restore, settings_digest
 CONSTRUCTION_SHA = '58bfa9ea21d053fe8ada25a1340ae240b5e7ca4be21355692e59119abd5c60bf'
 SCENARIO_SHA = 'fac2879eeb404f10d92098b3d707a7abe070a5df2b708f82249c248507577a3c'
 NATIVE = ROOT / 'tyres/output/reconstruction/native'
+AXISYMMETRIC_LIBRARY = NATIVE / 'rf2_qsa_axisymmetric_verified_78314f6c95de49f2a9c4209e4bc28ca7.dll'
 
 
 def sha(path):
@@ -142,7 +143,7 @@ def vectors_sha(values):
     return hashlib.sha256(b''.join(struct.pack('<3d', *row) for row in values)).hexdigest()
 
 
-def build_provenance():
+def build_provenance(axisymmetric_engine='python', axisymmetric_library=None):
     from sport_case0_calibration_provenance import inventory
     physics = inventory(ROOT)
     extra = ('tyres/reconstruction/qsa_structural_pipeline.py',
@@ -152,15 +153,32 @@ def build_provenance():
         'tyres/tools/run_qsa_relaxation.py')
     physics['source_files'].update({name: sha(ROOT / name) for name in extra})
     physics['build_manifests']['tyres/output/reconstruction/native/rf2_bulk.build.json'] = sha(NATIVE / 'rf2_bulk.build.json')
-    return dict(scenarioSha256=sha(SCENARIO), backendSha256=sha(__file__),
+    if axisymmetric_engine not in ('python', 'native'):
+        raise ValueError('axisymmetricEngine must be python or native')
+    axisymmetric = None
+    if axisymmetric_engine == 'native':
+        from tyres.reconstruction.native_axisymmetric import _bind
+        library = Path(axisymmetric_library or AXISYMMETRIC_LIBRARY).resolve()
+        _bind(library)
+        manifest_path = library.with_suffix('.build.json')
+        if not manifest_path.exists():
+            manifest_path = library.with_name('manifest.json')
+        axisymmetric = dict(adapterSha256=sha(ROOT / 'tyres/reconstruction/native_axisymmetric.py'),
+            binarySha256=sha(library), manifestSha256=sha(manifest_path))
+    return dict(axisymmetricEngine=axisymmetric_engine, axisymmetricAdapter=axisymmetric,
+        scenarioSha256=sha(SCENARIO), backendSha256=sha(__file__),
         checkpointImplementationSha256=sha(ROOT / 'tyres/tools/tyre_build_checkpoint.py'),
         physics=physics, nativeBinaries={p.name: sha(p) for p in (NATIVE / 'rf2_bulk.dll',
             NATIVE / 'rf2_bulk_batch.dll', NATIVE / 'rf2_qsa_fast.dll')})
 
 
-def bind_backend(pipeline, bulk_batch):
+def bind_backend(pipeline, bulk_batch, axisymmetric_engine='python', axisymmetric_library=None):
     inputs = pipeline.prepared.assembly_inputs
     if pipeline.symmetric:
+        if axisymmetric_engine == 'native':
+            from tyres.reconstruction.native_axisymmetric import NativeAxisymmetric
+            return inputs, NativeAxisymmetric(axisymmetric_library or AXISYMMETRIC_LIBRARY,
+                pipeline.prepared, pipeline.state, pipeline.contact)
         inputs['bulk_topology'] = AxisymmetricBulkTopology.prepare(
             pipeline.state.bulk_groups, len(pipeline.state.positions))
         return inputs, None
@@ -172,7 +190,8 @@ def bind_backend(pipeline, bulk_batch):
 
 def run(request, *, checkpoint_dir=None):
     started = monotonic()
-    if set(request) - {'tgm', 'kind', 'maxSteps', 'maxSeconds', 'resumeCheckpoint'}:
+    if set(request) - {'tgm', 'kind', 'maxSteps', 'maxSeconds', 'resumeCheckpoint',
+                       'axisymmetricEngine', 'axisymmetricLibrary'}:
         raise ValueError('Unsupported build request fields')
     if request.get('kind') != 'qsa_structure':
         raise ValueError('Only kind=qsa_structure is implemented; complete Brush generation is unavailable')
@@ -187,7 +206,9 @@ def run(request, *, checkpoint_dir=None):
     if fingerprint != CONSTRUCTION_SHA:
         raise ValueError('Current fresh-source engine supports only the Sport225 singleton construction; LookupData may be absent')
     base, mass = source_controls(model)
-    provenance = build_provenance()
+    axisymmetric_engine = request.get('axisymmetricEngine', 'python')
+    axisymmetric_library = request.get('axisymmetricLibrary')
+    provenance = build_provenance(axisymmetric_engine, axisymmetric_library)
     resume = request.get('resumeCheckpoint')
     controls = None
     parent_manifest = None
@@ -213,7 +234,7 @@ def run(request, *, checkpoint_dir=None):
     metric = None
     if controls is not None:
         steps, case_steps, metric = restore(pipeline, controls, resume, model=model)
-        inputs, fast = bind_backend(pipeline, bulk_batch)
+        inputs, fast = bind_backend(pipeline, bulk_batch, axisymmetric_engine, axisymmetric_library)
         trace.append(dict(event='resumed_fresh_source', testIndex=pipeline.case_index,
             globalSteps=steps, caseSteps=case_steps, parentManifestSha256=parent_manifest,
             parentSchemaVersion=parent_schema, adaptiveHistory=asdict(pipeline.history),
@@ -227,7 +248,7 @@ def run(request, *, checkpoint_dir=None):
                 # Verified virgin Case0 entry has two pre-force calls and no display frame.
                 pipeline.display_counter = 0
                 pipeline.state, pipeline.contact = prepare_case0_entry(pipeline.prepared)
-            inputs, fast = bind_backend(pipeline, bulk_batch)
+            inputs, fast = bind_backend(pipeline, bulk_batch, axisymmetric_engine, axisymmetric_library)
             trace.append(dict(event='initialized', testIndex=pipeline.case_index,
                 globalSteps=steps, adaptiveHistory=asdict(pipeline.history),
                 ramp=pipeline.state.ramp, damping=pipeline.state.damping))
@@ -235,22 +256,31 @@ def run(request, *, checkpoint_dir=None):
         common = dict(assembly_inputs=inputs, gas=pipeline.prepared.gas,
             step_factor=settings['step_factor'], time_scale=settings['time_scale_s'],
             auto_damping=True, goal_load=settings['goal_load_n'])
-        if pipeline.symmetric:
+        native_axisym = pipeline.symmetric and axisymmetric_engine == 'native'
+        if native_axisym:
+            count_steps = min(1000-case_steps%1000, max_steps-(steps-initial_steps))
+            pipeline.history, metric = fast.advance(pipeline.history, count_steps,
+                step_factor=settings['step_factor'], time_scale=settings['time_scale_s'], total_mass=mass)
+            steps += count_steps
+            case_steps += count_steps
+            pipeline.state, pipeline.contact = fast.get_state()
+        elif pipeline.symmetric:
             result = axisymmetric_step(pipeline.state, **common,
                 previous_plane_magnitudes=pipeline.contact, capture_stages=False, _validated=case_steps > 0)
         else:
             result = fast.step(pipeline.state, **common)
-        pipeline.state, pipeline.contact = result.state, result.assembly.plane_magnitudes
-        steps += 1
-        case_steps += 1
-        count = len(pipeline.state.positions)
-        active = count // inputs['sections'] if pipeline.symmetric else count
-        metric = completion_metric(pipeline.state.forces[:active], total_mass=mass,
-            full_state_count=count, section_count=inputs['sections'], axisymmetric=pipeline.symmetric)
-        observation = adaptive_update(pipeline.history, mean_force=metric.mean_force_norm,
-            ramp=pipeline.state.ramp, user_dt_multiplier=settings['step_factor'], round_to_int=round)
-        pipeline.history = observation.history
-        pipeline.state = replace(pipeline.state, ramp=observation.ramp)
+        if not native_axisym:
+            pipeline.state, pipeline.contact = result.state, result.assembly.plane_magnitudes
+            steps += 1
+            case_steps += 1
+            count = len(pipeline.state.positions)
+            active = count // inputs['sections'] if pipeline.symmetric else count
+            metric = completion_metric(pipeline.state.forces[:active], total_mass=mass,
+                full_state_count=count, section_count=inputs['sections'], axisymmetric=pipeline.symmetric)
+            observation = adaptive_update(pipeline.history, mean_force=metric.mean_force_norm,
+                ramp=pipeline.state.ramp, user_dt_multiplier=settings['step_factor'], round_to_int=round)
+            pipeline.history = observation.history
+            pipeline.state = replace(pipeline.state, ramp=observation.ramp)
         if case_steps % (1000 if pipeline.symmetric else 100) == 0:
             pipeline.last_completion = metric
             trace.append(dict(event='block', testIndex=pipeline.case_index, caseSteps=case_steps,
@@ -259,10 +289,14 @@ def run(request, *, checkpoint_dir=None):
                 pipeline.completed.append(pipeline.observe(pipeline.case_index))
                 pipeline.case_index += 1
                 pipeline.initialized = False
-            display = update_axisymmetric_display(pipeline.state, symmetric=pipeline.symmetric,
-                counter=pipeline.display_counter, profile_count=len(inputs['outer_geometry']),
-                layer_count=inputs['layers'], section_count=inputs['sections'])
-            pipeline.state, pipeline.display_counter = display.state, display.counter
+            if native_axisym:
+                pipeline.display_counter, _ = fast.apply_display(pipeline.display_counter)
+                pipeline.state, pipeline.contact = fast.get_state()
+            else:
+                display = update_axisymmetric_display(pipeline.state, symmetric=pipeline.symmetric,
+                    counter=pipeline.display_counter, profile_count=len(inputs['outer_geometry']),
+                    layer_count=inputs['layers'], section_count=inputs['sections'])
+                pipeline.state, pipeline.display_counter = display.state, display.counter
     reduction = None
     if pipeline.done:
         reduction = structural_reduction_history(mass, [RingObservation(
@@ -270,6 +304,8 @@ def run(request, *, checkpoint_dir=None):
     state = pipeline.state
     report = dict(schemaVersion=1, kind='qsa_structure', runtimeReady=False,
         engine='transitional_python_orchestration_c_kernels',
+        axisymmetricEngine=axisymmetric_engine,
+        axisymmetricLibrary=str(Path(axisymmetric_library or AXISYMMETRIC_LIBRARY).resolve()) if axisymmetric_engine == 'native' else None,
         status='structure_complete' if pipeline.done else 'bounded_partial',
         sourceTgm=str(Path(model.source).resolve()), sourceSha256=model.sha256,
         constructionSha256=fingerprint, nativeSolvedInputUsed=False,

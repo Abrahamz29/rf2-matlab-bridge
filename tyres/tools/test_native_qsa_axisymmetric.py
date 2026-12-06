@@ -7,12 +7,14 @@ import os
 from pathlib import Path
 import unittest
 
+from tyres.reconstruction.native_axisymmetric import NativeAxisymmetric
 from tyres.reconstruction.qsa_automated import (
     AdaptiveHistory, adaptive_update, prepare_structural_test, structural_settings,
 )
 from tyres.reconstruction.qsa_axisymmetric import assemble_axisymmetric, axisymmetric_step
 from tyres.reconstruction.qsa_bulk_topology import AxisymmetricBulkTopology
 from tyres.reconstruction.qsa_convergence import completion_metric, native_total_mass
+from tyres.reconstruction.qsa_display import update_axisymmetric_display
 from tyres.reconstruction.qsa_initial_forces import selection_descriptor
 from tyres.reconstruction.tgm_input import load_tgm
 
@@ -130,6 +132,7 @@ class NativeAxisymmetricTests(unittest.TestCase):
         if not library or not TGM.is_file():
             raise unittest.SkipTest("RF2_AXISYMMETRIC_LIBRARY or Sport225 TGM missing")
         cls.lib = bind_native(library)
+        cls.path = library
         cls.model = load_tgm(TGM).require_valid()
         cls.base = dict(anchor_stiffness="source_ring_and_rim", plane_stiffness="source_tread",
                         gas=dict(fixed_pressure=True, pressure_pa=335425., moles=1., temperature_k=353.15,
@@ -240,6 +243,39 @@ class NativeAxisymmetricTests(unittest.TestCase):
             self.assertEqual(bytes(c_metric), bytes(Metric(metric.active_force_sum, metric.scaled_force_sum,
                 metric.maximum_force_norm, metric.mean_force_norm, metric.combined_error, metric.threshold,
                 metric.progress_percent, checked, checked and metric.complete)))
+
+    def test_adapter_export_resume_and_display(self):
+        fixture = self.prepared
+        initial = AdaptiveHistory(0, 0., 0., 0., 0)
+        settings = dict(step_factor=1., time_scale=7e-7, total_mass=self.mass)
+        direct = NativeAxisymmetric(self.path, fixture, fixture.state, fixture.plane_magnitudes)
+        serial = NativeAxisymmetric(self.path, fixture, fixture.state, fixture.plane_magnitudes)
+        for runner in (direct, serial):
+            runner.refresh()
+            runner.refresh()
+        full_history, full_metric = direct.advance(initial, 33, **settings)
+        history, _ = serial.advance(initial, 32, **settings)
+        state, contact = serial.get_state()
+        resumed = NativeAxisymmetric(self.path, fixture, state, contact)
+        history, metric = resumed.advance(history, 1, **settings)
+        self.assertEqual((history, metric), (full_history, full_metric))
+        state, contact = resumed.get_state()
+        full_state, full_contact = direct.get_state()
+        for field in ("positions", "velocities", "forces"):
+            self.assertEqual(bytes(vectors(getattr(state, field))), bytes(vectors(getattr(full_state, field))))
+        self.assertEqual(bytes(array(contact)), bytes(array(full_contact)))
+        self.assertEqual(state.bulk_groups, full_state.bulk_groups)
+        display = update_axisymmetric_display(state, symmetric=True, counter=7, profile_count=49,
+                                              layer_count=2, section_count=122)
+        counter, expanded = resumed.apply_display(7)
+        self.assertEqual((counter, expanded), (display.counter, display.expanded))
+        updated, _ = resumed.get_state()
+        self.assertEqual(bytes(vectors(updated.positions)), bytes(vectors(display.state.positions)))
+        self.assertEqual(bytes(vectors(updated.velocities)), bytes(vectors(display.state.velocities)))
+        direct.replace_motion(display.state.positions, display.state.velocities)
+        replaced, _ = direct.get_state()
+        self.assertEqual(bytes(vectors(replaced.positions)), bytes(vectors(updated.positions)))
+        self.assertEqual(bytes(vectors(replaced.velocities)), bytes(vectors(updated.velocities)))
 
 
 if __name__ == "__main__":
