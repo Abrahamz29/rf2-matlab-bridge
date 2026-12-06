@@ -5,10 +5,12 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict, dataclass, replace
 import gzip
+import hashlib
 import json
 import math
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 from time import monotonic
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,6 +43,7 @@ TOTAL = 110
 STEPS_PER_TEST = 60000
 KIND = "qsa_grid_patch"
 PACKING_SOURCE = "tyres/tools/tyre_build_grid_patch_packing.py"
+REPORT_SOURCE = "tyres/tools/tyre_build_cli.py"
 
 # The 6bfd944 adapters construct the same model from newly packed arrays.
 # Accept their LF and CRLF source hashes while binding all other provenance.
@@ -52,6 +55,16 @@ _PRE_PACKING_ADAPTERS = {
     "tyres/tools/tyre_build_grid_patch_resident.py": {
         "f90d7b660c78f752b3cca17ad6486b416bc3aa48796c29fac38b0ef8c173d967",
         "0cceb820da82fe028625e0eda6d9efae269f5f3dbddaa4efdb7d85abacefe294",
+    },
+}
+_PRE_HANDOFF_ADAPTERS = {
+    "tyres/tools/tyre_build_grid_patch.py": {
+        "d4ded240cb700a4be2a907e5652ea5f5dff064e6b90d80e1d0561cf3cc34fd9a",
+        "a4556218c819e50c6d5fd44756d82d9563fe6160d7c703bb0272de6297216399",
+    },
+    "tyres/tools/tyre_build_grid_patch_resident.py": {
+        "72272a08c87294b6d6c9cfbf824ef7182ff021bad13b0b09a7521345b16bb055",
+        "2ea182cee072ca60c7263cf463bb7e3e7243abf70854360f3225f49eea615d8b",
     },
 }
 
@@ -123,7 +136,7 @@ def admit_structure(structural_result, library):
     if sha(PE) != PE_SHA:
         raise ValueError("The verified atan table executable is required for Patch observations")
     files = ("tyres/tools/tyre_build_grid_patch.py", "tyres/tools/tyre_build_grid_patch_resident.py",
-             PACKING_SOURCE,
+             PACKING_SOURCE, REPORT_SOURCE,
              "tyres/tools/tyre_build_patch_observation.py",
              "tyres/tools/patch_contact_checkpoint_v6.py", "tyres/reconstruction/qsa_multipoint.py",
              "tyres/reconstruction/qsa_patch_warm_start_v1.py", "tyres/reconstruction/qsa_patch_test_record.py",
@@ -144,12 +157,16 @@ def _matches_grid(identity, expected):
     sources = identity.get("sources") if isinstance(identity, dict) else None
     if not isinstance(sources, dict):
         return False
-    for name, hashes in _PRE_PACKING_ADAPTERS.items():
+    archived = _PRE_HANDOFF_ADAPTERS if PACKING_SOURCE in sources else _PRE_PACKING_ADAPTERS
+    for name, hashes in archived.items():
         value = sources.get(name)
         if not isinstance(value, str) or value not in hashes:
             return False
-    previous_sources = {name: value for name, value in expected["sources"].items() if name != PACKING_SOURCE}
-    previous_sources.update({name: sources[name] for name in _PRE_PACKING_ADAPTERS})
+    previous_sources = dict(expected["sources"])
+    previous_sources.pop(REPORT_SOURCE)
+    if PACKING_SOURCE not in sources:
+        previous_sources.pop(PACKING_SOURCE)
+    previous_sources.update({name: sources[name] for name in archived})
     return identity == dict(expected, sources=previous_sources)
 
 
@@ -204,6 +221,35 @@ def _terminal_positions(row, source):
 
 def _link(path, report):
     return dict(report=str(path), reportSha256=sha(path), manifestSha256=report["checkpointManifestSha256"])
+
+
+@dataclass(frozen=True)
+class PublishedTerminal:
+    directory: Path
+    progress: object
+    manifest_sha256: str
+    state_sha256: str
+    control_sha256: str
+
+
+def _publish_completed(folder, progress, provenance):
+    """Run the unchanged V6 writer privately, then publish the complete directory."""
+    folder = Path(folder).resolve()
+    if folder.exists() or progress.stopped != "converged_block" or not progress.completion.complete:
+        raise ValueError("A new destination and a converged Patch are required")
+    with TemporaryDirectory(dir=folder.parent) as temp:
+        staged = Path(temp) / folder.name
+        save(staged, progress, provenance=provenance)
+        manifest_bytes = (staged / "manifest.json").read_bytes()
+        manifest = json.loads(manifest_bytes)
+        if manifest["schema"] != 1 or manifest["provenance"] != provenance:
+            raise ValueError("Unexpected V6 manifest before publication")
+        # save() already hashed both closed payloads. Register their actual
+        # published bytes against these exact writer hashes after the report exists.
+        receipt = PublishedTerminal(folder, progress, hashlib.sha256(manifest_bytes).hexdigest(),
+                                    manifest["state_sha256"], manifest["control_sha256"])
+        staged.rename(folder)
+    return receipt
 
 
 def _linked_terminal(link, source):
@@ -283,8 +329,11 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
     checkpoint_start = monotonic()
     out.mkdir(parents=True, exist_ok=False)
     folder = out / "state.checkpoint"
-    save(folder, progress, provenance=provenance)
     complete = progress.stopped == "converged_block"
+    if complete:
+        receipt = _publish_completed(folder, progress, provenance)
+    else:
+        save(folder, progress, provenance=provenance)
     report = dict(kind=KIND, schemaVersion=1, sourceOnly=True, nativeSolvedInputUsed=False,
         ordinal=ordinal, case=case, test=test, complete=complete, stopped=progress.stopped,
         status="patch_test_complete" if complete else (
@@ -313,7 +362,10 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
     report["elapsedSeconds"] = finished - started
     report["timing"] = dict(setupSeconds=solver_start - started, solverSeconds=checkpoint_start - solver_start,
         checkpointSeconds=observation_start - checkpoint_start, observationSeconds=finished - observation_start)
-    write_report(out / "result.json", report)
+    path = out / "result.json"
+    report_sha = write_report(path, report, return_sha256=complete)
+    if complete:
+        session.remember_published(receipt, path, report, report_sha)
     return report
 
 

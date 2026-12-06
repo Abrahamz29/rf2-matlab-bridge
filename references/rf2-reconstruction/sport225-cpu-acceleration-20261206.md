@@ -50,3 +50,19 @@ rotation buffers. The second test reproduced the cold-bound state after
 with six workers and produced the same decompressed state and controls at
 step 100 as a new four-worker run. Changing a separate observer source
 fingerprint failed the compatibility check.
+
+## Reuse of completed Patch positions
+
+Five paired Sport225 measurements timed the complete V6 write, digest checks
+and preparation of the successor. The median time was 1.005 s with a disk
+decode and 0.641 s with the writer's verified in-memory positions. The paired
+median saving was 0.364 s. A new process reproduced all state and control
+data after 101 native steps. [Paired measurement](../../tyres/output/perf-qsa-terminal-handoff/preferred-paired-five/results.json)
+
+In the production MATLAB entry point, a run continued from the original
+completed Patch case 107, solved cases 108 and 109, and exported the same
+TGM and Runtime52 bytes as the complete CPU run. The two new cases supplied
+their verified terminal positions directly. Two older cases were decoded
+from disk. Earlier V6 checkpoints remained readable and a complete external
+replacement of cached files with updated hashes was detected.
+[MATLAB verification](../../tyres/output/laufzeitanalyse-20261206/terminal-handoff-last-two-verified.json) · [Replacement check](../../tyres/output/perf-qsa-terminal-handoff/preferred-fresh-final/checked.json)

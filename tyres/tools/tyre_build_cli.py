@@ -1,5 +1,6 @@
 """JSON boundary for tyreBuild, including typed Gaussian reduction traces."""
 import argparse
+import hashlib
 from dataclasses import asdict, is_dataclass
 import json
 from pathlib import Path
@@ -16,7 +17,7 @@ def _encode(value):
     raise TypeError('Unsupported report value: ' + type(value).__name__)
 
 
-def write_report(path, report):
+def write_report(path, report, *, return_sha256=False):
     path = Path(path)
     if path.exists():
         raise FileExistsError('Refusing to overwrite an existing report')
@@ -25,7 +26,9 @@ def write_report(path, report):
     with temporary.open('x', encoding='utf-8') as stream:
         json.dump(report, stream, indent=2, allow_nan=False, default=_encode)
         stream.write('\n')
+    digest = hashlib.sha256(temporary.read_bytes()).hexdigest() if return_sha256 else None
     temporary.replace(path)
+    return digest
 
 
 def live_grid_progress(path, report):

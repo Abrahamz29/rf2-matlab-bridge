@@ -16,7 +16,7 @@ arrays stay alive until reset succeeds. Leaving the context frees the workspace.
 from __future__ import annotations
 
 from collections import OrderedDict
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 import json
 import math
 from pathlib import Path
@@ -40,6 +40,12 @@ def _freeze(value):
 def _fingerprints(path, folder):
     return tuple(legacy.sha(file) for file in
                  (path, folder / "manifest.json", folder / "state.json.gz", folder / "control.json"))
+
+
+def _terminal_start(positions, ramp, damping):
+    # These are the only dynamic fields used to prepare a successor. For an
+    # explicit full diagnostic read, _terminal_positions verifies all fields.
+    return MappingProxyType(dict(positions=tuple(map(tuple, positions)), ramp=ramp, damping=damping))
 
 
 @dataclass(frozen=True)
@@ -69,10 +75,10 @@ class ResidentGridPatch:
     """Single-threaded owner of one admitted grid and at most one live test.
 
     Existing source objects and prepared objects must not be mutated by callers.
-    Cached terminal JSON is recursively immutable. Every cache hit hashes all
-    four durable files again: mutation is rejected, never silently re-admitted.
-    Hashing remains intentional; gzip decoding and JSON/state reconstruction do
-    not repeat. The two-entry limit also bounds full terminal-state memory.
+    The terminal cache holds immutable successor coordinates and controls.
+    Every cache hit hashes the four durable files. States written by this
+    process enter the cache with the writer's digests and need no gzip decoding.
+    A fresh process verifies and decodes the checkpoint from disk.
     """
 
     def __init__(self, structural_result, library, *, workers=1):
@@ -84,6 +90,7 @@ class ResidentGridPatch:
         self._identity = json.dumps(self.source.identity, sort_keys=True)
         self._base = json.dumps(self.source.base, sort_keys=True)
         self._terminals = {}
+        self._published_fingerprints = {}
         self._packed_meshes = OrderedDict()
         self._bulk = None
         self._resident = None
@@ -94,7 +101,7 @@ class ResidentGridPatch:
         if hasattr(self.source.workspace.dll, "rf2_qsa_schedule_workspace"):
             from tyres.reconstruction.native_structural_schedule import NativeStructuralSchedule
             self._schedule = NativeStructuralSchedule(self.source.workspace.path)
-        self.stats = dict(structural_admissions=1, terminal_decodes=0,
+        self.stats = dict(structural_admissions=1, terminal_decodes=0, terminal_publications=0,
                           terminal_cache_hits=0, native_creates=0, native_resets=0,
                           native_advances=0, native_workers=workers,
                           preparation_hits=0, preparation_misses=0)
@@ -122,23 +129,57 @@ class ResidentGridPatch:
         else:
             row = legacy._read_test(path, self.source, terminal=True)
             before = _fingerprints(path, row[2])
+            if self._published_fingerprints.get(path, before) != before:
+                raise ValueError("A published terminal report or checkpoint changed")
             # Bind the parsed report/control to the before/after digest window.
             row = legacy._read_test(path, self.source, terminal=True)
             state = legacy._terminal_positions(row, self.source)
             if _fingerprints(path, row[2]) != before:
                 raise ValueError("Terminal files changed during admission")
             retained = _Terminal((row[0], _freeze(row[1]), row[2], _freeze(row[3])),
-                                 _freeze(state), before)
+                                 _terminal_start(state["positions"], state["ramp"], state["damping"]), before)
             self.stats["terminal_decodes"] += 1
         link = dict(report=str(path), reportSha256=retained.fingerprints[0],
                     manifestSha256=retained.row[1]["checkpointManifestSha256"])
         if expected_link is not None and dict(expected_link) != link:
             raise ValueError("Patch predecessor report or manifest digest changed")
-        self._terminals[path] = retained
+        self._retain(retained)
+        return retained
+
+    def _retain(self, retained):
+        self._terminals[retained.row[0]] = retained
         while len(self._terminals) > 2:
             oldest = min(self._terminals, key=lambda key: self._terminals[key].row[1]["ordinal"])
             del self._terminals[oldest]
-        return retained
+
+    def remember_published(self, receipt, path, report, report_sha):
+        """Bind an in-process solved state to the exact bytes published by its writer."""
+        self._check_source()
+        path = Path(path).resolve(strict=True)
+        row = legacy._read_test(path, self.source, terminal=True)
+        progress = receipt.progress
+        state = progress.state
+        count = len(self.source.grid.reference["positions"])
+        completion = legacy.completion_metric(state.forces, total_mass=self.source.grid.total_mass,
+                                              full_state_count=count)
+        if (row[1] != report or row[2] != receipt.directory
+                or report["checkpointManifestSha256"] != receipt.manifest_sha256
+                or report["patchSteps"] != progress.steps or state.step_counter != progress.steps - 1
+                or tuple(state.masses) != tuple(self.source.grid.reference["masses"])
+                or len(state.positions) != count or tuple(row[3]["contact"]) != progress.contact
+                or row[3]["adaptive_history"] != asdict(progress.history)
+                or not completion.complete or asdict(completion) != report["completion"]
+                or not all(math.isfinite(x) and 0 <= x <= 1 for x in (state.ramp, state.damping))):
+            raise ValueError("Invalid completed numerical handoff")
+        # A concurrent internally consistent replacement cannot change these
+        # digests, captured from the writer before publication.
+        stamps = (report_sha, receipt.manifest_sha256, receipt.state_sha256, receipt.control_sha256)
+        if _fingerprints(path, row[2]) != stamps:
+            raise ValueError("Published terminal files changed before cache admission")
+        self._published_fingerprints[path] = stamps
+        frozen = (path, _freeze(row[1]), row[2], _freeze(row[3]))
+        self._retain(_Terminal(frozen, _terminal_start(state.positions, state.ramp, state.damping), stamps))
+        self.stats["terminal_publications"] += 1
 
     def _linked(self, link):
         if not isinstance(link, (dict, MappingProxyType)) or set(link) != {
