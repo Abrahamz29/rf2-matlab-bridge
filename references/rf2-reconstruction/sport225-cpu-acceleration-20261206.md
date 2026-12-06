@@ -34,3 +34,18 @@ This was an in-memory write and excludes checkpoint files and observation.
 
 The AVX2 processor dispatch and the transfer-inclusive GPU study are documented
 separately. [AVX2 timing and fallback](sport225-avx2-patch-20261206.md) · [CUDA trial](sport225-cuda-coupled-20261206.json)
+
+## Reuse of packed Patch coefficients
+
+Binding the second of two compatible real Sport225 meshes took a median of
+0.849 s with fresh packing and 0.052 s with shared read-only coefficient
+arrays. Each of three paired bindings used independent mutable rotation
+records. A 100-step probe compared the numerical state exactly. [Local experiment](../../tyres/output/laufzeitanalyse-20261206/probe_patch_pack.py)
+
+The implementation was also checked through two successive tests in one
+resident session. They shared the static input buffers and used separate
+rotation buffers. The second test reproduced the cold-bound state after
+100 steps. A real V6 checkpoint from commit `6bfd944` resumed from step 31
+with six workers and produced the same decompressed state and controls at
+step 100 as a new four-worker run. Changing a separate observer source
+fingerprint failed the compatibility check.

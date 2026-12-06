@@ -15,6 +15,7 @@ arrays stay alive until reset succeeds. Leaving the context frees the workspace.
 """
 from __future__ import annotations
 
+from collections import OrderedDict
 from dataclasses import dataclass, replace
 import json
 import math
@@ -25,6 +26,7 @@ from types import MappingProxyType
 from tyres.tools import tyre_build_grid_patch as legacy
 from tyres.reconstruction.qsa_patch_preparation_cache import PatchPreparationCache
 from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS, ResidentPatch
+from tyres.tools.tyre_build_grid_patch_packing import CachedPatchBulkBatch
 
 
 def _freeze(value):
@@ -82,6 +84,7 @@ class ResidentGridPatch:
         self._identity = json.dumps(self.source.identity, sort_keys=True)
         self._base = json.dumps(self.source.base, sort_keys=True)
         self._terminals = {}
+        self._packed_meshes = OrderedDict()
         self._bulk = None
         self._resident = None
         self._parked = None
@@ -197,8 +200,11 @@ class ResidentGridPatch:
         state = replace(prepared.state, positions=selected.positions)
         contact, steps, previous_getters, resumed_sha = prepared.plane_magnitudes, 0, 0, None
         if retained:
+            # The report's previously admitted packing identity may be older.
+            # Rebuild and verify every case-specific field with that identity.
+            checkpoint_provenance = dict(provenance, grid=retained[1]["provenance"]["grid"])
             state, contact, history, steps = legacy.load(retained[2], prepared.state,
-                                                       expected_provenance=provenance)
+                                                       expected_provenance=checkpoint_provenance)
             if steps >= legacy.STEPS_PER_TEST:
                 raise ValueError("The unconverged Patch test reached its step limit")
             previous_getters = retained[1]["totalGetterCalls"]
@@ -214,7 +220,7 @@ class ResidentGridPatch:
         self._check_source()
         # Repacking the previous fast.packed would invalidate its borrowed
         # buffers before reset can validate/commit. Keep both graphs alive here.
-        bulk = legacy.NativeBulkBatch(legacy.NATIVE / "rf2_bulk_batch.dll")
+        bulk = CachedPatchBulkBatch(legacy.NATIVE / "rf2_bulk_batch.dll", self._packed_meshes)
         inputs = {**prepared.prepared.assembly_inputs, "bulk_batch_kernel": bulk}
         fast = legacy.FastQsaBackend(legacy.NATIVE / "rf2_qsa_fast.dll",
                                      state=prepared.state, assembly_inputs=inputs)

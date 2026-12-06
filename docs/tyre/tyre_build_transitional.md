@@ -158,6 +158,10 @@ The measured RTX 3060 prototype took longer than the six-worker CPU solver
 once it was coupled back into the integration loop.
 Patch checkpoints buffer JSON before gzip compression at level 3. The same
 decoder reads both compression levels and reconstructs the original values.
+Repeated mesh bindings share packed read-only coefficients and copy initial
+rotation records into each test's own workspace. The reference-grid runner
+can continue verified V6 checkpoints from the previous packing implementation
+when the source TGM, numerical backend and native library match.
 [CPU timings and parity checks](../../references/rf2-reconstruction/sport225-cpu-acceleration-20261206.md)
 The final C reducer needs all 110 converged observations to write the
 calculated TGM and Runtime52 table. A finite lookup reports

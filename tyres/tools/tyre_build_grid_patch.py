@@ -40,6 +40,20 @@ from tyres.tools.tyre_build_patch_observation import PE, PE_SHA, observe
 TOTAL = 110
 STEPS_PER_TEST = 60000
 KIND = "qsa_grid_patch"
+PACKING_SOURCE = "tyres/tools/tyre_build_grid_patch_packing.py"
+
+# The 6bfd944 adapters construct the same model from newly packed arrays.
+# Accept their LF and CRLF source hashes while binding all other provenance.
+_PRE_PACKING_ADAPTERS = {
+    "tyres/tools/tyre_build_grid_patch.py": {
+        "b955f2b5da58dd5ea74b6f8e17f829e92dda7effb12b28fc8cf48e40dbe7daa1",
+        "d00b05059a2f55eb59b29ce2f28184c1a129e797cfa664788473806130762d48",
+    },
+    "tyres/tools/tyre_build_grid_patch_resident.py": {
+        "f90d7b660c78f752b3cca17ad6486b416bc3aa48796c29fac38b0ef8c173d967",
+        "0cceb820da82fe028625e0eda6d9efae269f5f3dbddaa4efdb7d85abacefe294",
+    },
+}
 
 
 def _read(path):
@@ -109,6 +123,7 @@ def admit_structure(structural_result, library):
     if sha(PE) != PE_SHA:
         raise ValueError("The verified atan table executable is required for Patch observations")
     files = ("tyres/tools/tyre_build_grid_patch.py", "tyres/tools/tyre_build_grid_patch_resident.py",
+             PACKING_SOURCE,
              "tyres/tools/tyre_build_patch_observation.py",
              "tyres/tools/patch_contact_checkpoint_v6.py", "tyres/reconstruction/qsa_multipoint.py",
              "tyres/reconstruction/qsa_patch_warm_start_v1.py", "tyres/reconstruction/qsa_patch_test_record.py",
@@ -123,12 +138,27 @@ def admit_structure(structural_result, library):
     return GridSource(grid, workspace, base, AdaptiveHistory(**controls["adaptiveHistory"]), identity)
 
 
+def _matches_grid(identity, expected):
+    if identity == expected:
+        return True
+    sources = identity.get("sources") if isinstance(identity, dict) else None
+    if not isinstance(sources, dict):
+        return False
+    for name, hashes in _PRE_PACKING_ADAPTERS.items():
+        value = sources.get(name)
+        if not isinstance(value, str) or value not in hashes:
+            return False
+    previous_sources = {name: value for name, value in expected["sources"].items() if name != PACKING_SOURCE}
+    previous_sources.update({name: sources[name] for name in _PRE_PACKING_ADAPTERS})
+    return identity == dict(expected, sources=previous_sources)
+
+
 def _read_test(path, source, *, terminal):
     path = Path(path).resolve(strict=True)
     report = _read(path)
     provenance = report["provenance"]
     ordinal = report["ordinal"]
-    if (report.get("kind") != KIND or provenance["grid"] != source.identity
+    if (report.get("kind") != KIND or not _matches_grid(provenance["grid"], source.identity)
             or provenance["tgm_sha256"] != source.grid.model.sha256
             or report.get("sourceOnly") is not True or report.get("nativeSolvedInputUsed") is not False
             or type(ordinal) is not int or not 0 <= ordinal < TOTAL or provenance["ordinal"] != ordinal
