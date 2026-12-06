@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from .qsa_native_inventory import matches_native_sources
 
 from .native_axisymmetric import DOUBLE_PTR, History, Mesh, Metric, Settings, State
 from .qsa_automated import AdaptiveHistory
@@ -76,8 +77,7 @@ class NativeStructuralSchedule:
             expected = manifest["artifacts"][self.path.name]
         native = Path(__file__).resolve().parents[1] / "tools/native"
         self.sha256 = _sha(self.path)
-        if self.sha256 != expected or any(
-                manifest["sources"].get(name) != _sha(native / name) for name in NATIVE_SOURCES):
+        if self.sha256 != expected or not matches_native_sources(manifest["sources"], native, NATIVE_SOURCES):
             raise ValueError("Native structural schedule source or library fingerprint differs")
         self.manifest_sha256 = _sha(stamp)
         self.dll = ct.CDLL(str(self.path))

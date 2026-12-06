@@ -208,8 +208,15 @@ class NativeAxisymmetricTests(unittest.TestCase):
                                           gauge_pressure=234100., temperature=353.15,
                                           rotation_squared=0.)
         inputs = {**self.prepared.assembly_inputs, "selected_force": tuple(controls["selected_force"])}
-        source = replace(self.prepared.state, step_counter=964, ramp=0.76)
-        fixture = replace(self.prepared, state=source, assembly_inputs=inputs)
+        # A resumed display can leave the largest speed and nonzero loads in
+        # sectors that stay untouched until the next display expansion.
+        inactive = len(self.prepared.state.positions) // 2
+        velocities = list(self.prepared.state.velocities)
+        velocities[inactive] = (2.0, -0.5, 0.1)
+        magnitudes = list(self.prepared.plane_magnitudes)
+        magnitudes[inactive:inactive+2] = (0.25, -0.0)
+        source = replace(self.prepared.state, velocities=tuple(velocities), step_counter=964, ramp=0.76)
+        fixture = replace(self.prepared, state=source, assembly_inputs=inputs, plane_magnitudes=tuple(magnitudes))
         contact = fixture.plane_magnitudes
         mesh, settings, native = pack(fixture, controls)
         inputs["bulk_topology"] = AxisymmetricBulkTopology.prepare(source.bulk_groups, len(source.positions))
@@ -233,6 +240,7 @@ class NativeAxisymmetricTests(unittest.TestCase):
                 source = replace(source, ramp=adaptation.ramp)
             self.assertEqual(native.counter, source.step_counter)
             self.assertEqual(native.ramp, source.ramp)
+            self.assertEqual(native.measured_load, oracle.measured_contact_load)
             self.assert_buffer(native.positions, vectors(source.positions))
             self.assert_buffer(native.velocities, vectors(source.velocities))
             self.assert_buffer(native.forces, vectors(source.forces))

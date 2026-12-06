@@ -3,14 +3,23 @@
 #include <limits.h>
 #include <math.h>
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
-/* Link the existing whole-mesh object. The selected cell list contains only
-   the two sectors that the axisymmetric path visits. */
-int rf2_bulk_batch(uint32_t node_count, uint32_t cell_count, const uint32_t *indices,
-                   const double *positions, const double *reference, const double *scales,
-                   double *records, const double *maps, const double *initial, double *out,
-                   int refresh, const uint32_t *group_ends, double *snapshots);
+/* Reuse the ordered in-place cell kernel and its prepared reference offsets.
+   The full-mesh wrapper would copy the entire force grid onto itself on every
+   step. Its two global names also exist in the independent whole-mesh object. */
+#define rf2_hex_force rf2_qsa_axis_hex_force
+#define rf2_bulk_batch rf2_qsa_axis_bulk_batch
+#include "rf2_bulk_batch.c"
+#undef rf2_bulk_batch
+#undef rf2_hex_force
+
+typedef struct {
+    double inactive_speed_squared;
+    size_t contact_limit;
+    double *hex_reference;
+} axis_block;
 
 static size_t index3(const rf2_axis_mesh *mesh, int sector, int layer, int node)
 {
@@ -224,34 +233,45 @@ static int anchor_and_plane(const rf2_axis_mesh *mesh, const rf2_axis_settings *
 }
 
 static int assemble(const rf2_axis_mesh *mesh, const rf2_axis_settings *settings,
-                    rf2_axis_state *state, int refresh)
+                    rf2_axis_state *state, int refresh, const double *hex_reference)
 {
     initial_active_forces(mesh, settings, state);
     uint32_t cell_count = (uint32_t)(2 * (mesh->layers - 1) * (mesh->profile_count - 1));
     uint32_t node_count = (uint32_t)(mesh->profile_count * mesh->layers * mesh->sections);
-    uint32_t ends[8];
-    for (int color = 0; color < 8; ++color) ends[color] = cell_count;
-    int status = rf2_bulk_batch(node_count, cell_count, mesh->cell_indices, state->positions,
-                                mesh->cell_reference, mesh->cell_scales, state->cell_records,
-                                mesh->cell_maps, state->forces, state->forces, refresh, ends, NULL);
-    if (status) return -2;
-    status = inner_links(mesh, state);
+    const rf2_bulk_job job = {
+        node_count, mesh->cell_indices, state->positions, mesh->cell_reference, mesh->cell_scales,
+        mesh->cell_maps, hex_reference, state->cell_records, state->forces, refresh
+    };
+    for (uint32_t cell = 0; cell < cell_count; ++cell) {
+        if (rf2_bulk_cell(&job, cell)) return -2;
+    }
+    int status = inner_links(mesh, state);
     if (status) return status;
     pressure_seam(mesh, settings, state);
     return anchor_and_plane(mesh, settings, state);
 }
 
+static double maximum_speed_squared(const double *v, size_t count, double maximum)
+{
+    for (size_t i = 0; i < count; ++i, v += 3) {
+        double squared = (v[0] * v[0] + v[1] * v[1]) + v[2] * v[2];
+        if (maximum < squared) maximum = squared;
+    }
+    return maximum;
+}
+
 static int relax(const rf2_axis_mesh *mesh, const rf2_axis_settings *settings,
-                 rf2_axis_state *state, size_t active)
+                 rf2_axis_state *state, size_t active, const axis_block *block)
 {
     double damping = state->damping;
     if (settings->auto_damping) {
         double maximum = 0.0;
         size_t count = active * mesh->sections;
-        for (size_t i = 0; i < count; ++i) {
-            const double *v = state->velocities + 3 * i;
-            double squared = (v[0] * v[0] + v[1] * v[1]) + v[2] * v[2];
-            if (maximum < squared) maximum = squared;
+        if (block) {
+            maximum = maximum_speed_squared(state->velocities, 2 * active, block->inactive_speed_squared);
+            maximum = maximum_speed_squared(state->velocities + 3 * (count - active), active, maximum);
+        } else {
+            maximum = maximum_speed_squared(state->velocities, count, 0.0);
         }
         damping = 0.9995 - sqrt(maximum) * 0.01;
         if (damping < 0.99) damping = 0.99;
@@ -302,11 +322,11 @@ int rf2_axisymmetric_refresh_forces(const rf2_axis_mesh *mesh, const rf2_axis_se
                                     rf2_axis_state *state)
 {
     if (!valid_settings(mesh, settings, state)) return -1;
-    return assemble(mesh, settings, state, 0);
+    return assemble(mesh, settings, state, 0, NULL);
 }
 
-int rf2_axisymmetric_step(const rf2_axis_mesh *mesh, const rf2_axis_settings *settings,
-                          rf2_axis_state *state)
+static int step(const rf2_axis_mesh *mesh, const rf2_axis_settings *settings,
+                rf2_axis_state *state, const axis_block *block)
 {
     if (!valid_settings(mesh, settings, state) || !state->previous_active ||
         !isfinite(state->ramp) || state->ramp < 0.0 || state->ramp > 1.0 || !isfinite(state->damping) ||
@@ -315,16 +335,25 @@ int rf2_axisymmetric_step(const rf2_axis_mesh *mesh, const rf2_axis_settings *se
     size_t active = (size_t)mesh->profile_count * mesh->layers;
     memcpy(state->previous_active, state->forces, 3 * active * sizeof(double));
     uint32_t counter = state->counter + 1u;
-    int status = assemble(mesh, settings, state, (counter & 31u) == 0);
+    int status = assemble(mesh, settings, state, (counter & 31u) == 0, block ? block->hex_reference : NULL);
     if (status) return status;
-    status = relax(mesh, settings, state, active);
+    status = relax(mesh, settings, state, active, block);
     if (status) return status;
     synchronize_neighbors(mesh, state, active);
     double measured = 0.0;
-    for (size_t i = 0; i < active * mesh->sections; ++i) measured += state->contact[i];
+    size_t count = active * mesh->sections;
+    size_t stop = block ? block->contact_limit : count;
+    for (size_t i = 0; i < stop; ++i) measured += state->contact[i];
+    if (stop < count) measured += 0.0;
     state->measured_load = measured;
     state->counter = counter;
     return 0;
+}
+
+int rf2_axisymmetric_step(const rf2_axis_mesh *mesh, const rf2_axis_settings *settings,
+                          rf2_axis_state *state)
+{
+    return step(mesh, settings, state, NULL);
 }
 
 static int sample_metric(const rf2_axis_mesh *mesh, const rf2_axis_state *state,
@@ -378,18 +407,46 @@ int rf2_axisymmetric_advance(const rf2_axis_mesh *mesh, const rf2_axis_settings 
         rounded_stagnation > 1000u || !isfinite(total_mass) || total_mass < 0.0 ||
         !isfinite(history->previous_mean) || !isfinite(history->previous_previous_mean) ||
         !isfinite(history->reference_mean)) return -1;
+    if (!valid_settings(mesh, settings, state)) return -1;
+    const size_t active = (size_t)mesh->profile_count * mesh->layers;
+    const size_t count = active * mesh->sections;
+    axis_block block = {0.0, count, NULL};
+    /* Until the next display expansion, only sectors 0, 1 and S-1 change.
+       Re-read the untouched sectors on every advance, including after resume. */
+    if (settings->auto_damping)
+        block.inactive_speed_squared = maximum_speed_squared(state->velocities + 6 * active,
+                                                             count - 3 * active, 0.0);
+    /* Only sector-zero contacts can change. Skip a suffix of positive zeros
+       while retaining every stored load and its original summation order. */
+    while (block.contact_limit > active) {
+        uint64_t bits;
+        memcpy(&bits, &state->contact[block.contact_limit - 1], sizeof bits);
+        if (bits) break;
+        --block.contact_limit;
+    }
+    if (steps >= 16) {
+        size_t cells = 2 * (size_t)(mesh->layers - 1) * (mesh->profile_count - 1);
+        if (cells <= SIZE_MAX / (RF2_HEX_PREPARED_CELL * sizeof(double)))
+            block.hex_reference = malloc(cells * RF2_HEX_PREPARED_CELL * sizeof(double));
+        if (block.hex_reference)
+            for (size_t i = 0; i < cells; ++i)
+                rf2_hex_prepare(mesh->cell_reference + 24*i, mesh->cell_scales[i], state->cell_records + 230*i,
+                                block.hex_reference + RF2_HEX_PREPARED_CELL*i);
+    }
+    int status = 0;
     for (unsigned i = 0; i < steps; ++i) {
-        int status = rf2_axisymmetric_step(mesh, settings, state);
-        if (status) return status;
+        status = step(mesh, settings, state, &block);
+        if (status) break;
         ++history->counter;
         int sampled = (history->counter & 3u) == 0u;
         if (sampled || i + 1 == steps) {
             status = sample_metric(mesh, state, total_mass, metric);
-            if (status) return status;
+            if (status) break;
         }
         if (sampled) update_history(history, metric->mean, &state->ramp, rounded_stagnation);
     }
-    return 0;
+    free(block.hex_reference);
+    return status;
 }
 
 int rf2_axisymmetric_expand_display(const rf2_axis_mesh *mesh, rf2_axis_state *state,

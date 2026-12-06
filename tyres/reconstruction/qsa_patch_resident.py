@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from .qsa_native_inventory import matches_native_sources
 from time import monotonic
 
 from .qsa_automated import AdaptiveHistory
@@ -88,8 +89,7 @@ class PatchWorkspaceLibrary:
             manifest = json.loads(stamp.read_text())
             output_hash = manifest["artifacts"][path.name]
         source = Path(__file__).resolve().parents[1] / "tools/native"
-        if _sha(path) != output_hash or any(
-                manifest["sources"].get(name) != _sha(source / name) for name in NATIVE_SOURCES):
+        if _sha(path) != output_hash or not matches_native_sources(manifest["sources"], source, NATIVE_SOURCES):
             raise ValueError("Resident Patch library/source fingerprint mismatch")
         self.path = path
         self.binary_sha256 = output_hash

@@ -15,6 +15,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from .qsa_native_inventory import matches_native_sources
 
 from .qsa_automated import AdaptiveHistory
 from .qsa_convergence import CompletionMetric, native_total_mass
@@ -35,8 +36,7 @@ class FastPatchBlockV6:
                     'rf2_bulk_batch.c', 'rf2_bulk.c', 'rf2_qsa_stages.c'}
         if (set(report['sources']) != expected or
                 report['output_sha256'] != digest(path) or
-                any(digest(source / name) != wanted
-                    for name, wanted in report['sources'].items())):
+                not matches_native_sources(report['sources'], source, expected)):
             raise ValueError('Fast Patch block binary/source inventory mismatch')
         self.fast = fast
         self.library = ct.CDLL(str(path))

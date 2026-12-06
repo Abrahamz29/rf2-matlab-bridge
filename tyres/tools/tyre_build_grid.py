@@ -22,21 +22,33 @@ from tyres.tools.tyre_build_backend import (
     prepare_case0_entry, sha, source_calibration, source_controls, vectors_sha,
 )
 from tyres.tools.tyre_build_checkpoint import finite_tree, restore, settings_digest
-from tyres.tools.tyre_build_provenance import matches_structure_provenance
+from tyres.tools.tyre_build_provenance import matches_source_preparation, matches_structure_provenance
 
 
 CASE_LIMIT = 60000
 CONDITION_KEYS = ("gauge_pressure", "temperature", "rotation_squared")
-_PRE_GENERIC_GRID = frozenset({
-    "d6bb69531aeba4ab25ea6cee3629958809fb2da512dc62964c6618c67690ffbd",
-    "5d8c538cb92c0611c30f330b26c6ce6b685ff39c27ef78d83b598a54001e8aae",
-    "1f4ccb7ff7108ca833a487eda317b61684fd0d0e0c03c31717ccf55b045b7d55",
-    "848c1cf081e94bd11fe133827ace5cf1380c9e38870d533e2404a520d7b0c3b9",
-})
-_PRE_GENERIC_PREPARATION = frozenset({
-    "291cc6ec1fb3670fe8cda7157d2bae468335b705d49c6d33ee0b75a34ffdff35",
-    "c3c3bb59edcfb65989f03870d74194421571ceeb753d5a6253790639c6374112",
-})
+_PREVIOUS_GRID_ADAPTERS = {
+    "gridBackendSha256": {
+        "d6bb69531aeba4ab25ea6cee3629958809fb2da512dc62964c6618c67690ffbd",
+        "5d8c538cb92c0611c30f330b26c6ce6b685ff39c27ef78d83b598a54001e8aae",
+        "1f4ccb7ff7108ca833a487eda317b61684fd0d0e0c03c31717ccf55b045b7d55",
+        "848c1cf081e94bd11fe133827ace5cf1380c9e38870d533e2404a520d7b0c3b9",
+        "3d979e8f7c2617db8e989e57df4c2a7f3e7a72b09dd11641b2fb7bca27faa425",
+        "f05bb6c959c00fa21e98e6da1cb1f94e9aa55594d2ebb44aa33f90d2ce912829",
+    },
+    "preparationAdapterSha256": {
+        "291cc6ec1fb3670fe8cda7157d2bae468335b705d49c6d33ee0b75a34ffdff35",
+        "c3c3bb59edcfb65989f03870d74194421571ceeb753d5a6253790639c6374112",
+    },
+    "residentAdapterSha256": {
+        "aabeefd38438c8cd099e3fd66fc95001cdd593ee6fcad6922c80595f21d5b83f",
+        "f39565ca5a3dea6d1219ba5c1a78b8302b10a4e2b3d42f1f52e29b7ed05609df",
+    },
+    "scheduleAdapterSha256": {
+        "a0d7c79cf42222ca674b70f42adbd56b1c96413faba5a66895c0bcacf630184d",
+        "2f7f8d306f7ea5abad144bb7958442ea2fcb6e46b97e49f9bfc3353e319a1e9c",
+    },
+}
 _PRE_GENERIC_EQUILIBRIUM = frozenset({
     "e64d2e3983c8d233f96ab8690400b64ca3b6e80523a67ee2ffd6f1db3fcc2773",
     "f6d8d0a1f48ed44b775b7f56af0e06d4d415511e42710b23c09abf2ee65f6107",
@@ -65,22 +77,35 @@ def matches_solver_identity(actual, expected):
         return True
     if not isinstance(actual, dict):
         return False
-    backend = actual.get("gridBackendSha256")
-    preparation = actual.get("preparationAdapterSha256")
     provenance = actual.get("provenance")
-    if (not isinstance(backend, str) or backend not in _PRE_GENERIC_GRID or
-            not isinstance(preparation, str) or preparation not in _PRE_GENERIC_PREPARATION or
-            not matches_structure_provenance(provenance, expected["provenance"])):
+    if not matches_structure_provenance(provenance, expected["provenance"]):
         return False
-    previous = dict(expected, gridBackendSha256=backend, preparationAdapterSha256=preparation,
-                    provenance=provenance)
+    previous = dict(expected, provenance=provenance)
+    for key, revisions in _PREVIOUS_GRID_ADAPTERS.items():
+        value = actual.get(key)
+        if not isinstance(value, str) or (value != expected[key] and value not in revisions):
+            return False
+        previous[key] = value
+    if "structuralSourcePreparation" in expected:
+        preparation = actual.get("structuralSourcePreparation")
+        if not matches_source_preparation(preparation, expected["structuralSourcePreparation"]):
+            return False
+        previous["structuralSourcePreparation"] = preparation
     if "structuralEquilibrium" in expected:
         equilibrium = actual.get("structuralEquilibrium")
         solver = equilibrium.get("solverSha256") if isinstance(equilibrium, dict) else None
-        if not isinstance(solver, str) or solver not in _PRE_GENERIC_EQUILIBRIUM:
+        if not isinstance(solver, str):
             return False
         archived_solver = dict(expected["structuralEquilibrium"], solverSha256=solver)
-        archived_solver.pop("sourcePreparation", None)
+        if solver in _PRE_GENERIC_EQUILIBRIUM:
+            archived_solver.pop("sourcePreparation", None)
+        elif solver != expected["structuralEquilibrium"]["solverSha256"]:
+            return False
+        elif "sourcePreparation" in archived_solver:
+            preparation = equilibrium.get("sourcePreparation")
+            if not matches_source_preparation(preparation, archived_solver["sourcePreparation"]):
+                return False
+            archived_solver["sourcePreparation"] = preparation
         previous["structuralEquilibrium"] = archived_solver
     return actual == previous
 

@@ -4,6 +4,18 @@
 #include "rf2_bulk_batch.c"
 #include "rf2_qsa_stages.c"
 
+#ifdef RF2_PATCH_WINDOWS_WORKERS
+static int rf2_ordered_section_range(const rf2_section_job *job, uint32_t first, uint32_t last)
+{
+ int n=job->profile_count, l=job->layers, s=job->sections;
+ if(rf2_link_range(job->positions,job->velocities,job->forces,job->links,n,l,s,first,last,1))
+  return -101;
+ if(rf2_pressure_range(job->positions,job->forces,n,l,s,job->inner_pressure,
+      job->outer_pressure,first,last,1)) return -102;
+ return 0;
+}
+#endif
+
 static int patch_weight(int s,int S,uint32_t edge,double fraction,double*w){
  uint32_t other=(uint32_t)S-edge;
  if((uint32_t)s<=edge||other<=(uint32_t)s){
@@ -85,8 +97,27 @@ static int rf2_qsa_fast_force_impl(int N,int L,int S,
  int error=rf2_bulk_batch_impl(count,cell_count,indices,p,reference,scales,records,
                                maps,f,f,refresh,ends,0,prepared,workers);
  if(error)return error;
+#ifdef RF2_PATCH_WINDOWS_WORKERS
+ if(workers){
+  workers->section_job=(rf2_section_job){p,v,links,f,N,L,S,inner_pressure,outer_pressure};
+  workers->section_range=rf2_ordered_section_range;
+  error=rf2_worker_dispatch(workers,0,(uint32_t)S);
+  workers->section_range=NULL;
+  if(error){
+   if(workers->unusable)return -307;
+   /* Reproduce the original public failure code and partial output. This
+      path is exceptional; recomputing also resolves errors across sectors
+      in their original stage order. Inputs and material remain unchanged. */
+   return rf2_qsa_fast_force_impl(N,L,S,p,v,m,g,cutoff,edge,fraction,loads,cell_count,indices,
+     reference,scales,records,maps,ends,links,anchor_targets,anchor_k,plane_k,normal,
+     plane_offset,inner_pressure,outer_pressure,refresh,f,contact,reciprocals,prepared,NULL);
+  }
+ }else
+#endif
+ {
  error=rf2_link_stage(p,v,f,links,N,L,S);if(error)return -101;
  error=rf2_pressure_stage(p,f,N,L,S,inner_pressure,outer_pressure);if(error)return -102;
+ }
  for(int s=0;s<S;s++)for(int n=0;n<N;n++)if(anchor_k[n]!=0.){
   double k=anchor_k[n];
   for(int l=0;l<L;l++){

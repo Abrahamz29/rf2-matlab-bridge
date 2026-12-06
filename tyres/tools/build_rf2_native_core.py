@@ -43,7 +43,7 @@ ACCELERATOR_TARGETS = (
     ("rf2_qsa_structure_mesh", ("rf2_qsa_structure_mesh.c",), ("rf2_bulk_batch.c", "rf2_bulk.c")),
     ("rf2_qsa_patch_static", ("rf2_qsa_patch_static.c",),
      ("rf2_qsa_patch_workspace.c", "rf2_qsa_patch_workspace.h", *INCLUDED_C, "rf2_bulk_windows_workers.h")),
-    ("rf2_qsa_fast_io", ("rf2_qsa_patch_observer.c", "rf2_qsa_patch_json.cpp"), ()),
+    ("rf2_qsa_fast_io", ("rf2_qsa_patch_observer.c", "rf2_qsa_patch_reductions.c", "rf2_qsa_patch_json.cpp"), ()),
 )
 WINDOWS_RUNTIME = "libwinpthread-1.dll"
 

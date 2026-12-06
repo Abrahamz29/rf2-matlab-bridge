@@ -16,11 +16,20 @@ typedef struct {
     int status;
 } rf2_bulk_lane;
 
+typedef struct {
+    const double *positions, *velocities, *links;
+    double *forces;
+    int profile_count, layers, sections;
+    double inner_pressure, outer_pressure;
+} rf2_section_job;
+
 struct rf2_bulk_workers {
     rf2_bulk_job job;
     unsigned mxcsr, lanes, stopping;
     int unusable;
     uint8_t *topology_stamps;
+    rf2_section_job section_job;
+    int (*section_range)(const rf2_section_job *, uint32_t, uint32_t);
     rf2_bulk_lane workers[RF2_PATCH_MAX_WORKER_LANES - 1];
 };
 
@@ -136,6 +145,12 @@ static int rf2_bulk_range(const rf2_bulk_job *job, uint32_t begin, uint32_t end)
     return 0;
 }
 
+static int rf2_worker_range(rf2_bulk_workers *team, uint32_t begin, uint32_t end)
+{
+    if (team->section_range) return team->section_range(&team->section_job, begin, end);
+    return rf2_bulk_range(&team->job, begin, end);
+}
+
 static DWORD WINAPI rf2_bulk_worker_main(LPVOID context)
 {
     rf2_bulk_lane *worker = context;
@@ -144,7 +159,7 @@ static DWORD WINAPI rf2_bulk_worker_main(LPVOID context)
         if (WaitForSingleObject(worker->wake, INFINITE) != WAIT_OBJECT_0) return 1;
         if (team->stopping) return 0;
         _mm_setcsr(team->mxcsr);
-        worker->status = rf2_bulk_range(&team->job, worker->begin, worker->end);
+        worker->status = rf2_worker_range(team, worker->begin, worker->end);
         if (!SetEvent(worker->done)) return 1;
     }
 }
@@ -227,39 +242,47 @@ static int rf2_bulk_workers_create(unsigned lanes, uint32_t capacity,
     return 0;
 }
 
+static int rf2_worker_dispatch(rf2_bulk_workers *team, uint32_t begin, uint32_t count)
+{
+    const unsigned lanes = team->lanes;
+    unsigned sent = 0;
+    for (unsigned lane = 1; lane < lanes; ++lane) {
+        rf2_bulk_lane *worker = &team->workers[lane - 1];
+        worker->begin = begin + (uint32_t)(((uint64_t)count * lane) / lanes);
+        worker->end = begin + (uint32_t)(((uint64_t)count * (lane + 1)) / lanes);
+        if (!SetEvent(worker->wake)) break;
+        ++sent;
+    }
+    int status = rf2_worker_range(team, begin, begin + count / lanes);
+    if (sent != lanes - 1) team->unusable = 1;
+    for (unsigned lane = 0; lane < sent; ++lane) {
+        const rf2_bulk_lane *worker = &team->workers[lane];
+        HANDLE finished[] = {worker->done, worker->thread};
+        if (WaitForMultipleObjects(2, finished, FALSE, INFINITE) != WAIT_OBJECT_0) {
+            team->unusable = 1;
+        }
+    }
+    if (team->unusable) return -307;
+    if (status) return status;
+    for (unsigned lane = 0; lane < sent; ++lane) {
+        status = team->workers[lane].status;
+        if (status) return status;
+    }
+    return 0;
+}
+
 static int rf2_bulk_parallel(rf2_bulk_workers *team, const rf2_bulk_job *job,
                              const uint32_t *ends)
 {
-    const unsigned lanes = team->lanes;
+    team->section_range = NULL;
     team->job = *job;
     team->mxcsr = _mm_getcsr();
     uint32_t begin = 0;
     for (unsigned color = 0; color < 8; ++color) {
         const uint32_t end = ends[color], count = end - begin;
         if (!count) continue;
-        unsigned sent = 0;
-        for (unsigned lane = 1; lane < lanes; ++lane) {
-            rf2_bulk_lane *worker = &team->workers[lane - 1];
-            worker->begin = begin + (uint32_t)(((uint64_t)count * lane) / lanes);
-            worker->end = begin + (uint32_t)(((uint64_t)count * (lane + 1)) / lanes);
-            if (!SetEvent(worker->wake)) break;
-            ++sent;
-        }
-        int status = rf2_bulk_range(job, begin, begin + count / lanes);
-        if (sent != lanes - 1) team->unusable = 1;
-        for (unsigned lane = 0; lane < sent; ++lane) {
-            const rf2_bulk_lane *worker = &team->workers[lane];
-            HANDLE finished[] = {worker->done, worker->thread};
-            if (WaitForMultipleObjects(2, finished, FALSE, INFINITE) != WAIT_OBJECT_0) {
-                team->unusable = 1;
-            }
-        }
-        if (team->unusable) return -307;
+        int status = rf2_worker_dispatch(team, begin, count);
         if (status) return status;
-        for (unsigned lane = 0; lane < sent; ++lane) {
-            status = team->workers[lane].status;
-            if (status) return status;
-        }
         begin = end;
     }
     return 0;

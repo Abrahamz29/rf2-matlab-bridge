@@ -16,6 +16,8 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tyres.reconstruction.qsa_geometry import geometry_from_tgm
+from tyres.reconstruction.qsa_air_volume import air_volume
+from tyres.reconstruction.qsa_convergence import completion_metric, native_total_mass
 from tyres.reconstruction.qsa_native_crt_trig import sin_cos
 from tyres.reconstruction.qsa_observers import ring_rotation
 from tyres.reconstruction.qsa_patch_source_setup import _section_count_from_tgm
@@ -24,6 +26,28 @@ from tyres.reconstruction.tgm_input import load_tgm
 from tyres.tools import patch_contact_checkpoint_v6 as v6, tyre_build_patch_terminal as terminal
 from tyres.tools import tyre_build_grid_patch as runner
 from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
+
+
+def check_reductions(io, positions, forces, masses, inner_x, sections, layers, rim_volume):
+    """Compare the exported full-mesh reductions with the reference word for word."""
+    count = len(positions)
+    points = array("d", itertools.chain.from_iterable(positions))
+    xs = array("d", inner_x)
+    volume = ct.c_double()
+    status = io.dll.rf2_qsa_patch_air_volume(points.buffer_info()[0], count, len(xs), layers,
+        sections, xs.buffer_info()[0], rim_volume, ct.byref(volume))
+    reference = air_volume(positions, xs, section_count=sections, layer_count=layers, rim_volume=rim_volume)
+    assert status == 0 and struct.pack("<d", volume.value) == struct.pack("<d", reference.volume)
+    force_bytes = array("d", itertools.chain.from_iterable(forces)).tobytes()
+    mass = native_total_mass(masses)
+    actual = asdict(io.completion(force_bytes, mass, count))
+    expected = asdict(completion_metric(forces, total_mass=mass, full_state_count=count))
+    assert actual.keys() == expected.keys()
+    for key in expected:
+        if type(expected[key]) is float:
+            assert struct.pack("<d", actual[key]) == struct.pack("<d", expected[key])
+        else:
+            assert actual[key] == expected[key]
 
 
 def verify_regular(structure, library, previous, reference_terminal, out):
@@ -164,6 +188,11 @@ def verify(structure, library, other_tgm, other_state, out):
     baseline = ring_rotation(*inputs, **args).rotation
     if struct.pack("<3d", *actual) != struct.pack("<3d", *baseline):
         raise AssertionError("Secondary TGM ring rotation differs")
+    if io.has_reductions:
+        rim = next(float(field.raw_value) for section in model.sections if section.name == "QuasiStaticAnalysis"
+                   for field in section.assignments if field.key == "RimVolume")
+        check_reductions(io, state["positions"], state["forces"], state["masses"], (g.inner[0] for g in geometry),
+                         sections, layers, rim)
     secondary_rotation_count = 0
     for group in state["bulk_rotations"]:
         if not group:
@@ -180,7 +209,8 @@ def verify(structure, library, other_tgm, other_state, out):
         observationEqual=True, secondarySource=model.sha256, secondarySections=sections, secondaryLayers=layers,
         secondaryProfileNodes=len(geometry), secondaryStateCount=count, secondaryRingRotation=actual,
         secondaryRingWordsEqual=True, secondaryV6RotationCount=secondary_rotation_count,
-        secondaryV6RotationJsonBytesEqual=True, explicitZeroForceObserverCases=[7, 8, 9, 10], io=io.identity)
+        secondaryV6RotationJsonBytesEqual=True, secondaryNativeReductionsChecked=io.has_reductions,
+        explicitZeroForceObserverCases=[7, 8, 9, 10], io=io.identity)
 
 
 if __name__ == "__main__":

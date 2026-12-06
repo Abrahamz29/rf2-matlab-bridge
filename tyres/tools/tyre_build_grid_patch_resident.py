@@ -172,8 +172,12 @@ class ResidentGridPatch:
         progress = receipt.progress
         state = progress.state
         count = len(self.source.grid.reference["positions"])
-        completion = legacy.completion_metric(state.forces, total_mass=self.source.grid.total_mass,
-                                              full_state_count=count)
+        io = getattr(self.source.workspace, "fast_io", None)
+        if io is not None and io.has_reductions and isinstance(state, legacy.ConfirmedState):
+            completion = io.completion(state.force_bytes, self.source.grid.total_mass, count)
+        else:
+            completion = legacy.completion_metric(state.forces, total_mass=self.source.grid.total_mass,
+                                                  full_state_count=count)
         if (row[1] != report or row[2] != receipt.directory
                 or report["checkpointManifestSha256"] != receipt.manifest_sha256
                 or report["patchSteps"] != progress.steps or state.step_counter != progress.steps - 1

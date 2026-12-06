@@ -1,6 +1,7 @@
 """Recognize published tyreBuild revisions with the same stored state format."""
 
 import hashlib
+from itertools import product
 import json
 from pathlib import Path
 
@@ -25,11 +26,38 @@ _PRE_GENERIC_SINGLETON_PATCH = {
         'a4648dcd68f3c5e72d6a5682460015f66f801f6b96a7412e98ddbdcc427d3578',
     },
 }
-_PRE_GENERIC_PROFILE_SOURCE = 'tyres/reconstruction/qsa_lookup_profile_direction.py'
-_PRE_GENERIC_PROFILE = {
-    _PRE_GENERIC_PROFILE_SOURCE: {
+_PREVIOUS_PHYSICS_SOURCES = {
+    'tyres/reconstruction/qsa_lookup_profile_direction.py': {
         '582ffd6e786896afe1de46a8b89ad063c09ca207721d519bd9ec0b4256217d4e',
         'b5b492c28d2107520e01ba23832ca2b1e11c40711b75aa70d992cfe97087148f',
+    },
+    'tyres/reconstruction/qsa_fast_backend.py': {
+        '552ba613f732d27552e9e01a1bd0e8768c1e6ef1a8915daf91b4c7abe8371bed',
+        '5766908ec919bcc00eb6827984f521019cb398c95eae601e3e211acefbc68cb3',
+    },
+    'tyres/tools/native/rf2_qsa_fast.c': {
+        'b7d5124705e703875672fe239d557bcee1d7e901b96c0217e60de6c36935631b',
+        'f7eba3a7bef736fc6ffcfa73edaba43790dfdc1dc5cda84324b6c927ff882352',
+    },
+    'tyres/tools/native/rf2_qsa_stages.c': {
+        '6671e5e9a1109c89168ba45c007f1694ba0ff8c019dbc10c2d9a2556c4685389',
+        '77f668c52a41cf29dad0d91ca2dc46a372eafb346231e015a242ca2ec2eef2c8',
+    },
+}
+_PREVIOUS_ENGINE_ADAPTERS = {
+    'axisymmetricAdapter': {
+        'f49b6c5282d8042279ba13f3de1b0f65b078ddd2294d0e27b49d628d0c556fb9',
+        'fc1a4a13e296caafdb74090bcec217b008a5c10f616b5d0cabe95caeec6cfe27',
+    },
+    'fullStructuralAdapter': {
+        'c821358825916e586f40f9db024e7f7dfbea5ab055eb2b183ef4c2f5fcd03d5f',
+        '8d22e78333413252598fb27fb71d8cb69291b869ad53b0661d148014099c99e8',
+    },
+}
+_PREVIOUS_PREPARATION_LOADER = {
+    'loaderSha256': {
+        '467384810accaab1a6190a7c6f5238a6c2437d96da155701c8df46ad0f583f26',
+        'b4d6b0ea727662566bfe59888dee61c1f02bbefafed67568510695508d7717cb',
     },
 }
 
@@ -40,20 +68,32 @@ def matches_structure_provenance(actual, expected):
     physics = actual.get('physics')
     expected_physics = expected['physics']
     if not isinstance(physics, dict) or not _matches_fingerprints(
-            physics.get('source_files'), expected_physics['source_files'], _PRE_GENERIC_PROFILE):
+            physics.get('source_files'), expected_physics['source_files'], _PREVIOUS_PHYSICS_SOURCES):
         return False
     if physics != {**expected_physics, 'source_files': physics['source_files']}:
         return False
-    return _matches_fingerprints(actual, {**expected, 'physics': physics}, _PRE_GENERIC_STRUCTURE)
+    previous = {**expected, 'physics': physics}
+    for engine, hashes in _PREVIOUS_ENGINE_ADAPTERS.items():
+        adapter = actual.get(engine)
+        if not _matches_fingerprints(adapter, expected[engine], {'adapterSha256': hashes}):
+            return False
+        previous[engine] = adapter
+    return _matches_fingerprints(actual, previous, _PRE_GENERIC_STRUCTURE)
 
 
 def matches_legacy_physics_digest(physics, expected_sha):
-    """The outer-layer index is unchanged for the original two-layer mesh."""
+    """Compare schema-one evidence using the known earlier source revisions."""
     sources = physics['source_files']
-    revisions = (sources, *({**sources, _PRE_GENERIC_PROFILE_SOURCE: revision}
-                            for revision in _PRE_GENERIC_PROFILE[_PRE_GENERIC_PROFILE_SOURCE]))
+    changes = {name: {sources[name], *hashes} for name, hashes in _PREVIOUS_PHYSICS_SOURCES.items()
+               if name in sources}
+    revisions = ({**sources, **dict(zip(changes, selected, strict=True))}
+                 for selected in product(*changes.values()))
     return any(hashlib.sha256(json.dumps({**physics, 'source_files': entries}, sort_keys=True,
                         separators=(',', ':')).encode()).hexdigest() == expected_sha for entries in revisions)
+
+
+def matches_source_preparation(actual, expected):
+    return _matches_fingerprints(actual, expected, _PREVIOUS_PREPARATION_LOADER)
 
 
 def matches_singleton_patch_sources(actual, expected):

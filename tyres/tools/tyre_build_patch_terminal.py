@@ -16,6 +16,7 @@ from types import SimpleNamespace
 
 from tyres.reconstruction.qsa_air_volume import air_volume
 from tyres.reconstruction.qsa_automated import AdaptiveHistory
+from tyres.reconstruction.qsa_convergence import CompletionMetric
 from tyres.reconstruction.qsa_observers import ring_rotation
 from tyres.reconstruction.qsa_patch_contact_solver import PatchContactProgress
 from tyres.reconstruction.qsa_patch_test_record import PatchTestSummary
@@ -94,28 +95,43 @@ def converged_progress(trial):
 class FastPatchIO:
     @classmethod
     def open(cls, library, angles):
-        sidecar = load_sidecar(library, "rf2_qsa_fast_io", _SOURCES)
-        return cls(sidecar, angles) if sidecar is not None else None
+        # Both published source inventories are checked in full, including
+        # binary, manifest and runtime dependency digests. The old DLL has
+        # the same ring/writer ABI and uses the Python volume and force metric.
+        try:
+            sidecar = load_sidecar(library, "rf2_qsa_fast_io", (*_SOURCES, "rf2_qsa_patch_reductions.c"))
+            reductions = True
+        except ValueError:
+            sidecar = load_sidecar(library, "rf2_qsa_fast_io", _SOURCES)
+            reductions = False
+        return cls(sidecar, angles, reductions) if sidecar is not None else None
 
-    def __init__(self, sidecar, angles):
+    def __init__(self, sidecar, angles, reductions):
         self.dll = sidecar.dll
+        self.has_reductions = reductions
         self.identity = dict(binarySha256=sidecar.binary_sha256, manifestSha256=sidecar.manifest_sha256)
         self.high = array("d", angles.high)
         self.low = array("d", angles.low)
         if len(self.high) != 241 or len(self.low) != 241:
             raise ValueError("Expected the complete verified CRT angle tables")
         pointer, size = ct.c_void_p, ct.c_size_t
-        for name, result, arguments in (
+        functions = [
             ("rf2_qsa_patch_ring", ct.c_int, (size,) * 4 + (pointer,) * 9),
             ("rf2_qsa_copy_patch_rotations", ct.c_int, (pointer, size, pointer, size)),
             ("rf2_qsa_json_array", ct.c_ssize_t, (pointer, size, ct.POINTER(size), size, pointer, size)),
-        ):
+        ]
+        if reductions:
+            functions.extend((
+                ("rf2_qsa_patch_air_volume", ct.c_int, (pointer, size, size, size, size, pointer, ct.c_double, pointer)),
+                ("rf2_qsa_patch_force_norms", ct.c_int, (pointer, size, pointer)),
+            ))
+        for name, result, arguments in functions:
             function = getattr(self.dll, name)
             function.restype = result
             function.argtypes = arguments
 
     def ring_rotation(self, positions, masses, factors, inner, outer, *, section_count,
-                      layer_count, atan2_fn, sin_cos_fn):
+                      layer_count, atan2_fn, sin_cos_fn, _points=None):
         # Bound table, positions, mesh dimensions and traversal order match
         # ring_rotation. Its complete Python path handles rare IEEE corners.
         n = len(factors)
@@ -125,7 +141,7 @@ class FastPatchIO:
                 or any(len(row) != 3 for row in positions) or any(len(row) != 2 for row in inner)
                 or any(len(row) != 2 for row in outer)):
             raise ValueError("Patch ring dimensions differ")
-        points = array("d", itertools.chain.from_iterable(positions))
+        points = array("d", itertools.chain.from_iterable(positions)) if _points is None else _points
         inside = array("d", itertools.chain.from_iterable(inner))
         outside = array("d", itertools.chain.from_iterable(outer))
         if len(points) != 3 * count or len(inside) != 2 * n or len(outside) != 2 * n:
@@ -145,23 +161,46 @@ class FastPatchIO:
     def summary(self, *, positions, masses, contact_loads, profile_factors, inner_geometry, outer_geometry,
                 section_count, layer_count, pressure_pa, outer_pressure_pa, carcass_temperature_k,
                 angular_speed_rad_s, rim_volume_m3, completed, atan2_fn, sin_cos_fn):
-        # Preserve the singleton certificate's byte-bound reference module.
-        # Only the ring evaluation uses C. The load and volume use the same
-        # ordered reductions as patch_test_summary.
         if completed is not True or section_count < 13 or len(contact_loads) != len(positions):
             raise ValueError("A complete Y-up Patch and its contact loads are required")
+        points = array("d", itertools.chain.from_iterable(positions))
         rotation = self.ring_rotation(positions, masses, profile_factors, inner_geometry, outer_geometry,
-            section_count=section_count, layer_count=layer_count, atan2_fn=atan2_fn, sin_cos_fn=sin_cos_fn).rotation
+            section_count=section_count, layer_count=layer_count, atan2_fn=atan2_fn, sin_cos_fn=sin_cos_fn,
+            _points=points).rotation
         normal_angle = atan2_fn(0., 1.)
         header = (rotation[0], 6.283185307179586 / section_count, pressure_pa - outer_pressure_pa,
                   carcass_temperature_k, angular_speed_rad_s * angular_speed_rad_s, normal_angle,
                   rotation[2] + normal_angle) + (0.,) * 9
-        volume = air_volume(positions, tuple(point[0] for point in inner_geometry), section_count=section_count,
-                            layer_count=layer_count, rim_volume=rim_volume_m3).volume
+        if self.has_reductions:
+            inner_x = array("d", (point[0] for point in inner_geometry))
+            result = ct.c_double()
+            status = self.dll.rf2_qsa_patch_air_volume(points.buffer_info()[0], len(positions), len(inner_x),
+                layer_count, section_count, inner_x.buffer_info()[0], rim_volume_m3, ct.byref(result))
+            if status:
+                raise ValueError("Invalid Patch geometry or air volume")
+            volume = result.value
+        else:
+            volume = air_volume(positions, tuple(point[0] for point in inner_geometry), section_count=section_count,
+                                layer_count=layer_count, rim_volume=rim_volume_m3).volume
         load = sum_contact_normal_force(contact_loads)
         if not all(map(math.isfinite, (*header, volume, load))):
             raise ValueError("Nonfinite Patch observation")
         return PatchTestSummary(header, (load, volume), rotation)
+
+    def completion(self, force_bytes, total_mass, count):
+        """Independently recompute the full-state residual from the V6 force buffer."""
+        if count <= 0 or len(force_bytes) != count * _XYZ.size or not math.isfinite(total_mass) or total_mass < 0:
+            raise ValueError("Invalid terminal force array or mass")
+        norms = (ct.c_double * 2)()
+        if self.dll.rf2_qsa_patch_force_norms(ct.c_char_p(force_bytes), count, norms):
+            raise ValueError("Nonfinite terminal force norm")
+        summed, maximum = norms
+        mean = summed / count
+        error = maximum + mean
+        threshold = (total_mass + 8.0) * .001
+        complete = error <= threshold
+        progress = 100.0 if complete else math.sqrt(threshold / error) * 100.0
+        return CompletionMetric(summed, summed, maximum, mean, error, threshold, progress, complete, count, False)
 
     def _array_member(self, data, offset, shape):
         count = math.prod(shape)

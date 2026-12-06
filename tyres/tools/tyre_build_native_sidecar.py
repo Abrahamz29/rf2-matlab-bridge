@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from tyres.reconstruction.qsa_native_inventory import matches_native_sources
 
 
 NATIVE = Path(__file__).resolve().with_name("native")
@@ -32,9 +33,9 @@ def load_sidecar(core, name, sources):
     manifest_bytes = stamp.read_bytes()
     manifest = json.loads(manifest_bytes)
     binary_sha = _sha(path)
-    inventory = {source: _sha(NATIVE / source) for source in sources}
     if (not isinstance(manifest, dict) or manifest.get("schema") != 1 or manifest.get("output_sha256") != binary_sha
-            or manifest.get("sources") != inventory):
+            or not isinstance(manifest.get("sources"), dict) or set(manifest["sources"]) != set(sources)
+            or not matches_native_sources(manifest["sources"], NATIVE, sources)):
         raise ValueError(f"Native accelerator fingerprint differs for {path.name}")
     dependencies = manifest.get("dependencies", {})
     if not isinstance(dependencies, dict) or set(dependencies) - {WINDOWS_RUNTIME}:

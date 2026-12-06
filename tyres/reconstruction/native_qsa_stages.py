@@ -1,13 +1,15 @@
 """Optional hash-bound batch evaluation of reference full-state links/pressure."""
 import ctypes,hashlib,json,math
 from pathlib import Path
+from .qsa_native_inventory import matches_native_sources
 
 class NativeQsaStages:
     def __init__(self,path):
         path=Path(path).resolve();report=json.loads(path.with_suffix('.build.json').read_text())
         if hashlib.sha256(path.read_bytes()).hexdigest()!=report['output_sha256']:raise ValueError('Stage DLL hash mismatch')
         source=Path(__file__).resolve().parents[1]/'tools/native/rf2_qsa_stages.c'
-        if hashlib.sha256(source.read_bytes()).hexdigest()!=report['source_sha256']:raise ValueError('Stage source mismatch; rebuild required')
+        if not matches_native_sources({source.name: report['source_sha256']}, source.parent, (source.name,)):
+            raise ValueError('Stage source mismatch; rebuild required')
         self.library=ctypes.CDLL(str(path));self.build_report=report
         ptr=ctypes.POINTER(ctypes.c_double);integer=ctypes.c_int
         self.link_function=self.library.rf2_link_stage;self.link_function.argtypes=[ptr,ptr,ptr,ptr,integer,integer,integer];self.link_function.restype=integer

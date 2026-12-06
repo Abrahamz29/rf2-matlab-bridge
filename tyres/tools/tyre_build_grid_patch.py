@@ -46,9 +46,32 @@ KIND = "qsa_grid_patch"
 PATCH_START_POLICIES = ("reference", "equilibrium")
 PACKING_SOURCE = "tyres/tools/tyre_build_grid_patch_packing.py"
 REPORT_SOURCE = "tyres/tools/tyre_build_cli.py"
-_IO_MODULES = ("tyres/tools/tyre_build_native_sidecar.py", "tyres/tools/tyre_build_patch_terminal.py")
+_INVENTORY_SOURCE = "tyres/reconstruction/qsa_native_inventory.py"
+_IO_MODULES = ("tyres/tools/tyre_build_native_sidecar.py", "tyres/tools/tyre_build_patch_terminal.py",
+               _INVENTORY_SOURCE)
 _FAST_MODULES = (*_IO_MODULES, "tyres/tools/tyre_build_patch_static.py", "tyres/tools/tyre_build_patch_reuse.py")
 
+# Native terminal output at 3e2bc9e used the same V6 schema and physical
+# state. Accept those Python revisions only with all other identity fields
+# unchanged, including the original sidecar's binary and manifest digests.
+_PRE_OUTPUT_REDUCTIONS = {
+    "tyres/tools/tyre_build_grid_patch.py": {
+        "54423b5f63532fc5a2439ab654180a1cd6c84f80c3ca050f0fcb501752b3e3f7",
+        "c340cbc9c0886cc7171fe815a34ceeb77e8c6b5acb8c00a19e6b72254ec62d4f",
+    },
+    "tyres/tools/tyre_build_grid_patch_resident.py": {
+        "e327b25c9b407e29178fd303eefc3db56deb986f5b812bfcf91e9d9046e1559c",
+        "6de47e681d84111e5b53cc3b652dc0b914265c9dd842bb1d01b78f4172c5eee0",
+    },
+    "tyres/tools/tyre_build_patch_terminal.py": {
+        "31e8e16f1c75ef8cd196ec6a42e3928ebaa43a5c2e39d06a528b0508db22603a",
+        "8873e3f3145950487866279694bfec0bddf60f7daf132af5c542e06a283e5e7b",
+    },
+    "tyres/tools/tyre_build_native_sidecar.py": {
+        "467384810accaab1a6190a7c6f5238a6c2437d96da155701c8df46ad0f583f26",
+        "b4d6b0ea727662566bfe59888dee61c1f02bbefafed67568510695508d7717cb",
+    },
+}
 
 # The 6bfd944 adapters construct the same model from newly packed arrays.
 # Accept their LF and CRLF source hashes while binding all other provenance.
@@ -244,6 +267,16 @@ def _matches_grid(identity, expected):
     sources = identity.get("sources") if isinstance(identity, dict) else None
     if not isinstance(sources, dict):
         return False
+    own_path = "tyres/tools/tyre_build_grid_patch.py"
+    if isinstance(sources.get(own_path), str) and sources[own_path] in _PRE_OUTPUT_REDUCTIONS[own_path]:
+        previous_sources = dict(expected["sources"])
+        for path, hashes in _PRE_OUTPUT_REDUCTIONS.items():
+            if path in previous_sources:
+                if not isinstance(sources.get(path), str) or sources[path] not in hashes:
+                    return False
+                previous_sources[path] = sources[path]
+        previous_sources.pop(_INVENTORY_SOURCE, None)
+        return identity == {**expected, "sources": previous_sources}
     previous = dict(expected)
     # Older manifest-bound adapters predate the optional I/O sidecar.
     # Only the exact source sets verified below can use that lineage.

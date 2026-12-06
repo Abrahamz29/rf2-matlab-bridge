@@ -173,6 +173,12 @@ step 12,250 produced the same compressed state, control and manifest as the
 uninterrupted run.
 [Patch writer comparison](../../tyres/output/perf-qsa-43s-io/production/regular-v6-verified/with-without-sidecar.json)
 
+The regular C worker team also partitions the link and pressure contributions
+by target sector. Each node receives contributions in their original order,
+including across the circumferential seam. A one-worker run continues to use
+the serial force path. Patch parity tests cover refresh and getter boundaries,
+disk resume, and SSE2 and AVX2 builds.
+
 For `qsa_full`, `options.solveMode='fast'` uses the optional native source
 mesh and calibration library. It runs the same C integration and checks as
 the default `reference` mode. Both can use the native checkpoint and
@@ -213,6 +219,12 @@ matched, and the checkpoint state remained byte-identical after continuing
 each one through the first 200 non-axisymmetric steps. The full tyre build
 has a separate runtime budget.
 [Comparison and checkpoint verification](../../references/rf2-reconstruction/qsa-native-structure-across-constructions-20261206.md)
+
+The axisymmetric C integration reuses unchanged material and inactive-sector
+values for the duration of a block. Three R1 cases with the original 91,000
+steps took 11.96 s and 5.77 s in matched native trials. Position, force,
+controller and observation data remained bit-identical.
+[Axisymmetric integration checks](../../references/rf2-reconstruction/qsa-axis-iteration-cost-20261206.md)
 
 The eight-point verification grid completed all 40 structural tests.
 The first MID Patch test converged using those eight computed profiles

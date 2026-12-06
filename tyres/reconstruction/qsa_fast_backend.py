@@ -12,6 +12,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from .qsa_native_inventory import matches_native_sources
 
 from .qsa_feedback import feedback_prepare
 from .qsa_force_assembly_batched import ForceAssemblyResult
@@ -43,8 +44,7 @@ class FastQsaBackend:
         digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
         if set(report['sources']) != names or digest(path) != report['output_sha256']:
             raise ValueError('Fast QSA binary/source inventory mismatch')
-        if any(digest(source / name) != expected
-               for name, expected in report['sources'].items()):
+        if not matches_native_sources(report['sources'], source, names):
             raise ValueError('Fast QSA source changed; rebuild required')
         self.library = ct.CDLL(str(path))
         self.build_report = report

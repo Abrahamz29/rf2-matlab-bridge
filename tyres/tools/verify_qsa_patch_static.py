@@ -72,8 +72,8 @@ def compare_terminal(resident, candidate, prepared, seconds):
     return result
 
 
-def verify(library, tgm, case, test, workers, try_equilibrium=False, reference_seconds=0.):
-    """This checks native kernel parity using the supplied file's solved grid."""
+def source_case_arguments(tgm, case, test):
+    """Construct independent-test inputs from a supplied TGM with solved profiles."""
     model = load_tgm(tgm).require_valid()
     sections = parse_sections(tgm.read_text(encoding="utf-8-sig"))
     expected = math.prod(len(model.axes[k]) for k in ("GaugePressure", "CarcassTemperature", "RotationSquared"))
@@ -85,7 +85,6 @@ def verify(library, tgm, case, test, workers, try_equilibrium=False, reference_s
     records = np.frombuffer(payload, dtype="<f8").reshape(-1, 24 + 4*len(model.nodes))
     if len(records) != expected:
         raise ValueError("Lookup grid differs from the TGM axes")
-    core = PatchWorkspaceLibrary(library)
     base, _ = source_controls(model)
     prepared, settings, _ = PatchPreparationCache(model, records).prepare(
         base, case=case, test=test, normal=PLANE_NORMAL)
@@ -95,6 +94,14 @@ def verify(library, tgm, case, test, workers, try_equilibrium=False, reference_s
     args = dict(fast=fast, state=prepared.state, contact=prepared.plane_magnitudes, steps=0,
         history=AdaptiveHistory(0, 0., 0., 0., 0), gas=prepared.gas,
         step_factor=settings["step_factor"], time_scale_s=settings["time_scale_s"], goal_load_n=settings["goal_load_n"])
+    return model, prepared, settings, bulk, args
+
+
+def verify(library, tgm, case, test, workers, try_equilibrium=False, reference_seconds=0.):
+    """This checks native kernel parity using the supplied file's solved grid."""
+    model, prepared, settings, bulk, args = source_case_arguments(tgm, case, test)
+    fast = args["fast"]
+    core = PatchWorkspaceLibrary(library)
     session = ProbeSession(source=SimpleNamespace(workspace=core), workers=workers,
                            native_arguments=lambda entry: (bulk, args))
     entry = SimpleNamespace(prepared=prepared, state=prepared.state, steps=0, resumed_manifest_sha256=None,

@@ -10,12 +10,17 @@ from pathlib import Path
 from .qsa_automated import AdaptiveHistory
 from .qsa_convergence import CompletionMetric
 from .qsa_initial_forces import selection_descriptor
+from .qsa_native_inventory import matches_native_sources
 
 
 DOUBLE_PTR = ct.POINTER(ct.c_double)
 TRIPLE = ct.c_double * 3
 SOURCE_DIR = Path(__file__).resolve().parents[1] / "tools/native"
 SOURCE_NAMES = ("rf2_qsa_axisymmetric.c", "rf2_qsa_axisymmetric.h", "rf2_bulk_batch.c", "rf2_bulk.c")
+# The original singleton standalone was built before prepared bulk cells.
+# Both its original manifest (including its four source hashes) and DLL are pinned.
+SINGLETON_STANDALONE_DLL = "d13a21beafaab77e21ee4bb44e03d72975bea430d89b5ae0b97d7e1469f37414"
+SINGLETON_STANDALONE_MANIFEST = "4f1560918fb05f1f2898f56b3beac40e0de6307d13195f1074d20ab69b72f92e"
 
 
 class Link(ct.Structure):
@@ -91,8 +96,10 @@ def _bind(path):
     manifest_path = individual if individual.exists() else path.with_name("manifest.json")
     manifest = json.loads(manifest_path.read_text())
     expected = manifest.get("output_sha256") or manifest.get("artifacts", {}).get(path.name)
-    if expected != sha(path) or any(manifest.get("sources", {}).get(name) != sha(SOURCE_DIR / name)
-                                    for name in SOURCE_NAMES):
+    standalone_release = (manifest_path == individual and expected == SINGLETON_STANDALONE_DLL
+                          and sha(individual) == SINGLETON_STANDALONE_MANIFEST)
+    if expected != sha(path) or not (standalone_release or
+            matches_native_sources(manifest.get("sources"), SOURCE_DIR, SOURCE_NAMES)):
         raise ValueError("Axisymmetric C source or DLL fingerprint mismatch")
     dll = ct.CDLL(str(path))
     for function in (dll.rf2_axisymmetric_step, dll.rf2_axisymmetric_refresh_forces):
