@@ -65,10 +65,13 @@ def verify_regular(structure, library, previous, reference_terminal, out):
         assert all(observation[key] == reference_observation[key] for key in ("record", "completion"))
         assert all(report[key] == original[key] for key in ("ordinal", "patchSteps", "completion", "totalGetterCalls"))
         assert "equilibrium" not in report and "fastPatchIo" in report["provenance"]["grid"]
+    assert direct["provenance"] == resumed["provenance"]
+    assert direct["checkpointManifestSha256"] == resumed["checkpointManifestSha256"]
     return dict(ordinal=original["ordinal"], completedRegularSteps=steps, splitAfter=partial["patchSteps"],
                 resumedNativeSteps=resumed["invocationSteps"], originalStateSha256=hashlib.sha256(reference_state).hexdigest(),
                 stateBytesEqualWithAuthenticatedProvenance=True, controlBytesEqual=True, observationsEqual=True,
-                getterCalls=direct["totalGetterCalls"], io=direct["provenance"]["grid"]["fastPatchIo"])
+                directAndResumedManifestSha256=direct["checkpointManifestSha256"], getterCalls=direct["totalGetterCalls"],
+                io=direct["provenance"]["grid"]["fastPatchIo"])
 
 
 def verify(structure, library, other_tgm, other_state, out):

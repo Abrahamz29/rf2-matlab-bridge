@@ -166,6 +166,13 @@ The final C reducer needs all 110 converged observations to write the
 calculated TGM and Runtime52 table. A finite lookup reports
 `lookupReady=true`. Coupled transient support is tracked by `runtimeReady`.
 
+A four-worker, 12,300-step Patch test measured 0.788 s for checkpoint writing
+and observation with the ordinary writer and 0.107 s with the native writer.
+The physical state, controls and observation were identical. Continuing from
+step 12,250 produced the same compressed state, control and manifest as the
+uninterrupted run.
+[Patch writer comparison](../../tyres/output/perf-qsa-43s-io/production/regular-v6-verified/with-without-sidecar.json)
+
 For `qsa_full`, `options.solveMode='fast'` uses the optional native source
 mesh and calibration library. It runs the same C integration and checks as
 the default `reference` mode. Both can use the native checkpoint and
