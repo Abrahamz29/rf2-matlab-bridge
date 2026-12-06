@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-06",
+  "scope": "Complete fresh source-only eight-point Sport225 tyreBuild from MATLAB R2025b versus the complete native tTool sweep on the same grid. The four-worker job and the corrected source reference ran with different background load.",
+  "sourceVersion": "eb6ee52",
+  "nativeLibrarySha256": "001acd484389d27bad644d9596e824080bb3ec90606843bb68feab93e13db0ed",
+  "sourceTgmSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+  "calculatedTgmSha256": "3d948709422c7de12aeed8bf69bceeafde2db120365b5566192f3f8cbd1b258a",
+  "runtime52Sha256": "de2f0ce1cdde77b0418a19385ed340ac09b88ea7ba650a91e39d1b0db66d11c8",
+  "nativeCalculatedTgmSha256": "ea556848d084c394fd34c828b2d6c5b2fcb5eef45909130209ca6e02d638c16d",
+  "grid": {"gaugePressurePa": [234100, 245100], "carcassTemperatureK": [353.15, 363.15], "angularSpeedSquaredRad2S2": [0, 1600]},
+  "timingSeconds": {
+    "matlabFourWorkerWall": 4510.0953018,
+    "sourceBackendWall": 4508.274185499991,
+    "matlabCorrectedReferenceWall": 9103.9674189,
+    "nativeVerifiedWallBounds": [2563.256528, 2584.510896],
+    "matlabToNativeWallRatio": [1.7450478962113072, 1.7595177277551053],
+    "speedupOverMatlabCorrectedReference": 2.018575398011338,
+    "structure": {
+      "wall": 942.5549944000086,
+      "preparation": 78.30763159994967,
+      "solver": 850.370246600185,
+      "observation": 11.951285699848086,
+      "checkpoint": 1.5550879999645986
+    },
+    "patch": {
+      "admission": 0.9869419999886304,
+      "preparation": 167.47686889959732,
+      "solver": 3187.860288400203,
+      "observation": 41.31730059970869,
+      "checkpoint": 163.1271731001907,
+      "reductionAndExport": 2.2960285000153817
+    },
+    "nativeInternal": {"records": 149, "tests": 150, "coveredInternalSeconds": 2481.47723, "allStructuralSeconds": 340.74943}
+  },
+  "convergenceAndParity": {
+    "sourceStructureTests": 40,
+    "sourceStructureSteps": 946500,
+    "nativeStructureExtraLoggedCalibrationIterations": 26,
+    "sourcePatchTests": 110,
+    "sourceAndNativePatchSteps": 1543900,
+    "patchTestsWithDifferentNativeStepCounts": 0,
+    "bitwiseSourceStructureObservationsAndFinalState": true,
+    "bitwiseSourcePatchNumericalStateControlAndObservations": 110,
+    "sourceTgmAndRuntime52BothByteIdenticalToCorrectedReference": true,
+    "maxNativePatchNormalForceDifferenceN": 1.1314114090055227e-9,
+    "maxNativePatchAirVolumeDifferenceM3": 7.147060721024445e-16,
+    "patchDWords": 84084,
+    "bitwiseNativePatchDWords": 84084,
+    "patchRWords": 176,
+    "bitwiseNativePatchRWords": 97,
+    "maxNativeAbsolutePatchRDifference": 4.846383711010205e-15,
+    "maxNativeStructuralProfileCoordinateDifferenceM": 9.43689570931383e-16,
+    "maxNativeStructuralInverseDiagonalRelativeDifference": 8.721444263406931e-6,
+    "maxNativeStructuralInverseCouplingRelativeDifference": 1.8223747369098468e-4
+  },
+  "residentPatch": {"workers": 4, "structuralAdmissions": 1, "nativeCreates": 1, "nativeResets": 109, "nativeTimedAdvances": 110, "preparationHits": 107, "preparationMisses": 3, "terminalCacheHits": 197},
+  "checkpointContinuity": {"patchOrdinal": 20, "directSteps": 301, "splitSteps": [101, 200], "bitwiseNumericalStateSha256": "5b275938f25e43dce0435207b88f1da4d76a7dff283db6c886d820904db644ce", "bitwiseAdaptiveHistoryAndContact": true},
+  "generatedTgmTransientVsNativeRuntime": {
+    "nativeCaseReference": "sport225-native-transient-20261206.json",
+    "cases": 3,
+    "stepsPerCase": 64,
+    "maxAbsMeanHubForceComponentDifferenceN": 0.0007275850584846921,
+    "maxAbsMeanHubTorqueComponentDifferenceNm": 8.953165689717935e-5,
+    "matlabWallSeconds": 1.3205867,
+    "matlabPreparationSeconds": 0.6206147999619134,
+    "matlabSolverSeconds": 0.15013679984258488,
+    "matlabTrajectorySeconds": 0.01832060032756999,
+    "matlabJsonSeconds": 0.021001300006496162,
+    "independent192StepSourceReferenceAndCStateAndTraceBitsEqual": true
+  },
+  "rawEvidenceDirectory": "tyres/output/tyre-build/sport225-full-comparison-20261206",
+  "rawEvidenceFiles": ["parallel-matlab-comparison.json", "corrected-matlab-comparison.json", "parallel-vs-corrected-all110.json", "parallel-patch-resume-proof/verified.json", "parallel-matlab-runtime.json", "parallel-matlab-runtime-public.json", "parallel-vs-native-realtime.json", "parallel-vs-native-realtime-matlab.json"]
+}

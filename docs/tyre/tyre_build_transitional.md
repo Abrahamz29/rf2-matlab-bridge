@@ -178,3 +178,9 @@ bitwise, including signed tangential loads, rotations and getter calls.
 Thirteen Patch initializations also matched bitwise, with a compatible
 preparation-cache hit taking a median of 1.67 ms versus 5.64 s for a fresh
 preparation. [Parallel solver and preparation checks](../../references/rf2-reconstruction/sport225-parallel-patch-20261206.json)
+
+The full four-worker MATLAB build completed all 150 tests in 4,510.10 s.
+It produced the same calculated TGM and Runtime52 bytes as the serial
+corrected-control reference. All 110 Patch checkpoints matched numerically,
+and the 84,084 exported Patch-D values matched tTool bitwise. The native run
+took 2,563.26 to 2,584.51 s. [Full timing, convergence and transient check](../../references/rf2-reconstruction/sport225-parallel-full-20261206.json)

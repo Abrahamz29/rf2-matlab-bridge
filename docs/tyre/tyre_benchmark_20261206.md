@@ -251,6 +251,46 @@ elf Patch-Fälle mit gültigen Prüfsummen. Das interne Zeitprotokoll enthält
 149 Einträge mit zusammen 2.481,477 s. Die beobachtete Wandzeit deckt alle
 150 Tests ab. [Native Gesamtzeit und Protokollabdeckung](../../references/rf2-reconstruction/sport225-native-full-timing-20261206.json)
 
+### Vollständiger Sport225-Lauf mit vier C-Workern
+
+| Sport225, acht Gitterpunkte und 150 Tests | Gesamte Wandzeit |
+|---|---:|
+| tTool bis zur fertigen TGM | 42 min 43 s bis 43 min 05 s |
+| MATLAB und C, korrigierter Referenzlauf | 2 h 31 min 44 s |
+| MATLAB und C, Fallsteuerung, Cache und vier Patch-Worker | **1 h 15 min 10 s** |
+
+Der optimierte Lauf war 2,02-mal so schnell wie der korrigierte Quelllauf.
+Er benötigte die 1,75- bis 1,76-fache tTool-Wandzeit. Die Rechnerlast
+unterschied sich zwischen den Läufen.
+
+| Phase in MATLAB und C | Struktur | Patch |
+|---|---:|---:|
+| Vorbereitung einschließlich einmaliger Rasterprüfung | 78,31 s | 168,46 s |
+| Solver | 850,37 s | 3.187,86 s |
+| Ergebnisbeobachtung | 11,95 s | 41,32 s |
+| Checkpoints | 1,56 s | 163,13 s |
+| Reduktion und TGM-/Runtime52-Export | | 2,30 s |
+
+Die 40 Strukturtests benötigten 946.500 Integrationsschritte, die 110
+Patch-Tests 1.543.900. Die Schrittzahlen stimmen pro Prüffall mit tTool
+überein. Das native Strukturprotokoll zählt zusätzlich 26 Kalibrierschritte.
+Alle 110 numerischen Patch-Endzustände, Reglerzustände und Beobachtungen
+stimmen bitgleich mit dem korrigierten Quelllauf überein. Beide Quellläufe
+haben dieselbe TGM und dieselbe Runtime52-Datei geschrieben. Gegenüber tTool
+sind alle 84.084 Patch-D-Werte bitgleich. Die maximale Differenz der
+Normalkraft beträgt 1,13 × 10⁻⁹ N, die des Innenvolumens 7,15 × 10⁻¹⁶ m³.
+Einzelne Struktur- und Patch-R-Koeffizienten weichen geringfügig ab.
+[Vollständiger Vier-Worker-Benchmark](../../references/rf2-reconstruction/sport225-parallel-full-20261206.json)
+
+Mit der optimiert erzeugten TGM lieferte MATLAB im anschließenden direkten
+Vergleich mit tTool über drei 64-Schritte-Fälle mittlere Nabenkraftkomponenten
+mit höchstens 0,000728 N Abstand und Momentkomponenten mit höchstens
+0,000090 Nm Abstand. Die Fälle enthielten 10 bis 15 % Schlupf, bis zu 2°
+Sturz und 0,5 m/s Quergeschwindigkeit. Der MATLAB-Aufruf mit vollständigen
+Verläufen dauerte 1,321 s. [Realtime-Vergleich der erzeugten TGM](../../references/rf2-reconstruction/sport225-parallel-full-20261206.json)
+
+### Frühere Sport225-Läufe
+
 Die erste vollständige Quellrechnung desselben Rasters benötigte mit dem
 früheren Strukturregler 2 h 37 min 59,57 s einschließlich Vorbereitung,
 Checkpoints und Export. Davon entfielen 991,58 s auf die Strukturrechnung
@@ -261,7 +301,7 @@ Die maximale Abweichung der Normalkraft betrug 0,00650 N, die des
 Luftvolumens 5,50 × 10⁻¹⁰ m³. 8.908 von 84.084 Patch-D-Werten waren bitgleich.
 [Vollständiger Quelllauf und Laufzeitprüfung](../../references/rf2-reconstruction/sport225-first-full-source-20261206.json)
 
-MATLAB `tyreTest` hat die daraus erzeugte TGM in drei Fällen mit je 64
+MATLAB `tyreTest` hat die daraus erzeugte frühere TGM in drei Fällen mit je 64
 Schritten geladen. Die Zustandsprüfsummen, Kräfte und Momente des C-Kerns
 waren bitgleich zum Python-Referenzpfad. Die Serie enthielt Längsschlupf,
 einen Fall mit 2° Sturz und 0,5 m/s Quergeschwindigkeit sowie einen Fall mit
