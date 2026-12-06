@@ -61,6 +61,8 @@ request = struct('tgm',info.Name,'kind',char(kind), ...
     'maxSeconds',getOption(options,'maxSeconds',defaultSeconds));
 validateattributes(request.maxSteps, {'numeric'}, {'scalar','integer','>=',1,'<=',1000000});
 validateattributes(request.maxSeconds, {'numeric'}, {'scalar','finite','>=',1,'<=',86400});
+% Keep the step budget an integer in JSON, including the default 1000000.
+request.maxSteps = uint32(request.maxSteps);
 if isfield(options,'axisymmetricEngine')
     engine = string(options.axisymmetricEngine);
     if ~isscalar(engine) || ~any(engine == ["python","native"])
@@ -133,6 +135,9 @@ bericht = struct('runtimeReady',model.runtimeReady,'status',model.status, ...
         'resultFile',char(resultPath),'documentation',fullfile(root,'docs','tyre','tyre_build_transitional.md')));
 if isfield(model,'checkpointDirectory')
     bericht.references.checkpointDirectory = model.checkpointDirectory;
+end
+if isfield(model,'structuralController')
+    bericht.structuralController = model.structuralController;
 end
 if fullBuild
     bericht.completedPatchTestCount = model.completedPatchTestCount;

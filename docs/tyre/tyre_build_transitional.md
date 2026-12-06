@@ -101,7 +101,11 @@ of the three TGM axes. The axis assignments can vary within the pinned
 Sport225 construction. Rotation squared changes fastest, then carcass
 temperature, then gauge pressure. The controller calibrates once. Each test
 starts from fresh geometry and inherits the adaptive history, ramp and
-damping. The axisymmetric display counter also carries across grid points.
+damping. The first axisymmetric test enters at display counter one. The
+counter carries across grid points, and the first display expansion occurs
+at step 7000. Each nonterminal controller boundary includes the two force
+evaluations used by the next step. MATLAB reports this schedule in
+`report.structuralController`.
 
 ```matlab
 options = struct('nativeLibrary',nativeLibrary,'maxSeconds',1800);
@@ -114,6 +118,10 @@ grid used 234100 and 245100 Pa gauge, 353.15 and 363.15 K, and 0 and
 1600 rad²/s². The C solvers retain integration buffers within each test.
 The checkpoint carries the source, library and solver identities and can
 resume within a test or on a grid boundary through `options.resumeCheckpoint`.
+Checkpoints produced with a different controller schedule require their
+original version of the solver. With the corrected schedule, 7000 direct
+steps plus 509 resumed steps returned the same state digest as 7509 direct
+steps. The split preserves the first display expansion and force evaluations.
 MATLAB returned identical state digests for eight direct steps and four plus
 four resumed steps. A separate true-grid test also resumed immediately
 after the fifth test at the first point and reproduced the next point's

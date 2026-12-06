@@ -158,7 +158,6 @@ def run_grid(request, *, checkpoint_dir, progress=None):
             pipeline.advance()
             case_steps = 0
             if auto_test == 0:
-                pipeline.display_counter = 0
                 pipeline.state, pipeline.contact = prepare_case0_entry(pipeline.prepared)
             trace.append(dict(event="initialized", autoTest=auto_test, structuralSteps=steps,
                 ramp=pipeline.state.ramp, damping=pipeline.state.damping,
@@ -183,6 +182,10 @@ def run_grid(request, *, checkpoint_dir, progress=None):
                     pipeline.display_counter, _ = solver.apply_display(pipeline.display_counter)
                     if metric.complete:
                         break
+                    # The controller reads the two force getters after each
+                    # nonterminal display frame. The next step uses those forces.
+                    solver.refresh()
+                    solver.refresh()
                 if monotonic() - started >= max_seconds:
                     break
             pipeline.state, pipeline.contact = solver.get_state()
@@ -191,7 +194,7 @@ def run_grid(request, *, checkpoint_dir, progress=None):
             with ResidentPatch(workspace, fast=fast, state=pipeline.state, contact=pipeline.contact,
                     history=pipeline.history, steps=case_steps, gas=pipeline.prepared.gas,
                     step_factor=settings["step_factor"], time_scale_s=settings["time_scale_s"],
-                    goal_load_n=settings["goal_load_n"], getters_per_block=0) as solver:
+                    goal_load_n=settings["goal_load_n"], getters_per_block=2) as solver:
                 while case_steps < limit:
                     block = solver.advance(min(100 - case_steps % 100, limit - case_steps))
                     case_steps, metric = block.steps, block.completion
@@ -220,6 +223,7 @@ def run_grid(request, *, checkpoint_dir, progress=None):
     state = pipeline.state
     report = dict(schemaVersion=1, kind=request["kind"], status=status, runtimeReady=False,
         engine="python_scheduler_resident_c_structure", axisymmetricEngine="native", fullStructuralEngine="resident",
+        structuralController="native_display_phase_two_force_getters",
         sourceTgm=model.source, sourceSha256=model.sha256, nativeSolvedInputUsed=False,
         calibration=calibration, calibrationReused=controls is not None, provenance=identity,
         resumedFromManifestSha256=parent, gridAxes=model.axes, pointCount=len(conditions),
@@ -229,7 +233,7 @@ def run_grid(request, *, checkpoint_dir, progress=None):
         stateDigest=None if state is None else dict(positions=vectors_sha(state.positions),
             velocities=vectors_sha(state.velocities), forces=vectors_sha(state.forces),
             ramp=state.ramp, damping=state.damping, adaptiveHistory=asdict(pipeline.history)),
-        validationScope="Sport225 source-only structural grid; native per-test convergence boundaries",
+        validationScope="Sport225 source-only structural grid with native controller cadence",
         limitations=["Patch relaxation and model export are separate stages."])
     report["computeSeconds"] = monotonic() - started
     if state is not None and steps:
