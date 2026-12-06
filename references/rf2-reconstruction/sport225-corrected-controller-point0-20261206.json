@@ -1,0 +1,61 @@
+{
+  "kind": "sport225_fresh_source_corrected_controller_point0",
+  "gridSourceSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+  "nativeSolvedInputUsed": false,
+  "nativePacketSha256": "7ece1321aa069e9a2dd95ebbf141cb1439a51b6e23ea3c32094fccb0d1d617e7",
+  "corrections": [
+    "initial display counter 1",
+    "two force-only getters after each nonterminal block"
+  ],
+  "condition": {
+    "gauge_pressure": 234100.0,
+    "temperature": 353.15,
+    "rotation_squared": 0.0
+  },
+  "steps": [
+    20000,
+    48000,
+    30000,
+    12400,
+    12400
+  ],
+  "comparison": {
+    "baseline": {
+      "words": 9,
+      "bitwiseExact": 8,
+      "maxAbsError": 3.1182558423656505e-19,
+      "maxFiniteRelativeError": 3.5666802168205103e-11,
+      "maxAbsErrorAt": {
+        "index": 4,
+        "actual": 8.742740174879422e-09,
+        "native": 8.742740175191248e-09,
+        "absError": 3.1182558423656505e-19
+      }
+    },
+    "inverse": {
+      "words": 12,
+      "bitwiseExact": 3,
+      "maxAbsError": 1.5827827155590057e-06,
+      "maxFiniteRelativeError": 2.174861328214342e-09,
+      "maxAbsErrorAt": {
+        "index": 0,
+        "actual": 479455.744417329,
+        "native": 479455.74441574625,
+        "absError": 1.5827827155590057e-06
+      }
+    },
+    "profile": {
+      "words": 196,
+      "bitwiseExact": 196,
+      "maxAbsError": 0.0,
+      "maxFiniteRelativeError": 0.0,
+      "maxAbsErrorAt": {
+        "index": 0,
+        "actual": 0.08900006825506232,
+        "native": 0.08900006825506232,
+        "absError": 0.0
+      }
+    }
+  },
+  "scope": "First complete point from a separate source-only diagnostic using the corrected controller schedule; the eight-point correction run is still in progress."
+}

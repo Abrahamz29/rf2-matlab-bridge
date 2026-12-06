@@ -1,0 +1,669 @@
+{
+  "schema": 1,
+  "kind": "sport225_qsa_structure_comparison",
+  "sourceTgmSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+  "sourceReportSha256": "22e03e4705fd3ef920eff60dfa26f43847037c7cfeb827a74b19359eb6979452",
+  "nativeSnapshot": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\native-grid-benchmark-20261206\\durable-readonly\\completed-040.json",
+  "nativeSnapshotSha256": "7ece1321aa069e9a2dd95ebbf141cb1439a51b6e23ea3c32094fccb0d1d617e7",
+  "nativeLookupSha256": "e45e349aaaa0d2424242d92dd2c9185f7d0fbb6e81fb808b38ea8518984dffae",
+  "nativeCompletedTestLowerBound": 40,
+  "comparedPoints": 8,
+  "rows": [
+    {
+      "index": 0,
+      "condition": [
+        234100.0,
+        353.15,
+        0.0
+      ],
+      "parts": {
+        "baseline": {
+          "words": 9,
+          "bitwiseExact": 0,
+          "maxAbsError": 3.341890497665645e-08,
+          "maxFiniteRelativeError": 0.07230534062453496,
+          "maxAbsErrorAt": {
+            "index": 2,
+            "actual": 0.529969083489392,
+            "native": 0.529969050070487,
+            "absError": 3.341890497665645e-08
+          }
+        },
+        "inverse": {
+          "words": 12,
+          "bitwiseExact": 0,
+          "maxAbsError": 1682.6217404592899,
+          "maxFiniteRelativeError": 0.3227317398915247,
+          "maxAbsErrorAt": {
+            "index": 0,
+            "actual": 481138.36615620553,
+            "native": 479455.74441574625,
+            "absError": 1682.6217404592899
+          }
+        },
+        "inverseDiagonal": {
+          "words": 4,
+          "bitwiseExact": 0,
+          "maxAbsError": 1682.6217404592899,
+          "maxFiniteRelativeError": 0.0035094411946397556,
+          "maxAbsErrorAt": {
+            "index": 0,
+            "actual": 481138.36615620553,
+            "native": 479455.74441574625,
+            "absError": 1682.6217404592899
+          }
+        },
+        "inverseCrossTerms": {
+          "words": 8,
+          "bitwiseExact": 0,
+          "maxAbsError": 1058.8966183772727,
+          "maxFiniteRelativeError": 0.3227317398915247,
+          "maxAbsErrorAt": {
+            "index": 4,
+            "actual": -2222.146078982413,
+            "native": -3281.042697359686,
+            "absError": 1058.8966183772727
+          }
+        },
+        "profileMeters": {
+          "words": 98,
+          "bitwiseExact": 0,
+          "maxAbsError": 2.0679849430105257e-08,
+          "maxFiniteRelativeError": 0.2133182498413587,
+          "maxAbsErrorAt": {
+            "index": 28,
+            "actual": 0.09104550472101658,
+            "native": 0.09104552540086601,
+            "absError": 2.0679849430105257e-08
+          }
+        },
+        "profileDirection": {
+          "words": 98,
+          "bitwiseExact": 0,
+          "maxAbsError": 4.772706587719e-07,
+          "maxFiniteRelativeError": 0.894506468350232,
+          "maxAbsErrorAt": {
+            "index": 11,
+            "actual": 0.28083480900056473,
+            "native": 0.2808352862712235,
+            "absError": 4.772706587719e-07
+          }
+        }
+      }
+    },
+    {
+      "index": 1,
+      "condition": [
+        234100.0,
+        353.15,
+        1600.0
+      ],
+      "parts": {
+        "baseline": {
+          "words": 9,
+          "bitwiseExact": 0,
+          "maxAbsError": 2.017937442144735e-06,
+          "maxFiniteRelativeError": 0.3980499919582187,
+          "maxAbsErrorAt": {
+            "index": 0,
+            "actual": 0.9231117993053166,
+            "native": 0.9231138172427588,
+            "absError": 2.017937442144735e-06
+          }
+        },
+        "inverse": {
+          "words": 12,
+          "bitwiseExact": 0,
+          "maxAbsError": 1854.1843646399793,
+          "maxFiniteRelativeError": 0.10252529468585278,
+          "maxAbsErrorAt": {
+            "index": 0,
+            "actual": 490069.34438691905,
+            "native": 488215.1600222791,
+            "absError": 1854.1843646399793
+          }
+        },
+        "inverseDiagonal": {
+          "words": 4,
+          "bitwiseExact": 0,
+          "maxAbsError": 1854.1843646399793,
+          "maxFiniteRelativeError": 0.00512755698689249,
+          "maxAbsErrorAt": {
+            "index": 0,
+            "actual": 490069.34438691905,
+            "native": 488215.1600222791,
+            "absError": 1854.1843646399793
+          }
+        },
+        "inverseCrossTerms": {
+          "words": 8,
+          "bitwiseExact": 0,
+          "maxAbsError": 500.7257066152424,
+          "maxFiniteRelativeError": 0.10252529468585278,
+          "maxAbsErrorAt": {
+            "index": 4,
+            "actual": -4383.197896330874,
+            "native": -4883.923602946116,
+            "absError": 500.7257066152424
+          }
+        },
+        "profileMeters": {
+          "words": 98,
+          "bitwiseExact": 0,
+          "maxAbsError": 9.438288633978331e-08,
+          "maxFiniteRelativeError": 0.019831783307469816,
+          "maxAbsErrorAt": {
+            "index": 49,
+            "actual": -0.3189641674973457,
+            "native": -0.31896407311445935,
+            "absError": 9.438288633978331e-08
+          }
+        },
+        "profileDirection": {
+          "words": 98,
+          "bitwiseExact": 0,
+          "maxAbsError": 1.8063648867250315e-06,
+          "maxFiniteRelativeError": 0.07414293958527211,
+          "maxAbsErrorAt": {
+            "index": 87,
+            "actual": 0.27730177639233977,
+            "native": 0.2773035827572265,
+            "absError": 1.8063648867250315e-06
+          }
+        }
+      }
+    },
+    {
+      "index": 2,
+      "condition": [
+        234100.0,
+        363.15,
+        0.0
+      ],
+      "parts": {
+        "baseline": {
+          "words": 9,
+          "bitwiseExact": 0,
+          "maxAbsError": 2.083625963988922e-07,
+          "maxFiniteRelativeError": 0.2989574781990145,
+          "maxAbsErrorAt": {
+            "index": 0,
+            "actual": 0.9229016838886561,
+            "native": 0.9229014755260597,
+            "absError": 2.083625963988922e-07
+          }
+        },
+        "inverse": {
+          "words": 12,
+          "bitwiseExact": 0,
+          "maxAbsError": 1966.5398484994657,
+          "maxFiniteRelativeError": 0.14440597648835088,
+          "maxAbsErrorAt": {
+            "index": 2,
+            "actual": 1875420.843024193,
+            "native": 1873454.3031756936,
+            "absError": 1966.5398484994657
+          }
+        },
+        "inverseDiagonal": {
+          "words": 4,
+          "bitwiseExact": 0,
+          "maxAbsError": 1966.5398484994657,
+          "maxFiniteRelativeError": 0.007278094813016986,
+          "maxAbsErrorAt": {
+            "index": 1,
+            "actual": 1875420.843024193,
+            "native": 1873454.3031756936,
+            "absError": 1966.5398484994657
+          }
+        },
+        "inverseCrossTerms": {
+          "words": 8,
+          "bitwiseExact": 0,
+          "maxAbsError": 317.03341627601617,
+          "maxFiniteRelativeError": 0.14440597648835088,
+          "maxAbsErrorAt": {
+            "index": 4,
+            "actual": -1878.3979916587589,
+            "native": -2195.431407934775,
+            "absError": 317.03341627601617
+          }
+        },
+        "profileMeters": {
+          "words": 98,
+          "bitwiseExact": 0,
+          "maxAbsError": 1.0632821659251057e-07,
+          "maxFiniteRelativeError": 1.9712059999982925,
+          "maxAbsErrorAt": {
+            "index": 70,
+            "actual": -0.09964415813313769,
+            "native": -0.0996440518049211,
+            "absError": 1.0632821659251057e-07
+          }
+        },
+        "profileDirection": {
+          "words": 98,
+          "bitwiseExact": 0,
+          "maxAbsError": 1.961652639659306e-06,
+          "maxFiniteRelativeError": 0.8129976994514346,
+          "maxAbsErrorAt": {
+            "index": 87,
+            "actual": 0.28021362157085233,
+            "native": 0.2802116599182127,
+            "absError": 1.961652639659306e-06
+          }
+        }
+      }
+    },
+    {
+      "index": 3,
+      "condition": [
+        234100.0,
+        363.15,
+        1600.0
+      ],
+      "parts": {
+        "baseline": {
+          "words": 9,
+          "bitwiseExact": 0,
+          "maxAbsError": 1.4851172255303524e-06,
+          "maxFiniteRelativeError": 1.0690548299995446,
+          "maxAbsErrorAt": {
+            "index": 0,
+            "actual": 0.9237682242789379,
+            "native": 0.9237697093961634,
+            "absError": 1.4851172255303524e-06
+          }
+        },
+        "inverse": {
+          "words": 12,
+          "bitwiseExact": 0,
+          "maxAbsError": 1926.766168624512,
+          "maxFiniteRelativeError": 0.044151431947539774,
+          "maxAbsErrorAt": {
+            "index": 0,
+            "actual": 482258.7669843167,
+            "native": 480332.0008156922,
+            "absError": 1926.766168624512
+          }
+        },
+        "inverseDiagonal": {
+          "words": 4,
+          "bitwiseExact": 0,
+          "maxAbsError": 1926.766168624512,
+          "maxFiniteRelativeError": 0.004011321680322169,
+          "maxAbsErrorAt": {
+            "index": 0,
+            "actual": 482258.7669843167,
+            "native": 480332.0008156922,
+            "absError": 1926.766168624512
+          }
+        },
+        "inverseCrossTerms": {
+          "words": 8,
+          "bitwiseExact": 0,
+          "maxAbsError": 200.02924738447564,
+          "maxFiniteRelativeError": 0.044151431947539774,
+          "maxAbsErrorAt": {
+            "index": 4,
+            "actual": -4330.497590842382,
+            "native": -4530.526838226858,
+            "absError": 200.02924738447564
+          }
+        },
+        "profileMeters": {
+          "words": 98,
+          "bitwiseExact": 0,
+          "maxAbsError": 5.5035266413594464e-08,
+          "maxFiniteRelativeError": 0.22552820794446082,
+          "maxAbsErrorAt": {
+            "index": 82,
+            "actual": -0.11735178115183334,
+            "native": -0.11735183618709975,
+            "absError": 5.5035266413594464e-08
+          }
+        },
+        "profileDirection": {
+          "words": 98,
+          "bitwiseExact": 0,
+          "maxAbsError": 1.7976968419985973e-06,
+          "maxFiniteRelativeError": 1.3232400330211207,
+          "maxAbsErrorAt": {
+            "index": 17,
+            "actual": -0.09047876680465501,
+            "native": -0.09048056450149701,
+            "absError": 1.7976968419985973e-06
+          }
+        }
+      }
+    },
+    {
+      "index": 4,
+      "condition": [
+        245100.0,
+        353.15,
+        0.0
+      ],
+      "parts": {
+        "baseline": {
+          "words": 9,
+          "bitwiseExact": 0,
+          "maxAbsError": 4.436958192521878e-06,
+          "maxFiniteRelativeError": 0.4198300979096122,
+          "maxAbsErrorAt": {
+            "index": 0,
+            "actual": 0.9226522366866964,
+            "native": 0.9226566736448889,
+            "absError": 4.436958192521878e-06
+          }
+        },
+        "inverse": {
+          "words": 12,
+          "bitwiseExact": 0,
+          "maxAbsError": 3250.273743148253,
+          "maxFiniteRelativeError": 0.35075176643476763,
+          "maxAbsErrorAt": {
+            "index": 7,
+            "actual": 129513.89596387092,
+            "native": 132764.16970701917,
+            "absError": 3250.273743148253
+          }
+        },
+        "inverseDiagonal": {
+          "words": 4,
+          "bitwiseExact": 0,
+          "maxAbsError": 3250.273743148253,
+          "maxFiniteRelativeError": 0.02448155816679214,
+          "maxAbsErrorAt": {
+            "index": 2,
+            "actual": 129513.89596387092,
+            "native": 132764.16970701917,
+            "absError": 3250.273743148253
+          }
+        },
+        "inverseCrossTerms": {
+          "words": 8,
+          "bitwiseExact": 0,
+          "maxAbsError": 1284.065069432132,
+          "maxFiniteRelativeError": 0.35075176643476763,
+          "maxAbsErrorAt": {
+            "index": 4,
+            "actual": -2376.829022375502,
+            "native": -3660.894091807634,
+            "absError": 1284.065069432132
+          }
+        },
+        "profileMeters": {
+          "words": 98,
+          "bitwiseExact": 0,
+          "maxAbsError": 4.883416862555556e-08,
+          "maxFiniteRelativeError": 1.2347069222874376,
+          "maxAbsErrorAt": {
+            "index": 72,
+            "actual": -0.10764505855364417,
+            "native": -0.10764500971947555,
+            "absError": 4.883416862555556e-08
+          }
+        },
+        "profileDirection": {
+          "words": 98,
+          "bitwiseExact": 0,
+          "maxAbsError": 1.013940029690602e-06,
+          "maxFiniteRelativeError": 0.3822017833421978,
+          "maxAbsErrorAt": {
+            "index": 83,
+            "actual": 0.026306390646092137,
+            "native": 0.026305376706062446,
+            "absError": 1.013940029690602e-06
+          }
+        }
+      }
+    },
+    {
+      "index": 5,
+      "condition": [
+        245100.0,
+        353.15,
+        1600.0
+      ],
+      "parts": {
+        "baseline": {
+          "words": 9,
+          "bitwiseExact": 0,
+          "maxAbsError": 2.3186648835382684e-06,
+          "maxFiniteRelativeError": 0.5725274616882564,
+          "maxAbsErrorAt": {
+            "index": 0,
+            "actual": 0.9235102718836018,
+            "native": 0.9235125905484853,
+            "absError": 2.3186648835382684e-06
+          }
+        },
+        "inverse": {
+          "words": 12,
+          "bitwiseExact": 0,
+          "maxAbsError": 210.39340367127443,
+          "maxFiniteRelativeError": 0.0029009151953165654,
+          "maxAbsErrorAt": {
+            "index": 7,
+            "actual": 150747.7131500954,
+            "native": 150958.10655376667,
+            "absError": 210.39340367127443
+          }
+        },
+        "inverseDiagonal": {
+          "words": 4,
+          "bitwiseExact": 0,
+          "maxAbsError": 210.39340367127443,
+          "maxFiniteRelativeError": 0.0013937204730130788,
+          "maxAbsErrorAt": {
+            "index": 2,
+            "actual": 150747.7131500954,
+            "native": 150958.10655376667,
+            "absError": 210.39340367127443
+          }
+        },
+        "inverseCrossTerms": {
+          "words": 8,
+          "bitwiseExact": 0,
+          "maxAbsError": 15.32375593235156,
+          "maxFiniteRelativeError": 0.0029009151953165654,
+          "maxAbsErrorAt": {
+            "index": 4,
+            "actual": -5297.710485848232,
+            "native": -5282.38672991588,
+            "absError": 15.32375593235156
+          }
+        },
+        "profileMeters": {
+          "words": 98,
+          "bitwiseExact": 0,
+          "maxAbsError": 3.599952214106139e-08,
+          "maxFiniteRelativeError": 0.1426124522763311,
+          "maxAbsErrorAt": {
+            "index": 22,
+            "actual": 0.1117828434942312,
+            "native": 0.11178280749470906,
+            "absError": 3.599952214106139e-08
+          }
+        },
+        "profileDirection": {
+          "words": 98,
+          "bitwiseExact": 0,
+          "maxAbsError": 1.1358987105358764e-06,
+          "maxFiniteRelativeError": 0.5767893588010937,
+          "maxAbsErrorAt": {
+            "index": 17,
+            "actual": -0.09280082875382231,
+            "native": -0.09280196465253285,
+            "absError": 1.1358987105358764e-06
+          }
+        }
+      }
+    },
+    {
+      "index": 6,
+      "condition": [
+        245100.0,
+        363.15,
+        0.0
+      ],
+      "parts": {
+        "baseline": {
+          "words": 9,
+          "bitwiseExact": 0,
+          "maxAbsError": 0.00013032002569235424,
+          "maxFiniteRelativeError": 3.383674663401369,
+          "maxAbsErrorAt": {
+            "index": 0,
+            "actual": 0.923304821112603,
+            "native": 0.9231745010869107,
+            "absError": 0.00013032002569235424
+          }
+        },
+        "inverse": {
+          "words": 12,
+          "bitwiseExact": 0,
+          "maxAbsError": 1826.345242678828,
+          "maxFiniteRelativeError": 0.1033108456579432,
+          "maxAbsErrorAt": {
+            "index": 0,
+            "actual": 481375.1413041937,
+            "native": 483201.48654687253,
+            "absError": 1826.345242678828
+          }
+        },
+        "inverseDiagonal": {
+          "words": 4,
+          "bitwiseExact": 0,
+          "maxAbsError": 1826.345242678828,
+          "maxFiniteRelativeError": 0.0037796763741985407,
+          "maxAbsErrorAt": {
+            "index": 0,
+            "actual": 481375.1413041937,
+            "native": 483201.48654687253,
+            "absError": 1826.345242678828
+          }
+        },
+        "inverseCrossTerms": {
+          "words": 8,
+          "bitwiseExact": 0,
+          "maxAbsError": 359.11963954010525,
+          "maxFiniteRelativeError": 0.1033108456579432,
+          "maxAbsErrorAt": {
+            "index": 4,
+            "actual": -3835.227469778293,
+            "native": -3476.107830238188,
+            "absError": 359.11963954010525
+          }
+        },
+        "profileMeters": {
+          "words": 98,
+          "bitwiseExact": 0,
+          "maxAbsError": 1.1662654103572478e-07,
+          "maxFiniteRelativeError": 3.602539690337183,
+          "maxAbsErrorAt": {
+            "index": 72,
+            "actual": -0.10765981358030167,
+            "native": -0.10765969695376064,
+            "absError": 1.1662654103572478e-07
+          }
+        },
+        "profileDirection": {
+          "words": 98,
+          "bitwiseExact": 0,
+          "maxAbsError": 2.1432272501176186e-06,
+          "maxFiniteRelativeError": 0.38208004636013804,
+          "maxAbsErrorAt": {
+            "index": 85,
+            "actual": 0.16453628598551065,
+            "native": 0.16453414275826053,
+            "absError": 2.1432272501176186e-06
+          }
+        }
+      }
+    },
+    {
+      "index": 7,
+      "condition": [
+        245100.0,
+        363.15,
+        1600.0
+      ],
+      "parts": {
+        "baseline": {
+          "words": 9,
+          "bitwiseExact": 0,
+          "maxAbsError": 6.980254201316427e-06,
+          "maxFiniteRelativeError": 0.11282097540911121,
+          "maxAbsErrorAt": {
+            "index": 0,
+            "actual": 0.9241731162571248,
+            "native": 0.9241661360029235,
+            "absError": 6.980254201316427e-06
+          }
+        },
+        "inverse": {
+          "words": 12,
+          "bitwiseExact": 0,
+          "maxAbsError": 3509.4380717534223,
+          "maxFiniteRelativeError": 0.32046941172347887,
+          "maxAbsErrorAt": {
+            "index": 7,
+            "actual": 135343.080990435,
+            "native": 138852.51906218842,
+            "absError": 3509.4380717534223
+          }
+        },
+        "inverseDiagonal": {
+          "words": 4,
+          "bitwiseExact": 0,
+          "maxAbsError": 3509.4380717534223,
+          "maxFiniteRelativeError": 0.02527457258576372,
+          "maxAbsErrorAt": {
+            "index": 2,
+            "actual": 135343.080990435,
+            "native": 138852.51906218842,
+            "absError": 3509.4380717534223
+          }
+        },
+        "inverseCrossTerms": {
+          "words": 8,
+          "bitwiseExact": 0,
+          "maxAbsError": 1372.5656481488936,
+          "maxFiniteRelativeError": 0.32046941172347887,
+          "maxAbsErrorAt": {
+            "index": 4,
+            "actual": -2910.4192419448586,
+            "native": -4282.984890093752,
+            "absError": 1372.5656481488936
+          }
+        },
+        "profileMeters": {
+          "words": 98,
+          "bitwiseExact": 0,
+          "maxAbsError": 1.5631130126370074e-08,
+          "maxFiniteRelativeError": 0.046469809816478705,
+          "maxAbsErrorAt": {
+            "index": 14,
+            "actual": 0.11736407750120341,
+            "native": 0.11736409313233354,
+            "absError": 1.5631130126370074e-08
+          }
+        },
+        "profileDirection": {
+          "words": 98,
+          "bitwiseExact": 0,
+          "maxAbsError": 4.4195030807214764e-07,
+          "maxFiniteRelativeError": 0.11438430564471108,
+          "maxAbsErrorAt": {
+            "index": 79,
+            "actual": -0.16821601854869636,
+            "native": -0.16821646049900443,
+            "absError": 4.4195030807214764e-07
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,357 @@
+{
+  "nativeCalibrationIntegrationStepsExcludedFromFirstTiming": 26,
+  "nativeStructuralSteps": 946500,
+  "sourceStructuralSteps": 947500,
+  "nativeDisplayAtEndFromCounts": 773,
+  "nativeDisplayAtEndObserved": 773,
+  "sourceDisplayAtEndFromCounts": 773,
+  "sourceDisplayAtEndObserved": 773,
+  "selected": [
+    {
+      "test": 0,
+      "nativeDisplayEntryFromMeasuredCounts": 1,
+      "sourceDisplayEntryFromTrace": 0,
+      "nativeSteps": 20000,
+      "sourceSteps": 22000
+    },
+    {
+      "test": 1,
+      "nativeDisplayEntryFromMeasuredCounts": 22,
+      "sourceDisplayEntryFromTrace": 23,
+      "nativeSteps": 48000,
+      "sourceSteps": 48000
+    },
+    {
+      "test": 2,
+      "nativeDisplayEntryFromMeasuredCounts": 71,
+      "sourceDisplayEntryFromTrace": 72,
+      "nativeSteps": 30000,
+      "sourceSteps": 22000
+    },
+    {
+      "test": 20,
+      "nativeDisplayEntryFromMeasuredCounts": 395,
+      "sourceDisplayEntryFromTrace": 397,
+      "nativeSteps": 15000,
+      "sourceSteps": 19000
+    },
+    {
+      "test": 21,
+      "nativeDisplayEntryFromMeasuredCounts": 411,
+      "sourceDisplayEntryFromTrace": 417,
+      "nativeSteps": 46000,
+      "sourceSteps": 43000
+    },
+    {
+      "test": 22,
+      "nativeDisplayEntryFromMeasuredCounts": 458,
+      "sourceDisplayEntryFromTrace": 461,
+      "nativeSteps": 23000,
+      "sourceSteps": 24000
+    },
+    {
+      "test": 35,
+      "nativeDisplayEntryFromMeasuredCounts": 670,
+      "sourceDisplayEntryFromTrace": 682,
+      "nativeSteps": 24000,
+      "sourceSteps": 22000
+    },
+    {
+      "test": 36,
+      "nativeDisplayEntryFromMeasuredCounts": 695,
+      "sourceDisplayEntryFromTrace": 705,
+      "nativeSteps": 47000,
+      "sourceSteps": 43000
+    },
+    {
+      "test": 37,
+      "nativeDisplayEntryFromMeasuredCounts": 743,
+      "sourceDisplayEntryFromTrace": 749,
+      "nativeSteps": 30000,
+      "sourceSteps": 24000
+    }
+  ],
+  "perTest": [
+    {
+      "test": 0,
+      "nativeSteps": 20000,
+      "sourceSteps": 22000,
+      "extraNativeDeformationEvaluations": 349,
+      "nativeControllerBatches": 20
+    },
+    {
+      "test": 1,
+      "nativeSteps": 48000,
+      "sourceSteps": 48000,
+      "extraNativeDeformationEvaluations": 96,
+      "nativeControllerBatches": 48
+    },
+    {
+      "test": 2,
+      "nativeSteps": 30000,
+      "sourceSteps": 22000,
+      "extraNativeDeformationEvaluations": 60,
+      "nativeControllerBatches": 30
+    },
+    {
+      "test": 3,
+      "nativeSteps": 12400,
+      "sourceSteps": 12400,
+      "extraNativeDeformationEvaluations": 248,
+      "nativeControllerBatches": 124
+    },
+    {
+      "test": 4,
+      "nativeSteps": 12400,
+      "sourceSteps": 12400,
+      "extraNativeDeformationEvaluations": 248,
+      "nativeControllerBatches": 124
+    },
+    {
+      "test": 5,
+      "nativeSteps": 22000,
+      "sourceSteps": 23000,
+      "extraNativeDeformationEvaluations": 44,
+      "nativeControllerBatches": 22
+    },
+    {
+      "test": 6,
+      "nativeSteps": 47000,
+      "sourceSteps": 47000,
+      "extraNativeDeformationEvaluations": 94,
+      "nativeControllerBatches": 47
+    },
+    {
+      "test": 7,
+      "nativeSteps": 29000,
+      "sourceSteps": 30000,
+      "extraNativeDeformationEvaluations": 58,
+      "nativeControllerBatches": 29
+    },
+    {
+      "test": 8,
+      "nativeSteps": 12400,
+      "sourceSteps": 12500,
+      "extraNativeDeformationEvaluations": 248,
+      "nativeControllerBatches": 124
+    },
+    {
+      "test": 9,
+      "nativeSteps": 12600,
+      "sourceSteps": 12700,
+      "extraNativeDeformationEvaluations": 252,
+      "nativeControllerBatches": 126
+    },
+    {
+      "test": 10,
+      "nativeSteps": 15000,
+      "sourceSteps": 25000,
+      "extraNativeDeformationEvaluations": 30,
+      "nativeControllerBatches": 15
+    },
+    {
+      "test": 11,
+      "nativeSteps": 48000,
+      "sourceSteps": 44000,
+      "extraNativeDeformationEvaluations": 96,
+      "nativeControllerBatches": 48
+    },
+    {
+      "test": 12,
+      "nativeSteps": 25000,
+      "sourceSteps": 25000,
+      "extraNativeDeformationEvaluations": 50,
+      "nativeControllerBatches": 25
+    },
+    {
+      "test": 13,
+      "nativeSteps": 12500,
+      "sourceSteps": 12400,
+      "extraNativeDeformationEvaluations": 250,
+      "nativeControllerBatches": 125
+    },
+    {
+      "test": 14,
+      "nativeSteps": 12800,
+      "sourceSteps": 12700,
+      "extraNativeDeformationEvaluations": 256,
+      "nativeControllerBatches": 128
+    },
+    {
+      "test": 15,
+      "nativeSteps": 25000,
+      "sourceSteps": 21000,
+      "extraNativeDeformationEvaluations": 50,
+      "nativeControllerBatches": 25
+    },
+    {
+      "test": 16,
+      "nativeSteps": 43000,
+      "sourceSteps": 48000,
+      "extraNativeDeformationEvaluations": 86,
+      "nativeControllerBatches": 43
+    },
+    {
+      "test": 17,
+      "nativeSteps": 30000,
+      "sourceSteps": 30000,
+      "extraNativeDeformationEvaluations": 60,
+      "nativeControllerBatches": 30
+    },
+    {
+      "test": 18,
+      "nativeSteps": 12200,
+      "sourceSteps": 12200,
+      "extraNativeDeformationEvaluations": 244,
+      "nativeControllerBatches": 122
+    },
+    {
+      "test": 19,
+      "nativeSteps": 12400,
+      "sourceSteps": 12400,
+      "extraNativeDeformationEvaluations": 248,
+      "nativeControllerBatches": 124
+    },
+    {
+      "test": 20,
+      "nativeSteps": 15000,
+      "sourceSteps": 19000,
+      "extraNativeDeformationEvaluations": 30,
+      "nativeControllerBatches": 15
+    },
+    {
+      "test": 21,
+      "nativeSteps": 46000,
+      "sourceSteps": 43000,
+      "extraNativeDeformationEvaluations": 92,
+      "nativeControllerBatches": 46
+    },
+    {
+      "test": 22,
+      "nativeSteps": 23000,
+      "sourceSteps": 24000,
+      "extraNativeDeformationEvaluations": 46,
+      "nativeControllerBatches": 23
+    },
+    {
+      "test": 23,
+      "nativeSteps": 12400,
+      "sourceSteps": 12400,
+      "extraNativeDeformationEvaluations": 248,
+      "nativeControllerBatches": 124
+    },
+    {
+      "test": 24,
+      "nativeSteps": 12200,
+      "sourceSteps": 12200,
+      "extraNativeDeformationEvaluations": 244,
+      "nativeControllerBatches": 122
+    },
+    {
+      "test": 25,
+      "nativeSteps": 23000,
+      "sourceSteps": 22000,
+      "extraNativeDeformationEvaluations": 46,
+      "nativeControllerBatches": 23
+    },
+    {
+      "test": 26,
+      "nativeSteps": 42000,
+      "sourceSteps": 46000,
+      "extraNativeDeformationEvaluations": 84,
+      "nativeControllerBatches": 42
+    },
+    {
+      "test": 27,
+      "nativeSteps": 29000,
+      "sourceSteps": 29000,
+      "extraNativeDeformationEvaluations": 58,
+      "nativeControllerBatches": 29
+    },
+    {
+      "test": 28,
+      "nativeSteps": 12200,
+      "sourceSteps": 12200,
+      "extraNativeDeformationEvaluations": 244,
+      "nativeControllerBatches": 122
+    },
+    {
+      "test": 29,
+      "nativeSteps": 12200,
+      "sourceSteps": 12200,
+      "extraNativeDeformationEvaluations": 244,
+      "nativeControllerBatches": 122
+    },
+    {
+      "test": 30,
+      "nativeSteps": 13000,
+      "sourceSteps": 16000,
+      "extraNativeDeformationEvaluations": 26,
+      "nativeControllerBatches": 13
+    },
+    {
+      "test": 31,
+      "nativeSteps": 44000,
+      "sourceSteps": 47000,
+      "extraNativeDeformationEvaluations": 88,
+      "nativeControllerBatches": 44
+    },
+    {
+      "test": 32,
+      "nativeSteps": 31000,
+      "sourceSteps": 30000,
+      "extraNativeDeformationEvaluations": 62,
+      "nativeControllerBatches": 31
+    },
+    {
+      "test": 33,
+      "nativeSteps": 12300,
+      "sourceSteps": 12300,
+      "extraNativeDeformationEvaluations": 246,
+      "nativeControllerBatches": 123
+    },
+    {
+      "test": 34,
+      "nativeSteps": 12300,
+      "sourceSteps": 12300,
+      "extraNativeDeformationEvaluations": 246,
+      "nativeControllerBatches": 123
+    },
+    {
+      "test": 35,
+      "nativeSteps": 24000,
+      "sourceSteps": 22000,
+      "extraNativeDeformationEvaluations": 48,
+      "nativeControllerBatches": 24
+    },
+    {
+      "test": 36,
+      "nativeSteps": 47000,
+      "sourceSteps": 43000,
+      "extraNativeDeformationEvaluations": 94,
+      "nativeControllerBatches": 47
+    },
+    {
+      "test": 37,
+      "nativeSteps": 30000,
+      "sourceSteps": 24000,
+      "extraNativeDeformationEvaluations": 60,
+      "nativeControllerBatches": 30
+    },
+    {
+      "test": 38,
+      "nativeSteps": 12100,
+      "sourceSteps": 12100,
+      "extraNativeDeformationEvaluations": 242,
+      "nativeControllerBatches": 121
+    },
+    {
+      "test": 39,
+      "nativeSteps": 12100,
+      "sourceSteps": 12100,
+      "extraNativeDeformationEvaluations": 242,
+      "nativeControllerBatches": 121
+    }
+  ],
+  "method": "Native display entry is derived from measured successful batch counts + symmetric initialization frame, matching observed final773; not a per-case captured entry. Source entry values are actual retained trace."
+}

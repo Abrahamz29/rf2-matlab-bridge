@@ -1,0 +1,137 @@
+{
+  "kind": "sport225_true_grid_mid_patch_source_vs_native",
+  "case": "MID",
+  "gridSourceSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+  "nativePacketSha256": "036a104345ceec76a0e8b6a541e93a70df39efdaa8caa1b45ae0122cc7abb0e5",
+  "sourceDeflectionStepM": 0.0031685779248766073,
+  "nativeDeflectionStepM": 0.003168578120877816,
+  "maxNativeNormalForceN": 15087.27682036437,
+  "maxAbsNormalForceErrorN": 0.0021287805843712704,
+  "maxAbsVolumeErrorM3": 1.793962478569e-10,
+  "patchR": {
+    "words": 16,
+    "bitwiseExact": 8,
+    "maxAbsError": 8.419105413911068e-11,
+    "maxFiniteRelativeError": 1.7060216084843873e-06,
+    "maxAbsErrorAt": {
+      "index": 15,
+      "actual": 0.000347220827275679,
+      "native": 0.00034722074308462484,
+      "absError": 8.419105413911068e-11
+    }
+  },
+  "patchD": {
+    "words": 7644,
+    "bitwiseExact": 1093,
+    "maxAbsError": 1.125,
+    "maxFiniteRelativeError": 0.000352747445512605,
+    "maxAbsErrorAt": {
+      "index": 1,
+      "actual": -642456.75,
+      "native": -642455.625,
+      "absError": 1.125
+    }
+  },
+  "tests": [
+    {
+      "test": 0,
+      "sourceSteps": 13500,
+      "sourceNormalForceN": 441.59298399282744,
+      "nativeNormalForceN": 441.591229162938,
+      "sourceVolumeM3": 0.031835094819305,
+      "nativeVolumeM3": 0.03183509484693745,
+      "absNormalForceErrorN": 0.0017548298894212166,
+      "absVolumeErrorM3": 2.7632451882197984e-11
+    },
+    {
+      "test": 1,
+      "sourceSteps": 13000,
+      "sourceNormalForceN": 1788.5330511885193,
+      "nativeNormalForceN": 1788.53101466798,
+      "sourceVolumeM3": 0.03180756620530429,
+      "nativeVolumeM3": 0.031807566255616614,
+      "absNormalForceErrorN": 0.0020365205393773067,
+      "absVolumeErrorM3": 5.0312323751633414e-11
+    },
+    {
+      "test": 2,
+      "sourceSteps": 12300,
+      "sourceNormalForceN": 3297.7464884854617,
+      "nativeNormalForceN": 3297.7443597048773,
+      "sourceVolumeM3": 0.03176249945051717,
+      "nativeVolumeM3": 0.03176249952279814,
+      "absNormalForceErrorN": 0.0021287805843712704,
+      "absVolumeErrorM3": 7.228096593481226e-11
+    },
+    {
+      "test": 3,
+      "sourceSteps": 13200,
+      "sourceNormalForceN": 4923.943482110477,
+      "nativeNormalForceN": 4923.941482619302,
+      "sourceVolumeM3": 0.03169799398481485,
+      "nativeVolumeM3": 0.03169799407747839,
+      "absNormalForceErrorN": 0.0019994911745015997,
+      "absVolumeErrorM3": 9.26635435050116e-11
+    },
+    {
+      "test": 4,
+      "sourceSteps": 13900,
+      "sourceNormalForceN": 6588.945033784864,
+      "nativeNormalForceN": 6588.9429863439045,
+      "sourceVolumeM3": 0.0316133948310994,
+      "nativeVolumeM3": 0.03161339494446849,
+      "absNormalForceErrorN": 0.002047440959358937,
+      "absVolumeErrorM3": 1.1336909189196831e-10
+    },
+    {
+      "test": 5,
+      "sourceSteps": 12900,
+      "sourceNormalForceN": 8265.928674057273,
+      "nativeNormalForceN": 8265.926733920287,
+      "sourceVolumeM3": 0.03150782608336178,
+      "nativeVolumeM3": 0.03150782621485177,
+      "absNormalForceErrorN": 0.0019401369863771833,
+      "absVolumeErrorM3": 1.3148999250534033e-10
+    },
+    {
+      "test": 6,
+      "sourceSteps": 14700,
+      "sourceNormalForceN": 9963.746510844054,
+      "nativeNormalForceN": 9963.74476218165,
+      "sourceVolumeM3": 0.03138031038086587,
+      "nativeVolumeM3": 0.031380310528874376,
+      "absNormalForceErrorN": 0.0017486624037701404,
+      "absVolumeErrorM3": 1.4800850822727085e-10
+    },
+    {
+      "test": 7,
+      "sourceSteps": 15000,
+      "sourceNormalForceN": 11678.811612987334,
+      "nativeNormalForceN": 11678.809866881262,
+      "sourceVolumeM3": 0.031230809096823603,
+      "nativeVolumeM3": 0.031230809258287223,
+      "absNormalForceErrorN": 0.001746106072459952,
+      "absVolumeErrorM3": 1.614636202518227e-10
+    },
+    {
+      "test": 8,
+      "sourceSteps": 13300,
+      "sourceNormalForceN": 13345.60389388608,
+      "nativeNormalForceN": 13345.602205232391,
+      "sourceVolumeM3": 0.031059044660733816,
+      "nativeVolumeM3": 0.031059044831479275,
+      "absNormalForceErrorN": 0.001688653688688646,
+      "absVolumeErrorM3": 1.7074545943795982e-10
+    },
+    {
+      "test": 9,
+      "sourceSteps": 15200,
+      "sourceNormalForceN": 15087.278291640147,
+      "nativeNormalForceN": 15087.27682036437,
+      "sourceVolumeM3": 0.03086670730247785,
+      "nativeVolumeM3": 0.030866707481874096,
+      "absNormalForceErrorN": 0.001471275776566472,
+      "absVolumeErrorM3": 1.793962478569e-10
+    }
+  ]
+}

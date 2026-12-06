@@ -149,6 +149,23 @@ Wiederaufnahme am nächsten Betriebspunkt konvergierte nach weiteren
 Rasterlauf. Der native Wert von 41,68 s erfasst die internen Solverphasen.
 [Mehrpunktmessung](../../references/rf2-reconstruction/sport225-grid-structure-resident-20261206.md)
 
+Beide Solver haben anschließend **alle 40 Strukturtests desselben
+Sport225-Rasters** beendet. Der Quellsolver benötigte **991,58 s**
+einschließlich Kalibrierung und Checkpoint. tTool protokollierte
+**340,75 s** interne Solverzeit, ein Verhältnis von **2,91**. Die acht
+Querschnittsprofile unterscheiden sich bei den gespeicherten
+Koordinaten um höchstens **0,12 µm**. Die gespeicherten
+Steifigkeitsdiagonalen weichen um bis zu **2,53 %** ab. Einzelne
+Kopplungseinträge weichen relativ um bis zu **35,08 %** ab.
+[Zeitvergleich aller 40 Tests](../../references/rf2-reconstruction/sport225-eight-point-structure-timing-20261206.json),
+[Vergleich der acht Strukturrecords](../../references/rf2-reconstruction/sport225-eight-point-native-structure-20261206.json)
+
+Die zehn konvergierten MID-Patchtests desselben Acht-Punkte-Rasters
+weichen um höchstens **0,00213 N** in der Normalkraft und
+**1,79 × 10⁻¹⁰ m³** im Innenvolumen voneinander ab. Die höchste native
+Normalkraft dieser Reihe beträgt etwa **15,09 kN**.
+[Mehrpunkt-MID-Vergleich](../../references/rf2-reconstruction/sport225-eight-point-mid-patch-20261206.json)
+
 tTool beendete darüber hinaus alle 115 automatischen Tests und schrieb
 elf Patch-Tabellen mit gültigen Prüfsummen. Der letzte Protokolleintrag
 und der Zeitpunkt der Ergebnisdatei begrenzen die beobachtete Wandzeit

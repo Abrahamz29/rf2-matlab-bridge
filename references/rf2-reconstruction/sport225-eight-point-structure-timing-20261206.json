@@ -1,0 +1,340 @@
+{
+  "kind": "sport225_eight_point_structural_benchmark",
+  "tgmSourceSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+  "nativeLoadedTgmSha256": "5a2aa309a6e7e17ed0002d91995c3505ee6852e2e7cce4766031000885c388e8",
+  "nativeObservedStartUtc": [
+    "2026-12-06T09:33:37.812Z",
+    "2026-12-06T09:33:38.299Z"
+  ],
+  "nativeWorkspaceLogSha256": "a55551a53b9a65ed0d924b07636dd4e865f0fabbf28aea06cfbe78898dc6efd8",
+  "sourceStructureReportSha256": "22e03e4705fd3ef920eff60dfa26f43847037c7cfeb827a74b19359eb6979452",
+  "nTests": 40,
+  "candidateElapsedSeconds": 991.5776023000362,
+  "nativeInternalSeconds": 340.74943,
+  "candidateSteps": 947500,
+  "nativeSteps": 946526,
+  "ratioWallToNativeInternal": 2.9099904944816375,
+  "tests": [
+    {
+      "autoTest": 0,
+      "pointIndex": 0,
+      "localCase": 0,
+      "candidateSteps": 22000,
+      "nativeSteps": 20026,
+      "nativeInternalSeconds": 2.03348
+    },
+    {
+      "autoTest": 1,
+      "pointIndex": 0,
+      "localCase": 1,
+      "candidateSteps": 48000,
+      "nativeSteps": 48000,
+      "nativeInternalSeconds": 4.95946
+    },
+    {
+      "autoTest": 2,
+      "pointIndex": 0,
+      "localCase": 2,
+      "candidateSteps": 22000,
+      "nativeSteps": 30000,
+      "nativeInternalSeconds": 3.09671
+    },
+    {
+      "autoTest": 3,
+      "pointIndex": 0,
+      "localCase": 3,
+      "candidateSteps": 12400,
+      "nativeSteps": 12400,
+      "nativeInternalSeconds": 16.6835
+    },
+    {
+      "autoTest": 4,
+      "pointIndex": 0,
+      "localCase": 4,
+      "candidateSteps": 12400,
+      "nativeSteps": 12400,
+      "nativeInternalSeconds": 16.3843
+    },
+    {
+      "autoTest": 5,
+      "pointIndex": 1,
+      "localCase": 0,
+      "candidateSteps": 23000,
+      "nativeSteps": 22000,
+      "nativeInternalSeconds": 2.32281
+    },
+    {
+      "autoTest": 6,
+      "pointIndex": 1,
+      "localCase": 1,
+      "candidateSteps": 47000,
+      "nativeSteps": 47000,
+      "nativeInternalSeconds": 4.79865
+    },
+    {
+      "autoTest": 7,
+      "pointIndex": 1,
+      "localCase": 2,
+      "candidateSteps": 30000,
+      "nativeSteps": 29000,
+      "nativeInternalSeconds": 3.00669
+    },
+    {
+      "autoTest": 8,
+      "pointIndex": 1,
+      "localCase": 3,
+      "candidateSteps": 12500,
+      "nativeSteps": 12400,
+      "nativeInternalSeconds": 16.5667
+    },
+    {
+      "autoTest": 9,
+      "pointIndex": 1,
+      "localCase": 4,
+      "candidateSteps": 12700,
+      "nativeSteps": 12600,
+      "nativeInternalSeconds": 16.8124
+    },
+    {
+      "autoTest": 10,
+      "pointIndex": 2,
+      "localCase": 0,
+      "candidateSteps": 25000,
+      "nativeSteps": 15000,
+      "nativeInternalSeconds": 1.56418
+    },
+    {
+      "autoTest": 11,
+      "pointIndex": 2,
+      "localCase": 1,
+      "candidateSteps": 44000,
+      "nativeSteps": 48000,
+      "nativeInternalSeconds": 4.92986
+    },
+    {
+      "autoTest": 12,
+      "pointIndex": 2,
+      "localCase": 2,
+      "candidateSteps": 25000,
+      "nativeSteps": 25000,
+      "nativeInternalSeconds": 2.55862
+    },
+    {
+      "autoTest": 13,
+      "pointIndex": 2,
+      "localCase": 3,
+      "candidateSteps": 12400,
+      "nativeSteps": 12500,
+      "nativeInternalSeconds": 16.5552
+    },
+    {
+      "autoTest": 14,
+      "pointIndex": 2,
+      "localCase": 4,
+      "candidateSteps": 12700,
+      "nativeSteps": 12800,
+      "nativeInternalSeconds": 16.9503
+    },
+    {
+      "autoTest": 15,
+      "pointIndex": 3,
+      "localCase": 0,
+      "candidateSteps": 21000,
+      "nativeSteps": 25000,
+      "nativeInternalSeconds": 2.57794
+    },
+    {
+      "autoTest": 16,
+      "pointIndex": 3,
+      "localCase": 1,
+      "candidateSteps": 48000,
+      "nativeSteps": 43000,
+      "nativeInternalSeconds": 4.44613
+    },
+    {
+      "autoTest": 17,
+      "pointIndex": 3,
+      "localCase": 2,
+      "candidateSteps": 30000,
+      "nativeSteps": 30000,
+      "nativeInternalSeconds": 3.05417
+    },
+    {
+      "autoTest": 18,
+      "pointIndex": 3,
+      "localCase": 3,
+      "candidateSteps": 12200,
+      "nativeSteps": 12200,
+      "nativeInternalSeconds": 16.5907
+    },
+    {
+      "autoTest": 19,
+      "pointIndex": 3,
+      "localCase": 4,
+      "candidateSteps": 12400,
+      "nativeSteps": 12400,
+      "nativeInternalSeconds": 16.4812
+    },
+    {
+      "autoTest": 20,
+      "pointIndex": 4,
+      "localCase": 0,
+      "candidateSteps": 19000,
+      "nativeSteps": 15000,
+      "nativeInternalSeconds": 1.55827
+    },
+    {
+      "autoTest": 21,
+      "pointIndex": 4,
+      "localCase": 1,
+      "candidateSteps": 43000,
+      "nativeSteps": 46000,
+      "nativeInternalSeconds": 4.73154
+    },
+    {
+      "autoTest": 22,
+      "pointIndex": 4,
+      "localCase": 2,
+      "candidateSteps": 24000,
+      "nativeSteps": 23000,
+      "nativeInternalSeconds": 2.38736
+    },
+    {
+      "autoTest": 23,
+      "pointIndex": 4,
+      "localCase": 3,
+      "candidateSteps": 12400,
+      "nativeSteps": 12400,
+      "nativeInternalSeconds": 16.52
+    },
+    {
+      "autoTest": 24,
+      "pointIndex": 4,
+      "localCase": 4,
+      "candidateSteps": 12200,
+      "nativeSteps": 12200,
+      "nativeInternalSeconds": 16.3651
+    },
+    {
+      "autoTest": 25,
+      "pointIndex": 5,
+      "localCase": 0,
+      "candidateSteps": 22000,
+      "nativeSteps": 23000,
+      "nativeInternalSeconds": 2.44799
+    },
+    {
+      "autoTest": 26,
+      "pointIndex": 5,
+      "localCase": 1,
+      "candidateSteps": 46000,
+      "nativeSteps": 42000,
+      "nativeInternalSeconds": 4.32135
+    },
+    {
+      "autoTest": 27,
+      "pointIndex": 5,
+      "localCase": 2,
+      "candidateSteps": 29000,
+      "nativeSteps": 29000,
+      "nativeInternalSeconds": 3.01864
+    },
+    {
+      "autoTest": 28,
+      "pointIndex": 5,
+      "localCase": 3,
+      "candidateSteps": 12200,
+      "nativeSteps": 12200,
+      "nativeInternalSeconds": 16.2751
+    },
+    {
+      "autoTest": 29,
+      "pointIndex": 5,
+      "localCase": 4,
+      "candidateSteps": 12200,
+      "nativeSteps": 12200,
+      "nativeInternalSeconds": 16.3243
+    },
+    {
+      "autoTest": 30,
+      "pointIndex": 6,
+      "localCase": 0,
+      "candidateSteps": 16000,
+      "nativeSteps": 13000,
+      "nativeInternalSeconds": 1.33176
+    },
+    {
+      "autoTest": 31,
+      "pointIndex": 6,
+      "localCase": 1,
+      "candidateSteps": 47000,
+      "nativeSteps": 44000,
+      "nativeInternalSeconds": 4.58039
+    },
+    {
+      "autoTest": 32,
+      "pointIndex": 6,
+      "localCase": 2,
+      "candidateSteps": 30000,
+      "nativeSteps": 31000,
+      "nativeInternalSeconds": 3.19046
+    },
+    {
+      "autoTest": 33,
+      "pointIndex": 6,
+      "localCase": 3,
+      "candidateSteps": 12300,
+      "nativeSteps": 12300,
+      "nativeInternalSeconds": 16.3549
+    },
+    {
+      "autoTest": 34,
+      "pointIndex": 6,
+      "localCase": 4,
+      "candidateSteps": 12300,
+      "nativeSteps": 12300,
+      "nativeInternalSeconds": 16.2212
+    },
+    {
+      "autoTest": 35,
+      "pointIndex": 7,
+      "localCase": 0,
+      "candidateSteps": 22000,
+      "nativeSteps": 24000,
+      "nativeInternalSeconds": 2.47669
+    },
+    {
+      "autoTest": 36,
+      "pointIndex": 7,
+      "localCase": 1,
+      "candidateSteps": 43000,
+      "nativeSteps": 47000,
+      "nativeInternalSeconds": 4.84844
+    },
+    {
+      "autoTest": 37,
+      "pointIndex": 7,
+      "localCase": 2,
+      "candidateSteps": 24000,
+      "nativeSteps": 30000,
+      "nativeInternalSeconds": 3.12024
+    },
+    {
+      "autoTest": 38,
+      "pointIndex": 7,
+      "localCase": 3,
+      "candidateSteps": 12100,
+      "nativeSteps": 12100,
+      "nativeInternalSeconds": 16.2474
+    },
+    {
+      "autoTest": 39,
+      "pointIndex": 7,
+      "localCase": 4,
+      "candidateSteps": 12100,
+      "nativeSteps": 12100,
+      "nativeInternalSeconds": 16.0553
+    }
+  ],
+  "scope": "Source workflow wall time including startup calibration and checkpoint; timed native solver phases from loaded tTool. Full 150-test timing and payload comparison separate."
+}

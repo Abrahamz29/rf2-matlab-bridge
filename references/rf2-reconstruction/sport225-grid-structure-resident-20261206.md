@@ -58,3 +58,58 @@ rounding. All other physical declarations remain required. An independent
 finite R1 check compared 60 LookupV2 records and all eleven Patch cases
 exactly against a re-encoding, detected a controlled payload change and
 rejected a changed physical declaration.
+
+The official [rFactor 2 TGM Tyre Tool Quick Start](https://www.studio-397.com/wp-content/uploads/2016/12/rF2_TGM_TyreTool_QuickStart_V3.pdf#page=14),
+retrieved 2026-12-06, confirms the filename-entry and Load File sequence
+for an input staged in the working `pTool` directory. The new comparison
+fixture is a separate file named `spg8.tgm`. It appends eight copies of
+the original legacy input record to the byte-identical uncalculated source
+prefix so that the installed native loader sees the declared eight-point
+shape. All 150 native tests must replace that legacy loader data to
+establish a native reference for this grid.
+
+The exact finite grid was loaded through tTool's File Name and Load File
+controls. The UI showed 49 profile nodes and 150 scheduled tests. Run
+Automated was enabled between 09:33:37.812 and 09:33:38.299 UTC. The
+identity-checked read-only monitor retained the eight compact records
+after all 40 structural cases and while the first MID Patch test ran.
+The lookup bytes matched two consecutive reads. Every point had replaced
+its input loader record. The retained raw packet is
+`tyres/output/tyre-build/native-grid-benchmark-20261206/durable-readonly/completed-040.bin`.
+
+The native log's 40 structural solver intervals sum to 340.74943 s.
+The candidate end-to-end structural call took 991.57760 s. The largest
+profile coordinate difference across all eight records is
+1.1662654103572478e-7 m. The largest relative errors among stored inverse
+diagonal and coupling entries are 2.5274573% and 35.0751766%. The
+comparison uses the source solver's five ring observations per point
+and only the completed native structure fields. The volume coefficients
+and all Patch data have their own completion criteria.
+
+[Recorded structure times](sport225-eight-point-structure-timing-20261206.json),
+[Recorded structure comparison](sport225-eight-point-native-structure-20261206.json)
+
+The native schedule observed on this run starts Case0 at display counter
+one, while the initial source grid runner resets it to zero. This moves the
+first display expansion from step 7000 to step 8000. Native deformation
+timings also show two force evaluations per controller block beyond the
+integration calls. Earlier paired Case1 exit/scheduled captures pin their
+order after display, with zero initial recomputes for Case1. The source
+and native calibration both report 1.2281333718750003e-6 s. The diagnostic
+`verify_sport_grid_controller_getters.py` tests the corrected schedule
+using a fresh source solve and the retained structural oracle.
+[Schedule evidence](sport225-eight-point-controller-schedule-20261206.json),
+[Earlier Case1 controller capture](sport225-case1-counter22-getter5000-source-parity-20261201.md)
+
+The corrected solve reproduced all five native integration counts at
+the first point. All 196 profile values are bitwise equal. The largest
+relative difference in its twelve stored inverse values is 2.175e-9.
+[Corrected first-point evidence](sport225-corrected-controller-point0-20261206.json)
+
+The first ten actual native Patch results were captured after automated
+test 49. All ten completion bytes were set. The native MID output was
+compared to the first ten observations of the true source multipoint
+sweep using the same source-grid identity. The maximum difference among
+normal forces is 0.0021287805843712704 N and among interior air volumes
+1.793962478569e-10 m³.
+[MID contact comparison](sport225-eight-point-mid-patch-20261206.json)
