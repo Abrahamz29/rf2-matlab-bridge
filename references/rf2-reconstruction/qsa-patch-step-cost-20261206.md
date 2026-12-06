@@ -18,6 +18,14 @@ Abweichung der D-Rohdichte im kurzen MID-Test auf 301 Pa. Vor einer
 Freigabe sind die vollständigen Patchketten und Fahrprogramme zu prüfen.
 [Methode, Messungen und Reproduktion](../../tyres/output/patch-affine-transient/README.md)
 
+Ein späterer R1-Vergleich endete bei 72.000 Schritten mit 1,5011 N
+Restkraft in beiden Varianten oberhalb der Konvergenzschwelle. Die
+Normalkraft unterschied sich an den Prüfgrenzen um höchstens
+3,75 × 10⁻¹⁰ N. Bei sechs Workern betrug die gemessene Solverzeit
+150,81 s regulär und 184,69 s affin. Die affine Hälfte lief zeitweise
+parallel zum eingefrorenen Sport225-Kaltlauf.
+[Begrenzter R1-Vergleich](../../tyres/output/patch-affine-transient/full-pair-r1.json)
+
 Im zweiten Versuch wurden je Sport225-Patchfall 4, 6 oder 8 von 10
 regulär gelösten Einfederungsstufen als Stützstellen behalten. Die
 ausgelassenen Positionen und Normalreaktionen wurden durch monotone

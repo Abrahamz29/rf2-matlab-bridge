@@ -192,6 +192,12 @@ opts = struct('nativeLibrary', nativeDll, 'solveMode', 'fast', ...
 [model, report] = tyreBuild(sourceTgm, struct('kind', 'qsa_full'), opts);
 ```
 
+The frozen Sport225 baseline for this mode finished the cold MATLAB build
+in 1,091.472 seconds with six workers per phase. It matched the regular
+reference in the exports, the Patch endpoints and all 21 driving
+programmes.
+[Frozen fast baseline](../../references/rf2-reconstruction/qsa-fast-baseline-20261206.md)
+
 For a finite grid, setting `opts.patchCaseParallel = true` allows two
 Patch cases from the same tyre to run concurrently. They use the regular
 native integrator with the requested Patch workers divided between them.
