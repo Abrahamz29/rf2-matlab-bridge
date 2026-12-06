@@ -56,6 +56,16 @@ _IO_MODULES = ("tyres/tools/tyre_build_native_sidecar.py", "tyres/tools/tyre_bui
 _FAST_MODULES = (*_IO_MODULES, "tyres/tools/tyre_build_patch_static.py", "tyres/tools/tyre_build_patch_reuse.py")
 _CONTINUATION_SOURCE = "tyres/tools/tyre_build_patch_continuation.py"
 _PREPARATION_SOURCE = "tyres/reconstruction/qsa_patch_preparation_cache.py"
+_BEFORE_PARALLEL_CASES = {
+    "tyres/tools/tyre_build_grid_patch.py": {
+        "9d4b91f36a57d27ec32e2a086523728c747b50fcaa75939fcaf6a9d1bfa6b16c",
+        "05b2be1995d38f7643ffabed15f75e9955c55449ad2a18e9f2d4794c3361f20e",
+    },
+    "tyres/tools/tyre_build_grid_patch_resident.py": {
+        "12db0f7aef0c5dda79c437e8167c87f65f7bd86fb21f48d544236dd3c0e82fdd",
+        "7f72e3763431ed93a295b6e1ebd5413b4a29a92d7d487799508d57ae05035eaf",
+    },
+}
 _PRE_NATIVE_PATCH_MESH = {
     "tyres/tools/tyre_build_grid_patch.py": {
         "de5b0cefa2efaf31aac12900deaabd890bfc5c14cf400a357dbf5589c607bdd7",
@@ -304,6 +314,12 @@ def _matches_grid(identity, expected):
     if identity == expected:
         return True
     sources = identity.get("sources") if isinstance(identity, dict) else None
+    own_path = "tyres/tools/tyre_build_grid_patch.py"
+    if isinstance(sources, dict) and all(
+            isinstance(sources.get(path), str) and sources[path] in hashes
+            for path, hashes in _BEFORE_PARALLEL_CASES.items()):
+        archived = {path: sources[path] for path in _BEFORE_PARALLEL_CASES}
+        return identity == dict(expected, sources={**expected["sources"], **archived})
     if not isinstance(sources, dict) or "patchSourcePreparation" in identity:
         return False
     # Older Patch jobs did not use this constructor. Keep the existing known
@@ -322,7 +338,6 @@ def _matches_grid(identity, expected):
         return identity == dict(expected, sources={**expected["sources"], **{p: sources[p] for p in _PRE_NATIVE_PATCH_MESH}})
     if expected.get("patchStartPolicy") == "continuation":
         return False
-    own_path = "tyres/tools/tyre_build_grid_patch.py"
     own_sha = sources.get(own_path)
     if isinstance(own_sha, str) and own_sha in _PRE_CONTINUATION_ADAPTERS[own_path]:
         previous_sources = dict(expected["sources"])
@@ -533,11 +548,8 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
     if out.exists():
         raise FileExistsError(out)
     admitted = session.prepare(previous_report=previous_report, resume=resume)
-    prepared, settings, sweep = admitted.prepared, admitted.settings, admitted.sweep
     provenance = admitted.provenance
     position_selection = admitted.position_proof
-    ordinal = provenance["ordinal"]
-    case, test = divmod(ordinal, TESTS_PER_CASE)
     solver_start = monotonic()
     progress = None
     diagnostics = None
@@ -568,7 +580,45 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
             session.close_test()
     else:
         total_getters = progress.getter_calls
+    solver_seconds = monotonic() - solver_start
+    return _publish_progress(session, out, admitted, progress, total_getters=total_getters,
+        setup_seconds=solver_start - started, solver_seconds=solver_seconds, provenance=provenance,
+        position_selection=position_selection, diagnostics=diagnostics, accepted_candidate=accepted_candidate)
+
+
+def publish_resident_patch_progress(session, out, admitted, progress, *, total_getters,
+                                    setup_seconds, solver_seconds):
+    """Publish ordinary C progress after the caller has verified its initial state against admitted.
+
+    The receiving session must have prepared the canonical predecessor and resume
+    state. Timings are durations for this segment, even when work overlapped.
+    """
+    if session.start_policy != "reference" or admitted is not session._prepared:
+        raise ValueError("Publishing regular progress requires the session's current canonical preparation")
+    session._check_source()
+    if (type(progress.steps) is not int or not admitted.steps < progress.steps <= STEPS_PER_TEST
+            or progress.state.step_counter != progress.steps - 1
+            or type(progress.getter_calls) is not int or progress.getter_calls < 0
+            or type(total_getters) is not int or total_getters != admitted.previous_getters + progress.getter_calls
+            or any(type(t) not in (int, float) or not math.isfinite(t) or t < 0
+                   for t in (setup_seconds, solver_seconds))):
+        raise ValueError("Invalid regular Patch counters, getter accounting or segment duration")
+    complete = progress.stopped == "converged_block"
+    if (progress.stopped not in ("converged_block", "step_limit", "wall_time_limit")
+            or complete != bool(progress.completion and progress.completion.complete)
+            or (complete and progress.steps % 100)):
+        raise ValueError("Invalid regular Patch completion boundary")
+    return _publish_progress(session, Path(out).resolve(), admitted, progress, total_getters=total_getters,
+        setup_seconds=setup_seconds, solver_seconds=solver_seconds, provenance=admitted.provenance,
+        position_selection=admitted.position_proof, diagnostics=None, accepted_candidate=False)
+
+
+def _publish_progress(session, out, admitted, progress, *, total_getters, setup_seconds, solver_seconds,
+                      provenance, position_selection, diagnostics, accepted_candidate):
     checkpoint_start = monotonic()
+    prepared, settings, sweep = admitted.prepared, admitted.settings, admitted.sweep
+    ordinal = provenance["ordinal"]
+    case, test = divmod(ordinal, TESTS_PER_CASE)
     out.mkdir(parents=True, exist_ok=False)
     folder = out / "state.checkpoint"
     complete = progress.stopped == "converged_block"
@@ -611,8 +661,8 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
                                    record=asdict(record), completion=asdict(completion)))
         report["observationSha256"] = sha(observed)
     finished = monotonic()
-    report["elapsedSeconds"] = finished - started
-    report["timing"] = dict(setupSeconds=solver_start - started, solverSeconds=checkpoint_start - solver_start,
+    report["elapsedSeconds"] = setup_seconds + solver_seconds + (finished - checkpoint_start)
+    report["timing"] = dict(setupSeconds=setup_seconds, solverSeconds=solver_seconds,
         checkpointSeconds=observation_start - checkpoint_start, observationSeconds=finished - observation_start)
     path = out / "result.json"
     report_sha = write_report(path, report, return_sha256=complete)

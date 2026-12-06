@@ -122,6 +122,16 @@ class ResidentGridPatch:
     def workers(self):
         return self._workers
 
+    def set_workers(self, workers):
+        """Adjust the native lane count between tests."""
+        if (self._resident is not None or type(workers) is not int or
+                not 1 <= workers <= MAX_WORKERS):
+            raise ValueError("An idle Patch session and 1..8 workers are required")
+        if workers != self._workers and self._parked is not None:
+            self._parked.set_worker_count(workers)
+        self._workers = workers
+        self.stats["native_workers"] = workers
+
     terminal_fingerprints = staticmethod(_fingerprints)
 
     def __enter__(self):
@@ -211,6 +221,44 @@ class ResidentGridPatch:
             raise ValueError("A consecutive Patch predecessor link is required")
         return self.terminal(link["report"], expected_link=link)
 
+    def _test_inputs(self, ordinal, base, positions=None, earlier_positions=None):
+        source = self.source
+        case, test = divmod(ordinal, legacy.TESTS_PER_CASE)
+        prepared, settings, sweep = self._preparation.prepare(base, case=case, test=test,
+            normal=legacy.PLANE_NORMAL)
+        self.stats['preparation_hits'] = self._preparation.hits
+        self.stats['preparation_misses'] = self._preparation.misses
+        count = source.identity["structuralTests"]
+        cache = None
+        if test:
+            cache = legacy.PatchPositionCache(count + ordinal - 1, positions,
+                count + ordinal - 2 if earlier_positions is not None else None, earlier_positions)
+        selected = legacy.select_patch_start_positions(case=case, test=test,
+            structural_test_count=count, fresh_positions=prepared.state.positions, cache=cache)
+        return prepared, settings, sweep, selected
+
+    def prepare_case_proposal(self, ordinal, latest, earlier):
+        """Prepare local C work from the source grid and the same case's solved tests."""
+        self._check_source()
+        if self._resident is not None or not 0 <= ordinal < legacy.TOTAL:
+            raise ValueError("A proposal needs an idle workspace and a valid Patch test")
+        _, test = divmod(ordinal, legacy.TESTS_PER_CASE)
+        if (latest is None) != (test == 0) or (earlier is None) != (test < 2):
+            raise ValueError("A proposal needs its own consecutive same-case endpoints")
+        base = self.source.base
+        history = legacy.AdaptiveHistory(0, 0., 0., 0., 0)
+        if latest is not None:
+            base = {**base, "ramp": latest.state.ramp, "damping": latest.state.damping}
+            history = latest.history
+        prepared, settings, sweep, selected = self._test_inputs(ordinal, base,
+            latest.state.positions if latest is not None else None,
+            earlier.state.positions if earlier is not None else None)
+        # An empty provenance means this preparation cannot publish a V6.
+        self._prepared = PreparedContact(prepared, settings, sweep,
+            replace(prepared.state, positions=selected.positions), history, {},
+            selected.proof, prepared.plane_magnitudes, 0, 0, None)
+        return self._prepared
+
     def prepare(self, *, previous_report=None, resume=None):
         """Reproduce legacy preparation, reusing only authenticated prior states."""
         if self._resident is not None:
@@ -239,20 +287,11 @@ class ResidentGridPatch:
         if previous:
             history = legacy.AdaptiveHistory(**previous.row[3]["adaptive_history"])
             base = {**base, "ramp": previous.state["ramp"], "damping": previous.state["damping"]}
-        prepared, settings, sweep = self._preparation.prepare(base, case=case, test=test,
-            normal=legacy.PLANE_NORMAL)
-        self.stats['preparation_hits'] = self._preparation.hits
-        self.stats['preparation_misses'] = self._preparation.misses
-        count = source.identity["structuralTests"]
-        cache = None
-        if test:
-            earlier = self._linked(previous.row[1]["provenance"]["previous"]) if test >= 2 else None
-            if earlier and earlier.row[1]["ordinal"] != ordinal - 2:
-                raise ValueError("Warm position cache is not consecutive")
-            cache = legacy.PatchPositionCache(count + ordinal - 1, previous.state["positions"],
-                count + ordinal - 2 if earlier else None, earlier.state["positions"] if earlier else None)
-        selected = legacy.select_patch_start_positions(case=case, test=test,
-            structural_test_count=count, fresh_positions=prepared.state.positions, cache=cache)
+        earlier = self._linked(previous.row[1]["provenance"]["previous"]) if test >= 2 else None
+        if earlier and earlier.row[1]["ordinal"] != ordinal - 2:
+            raise ValueError("Warm position cache is not consecutive")
+        prepared, settings, sweep, selected = self._test_inputs(ordinal, base,
+            previous.state["positions"] if test else None, earlier.state["positions"] if earlier else None)
         # Source preparation can take time; recheck the files supplying ancestry
         # before emitting its unchanged legacy link/provenance.
         if previous:

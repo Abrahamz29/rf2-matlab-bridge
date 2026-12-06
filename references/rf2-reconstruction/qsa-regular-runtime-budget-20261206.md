@@ -46,6 +46,13 @@ insgesamt 2.688 Schritten pro Reifen stimmten alle 756
 Komponentenvergleiche und alle Endzustands-Hashes überein.
 [Regulärer Vollvergleich einschließlich Fahrprogrammen](../../tyres/output/target43-current-3e3534b/full-pair-with-drive.json)
 
+Die anschließende Aufteilung der Knotenkräfte sowie die native
+Patch-Materialvorbereitung senkten den vollständig verifizierten
+regulären Kaltlauf weiter auf **1.243,90 s**. Die beiden Integrationsphasen
+benötigten zusammen 1.186,46 s. Die fertigen Exporte und alle 21
+Fahrprogramme blieben bitgleich.
+[Kaltlauf und Phasenzeiten](qsa-regular-force-partition-20261206.md)
+
 Die getrennten Paarmessungen belegen die Änderung innerhalb der betroffenen
 Phasen. Die axialsymmetrische R1-Integration über 91.000 Schritte sank von
 11,96 auf 5,77 s. Die sektorweise Patch-Parallelisierung senkte die Zeit je
@@ -63,6 +70,16 @@ Auf der RTX 3060 vergleicht ein Experiment zwei Auswertungen derselben FP64-Krä
 | BFGoodrich R1 | 0,741 ms | 0,727 ms | 1,040 ms |
 
 Bei der gemessenen Sport225-Rate ergäbe allein diese GPU-Kraftberechnung rund 487 s für 1.543.900 Durchläufe. Die Messung umfasst einen feststehenden Zustand mit bereits auf dem Gerät liegenden Daten. Rotationserneuerung, Integration, Kopien und Regler fehlen im Zeitwert. Die Versuche liefern keine Freigabe für einen vollständigen GPU-Build. [Paarmessungen und Kraft-Hashes](../../tyres/output/target43-reference-3e2bc9e/gpu-ordered-bulk/ordered-bulk-ab.json)
+
+Ein weiterer Versuch auf derselben RTX 3060 verteilte unterschiedliche
+Zustände und private Puffer auf 1, 4 und 11 CUDA-Streams. Alle
+Kraftfelder blieben bitgleich. Der Median betrug 303,78, 305,82 und
+302,37 µs je Bulk-Auswertung. Bei gleicher Schrittfolge einschließlich
+physisch ausgeführter Getter ergibt das für elf Streams rund 471 s
+allein für Bulk. Die schnelle GPU-Baumsumme für den Regler wich auf
+Sport225 und R1 um 14–57 ULP von der geordneten C-Summe ab. Die
+geordnete GPU-Variante erzeugte die geprüften C-Bitmuster.
+[GPU-Streams, Regler und Reproduktion](../../tyres/output/patch-gpu-budget/README.md)
 
 Das gesamte 43,222-s-Budget entspricht bei unveränderter Patch-Schrittzahl
 rund 28 µs je Patchschritt, selbst wenn alle übrigen Phasen kostenlos wären.

@@ -17,7 +17,7 @@ from tyres.tools.tyre_build_patch_start import run_start
 
 
 STRUCTURE_OPTIONS = {'maxSteps', 'axisymmetricEngine', 'axisymmetricLibrary', 'fullStructuralEngine'}
-FULL_OPTIONS = {'kind', 'tgm', 'maxSeconds', 'nativeLibrary', 'resumeFull'}
+FULL_OPTIONS = {'kind', 'tgm', 'maxSeconds', 'nativeLibrary', 'resumeFull', 'patchCaseParallel'}
 
 
 def _read_reference(path, digest):
@@ -37,6 +37,9 @@ def build_full(request, *, job):
     extra = set(request) - (STRUCTURE_OPTIONS | FULL_OPTIONS)
     if extra or request.get('kind') != 'qsa_full':
         raise ValueError(f'Invalid full-build request fields: {sorted(extra)}')
+    parallel_cases = request.get('patchCaseParallel', False)
+    if type(parallel_cases) is not bool:
+        raise ValueError('patchCaseParallel must be a boolean')
     tgm = Path(request['tgm']).resolve(strict=True)
     library = Path(request['nativeLibrary']).resolve(strict=True)
     budget = request.get('maxSeconds', 21600)
@@ -82,6 +85,8 @@ def build_full(request, *, job):
             value.update(calculatedTgm=str(job / 'calculated' / output['calculated_tgm']),
                          calculatedTgmSha256=output['calculated_sha256'],
                          lookupDiagnostic=output['diagnostic_only'], runtimeReady=output['runtime_ready'])
+        if parallel_cases:
+            value['patchCaseScheduling'] = dict(requested=True, enabled=False, fallbackReason='requires_finite_grid')
         value['limitations'] = [
             'A singleton build produces a diagnostic TGM for a one-point QSA grid.',
             'A singleton volume blend can produce a diagnostic TGM with nonfinite LookupV2 entries.',

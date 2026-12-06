@@ -1,4 +1,5 @@
 """MATLAB full-build coordinator for finite TGM structural grids."""
+from contextlib import ExitStack
 import json
 import math
 from pathlib import Path
@@ -25,7 +26,7 @@ def _fast_structure(library):
 def build_grid_full(request, *, job, experimental_continuation=False, experimental_structure=False):
     started = monotonic()
     extra = set(request) - {"kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds",
-                            "resumeFull", "patchWorkers", "structureWorkers", "solveMode"}
+                            "resumeFull", "patchWorkers", "structureWorkers", "solveMode", "patchCaseParallel"}
     if extra or request.get("kind") != "qsa_full":
         raise ValueError(f"Unknown grid full-build options: {sorted(extra)}")
     model, conditions = source_grid(request["tgm"])
@@ -44,6 +45,11 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
         from tyres.tools.tyre_build_structure_equilibrium import StructureEquilibrium
         accelerator = StructureEquilibrium()
     patch_policy = "continuation" if experimental_continuation else "reference"
+    parallel_cases = request.get("patchCaseParallel", False)
+    if type(parallel_cases) is not bool:
+        raise ValueError("patchCaseParallel must be a boolean")
+    if parallel_cases and experimental_continuation:
+        raise ValueError("Parallel Patch cases require the regular native integrator")
     total_budget = request.get("maxSeconds", 21600)
     if (type(total_budget) not in (int, float) or not math.isfinite(total_budget)
             or not 1 <= total_budget <= 86400):
@@ -61,6 +67,7 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
     patch_invocation_steps = 0
     patch_native_work_steps = 0
     patch_workspace = {}
+    scheduling = None
     source_preparation, mode_fallback = (
         _fast_structure(native_library) if requested_mode == "fast" and accelerator is None else (None, "")
     )
@@ -127,6 +134,10 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
             value.update(patchStartPolicy=patch_policy, patchNativeWorkSteps=patch_native_work_steps,
                          patchInitialCompletedTestCount=initial_completed, patchInitialPartial=initial_partial)
             value["limitations"].append("Experimental continuation requires independent endpoint comparison.")
+        if parallel_cases:
+            value["patchCaseScheduling"] = scheduling.report() if scheduling is not None else {
+                "requested": True, "enabled": False, "fallbackReason": "patch_phase_not_started",
+            }
         if output:
             value.update(lookupReady=output["lookupReady"], calculatedTgm=output["calculatedTgm"],
                          calculatedTgmSha256=output["files"]["calculated.tgm"],
@@ -159,16 +170,31 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
     if not 0 <= completed <= TOTAL or (partial_test and partial_test["ordinal"] != completed):
         raise ValueError("Patch resume position differs from its completed predecessor")
     segment = 0
+    unconverged = False
     if completed < TOTAL and time_left() >= 1:
         patch_start = monotonic()
-        with ResidentGridPatch(structure_ref["path"], native_library, workers=workers,
-                               start_policy=patch_policy) as session:
+        with ExitStack() as stack:
+            session = stack.enter_context(ResidentGridPatch(structure_ref["path"], native_library,
+                                             workers=workers, start_policy=patch_policy))
+            if parallel_cases:
+                from tyres.tools.tyre_build_parallel_cases import ParallelPatchCases
+                scheduling = stack.enter_context(ParallelPatchCases(session, structure_ref["path"],
+                    native_library, workers=workers, deadline=started + total_budget))
             patch_timing["admissionSeconds"] = monotonic() - patch_start
             while completed < TOTAL and time_left() >= 1:
                 run_path = job / "patch" / f"segment-{segment:04d}"
-                patch = run_grid_patch(structural_result=structure_ref["path"], out=run_path,
-                    library=native_library, previous_report=complete_path, resume=partial_path,
-                    max_steps=STEPS_PER_TEST, max_seconds=max(1., min(7200., time_left())), session=session)
+                patch = None
+                if scheduling is not None:
+                    patch = scheduling.try_publish(completed, run_path, previous_report=complete_path,
+                                                   resume=partial_path)
+                if patch is None:
+                    if time_left() < 1:
+                        break
+                    if scheduling is not None:
+                        session.set_workers(scheduling.foreground_workers())
+                    patch = run_grid_patch(structural_result=structure_ref["path"], out=run_path,
+                        library=native_library, previous_report=complete_path, resume=partial_path,
+                        max_steps=STEPS_PER_TEST, max_seconds=max(1., min(7200., time_left())), session=session)
                 path = run_path / "result.json"
                 if patch["ordinal"] != completed:
                     raise ValueError("Patch solver returned an unexpected ordinal")
@@ -185,9 +211,12 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
                 else:
                     partial_path, partial_ref = path, _reference(path)
                 if patch["status"] == "patch_test_unconverged":
-                    return result("patch_unconverged")
+                    unconverged = True
+                    break
                 live_grid_progress(job / "full.json", result("patch_partial"))
                 segment += 1
+    if unconverged:
+        return result("patch_unconverged")
     if completed < TOTAL or time_left() < 1:
         return result("patch_partial")
     reduction_start = monotonic()

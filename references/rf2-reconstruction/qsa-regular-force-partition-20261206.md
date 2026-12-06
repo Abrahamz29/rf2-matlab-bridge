@@ -44,10 +44,14 @@ um etwa 1–6 %. [Synchronisationsvergleich](../../tyres/output/regular-patch-co
 Die Strukturphase im gemeinsamen MATLAB-Kaltlauf benötigte **198,69 s**
 gegenüber **214,99 s**. Alle 40 Beobachtungen, 946.500 Schritte, der
 Endzustandsdigest und die entpackten Checkpointdaten waren gleich.
-Beim ersten geprüften Abschnitt der Patchfolge stimmten ebenfalls die
-integrationsrelevanten Checkpointwerte und Beobachtungen überein. Der
-Checkpoint bindet den neuen C- und Python-Quellenstand.
-[Strukturvergleich](../../tyres/output/target43-force-and-reset-cold/verified-structure.json) · [Patch-Zwischenvergleich](../../tyres/output/target43-force-and-reset-cold/verified-patch-prefix.json)
+Die 110 Patchtests benötigten unverändert 1.543.900 Schritte. Der komplette
+MATLAB-Aufruf sank von 1.636,41 s auf **1.243,90 s**, also um **23,99 %**.
+Die C-Integration beanspruchte 181,04 s für die Struktur und 1.005,42 s
+für Patch. Die Vorbereitung des Patchteils sank von 34,37 s auf 19,57 s.
+TGM, Runtime52, der unabhängige Re-Export und alle 21 Fahrprogramme
+waren bitgleich. Die Zeitwerte stammen aus zwei Läufen unter zeitweiser
+Nebenlast.
+[Strukturvergleich](../../tyres/output/target43-force-and-reset-cold/verified-structure.json) · [MATLAB-Kaltlauf](../../tyres/output/target43-force-and-reset-cold/cold-result.json) · [Vollvergleich](../../tyres/output/target43-force-and-reset-cold/full-pair-with-drive.json)
 
 ## Patch-Reset und Dateihandoff
 

@@ -14,6 +14,8 @@ function [model, bericht] = tyreBuild(tgm, lastfaelle, options)
 % grid can start Patch from a complete qsa_grid_structure result.
 % Finite grids default to four workers in each non-axisymmetric phase.
 % options.structureWorkers and options.patchWorkers accept 1..8.
+% options.patchCaseParallel=true allows concurrent C Patch cases on a finite grid.
+% The actual predecessor state must confirm a parallel result before it is saved.
 % For qsa_full, options.solveMode accepts 'reference' (default) or 'fast'.
 % Fast uses native source preparation and retains regular C integration.
 % A singleton requested with 'fast' uses the reference preparation. The model
@@ -41,7 +43,7 @@ fullBuild = kind == "qsa_full";
 gridStructure = kind == "qsa_grid_structure";
 if fullBuild
     allowed = [setdiff(allowed,{'resumeCheckpoint'}), ...
-        {'nativeLibrary','resumeFull','patchWorkers','structureWorkers','solveMode'}];
+        {'nativeLibrary','resumeFull','patchWorkers','structureWorkers','solveMode','patchCaseParallel'}];
 elseif gridStructure
     allowed = {'maxSteps','maxSeconds','pythonExecutable','outputDirectory', ...
         'resumeCheckpoint','nativeLibrary','structureWorkers'};
@@ -115,6 +117,10 @@ if fullBuild
         validateattributes(options.patchWorkers,{'numeric'},{'scalar','integer','>=',1,'<=',8});
         request.patchWorkers = uint32(options.patchWorkers);
     end
+    if isfield(options,'patchCaseParallel')
+        validateattributes(options.patchCaseParallel,{'logical'},{'scalar'});
+        request.patchCaseParallel = options.patchCaseParallel;
+    end
     if isfield(options,'resumeFull')
         request.resumeFull = existingFile(options.resumeFull,'resumeFull');
     end
@@ -165,7 +171,7 @@ if isfield(model,'structuralController')
     bericht.structuralController = model.structuralController;
 end
 for diagnostic = {'structuralTiming','structuralPreparationCache','structureWorkers', ...
-        'patchTiming','patchWorkspace','patchInvocationSteps', ...
+        'patchTiming','patchWorkspace','patchInvocationSteps','patchCaseScheduling', ...
         'solveModeRequested','solveModeEffective','solveModeFallbackReason'}
     field = diagnostic{1};
     if isfield(model,field), bericht.(field) = model.(field); end

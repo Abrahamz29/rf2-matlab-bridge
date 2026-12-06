@@ -1,4 +1,12 @@
-# Sport225-Vergleich der Aufbauverfahren
+# Archivierter Sport225-Vergleich der Aufbauverfahren
+
+Der damalige Gleichgewichtspfad und der aktuelle MATLAB-Modus
+`solveMode='fast'` sind verschiedene Solverstände. Der aktuelle Modus
+beschleunigt die native Quellvorbereitung und verwendet die reguläre
+C-Integration. Der archivierte 7:12-Lauf verwendete berechnete
+Gleichgewichtszustände als Startwerte und bestätigte sie mit nativen
+Schrittblöcken.
+[Aktueller MATLAB-Aufruf](../../docs/tyre/tyre_build_transitional.md)
 
 Die Läufe erzeugen dieselbe Sport225-Konstruktion auf einem Raster mit acht
 Druck-, Temperatur- und Drehzahlkombinationen. Der Vergleich prüft alle 40
@@ -14,7 +22,7 @@ Längsschlupf, Seitenbewegung und Sturz. [Vergleichsskript](../../tyres/output/l
 | Kausale Patch-Startschätzung | 34 min 44 s | 28 min 26 s ab geprüfter Struktur plus separat gemessene 6 min 19 s Strukturzeit |
 | Patch-Gleichgewicht | 15 min 13 s | 8 min 54 s ab geprüfter Struktur plus separat gemessene 6 min 19 s Strukturzeit |
 | Kombiniertes Struktur- und Patch-Gleichgewicht | 9 min 04 s | Kalter MATLAB-Aufbau mit je sechs Workern |
-| Optionaler Modus `solveMode='fast'` | **7 min 12 s** | Kalter MATLAB-Aufbau mit je sechs Workern und Lastfortsetzung bei tangentialen Starts |
+| Archivierter Gleichgewichtspfad | **7 min 12 s** | Kalter MATLAB-Aufbau mit je sechs Workern und Lastfortsetzung bei tangentialen Starts |
 
 Die Startschätzung wurde in 25 von 60 gestarteten Versuchen übernommen.
 Der vollständige Patchlauf benötigte 1.215.100 statt 1.543.900 reguläre
@@ -84,8 +92,8 @@ größten Nabenabweichungen entsprachen 0,83 % und 0,91 % der jeweiligen
 Referenzspitze derselben Achse. Um die vertikale Achse änderte sich das
 Nabenmoment in diesem Momentvergleich um 0,929 Nm bei 8,899 Nm
 Referenzspitze. Der Gasdruck unterschied sich um höchstens 2,384 Pa.
-Der Modus bleibt optional. Der Standardpfad liefert weiterhin die bitgleiche
-Referenz. [Vollvergleich aller Naben- und Kontaktdaten](../../tyres/output/laufzeitanalyse-20261206/release-complete-comparison.json)
+Die Messung dokumentiert den damaligen Gleichgewichtspfad als Laborbefund.
+[Vollvergleich aller Naben- und Kontaktdaten](../../tyres/output/laufzeitanalyse-20261206/release-complete-comparison.json)
 
 Ein anschließender MATLAB-Aufruf aus dem Arbeitsbranch bestätigte die
 Auswahl `fast` und den ersten abgeschlossenen Strukturtest nach 1.000

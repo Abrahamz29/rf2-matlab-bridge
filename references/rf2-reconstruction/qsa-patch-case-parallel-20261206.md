@@ -59,3 +59,32 @@ Rechnung ab. Die Fallzuordnung bleibt durch die
 reguläre Reihenfolge und die authentifizierten Checkpoints vorgegeben.
 Die Messung betrifft Sport225 und vier vollständige Patchtests.
 [Rampen-Gegenprobe](../../tyres/output/regular-patch-color-barrier/case-carry-negative.json) · [Reproduktionsskript und lokale Messwerkzeuge](../../tyres/output/regular-patch-color-barrier/)
+
+## Einbindung in MATLAB
+
+`opts.patchCaseParallel = true` startet den nächsten Fall parallel auf
+demselben regulären C-Kern. Die Zulassung vergleicht nach acht Schritten
+die vollständigen C-Eingänge, die dynamischen Arrays, die Rotationen
+und den Regler mit dem tatsächlich übernommenen Vorgänger. Bei jedem
+weiteren Einstich prüft sie die entsprechenden Eingänge vor dem ersten
+Schritt. Die absolute Reglerhistorie wird beim Schreiben aus der
+regulären Vorgängerkette wiederhergestellt.
+
+Zwei echte Sport225-Tests wurden durch diese Zulassung in die bestehende
+V6-Kette übernommen. Beide waren gegenüber der seriellen Referenz
+bitgleich bis auf die neue Quellenbindung des Checkpoints. Bei einer
+absichtlich verfälschten Zustandsprüfung erschien kein Kandidatenexport.
+Die ersten 100 regulären Rückfallschritte reproduzierten den direkten
+V6-Lauf bytegleich. Auf dem R1 führte allein ein abweichender
+Stagnationszähler nach Schritt acht später zu einer Rampen- und
+Positionsabweichung. Deshalb gehört der vollständige Regler zur
+Zustandsprüfung. [Übernommene Fälle](../../tyres/output/parallel-case-gate-54dc/verified.json) · [Serieller Rückfall](../../tyres/output/parallel-case-fallback-54dc/verified.json) · [R1-Reglergegenprobe](../../tyres/output/patch-case-phase/hidden-history.json)
+
+Ein zeitbegrenzter paralleler Aufruf schrieb den regulären Teilzustand
+bei Schritt 1.700. Der serielle Wiederanlauf prüfte dessen Manifest
+und setzte denselben Einstich auf Schritt 4.500 fort. Spekulativ
+gerechnete Schritte wurden separat gezählt. Im anschließenden
+MATLAB-Kaltlauf stimmten die ersten 24 Patchtests einschließlich
+kanonischer Zähler, Beobachtungen und Zustandsdaten mit der seriellen
+Referenz überein. Die Gesamtzeit der parallelen Ausführung wird separat
+gemessen. [Wechsel von parallel zu seriell](../../tyres/output/parallel-case-resume-54dc/verified.json) · [Präfixvergleich des Kaltlaufs](../../tyres/output/target43-parallel-case-cold/verified-patch-prefix.json)

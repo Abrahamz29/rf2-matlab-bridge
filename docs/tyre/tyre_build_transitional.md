@@ -192,6 +192,21 @@ opts = struct('nativeLibrary', nativeDll, 'solveMode', 'fast', ...
 [model, report] = tyreBuild(sourceTgm, struct('kind', 'qsa_full'), opts);
 ```
 
+For a finite grid, setting `opts.patchCaseParallel = true` allows two
+Patch cases from the same tyre to run concurrently. They use the regular
+native integrator with the requested Patch workers divided between them.
+The next case starts from the source mesh. The live predecessor must
+produce the same C state and controller at the eight-step checkpoint
+before any provisional result is written. Later tests are checked at
+their start. A mismatch runs the affected case from the regular predecessor.
+Published V6 checkpoints retain their original order and absolute adaptive
+counters. With one worker, without native terminal capture, or on a grid
+that exceeds the parallel state buffer, the ordinary path is used.
+`report.patchCaseScheduling` shows reused tests, verification steps and
+any rejected cases. The timings for individual tests can overlap. Use
+`report.fullBuildSeconds` for the overall wall time.
+[Verification of parallel Patch cases](../../references/rf2-reconstruction/qsa-patch-case-parallel-20261206.md)
+
 `solveModeRequested`, `solveModeEffective` and `solveModeFallbackReason`
 describe the selected workflow in the MATLAB output. A singleton or an
 unavailable dependency selects `reference`. A finite PatchV1 lookup requires
