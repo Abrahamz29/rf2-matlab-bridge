@@ -235,6 +235,16 @@ am selben rotierenden Gitterpunkt den Mx-Test. Das native Strukturintervall
 beträgt bei 40 vollständig protokollierten Tests 340,749 s.
 [Korrigierter Strukturvergleich](../../references/rf2-reconstruction/sport225-corrected-matlab-structure-20261206.json)
 
+Mit nativer Fallsteuerung und Vorbereitungscache ergaben sich dieselben
+40 Beobachtungen und derselbe Endzustand bitgenau. Über beide
+Checkpoint-Abschnitte summieren sich 94,055 s Vorbereitung, 847,259 s
+Solverzeit, 11,853 s Beobachtung und 3,150 s Checkpoint-Ausgabe. Die
+Wandzeit sank in diesen beiden Läufen von 1.563,952 auf 956,665 s. Die
+Hintergrundlast unterschied sich. In den ersten 30 korrigierten Patch-Tests
+sind alle 22.932 Patch-D-Werte bitgleich zu tTool. Die größte Abweichung
+der Normalkraft beträgt 7,44 × 10⁻¹⁰ N, die des Innenvolumens 7,15 × 10⁻¹⁶ m³.
+[Strukturphasen und korrigierter Patch-Vergleich](../../references/rf2-reconstruction/sport225-resident-matlab-structure-20261206.json)
+
 Der native Acht-Punkte-Gesamtlauf hat alle 150 Tests in 42:43,26 bis
 43:04,51 min abgeschlossen. Der Endstand enthält acht Strukturrecords und
 elf Patch-Fälle mit gültigen Prüfsummen. Das interne Zeitprotokoll enthält

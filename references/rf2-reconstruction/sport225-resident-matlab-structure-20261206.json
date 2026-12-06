@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "measuredDate": "2026-12-06",
+  "sourceTgmSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+  "optimized": {
+    "path": "tyres\\output\\tyre-build\\resident-sweep-production-20261206\\matlab-job\\tp205ac0eb_7c10_43b4_b86f_ad9c3a0a3e42\\structure.json",
+    "sha256": "d042ef37c469cdf3cfb49e920410ec4fff445a1114881cff7591ba42a9c846c7"
+  },
+  "previous": {
+    "path": "tyres\\output\\tyre-build\\corrected-production-20261206\\matlab-job\\tpcb0d7c73_f15b_43bc_b679_81c076ec9100\\structure.json",
+    "sha256": "47f3c6a96aacf71c711c4a2113d85ce97dfcfcfa32b725c7fbe52ddeed907f7c"
+  },
+  "prefix": {
+    "path": "tyres\\output\\tyre-build\\resident-sweep-prefix-20261206\\first-point.result.json",
+    "sha256": "0edee86b88d3fca12cd341bf0b6e1c6be7c758b6ed43193009715291cbf03050"
+  },
+  "nativeLibrarySha256": "7cce92a3f5f7887515d7217de185ecd4bfd19bb3dbb4f8bc554b6bee991a811b",
+  "all40ObservationsAndFinalStateBitwiseExactToCorrected": true,
+  "steps": [
+    20000,
+    48000,
+    30000,
+    12400,
+    12400,
+    22000,
+    47000,
+    29000,
+    12400,
+    12600,
+    15000,
+    48000,
+    25000,
+    12500,
+    12800,
+    25000,
+    43000,
+    30000,
+    12200,
+    12400,
+    15000,
+    46000,
+    23000,
+    12400,
+    12200,
+    23000,
+    42000,
+    29000,
+    12200,
+    12200,
+    13000,
+    44000,
+    31000,
+    12300,
+    12300,
+    24000,
+    47000,
+    30000,
+    12100,
+    12100
+  ],
+  "structuralSteps": 946500,
+  "optimizedTotalSeconds": 956.6649302999722,
+  "previousTotalSeconds": 1563.951628300012,
+  "optimizedPhasesSeconds": {
+    "setupSeconds": 94.05453829985345,
+    "solverSeconds": 847.2585176999564,
+    "observationSeconds": 11.852678100171033,
+    "checkpointSeconds": 3.150111499999184
+  },
+  "optimizedPreparationCache": {
+    "hits": 30,
+    "misses": 10
+  },
+  "correctedNativePatchPrefix": {
+    "evidence": {
+      "path": "tyres\\output\\tyre-build\\native-grid-benchmark-20261206\\corrected-source-prefix-030-validation.json",
+      "sha256": "679a904ed86fbe563e6b44dfaf2994a2a7a6a283ad1d0f122e755358de5a8e9c"
+    },
+    "completeTests": 30,
+    "maxForceDifferenceN": 7.439666660502553e-10,
+    "maxAirVolumeDifferenceM3": 7.147060721024445e-16,
+    "patchDWordsBitwiseExact": 22932,
+    "patchDWordsCompared": 22932
+  },
+  "timingScope": "Separate wall-clock runs including preparation, solving and checkpoints, with different concurrent system load."
+}
