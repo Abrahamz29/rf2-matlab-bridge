@@ -247,3 +247,48 @@ Ein neuer Prozess nahm den abgebrochenen Lauf bei 23 bestätigten
 Patchtests wieder auf und erreichte in einem begrenzten Aufruf Test 25.
 [Statusprüfung](../../tyres/tools/test_tyre_build_grid_full.py) ·
 [Wiederaufnahme](../../tyres/output/ultra-fast-checkpoint-eight-retry/resume-file-lock/result.json)
+
+## Getrennte Nachmessung der Normalfall-Vorhersage
+
+Ein Laborlauf mit neu faktorisierter Tangente am bestätigten
+Normalzustand und mehreren rechten Seiten verkürzte die Vorberechnung
+von 19,54 auf 15,41 s. Im vollständigen Acht-Worker-Aufbau betrugen
+die Wandzeiten 86,94 und 85,53 s. Alle 60 Vorhersagen wurden übernommen.
+Der unabhängige Prüfer bestätigte erneut 110 Patch-Endresiduen und
+rekonstruierte beide Exporte. Das kontaktseitige Moment wich in einem
+Fahrprogramm um 1,45 Nm bei 3,25 Nm Referenzpeak ab, entsprechend
+44,50 %. Im geprüften Ultra-Fast-Stand liegt die größte normierte
+Kontaktmomentabweichung bei 39,16 %. Die zusammengefasste Vorhersage
+bleibt wegen des kleinen Gesamtgewinns und der größeren Abweichung im
+Labor.
+[Laborkaltlauf](../../tyres/output/ultra-fast-endpoint-factor-retry/cold-result.json) ·
+[Physikalischer Vollvergleich](../../tyres/output/ultra-fast-endpoint-factor-retry/full-pair-with-drive.json)
+
+## Zweite vollständige Strukturrechnung
+
+Aus der Quell-TGM des Slick S7H 30-65-18x12 wurden zwei vorhandene Werte
+pro Rasterachse gewählt. Profil, Materialien und 200 Sektoren blieben
+erhalten. Ultra-Fast bestätigte alle 40 Strukturtests. Die 57 Profilknoten
+und 200 Sektoren überschritten die Speicherabschätzung der statischen
+Patch-Faktorisierung. Der reguläre native CPU-Pfad übernahm und bestätigte
+die ersten drei Patchtests nach 14.200, 13.300 und 14.700 Schritten.
+Der auf 110 s begrenzte Aufruf endete mit einem wiederaufnehmbaren
+Zwischenstand. Damit ist der Rückfall auf einer anderen Konstruktion
+belegt. Die Sport225-Laufzeit lässt sich daraus nicht auf andere Netze
+übertragen.
+[Quell- und Rasterdaten](../../tyres/output/ultra-alternate-construction/source-proof.json) ·
+[Strukturbericht](../../tyres/output/ultra-alternate-construction/structure.json) ·
+[Rückfall und Zwischenstand](../../tyres/output/ultra-alternate-construction/result.json)
+
+Eine getrennte Probe erhöhte die Speichergrenze auf 768 MiB und nutzte
+den fertig berechneten S7H-Strukturstand. Der erste Patchtest fiel nach
+sieben Faktorisierungen weiterhin auf die 14.200 Schritte der
+regulären Integration zurück. Die nächsten fünf Fälle bestanden ihre
+C-Bestätigung mit jeweils 100 Schritten. Für die beiden zusätzlichen
+Lastfälle mit passender regulärer Referenz änderte sich die resultierende
+Normalkraft um 0,22 und 0,30 N, entsprechend 0,0102 und 0,0080 %.
+Die statischen Referenzmomente um die Nabe lagen nahe null und ihre
+absoluten Änderungen unter 4 × 10⁻¹¹ Nm. Ein vollständiger Patch- und
+Fahrvergleich steht für diese Speichererweiterung noch aus.
+[Begrenzte Laborprobe](../../tyres/output/ultra-fast-wider-sparse-assay/result.json) ·
+[Kraft- und Momentvergleich derselben Lastfälle](../../tyres/output/ultra-fast-wider-sparse-assay/matched-slick-patch.json)
