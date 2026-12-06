@@ -5,8 +5,9 @@ function [result, bericht] = tyreTest(model, programme, options)
 % model may alternatively be a struct with a sourceTgm field. A vector of
 % programme structs runs independent cases in one process, in input order.
 % options.pythonExecutable is an existing Python executable; otherwise the
-% executable configured through pyenv is used. With nativeLibrary, backend
-% defaults to 'hybrid_c_pool'. Without the DLL it defaults to
+% executable configured through pyenv is used. With a nativeLibrary DLL,
+% backend defaults to 'hybrid_c_pool'. A MEX library selects the native series.
+% Without a library the backend defaults to
 % 'python_reference'. The 'hybrid_c_bristle', 'hybrid_c_primitives',
 % 'hybrid_c_patch', 'hybrid_c_contact', 'hybrid_c_collision' and
 % 'hybrid_c_pool' backends as well as 'hybrid_c_thermal'
@@ -66,7 +67,13 @@ end
 if ~(ischar(model) || (isstring(model) && isscalar(model))) || ~isfile(model)
     error('tyreTest:Model','An existing TGM path is required.');
 end
-if isfield(options,'backend') && isequal(string(options.backend),"native_c_r1_series")
+if isfield(options,'backend')
+    nativeSeries = isequal(string(options.backend),"native_c_r1_series");
+else
+    nativeSeries = isfield(options,'nativeLibrary') && isscalar(string(options.nativeLibrary)) && ...
+        endsWith(string(options.nativeLibrary),"." + mexext,'IgnoreCase',true);
+end
+if nativeSeries
     [result, bericht] = rf2RunR1Series(model,programme,options);
     return
 end
