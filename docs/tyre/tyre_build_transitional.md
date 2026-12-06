@@ -128,5 +128,16 @@ The final C reducer needs all 110 converged observations to write the
 calculated TGM and Runtime52 table. A finite lookup reports
 `lookupReady=true`. Coupled transient support is tracked by `runtimeReady`.
 
+The eight-point verification grid completed all 40 structural tests.
+The first MID Patch test converged using those eight computed profiles
+and their terminal adaptive history. For a completed native and source
+TGM on the same grid, the comparison command checks both payloads and
+reports every LookupV2 record, PatchV1 R/D case, and standard mass/inertia
+entry.
+
+```powershell
+python tyres/tools/compare_calculated_grid_native.py --actual path/to/source-calculated.tgm --native path/to/native-calculated.tgm --out path/to/comparison.json
+```
+
 The native scheduler and measured checkpoints are documented in the
 [Sport225 structural grid evidence](../../references/rf2-reconstruction/sport225-grid-structure-resident-20261206.md).

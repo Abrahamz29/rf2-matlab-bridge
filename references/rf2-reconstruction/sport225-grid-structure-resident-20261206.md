@@ -37,3 +37,24 @@ resume across the point boundary. The resume took 12.4618861 s including
 input, checkpoint rebuild and output. `matlab-boundary.json` records both
 MATLAB result paths and times. `smoke.json` records the exact 4+4 versus 8
 continuation check within a test.
+
+All 40 tests converged in the uninterrupted run. They accumulated 947500
+integration steps across eight points and returned a terminal checkpoint
+in 991.58 s. The Patch admission accepted that checkpoint and its eight
+observed profiles. The first true multi-point Patch test converged at
+13500 steps in 59.12 s, leaving the global counter at 961000. Its MID
+plane interval was 0.0031685779248766073 m. The per-test record and
+terminal-observation hashes are under `full-follow-on/patch/segment-0000`.
+The 991.58-s structural measurement uses the CLI and includes calibration,
+state preparation, computation and terminal checkpoint writing.
+
+The posthoc comparison reader was checked against the native source save
+`tyres/output/tyre-build/ttool-sport225-20261206/native-calculated.tgm`.
+That save materializes `UserDTMultiplier=1`, `CalcPointAccel=0`, and the
+two 2500 N force defaults. It also writes 27 ply angles one binary64
+representable value away from their source degree values. The reader
+accounts for those four defaults and records each admitted ply-angle
+rounding. All other physical declarations remain required. An independent
+finite R1 check compared 60 LookupV2 records and all eleven Patch cases
+exactly against a re-encoding, detected a controlled payload change and
+rejected a changed physical declaration.
