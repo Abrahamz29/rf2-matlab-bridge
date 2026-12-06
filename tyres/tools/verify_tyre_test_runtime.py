@@ -96,6 +96,8 @@ def verify(dll, out, backend='hybrid_c_bristle'):
     tgm = ROOT/'tyres/cache/tgm/BFGoodrich_g-ForceR1_205-50-R15x7__df045992c91e.tgm'
     cases = [('cold50',.05,.5,298.15,16),('cold40',.04,0.,298.15,16),
              ('cold45',.045,.25,298.15,16),('warm45',.045,.25,363.15,256)]
+    if backend == 'hybrid_c_force':
+        cases.append(('fixed-hub-benchmark', .045, .25, 298.15, 481))
     reports = []
     for name,deflection,slip,temp,steps in cases:
         programme = dict(steps=steps,deflection_m=deflection,slip_ratio=slip,gas_temperature_k=temp)
@@ -114,15 +116,22 @@ def verify(dll, out, backend='hybrid_c_bristle'):
         assert pickle.dumps(reference['result']) == pickle.dumps(hybrid['result'])
         assert pickle.dumps(reference['hub_reaction']) == pickle.dumps(hybrid['hub_reaction'])
         assert pickle.dumps(reference['final_state']) == pickle.dumps(hybrid['final_state'])
-        assert index == steps and sum(hybrid['native']['bristle_branches'].values()) > 0
-        if backend in PATCH_BACKENDS:
+        assert index == steps
+        calls = hybrid['native']['kernel_calls'] if backend in PRIMITIVE_BACKENDS else {}
+        if backend == 'hybrid_c_force':
+            assert calls['force_frames'] == steps and calls['force_contacts'] > 0
+            assert calls['patch_half_load'] == calls['geometry'] == calls['normal_load'] == 0
+        else:
+            assert sum(hybrid['native']['bristle_branches'].values()) > 0
+        if backend in PATCH_BACKENDS and backend != 'hybrid_c_force':
             calls = hybrid['native']['kernel_calls']
             assert calls['patch_half_load'] > 0
             assert 0 < calls['patch_material_uploads'] <= 7
         if backend in CONTACT_BACKENDS:
             calls = hybrid['native']['kernel_calls']
-            assert calls['segment_bvh_frames'] == steps and calls['geometry'] > 0
-            assert calls['normal_load'] > 0
+            assert calls['segment_bvh_frames'] == steps
+            if backend != 'hybrid_c_force':
+                assert calls['geometry'] > 0 and calls['normal_load'] > 0
         if backend in COLLISION_BACKENDS:
             assert calls['collision_triangle_queries'] == 2 * steps
         if backend in POOL_BACKENDS:

@@ -16,12 +16,18 @@ CORE_SOURCES = ("rf2_qsa_reduction.c", "rf2_tgm_codec.c", "rf2_lookup_prepare.c"
                 "rf2_runtime_core.c", "rf2_runtime_bristle.c", "rf2_runtime_patch_load.c",
                 "rf2_runtime_segments.c", "rf2_runtime_contact_geometry.c", "rf2_runtime_heat_wear.c",
                 "rf2_runtime_collision_pool.c", "rf2_runtime_friction_prepare.c",
+                "rf2_runtime_sector_frame.c",
+                "rf2_runtime_force_phase.c", "rf2_runtime_force_pool.c", "rf2_runtime_force_cache.c",
+                "rf2_runtime_force_contact.c", "rf2_runtime_force_tail.c",
                 "rf2_qsa_patch_workspace.c", "rf2_qsa_patch_prepare.c", "rf2_qsa_axisymmetric.c",
                 "rf2_qsa_calculated_output.c")
 CORE_HEADERS = ("rf2_qsa_reduction.h", "rf2_tgm_codec.h", "rf2_lookup_prepare.h",
                 "rf2_runtime_core.h", "rf2_runtime_bristle.h", "rf2_runtime_patch_load.h",
                 "rf2_runtime_segments.h", "rf2_runtime_contact_geometry.h", "rf2_runtime_heat_wear.h",
                 "rf2_runtime_collision_pool.h", "rf2_runtime_friction_prepare.h",
+                "rf2_runtime_sector_frame.h",
+                "rf2_runtime_force_phase.h", "rf2_runtime_force_pool.h", "rf2_runtime_force_cache.h",
+                "rf2_runtime_force_contact.h", "rf2_runtime_force_tail.h",
                 "rf2_qsa_patch_workspace.h", "rf2_qsa_patch_prepare.h", "rf2_qsa_axisymmetric.h",
                 "rf2_qsa_calculated_output.h")
 INCLUDED_C = ("rf2_qsa_fast_block_v4.c", "rf2_qsa_fast_block_v3.c",

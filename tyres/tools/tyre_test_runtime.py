@@ -30,7 +30,7 @@ PROGRAMME_FIELDS = {
     'wear_enabled', 'rigid_ring_enabled', 'goal_load_n', 'free_rolling', 'hub_rotation_counter',
 }
 OPTION_FIELDS = {'backend', 'nativeLibrary', 'calculatedPolicy', 'expectedCalculatedSha256'}
-POOL_BACKENDS = ('hybrid_c_pool', 'hybrid_c_thermal', 'hybrid_c_friction')
+POOL_BACKENDS = ('hybrid_c_pool', 'hybrid_c_thermal', 'hybrid_c_friction', 'hybrid_c_sector', 'hybrid_c_force')
 COLLISION_BACKENDS = ('hybrid_c_collision', *POOL_BACKENDS)
 CONTACT_BACKENDS = ('hybrid_c_contact', *COLLISION_BACKENDS)
 PATCH_BACKENDS = ('hybrid_c_patch', *CONTACT_BACKENDS)
@@ -39,6 +39,12 @@ C_BACKENDS = ('hybrid_c_bristle', *PRIMITIVE_BACKENDS)
 
 
 def create_c_adapter(backend, dll):
+    if backend == 'hybrid_c_force':
+        from runtime_c_contact_backend import CRuntimeForcePrimitives
+        return CRuntimeForcePrimitives(dll)
+    if backend == 'hybrid_c_sector':
+        from runtime_c_contact_backend import CRuntimeSectorPrimitives
+        return CRuntimeSectorPrimitives(dll)
     if backend == 'hybrid_c_friction':
         from runtime_c_contact_backend import CRuntimeFrictionPrimitives
         return CRuntimeFrictionPrimitives(dll)
@@ -149,9 +155,10 @@ def run(request, *, observer=None):
         adapter = create_c_adapter(backend, options['nativeLibrary'])
     scene, state, identity, calculated = _initialize_scene(tgm, scenario, backend, adapter, options)
     scenario = scene.scenario
-    if backend in PRIMITIVE_BACKENDS:
+    if backend == 'hybrid_c_force':
+        adapter.bind_scene(scene, state.header)
+    elif backend in PRIMITIVE_BACKENDS:
         adapter.bind_scene(scene)
-    setup_seconds = time.perf_counter() - setup_start
     hub_state = initial_hub_state(scene.hub_initial, rotation_counter=int(rotation)) if dynamic_hub else None
     initial_thickness = [struct.unpack_from('<d',state.pool,i*0x108+0x30)[0] for i in range(504)]
     arrays = {key:[] for key in ('time_s','hub_time_s','force_N','torque_Nm','active_contacts',
@@ -160,14 +167,23 @@ def run(request, *, observer=None):
         'max_accumulated_wear_m','carcass_lookup_temperature_K')}
     hub_reaction = {key:[] for key in ('force_N','torque_Nm','position_m','angular_velocity_rad_s')}
     start = time.perf_counter()
+    setup_seconds = start - setup_start
+    physics_seconds = trajectory_seconds = 0.
     with adapter.installed() if adapter else nullcontext():
         for step in range(1,steps+1):
+            step_start = time.perf_counter()
             hub = (prescribed_hub_motion(scene,step,scene.force.dt) if hub_state is None
                    else coupled_hub_input(hub_state))
             if backend in PRIMITIVE_BACKENDS:
                 state, row = advance(scene,state,hub,scene.force.dt,kernels=adapter)
             else:
                 state, row = advance(scene,state,hub,scene.force.dt)
+            if hub_state is not None:
+                hub_state = advance_hub_controller(hub_state,
+                    reaction_force=row['hub_reaction_force'], reaction_torque=row['hub_reaction_torque'],
+                    goal_load_n=goal, free_rolling=free).state
+            sample_start = time.perf_counter()
+            physics_seconds += sample_start - step_start
             arrays['time_s'].append(step*scene.force.dt)
             arrays['hub_time_s'].append((step-1)*scene.force.dt)
             arrays['force_N'].append(row['force'])
@@ -176,10 +192,6 @@ def run(request, *, observer=None):
             hub_reaction['torque_Nm'].append(row['hub_reaction_torque'])
             hub_reaction['position_m'].append(hub.position)
             hub_reaction['angular_velocity_rad_s'].append(hub.angular_velocity)
-            if hub_state is not None:
-                hub_state = advance_hub_controller(hub_state,
-                    reaction_force=row['hub_reaction_force'], reaction_torque=row['hub_reaction_torque'],
-                    goal_load_n=goal, free_rolling=free).state
             arrays['active_contacts'].append(row['active'])
             arrays['gas_absolute_pressure_Pa'].append(state.gas.absolute_pressure_pa)
             arrays['gas_gauge_pressure_Pa'].append(state.gas.absolute_pressure_pa-101325.)
@@ -193,6 +205,7 @@ def run(request, *, observer=None):
             for i in range(1,8):
                 weighted += struct.unpack_from('<d',state.header,0x450+i*0x60)[0]
             arrays['carcass_lookup_temperature_K'].append(weighted*struct.unpack_from('<d',state.header,0x3f0)[0])
+            trajectory_seconds += time.perf_counter() - sample_start
             if observer is not None:
                 observer(state,row)
     solve_seconds = time.perf_counter()-start
@@ -245,6 +258,15 @@ def run(request, *, observer=None):
         native['c_phases'].extend(('bristle_heat_wear','sector_depth_transfer'))
         sources.append(Path(__file__).with_name('runtime_c_heat_wear.py'))
         c_scope = 'C also executes prepared bristle heat/wear and the sector depth-transfer kernel. Python handles material preparation, the rest of the sector update and caller corrections.'
+    if backend in ('hybrid_c_sector', 'hybrid_c_force'):
+        native['c_phases'].append('sector_frame')
+        sources.append(Path(__file__).with_name('runtime_c_sector_frame.py'))
+        c_scope = 'C also executes the complete existing sector update. Python handles the coupled step, bristle material preparation and caller corrections.'
+    if backend == 'hybrid_c_force':
+        native['c_phases'].append('ordered_contact_force_frame')
+        sources.extend(Path(__file__).with_name(name) for name in (
+            'runtime_c_force_phase.py', 'runtime_c_force_config.py'))
+        c_scope = 'C executes the whole ordered force phase, including cache, contact loads, bristle friction, heat, wear and the force/torque reduction. Python prepares static input and orchestrates the coupled runtime.'
     if calculated and backend in PRIMITIVE_BACKENDS:
         native['c_phases'].remove('gas_pressure')
         c_scope += ' This grid uses checked C interpolation with a Python gas iteration that checks every pressure probe.'
@@ -269,7 +291,8 @@ def run(request, *, observer=None):
         controlled_hub_final=None if hub_state is None else asdict(hub_state),
         final_state=dict(ring=asdict(state.ring),gas=asdict(state.gas),
             header_pool_sides_sha256=_state_digest(state)),
-        timing=dict(setup_seconds=setup_seconds,solve_and_collect_seconds=solve_seconds,
+        timing=dict(setup_seconds=setup_seconds,physics_seconds=physics_seconds,
+            trajectory_collection_seconds=trajectory_seconds,solve_and_collect_seconds=solve_seconds,
             simulated_seconds=steps*scene.force.dt,steps_per_wall_second=steps/solve_seconds,
             includes_python_orchestration=True,includes_native_capture=False,
             excludes_process_startup_and_json=True),
@@ -287,6 +310,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--input',required=True,type=Path)
     p.add_argument('--output',required=True,type=Path)
+    p.add_argument('--timing-output',type=Path)
     args = p.parse_args()
     request = json.loads(args.input.read_text(encoding='utf-8-sig'))
     programmes = request.get('programme')
@@ -298,7 +322,14 @@ def main():
     else:
         report = run(request)
         print(f"{report['backend']}: {report['steps']} steps completed")
-    args.output.write_text(json.dumps(report,indent=2,allow_nan=False)+'\n',encoding='utf-8')
+    encode_start = time.perf_counter()
+    encoded = json.dumps(report,indent=2,allow_nan=False)+'\n'
+    write_start = time.perf_counter()
+    args.output.write_text(encoded,encoding='utf-8')
+    write_seconds = time.perf_counter() - write_start
+    if args.timing_output is not None:
+        args.timing_output.write_text(json.dumps(dict(json_encode_seconds=write_start-encode_start,
+            json_write_seconds=write_seconds))+'\n',encoding='utf-8')
 
 if __name__ == '__main__':
     main()

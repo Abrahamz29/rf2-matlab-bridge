@@ -1,0 +1,241 @@
+{
+  "schema": 1,
+  "measuredDate": "2026-12-06",
+  "measurement": "MATLAB R2025b paired fresh R1 runs; 481 physical steps and tTool sample range 2–481",
+  "matlabVersion": "25.2.0.3177638 (R2025b) Update 5",
+  "sourceTgmSha256": "df045992c91ef8b4a930b77081d1c87b0a857bf767910ddc573de2ada73655e1",
+  "dllSha256": "6950d3082d37cc08122d85fb6901a7aa292850efcfabd236b3f801111733697d",
+  "programme": {
+    "steps": 481,
+    "nominal_radius_m": 0.325,
+    "deflection_m": 0.045,
+    "longitudinal_velocity_m_s": 20,
+    "slip_ratio": 0.25,
+    "gauge_pressure_pa": 150000,
+    "gas_temperature_k": 298.15,
+    "thermal_enabled": true,
+    "wear_enabled": true,
+    "rigid_ring_enabled": true
+  },
+  "samplePhysicalSteps": [
+    2,
+    481
+  ],
+  "rows": [
+    {
+      "backend": "hybrid_c_pool",
+      "solveSeconds": 9.93422360002296,
+      "setupSeconds": 1.0583413999993354,
+      "matlabSeconds": 11.6466816,
+      "physicsSeconds": 9.872040800808463,
+      "trajectorySeconds": 0.061894999409560114,
+      "jsonEncodeSeconds": 0.012261600000783801,
+      "jsonWriteSeconds": 0.002417600015178323,
+      "matlabJsonReadSeconds": 0.0489551,
+      "meanForceNativeXYZ_N": [
+        -0.038374862319782155,
+        2066.3218502647574,
+        -1768.0791679003112
+      ],
+      "meanTorqueNativeXYZ_Nm": [
+        496.09405785781735,
+        0.2772294240333657,
+        0.026652765531142278
+      ],
+      "meanHubForceNativeXYZ_N": [
+        -0.03544758883540563,
+        2071.3350115746903,
+        -1768.751538440182
+      ],
+      "meanHubTorqueNativeXYZ_Nm": [
+        497.55467858302114,
+        0.27955867145371227,
+        0.03196225427476239
+      ]
+    },
+    {
+      "backend": "hybrid_c_force",
+      "solveSeconds": 0.3770882000098936,
+      "setupSeconds": 1.0418819999904372,
+      "matlabSeconds": 1.9764399,
+      "physicsSeconds": 0.3289254001574591,
+      "trajectorySeconds": 0.04797419987153262,
+      "jsonEncodeSeconds": 0.01046600000699982,
+      "jsonWriteSeconds": 0.001949799945577979,
+      "matlabJsonReadSeconds": 0.0263158,
+      "meanForceNativeXYZ_N": [
+        -0.038374862319782155,
+        2066.3218502647574,
+        -1768.0791679003112
+      ],
+      "meanTorqueNativeXYZ_Nm": [
+        496.09405785781735,
+        0.2772294240333657,
+        0.026652765531142278
+      ],
+      "meanHubForceNativeXYZ_N": [
+        -0.03544758883540563,
+        2071.3350115746903,
+        -1768.751538440182
+      ],
+      "meanHubTorqueNativeXYZ_Nm": [
+        497.55467858302114,
+        0.27955867145371227,
+        0.03196225427476239
+      ]
+    },
+    {
+      "backend": "hybrid_c_force",
+      "solveSeconds": 0.3852987000136636,
+      "setupSeconds": 1.0593876999919303,
+      "matlabSeconds": 2.0907446,
+      "physicsSeconds": 0.3360412997426465,
+      "trajectorySeconds": 0.04905350005719811,
+      "jsonEncodeSeconds": 0.00836820004042238,
+      "jsonWriteSeconds": 0.0018743000109679997,
+      "matlabJsonReadSeconds": 0.0270399,
+      "meanForceNativeXYZ_N": [
+        -0.038374862319782155,
+        2066.3218502647574,
+        -1768.0791679003112
+      ],
+      "meanTorqueNativeXYZ_Nm": [
+        496.09405785781735,
+        0.2772294240333657,
+        0.026652765531142278
+      ],
+      "meanHubForceNativeXYZ_N": [
+        -0.03544758883540563,
+        2071.3350115746903,
+        -1768.751538440182
+      ],
+      "meanHubTorqueNativeXYZ_Nm": [
+        497.55467858302114,
+        0.27955867145371227,
+        0.03196225427476239
+      ]
+    },
+    {
+      "backend": "hybrid_c_pool",
+      "solveSeconds": 9.705916900013108,
+      "setupSeconds": 1.2434272999526002,
+      "matlabSeconds": 11.5978663,
+      "physicsSeconds": 9.644315200392157,
+      "trajectorySeconds": 0.06134189967997372,
+      "jsonEncodeSeconds": 0.009013400005642325,
+      "jsonWriteSeconds": 0.0016490999842062593,
+      "matlabJsonReadSeconds": 0.0217837,
+      "meanForceNativeXYZ_N": [
+        -0.038374862319782155,
+        2066.3218502647574,
+        -1768.0791679003112
+      ],
+      "meanTorqueNativeXYZ_Nm": [
+        496.09405785781735,
+        0.2772294240333657,
+        0.026652765531142278
+      ],
+      "meanHubForceNativeXYZ_N": [
+        -0.03544758883540563,
+        2071.3350115746903,
+        -1768.751538440182
+      ],
+      "meanHubTorqueNativeXYZ_Nm": [
+        497.55467858302114,
+        0.27955867145371227,
+        0.03196225427476239
+      ]
+    },
+    {
+      "backend": "hybrid_c_pool",
+      "solveSeconds": 10.66877150000073,
+      "setupSeconds": 1.100712699990254,
+      "matlabSeconds": 12.2929546,
+      "physicsSeconds": 10.5990139998612,
+      "trajectorySeconds": 0.06945989961968735,
+      "jsonEncodeSeconds": 0.008973199990577996,
+      "jsonWriteSeconds": 0.0021106000058352947,
+      "matlabJsonReadSeconds": 0.0284483,
+      "meanForceNativeXYZ_N": [
+        -0.038374862319782155,
+        2066.3218502647574,
+        -1768.0791679003112
+      ],
+      "meanTorqueNativeXYZ_Nm": [
+        496.09405785781735,
+        0.2772294240333657,
+        0.026652765531142278
+      ],
+      "meanHubForceNativeXYZ_N": [
+        -0.03544758883540563,
+        2071.3350115746903,
+        -1768.751538440182
+      ],
+      "meanHubTorqueNativeXYZ_Nm": [
+        497.55467858302114,
+        0.27955867145371227,
+        0.03196225427476239
+      ]
+    },
+    {
+      "backend": "hybrid_c_force",
+      "solveSeconds": 0.39882719999877736,
+      "setupSeconds": 1.110735800000839,
+      "matlabSeconds": 2.0761593,
+      "physicsSeconds": 0.35015039989957586,
+      "trajectorySeconds": 0.048489400011021644,
+      "jsonEncodeSeconds": 0.008806400001049042,
+      "jsonWriteSeconds": 0.001927899953443557,
+      "matlabJsonReadSeconds": 0.0210904,
+      "meanForceNativeXYZ_N": [
+        -0.038374862319782155,
+        2066.3218502647574,
+        -1768.0791679003112
+      ],
+      "meanTorqueNativeXYZ_Nm": [
+        496.09405785781735,
+        0.2772294240333657,
+        0.026652765531142278
+      ],
+      "meanHubForceNativeXYZ_N": [
+        -0.03544758883540563,
+        2071.3350115746903,
+        -1768.751538440182
+      ],
+      "meanHubTorqueNativeXYZ_Nm": [
+        497.55467858302114,
+        0.27955867145371227,
+        0.03196225427476239
+      ]
+    }
+  ],
+  "fixedHubAll481CarriedStatesAndOutputsExactToPython": true,
+  "native16WithCapturedHubExact": true,
+  "verifiedReferenceCases": [
+    {
+      "case": "cold50",
+      "steps": 16,
+      "full_carried_state_bitwise_exact": true
+    },
+    {
+      "case": "cold40",
+      "steps": 16,
+      "full_carried_state_bitwise_exact": true
+    },
+    {
+      "case": "cold45",
+      "steps": 16,
+      "full_carried_state_bitwise_exact": true
+    },
+    {
+      "case": "warm45",
+      "steps": 256,
+      "full_carried_state_bitwise_exact": true
+    },
+    {
+      "case": "fixed-hub-benchmark",
+      "steps": 481,
+      "full_carried_state_bitwise_exact": true
+    }
+  ]
+}

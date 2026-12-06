@@ -445,25 +445,28 @@ def advance(scene: Scene, state: State, prescribed_hub_motion: CoupledBody,
     pool, active, collision_report = _collision(
         scene, header, state.pool, state.active, prepared.state,
         lookup['node7'], rotation_squared, getattr(kernels, 'segment_geometry', None))
-    pool, sides, gas_temperature, schedule = _sector(
+    sector_frame = getattr(kernels, 'sector_frame', _sector)
+    pool, sides, gas_temperature, schedule = sector_frame(
         scene, header, pool, state.sides, state.header, state.gas)
-    force = force_advance(
-        scene.force, header=bytes(header), pool=pool, active=active,
-        permutation=state.cache['permutation'],
-        cache_allocation=state.cache['allocation'],
-        # This is call-local scratch. Native reads observed at 98cbd1 are
-        # preceded by a same-invocation j0/j1 write in the 16-step fixture;
-        # a previous Force invocation is not a valid producer boundary.
-        initial_removal_state1=0,
-        rsqrtss=scene.rsqrtss, log_speed_table=scene.log_speed_table)
+    force_inputs = dict(header=bytes(header), pool=pool, active=active,
+                        permutation=state.cache['permutation'], cache_allocation=state.cache['allocation'],
+                        # The removal scratch is local to this force invocation.
+                        initial_removal_state1=0)
+    force_phase = getattr(kernels, 'force_phase', None)
     written_logs = set(state.written_log_indices)
-    for row in force['replay']['contacts']:
-        if any('log_speed' in bristle['replay'].get('stages', {})
-               for bristle in row['result']['bristles']):
-            written_logs.add(row['pool_index'])
-    feedback = force_feedback({'replay': force['replay']},
-                              orientation=prepared.state.orientation,
-                              initial_force=prepared.force)
+    if force_phase is None:
+        force = force_advance(scene.force, rsqrtss=scene.rsqrtss, log_speed_table=scene.log_speed_table,
+                              **force_inputs)
+        for row in force['replay']['contacts']:
+            if any('log_speed' in bristle['replay'].get('stages', {})
+                   for bristle in row['result']['bristles']):
+                written_logs.add(row['pool_index'])
+        feedback = force_feedback(force['replay'], orientation=prepared.state.orientation,
+                                  initial_force=prepared.force)
+    else:
+        force = force_phase(scene, **force_inputs)
+        written_logs.update(force['log_indices'])
+        feedback = force['feedback']
     struct.pack_into('<I', header, 0xd68, len(force['active']))
     struct.pack_into('<H', header, 0xdd2, force['cache']['active_count'])
     struct.pack_into('<3d', header, 0xe20, *force['force'])

@@ -63,6 +63,49 @@ class CRuntimePoolPrimitives(CRuntimeCollisionPrimitives):
                 self.kernel_calls['collision_pool_updates'] = self.segment_geometry.pool_updates
 
 
+class CRuntimeSectorPrimitives(CRuntimePoolPrimitives):
+    def __init__(self, dll):
+        super().__init__(dll)
+        from runtime_c_sector_frame import CSectorFrame
+        self.sector = CSectorFrame(dll)
+        self.sector_frame = self.sector.frame
+
+    def bind_scene(self, scene):
+        super().bind_scene(scene)
+        self.sector.bind_scene(scene)
+
+    @contextmanager
+    def installed(self):
+        try:
+            with super().installed():
+                yield self
+        finally:
+            self.kernel_calls['sector_frames'] = self.sector.calls
+            self.kernel_calls['sectors_updated'] = self.sector.sectors
+
+
+class CRuntimeForcePrimitives(CRuntimeSectorPrimitives):
+    def __init__(self, dll):
+        super().__init__(dll)
+        from runtime_c_force_phase import CForcePhase
+        self.force_engine = CForcePhase(dll)
+        self.force_phase = self.force_engine.advance
+
+    def bind_scene(self, scene, initial_header=None):
+        super().bind_scene(scene)
+        if initial_header is not None:
+            self.force_engine.bind_scene(scene, initial_header)
+
+    @contextmanager
+    def installed(self):
+        try:
+            with super().installed():
+                yield self
+        finally:
+            self.kernel_calls['force_frames'] = self.force_engine.frames
+            self.kernel_calls['force_contacts'] = self.force_engine.contacts
+
+
 class CRuntimeFrictionPrimitives(CRuntimePoolPrimitives):
     def __init__(self, dll):
         super().__init__(dll)

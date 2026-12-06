@@ -114,6 +114,29 @@ und Kraftdifferenzen. [C-Borsten](../../references/rf2-reconstruction/r1-fixed-h
 [C-Kollision bei parallelen QSA-Läufen](../../references/rf2-reconstruction/r1-fixed-hub-benchmark-collision-result-20261206.json),
 [Endmessung mit C-Kontaktverwaltung und dem nativen Auswertefenster](../../references/rf2-reconstruction/r1-fixed-hub-benchmark-aligned-20261206.json).
 
+## R1 mit vollständiger C-Kontaktkraftphase
+
+MATLAB R2025b führte bei identischem 481-Schritte-Profil drei frische Läufe
+je Backend aus. Die Reihenfolge wechselte zwischen `hybrid_c_pool` und
+`hybrid_c_force`. Alle Mittelwerte der Kontakt- und Nabenkräfte und -momente
+stimmten bitgenau überein. Die Kennwerte verwenden wie tTool die physischen
+Schritte 2 bis 481.
+
+| Median je Prüffall | `hybrid_c_pool` | `hybrid_c_force` |
+|---|---:|---:|
+| Vorbereitung | 1,101 s | 1,059 s |
+| Solver einschließlich Nabenbewegung | 9,872 s | 0,336 s |
+| Zeitverlauf im Speicher sammeln | 61,9 ms | 48,5 ms |
+| JSON erzeugen und schreiben | 11,1 ms | 10,7 ms |
+| Ergebnis in MATLAB lesen und dekodieren | 28,4 ms | 26,3 ms |
+| Gesamtzeit aus MATLAB | 11,647 s | 2,076 s |
+
+Die Gesamtlaufzeit sank um Faktor 5,61, die separat gemessene Solverzeit
+um Faktor 29,38. Die frühere native tTool-Messung mit geschriebenen Ergebnissen
+lag bei 0,056–0,078 s je Lastfall, aus einem Batch mit fünf Fällen abgeleitet.
+Der neue MATLAB-Aufruf benötigt weiterhin Python für Initialisierung und
+Zeitschrittsteuerung. [Messwerte und Reihenfolge](../../references/rf2-reconstruction/r1-contact-force-benchmark-20261206.json)
+
 ## Sport225-Strukturrechnung
 
 Der vollständige Aufruf von `tyreBuild` benötigte **403,52 s** für
