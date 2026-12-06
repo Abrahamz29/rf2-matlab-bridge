@@ -71,10 +71,11 @@ static int rotation(const double*hex,const int*ix,const double*g,double*a){
 
 /* Cells arrive in color0..7/insertion order; shared nodes accumulate serially.
    records: 10*(rotation9,gradients12,lambda,mu) per cell; maps:10*12. */
-__declspec(dllexport) int rf2_bulk_batch(uint32_t node_count,uint32_t cell_count,
+static int rf2_bulk_batch_impl(uint32_t node_count,uint32_t cell_count,
  const uint32_t*indices,const double*positions,const double*reference,
  const double*scales,double*records,const double*maps,const double*initial,
- double*out,int refresh,const uint32_t*group_ends,double*snapshots){
+ double*out,int refresh,const uint32_t*group_ends,double*snapshots,
+ const double*prepared){
  for(uint32_t j=0;j<3*node_count;j++)out[j]=initial[j];
  int color=0;
  for(uint32_t cell=0;cell<cell_count;cell++){
@@ -85,7 +86,9 @@ __declspec(dllexport) int rf2_bulk_batch(uint32_t node_count,uint32_t cell_count
   }
   double*r=records+230*cell;
   if(refresh)for(int t=0;t<10;t++){int e=rotation(p,tet[t],maps+120*cell+12*t,r+23*t);if(e)return e;}
-  if(rf2_hex_force(p,reference+24*cell,scales[cell],r,old,f))return -9;
+  int e=prepared?rf2_hex_force_impl(p,0,0.,r,old,f,prepared+(size_t)RF2_HEX_PREPARED_CELL*cell,1):
+                 rf2_hex_force(p,reference+24*cell,scales[cell],r,old,f);
+  if(e)return -9;
   for(int i=0;i<8;i++)for(int c=0;c<3;c++)out[3*ix[i]+c]=f[3*i+c];
   while(color<8 && cell+1==group_ends[color]){
    if(snapshots)for(uint32_t j=0;j<3*node_count;j++)snapshots[(size_t)color*3*node_count+j]=out[j];
@@ -93,4 +96,12 @@ __declspec(dllexport) int rf2_bulk_batch(uint32_t node_count,uint32_t cell_count
   }
  }
  return 0;
+}
+
+__declspec(dllexport) int rf2_bulk_batch(uint32_t node_count,uint32_t cell_count,
+ const uint32_t*indices,const double*positions,const double*reference,
+ const double*scales,double*records,const double*maps,const double*initial,
+ double*out,int refresh,const uint32_t*group_ends,double*snapshots){
+ return rf2_bulk_batch_impl(node_count,cell_count,indices,positions,reference,scales,records,maps,
+                            initial,out,refresh,group_ends,snapshots,0);
 }

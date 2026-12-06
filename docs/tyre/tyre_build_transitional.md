@@ -115,7 +115,12 @@ options = struct('nativeLibrary',nativeLibrary,'maxSeconds',1800);
 
 Each axis is specified with repeated assignments in the TGM. The measured
 grid used 234100 and 245100 Pa gauge, 353.15 and 363.15 K, and 0 and
-1600 rad²/s². The C solvers retain integration buffers within each test.
+1600 rad²/s². The structural preparation cache shares fixed-temperature
+geometry and topology across compatible tests. The C scheduler advances
+each prepared test through its native convergence and display boundaries.
+`report.structuralPreparationCache` records reuse, and
+`report.structuralTiming` reports preparation, integration, observation and
+checkpoint time for the invocation.
 The checkpoint carries the source, library and solver identities and can
 resume within a test or on a grid boundary through `options.resumeCheckpoint`.
 Checkpoints produced with a different controller schedule require their
@@ -130,8 +135,13 @@ first converged observation from the uninterrupted run.
 A `qsa_full` request for a finite grid continues with 110 resident Patch
 tests in native order. It needs at least two values on each structural axis.
 To start from an existing grid solve, pass its result file as
-`options.resumeFull`. During Patch the job records `full.progress.json`
-with verified references to the most recent complete or partial test.
+`options.resumeFull`. The Patch session admits the structural grid once,
+keeps the last two authenticated terminal deformations in memory and resets
+the C workspace for each successor. The C arena retains its allocations
+across the reset. Partial and terminal checkpoints are still persisted with
+their original provenance. A fresh process verifies them before resuming.
+`full.progress.json` links the most recent terminal and partial result and
+reports the per-phase times and native workspace create/reset counts.
 The final C reducer needs all 110 converged observations to write the
 calculated TGM and Runtime52 table. A finite lookup reports
 `lookupReady=true`. Coupled transient support is tracked by `runtimeReady`.
@@ -149,3 +159,9 @@ python tyres/tools/compare_calculated_grid_native.py --actual path/to/source-cal
 
 The native scheduler and measured checkpoints are documented in the
 [Sport225 structural grid evidence](../../references/rf2-reconstruction/sport225-grid-structure-resident-20261206.md).
+
+The optimized structural path reproduced all five first-point observations
+and their 122800 steps exactly. The combined library's C scheduling and
+arena reset matched separate creation in four 100-step Patch cases. The
+prepared bulk terms reduced a paired 500-step Patch median from 2.071 s to
+1.951 s. [Bounded optimization measurements](../../references/rf2-reconstruction/sport225-resident-optimizations-20261206.json)

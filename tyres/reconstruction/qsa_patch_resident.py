@@ -97,6 +97,8 @@ class PatchWorkspaceLibrary:
         bindings = (
             ("rf2_patch_create", ct.c_int,
              (ct.POINTER(Config), ct.POINTER(Initial), *([DP] * 5), ct.POINTER(handle))),
+            ("rf2_patch_reset", ct.c_int,
+             (handle, ct.POINTER(Config), ct.POINTER(Initial), *([DP] * 5))),
             ("rf2_patch_advance", ct.c_int, (handle, ct.c_int)),
             ("rf2_patch_get_view", ct.c_int, (handle, ct.POINTER(View))),
             ("rf2_patch_destroy", None, (handle,)),
@@ -116,6 +118,30 @@ class ResidentPatch:
 
     def __init__(self, library, *, fast, state, contact, history, steps, gas,
                  step_factor, time_scale_s, goal_load_n, getters_per_block=2):
+        self.library = library
+        self.handle = ct.c_void_p()
+        self.view = View()
+        self._bind(fast=fast, state=state, contact=contact, history=history, steps=steps,
+                   gas=gas, step_factor=step_factor, time_scale_s=time_scale_s,
+                   goal_load_n=goal_load_n, getters_per_block=getters_per_block, reset=False)
+
+    def reset(self, *, fast, state, contact, history, steps, gas,
+              step_factor, time_scale_s, goal_load_n, getters_per_block=2):
+        """Rebind a new test without reallocating C arenas; failure is atomic.
+
+        The new fast backend must own distinct mutable packed records. Do not
+        repack/mutate this object's old fast backend before reset succeeds.
+        """
+        if not self.handle.value:
+            raise ValueError("Cannot reset a closed resident Patch workspace")
+        if fast is self.fast or fast.packed is self.fast.packed:
+            raise ValueError("Reset requires independently owned new packed arrays")
+        self._bind(fast=fast, state=state, contact=contact, history=history, steps=steps,
+                   gas=gas, step_factor=step_factor, time_scale_s=time_scale_s,
+                   goal_load_n=goal_load_n, getters_per_block=getters_per_block, reset=True)
+
+    def _bind(self, *, fast, state, contact, history, steps, gas,
+              step_factor, time_scale_s, goal_load_n, getters_per_block, reset):
         inputs = fast.inputs
         if (not gas.fixed_pressure or not math.isfinite(goal_load_n) or goal_load_n > 0 or
                 inputs.get("target_x", 0.) != 0. or inputs.get("target_z", 0.) != 0. or
@@ -157,16 +183,17 @@ class ResidentPatch:
         dynamic = tuple(_vectors(values) for values in (state.positions, state.velocities, state.forces))
         if any(len(values) != 3 * fast.count for values in dynamic):
             raise ValueError("Complete resident Patch dynamic vectors required")
-        self.library, self.fast = library, fast
-        self.config, self.feedback = config, feedback
-        self.handle = ct.c_void_p()
-        self.view = View()
-        self.state = state
+        # Keep the old fast/config ownership graph intact until C accepts the
+        # new test. Neither failed validation nor incompatible capacity mutates it.
+        if reset:
+            self._check(self.library.dll.rf2_patch_reset(self.handle, ct.byref(config),
+                ct.byref(initial), *dynamic, _array(contact), packed.records), "reset")
+        else:
+            self._check(self.library.dll.rf2_patch_create(ct.byref(config), ct.byref(initial),
+                *dynamic, _array(contact), packed.records, ct.byref(self.handle)), "create")
+        self.fast, self.config, self.feedback, self.state = fast, config, feedback, state
         self.steps, self.getter_calls, self.refreshes = steps, 0, 0
-        self.recent_completion = None
-        self._error = 0
-        self._check(library.dll.rf2_patch_create(ct.byref(config), ct.byref(initial),
-            *dynamic, _array(contact), packed.records, ct.byref(self.handle)), "create")
+        self.recent_completion, self._error = None, 0
         try:
             self._read_view()
         except Exception:

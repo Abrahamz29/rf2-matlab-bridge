@@ -9,9 +9,11 @@ from time import monotonic
 from tyres.reconstruction.native_axisymmetric import NativeAxisymmetric
 from tyres.reconstruction.native_bulk import NativeHexForce
 from tyres.reconstruction.native_bulk_batch import NativeBulkBatch
-from tyres.reconstruction import qsa_patch_resident
+from tyres.reconstruction.native_structural_schedule import NativeStructuralSchedule
+from tyres.reconstruction import native_structural_schedule, qsa_patch_resident, qsa_structural_preparation_cache
 from tyres.reconstruction.qsa_automated import AdaptiveHistory
 from tyres.reconstruction.qsa_patch_resident import PatchWorkspaceLibrary, ResidentPatch
+from tyres.reconstruction.qsa_structural_preparation_cache import StructuralPreparationCache
 from tyres.reconstruction.qsa_structural_pipeline import StructuralPipeline
 from tyres.reconstruction.tgm_input import AXIS_KEYS, Assignment, load_tgm
 from tyres.tools.run_qsa_relaxation import write_checkpoint
@@ -25,6 +27,15 @@ from tyres.tools.tyre_build_checkpoint import finite_tree, restore, settings_dig
 CASE_LIMIT = 60000
 AXIS_BASELINE = ("234100", "353.15", "0")
 CONDITION_KEYS = ("gauge_pressure", "temperature", "rotation_squared")
+
+
+def grid_solver_identity(model, workspace):
+    return dict(schemaVersion=1, sourceSha256=model.sha256, sourceOnly=True,
+        nativeLibrarySha256=workspace.binary_sha256, gridBackendSha256=sha(__file__),
+        residentAdapterSha256=sha(qsa_patch_resident.__file__),
+        scheduleAdapterSha256=sha(native_structural_schedule.__file__),
+        preparationAdapterSha256=sha(qsa_structural_preparation_cache.__file__),
+        provenance=build_provenance("native", workspace.path))
 
 
 def source_grid(path):
@@ -124,10 +135,8 @@ def run_grid(request, *, checkpoint_dir, progress=None):
     model, conditions = source_grid(request["tgm"])
     library = Path(request["nativeLibrary"]).resolve(strict=True)
     workspace = PatchWorkspaceLibrary(library)
-    provenance = build_provenance("native", library)
-    identity = dict(schemaVersion=1, sourceSha256=model.sha256, sourceOnly=True,
-        nativeLibrarySha256=sha(library), gridBackendSha256=sha(__file__),
-        residentAdapterSha256=sha(qsa_patch_resident.__file__), provenance=provenance)
+    schedule = NativeStructuralSchedule(library)
+    identity = grid_solver_identity(model, workspace)
     base, mass = source_controls(model)
     resume = request.get("resumeCheckpoint")
     total_cases = 5 * len(conditions)
@@ -135,7 +144,8 @@ def run_grid(request, *, checkpoint_dir, progress=None):
     calibration = controls["calibration"] if controls else source_calibration(model, base)
     base["time_scale_s"] = calibration["timeScaleSeconds"]
     completed = controls["gridTests"] if controls else []
-    pipeline = StructuralPipeline(model, base, total_mass=mass, condition=conditions[0],
+    preparation = StructuralPreparationCache()
+    pipeline = StructuralPipeline(model, base, total_mass=mass, condition=conditions[0], prepare=preparation,
         adaptive_history=AdaptiveHistory(0, 0., 0., 0., 0), display_counter=0,
         rounding_policy="nearest_even", bulk_force_kernel=NativeHexForce(NATIVE / "rf2_bulk.dll"))
     steps = case_steps = 0
@@ -148,10 +158,13 @@ def run_grid(request, *, checkpoint_dir, progress=None):
     initial_steps = steps
     bulk = NativeBulkBatch(NATIVE / "rf2_bulk_batch.dll")
     trace = []
+    preparation_seconds = monotonic() - started
+    solver_seconds = observation_seconds = 0.
     while (len(completed) < total_cases and steps - initial_steps < max_steps and
             monotonic() - started < max_seconds):
         auto_test = len(completed)
         point, case = divmod(auto_test, 5)
+        prepare_started = monotonic()
         if not pipeline.initialized:
             pipeline.condition = conditions[point]
             pipeline.case_index = case
@@ -169,25 +182,20 @@ def run_grid(request, *, checkpoint_dir, progress=None):
             break
         if pipeline.symmetric:
             solver = NativeAxisymmetric(library, pipeline.prepared, pipeline.state, pipeline.contact)
-            while case_steps < limit:
-                count = min(limit - case_steps, 1000 - case_steps % 1000)
-                pipeline.history, metric = solver.advance(pipeline.history, count,
-                    step_factor=settings["step_factor"], time_scale=settings["time_scale_s"], total_mass=mass)
-                case_steps += count
-                if solver.completion_checked and metric.complete:
-                    pipeline.state, pipeline.contact = solver.get_state()
-                    pipeline.last_completion = metric
-                    observation = pipeline.observe(case)
-                if solver.completion_checked:
-                    pipeline.display_counter, _ = solver.apply_display(pipeline.display_counter)
-                    if metric.complete:
-                        break
-                    # The controller reads the two force getters after each
-                    # nonterminal display frame. The next step uses those forces.
-                    solver.refresh()
-                    solver.refresh()
-                if monotonic() - started >= max_seconds:
-                    break
+            solve_started = monotonic()
+            preparation_seconds += solve_started - prepare_started
+            stage = schedule.axis(solver, pipeline.history, step_factor=settings["step_factor"],
+                time_scale=settings["time_scale_s"], total_mass=mass, display_counter=pipeline.display_counter,
+                max_steps=limit-case_steps, max_seconds=max(1e-9, max_seconds-(solve_started-started)))
+            observe_started = monotonic()
+            solver_seconds += observe_started - solve_started
+            case_steps, metric = stage.steps, stage.metric
+            pipeline.history, pipeline.display_counter = stage.history, stage.display_counter
+            if stage.stopped == "converged_block":
+                pipeline.state, pipeline.contact = solver.get_state()
+                pipeline.last_completion = metric
+                observation = pipeline.observe(case)
+                schedule.finish_display(solver, stage)
             pipeline.state, pipeline.contact = solver.get_state()
         else:
             _, fast = bind_backend(pipeline, bulk)
@@ -195,16 +203,19 @@ def run_grid(request, *, checkpoint_dir, progress=None):
                     history=pipeline.history, steps=case_steps, gas=pipeline.prepared.gas,
                     step_factor=settings["step_factor"], time_scale_s=settings["time_scale_s"],
                     goal_load_n=settings["goal_load_n"], getters_per_block=2) as solver:
-                while case_steps < limit:
-                    block = solver.advance(min(100 - case_steps % 100, limit - case_steps))
-                    case_steps, metric = block.steps, block.completion
-                    if (metric and metric.complete) or monotonic() - started >= max_seconds:
-                        break
+                solve_started = monotonic()
+                preparation_seconds += solve_started - prepare_started
+                stage = schedule.workspace(solver, max_steps=limit-case_steps,
+                    max_seconds=max(1e-9, max_seconds-(solve_started-started)))
+                observe_started = monotonic()
+                solver_seconds += observe_started - solve_started
+                case_steps, metric = stage.steps, stage.last_metric
                 result = solver.materialize()
             pipeline.state, pipeline.contact, pipeline.history = result.state, result.contact, result.history
             if metric and metric.complete:
                 pipeline.last_completion = metric
                 observation = pipeline.observe(case)
+        observation_seconds += monotonic() - observe_started
         steps += case_steps - initial_case_steps
         boundary = 1000 if pipeline.symmetric else 100
         if case_steps % boundary == 0 and metric and metric.complete:
@@ -222,7 +233,7 @@ def run_grid(request, *, checkpoint_dir, progress=None):
         "structure_unconverged" if pipeline.initialized and case_steps == CASE_LIMIT else "bounded_partial")
     state = pipeline.state
     report = dict(schemaVersion=1, kind=request["kind"], status=status, runtimeReady=False,
-        engine="python_scheduler_resident_c_structure", axisymmetricEngine="native", fullStructuralEngine="resident",
+        engine="native_case_scheduler_resident_c_structure", axisymmetricEngine="native", fullStructuralEngine="resident",
         structuralController="native_display_phase_two_force_getters",
         sourceTgm=model.source, sourceSha256=model.sha256, nativeSolvedInputUsed=False,
         calibration=calibration, calibrationReused=controls is not None, provenance=identity,
@@ -234,10 +245,17 @@ def run_grid(request, *, checkpoint_dir, progress=None):
             velocities=vectors_sha(state.velocities), forces=vectors_sha(state.forces),
             ramp=state.ramp, damping=state.damping, adaptiveHistory=asdict(pipeline.history)),
         validationScope="Sport225 source-only structural grid with native controller cadence",
-        limitations=["Patch relaxation and model export are separate stages."])
+        limitations=["Patch relaxation and model export are separate stages."],
+        structuralPreparationCache=dict(hits=preparation.hits, misses=preparation.misses))
     report["computeSeconds"] = monotonic() - started
     if state is not None and steps:
+        checkpoint_started = monotonic()
         report["checkpointDirectory"] = _save_checkpoint(checkpoint_dir, identity=identity, base=base,
             pipeline=pipeline, calibration=calibration, completed=completed, steps=steps, case_steps=case_steps)
+        checkpoint_seconds = monotonic() - checkpoint_started
+    else:
+        checkpoint_seconds = 0.
+    report["structuralTiming"] = dict(setupSeconds=preparation_seconds, solverSeconds=solver_seconds,
+        observationSeconds=observation_seconds, checkpointSeconds=checkpoint_seconds)
     report["elapsedSeconds"] = monotonic() - started
     return report

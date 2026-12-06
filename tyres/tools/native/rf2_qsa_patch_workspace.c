@@ -7,8 +7,9 @@
 struct rf2_patch_workspace {
  rf2_patch_config config;
  rf2_patch_initial current;
- int count,error,complete;
- double *storage,*records;
+ int count,capacity_count,error,complete;
+ uint32_t capacity_cells;
+ double *storage,*records,*prepared;
  double *p,*v,*old,*next_p,*next_v,*next_f,*contact;
  double metric[5];
  int status[6];
@@ -21,19 +22,18 @@ static int patch_finite(const double *p,size_t n){
 }
 
 RF2_PATCH_API void rf2_patch_destroy(rf2_patch_workspace *w){
- if(w){free(w->storage);free(w->records);free(w);}
+ if(w){free(w->storage);free(w->records);free(w->prepared);free(w);}
 }
 
-RF2_PATCH_API int rf2_patch_create(const rf2_patch_config *c,
+static int patch_validate(const rf2_patch_config *c,
  const rf2_patch_initial *s,const double *p,const double *v,const double *f,
- const double *contact,const double *records,rf2_patch_workspace **out){
- if(!out)return -301;
- *out=NULL;
+ const double *contact,const double *records,int *count_out){
  if(!c||!s||c->N<2||c->L<2||c->S<4||(c->S&1)||
     c->N>INT_MAX/c->L||c->N*c->L>INT_MAX/c->S)return -301;
  int count=c->N*c->L*c->S;
  if(count>INT_MAX/3||(size_t)count>SIZE_MAX/(19*sizeof(double))||
     !c->cell_count||(size_t)c->cell_count>SIZE_MAX/(230*sizeof(double))||
+    (size_t)c->cell_count>SIZE_MAX/(RF2_HEX_PREPARED_CELL*sizeof(double))||
     c->stagnant_limit<0||(c->getters_per_block!=0&&c->getters_per_block!=2)||
     s->steps<0||!isfinite(c->cutoff)||!isfinite(c->fraction)||
     !isfinite(c->plane_offset)||!isfinite(c->inner_pressure)||
@@ -57,20 +57,86 @@ RF2_PATCH_API int rf2_patch_create(const rf2_patch_config *c,
  for(int i=0;i<8;i++)if(c->ends[i]>c->cell_count||
        (i&&c->ends[i]<c->ends[i-1]))return -301;
  if(c->ends[0]==0||c->ends[7]!=c->cell_count)return -301;
- rf2_patch_workspace *w=(rf2_patch_workspace*)calloc(1,sizeof(*w));
- if(!w)return -302;
- w->storage=(double*)malloc((size_t)count*19*sizeof(double));
- w->records=(double*)malloc(cells*230*sizeof(double));
- if(!w->storage||!w->records){rf2_patch_destroy(w);return -302;}
+ *count_out=count;return 0;
+}
+
+static void patch_initialize(rf2_patch_workspace *w,const rf2_patch_config *c,
+ const rf2_patch_initial *s,const double *p,const double *v,const double *f,
+ const double *contact,const double *records,int count){
+ size_t cells=c->cell_count,length=(size_t)count*3;
  w->config=*c;w->current=*s;w->count=count;
+ w->error=0;w->complete=0;
+ memset(w->metric,0,sizeof(w->metric));memset(w->status,0,sizeof(w->status));
+ /* Advance swaps these pointers. Always restore the original layout before
+    loading the next test, including after an odd number of integrated steps. */
  w->p=w->storage;w->v=w->p+length;w->old=w->v+length;
  w->next_p=w->old+length;w->next_v=w->next_p+length;
  w->next_f=w->next_v+length;w->contact=w->next_f+length;
  memcpy(w->p,p,length*sizeof(double));memcpy(w->v,v,length*sizeof(double));
  memcpy(w->old,f,length*sizeof(double));memcpy(w->contact,contact,(size_t)count*sizeof(double));
  memcpy(w->records,records,cells*230*sizeof(double));
+ for(size_t cell=0;cell<cells;cell++)
+  rf2_hex_prepare(c->reference+24*cell,c->scales[cell],records+230*cell,
+                 w->prepared+RF2_HEX_PREPARED_CELL*cell);
  w->status[0]=s->steps;w->status[4]=(int)s->step_counter;
+}
+
+RF2_PATCH_API int rf2_patch_create(const rf2_patch_config *c,
+ const rf2_patch_initial *s,const double *p,const double *v,const double *f,
+ const double *contact,const double *records,rf2_patch_workspace **out){
+ if(!out)return -301;
+ *out=NULL;
+ int count=0,code=patch_validate(c,s,p,v,f,contact,records,&count);
+ if(code)return code;
+ size_t cells=c->cell_count;
+ rf2_patch_workspace *w=(rf2_patch_workspace*)calloc(1,sizeof(*w));
+ if(!w)return -302;
+ w->storage=(double*)malloc((size_t)count*19*sizeof(double));
+ w->records=(double*)malloc(cells*230*sizeof(double));
+ w->prepared=(double*)malloc(cells*RF2_HEX_PREPARED_CELL*sizeof(double));
+ if(!w->storage||!w->records||!w->prepared){rf2_patch_destroy(w);return -302;}
+ w->capacity_count=count;w->capacity_cells=c->cell_count;
+ patch_initialize(w,c,s,p,v,f,contact,records,count);
  *out=w;return 0;
+}
+
+static int patch_overlap(const void *p,size_t bytes,const void *base,size_t extent){
+ uintptr_t a=(uintptr_t)p,b=(uintptr_t)base;
+ return a>=b ? a-b<extent : b-a<bytes;
+}
+
+static int patch_owned(const rf2_patch_workspace *w,const void *p,size_t bytes){
+ return patch_overlap(p,bytes,w->storage,(size_t)w->capacity_count*19*sizeof(double))||
+        patch_overlap(p,bytes,w->records,(size_t)w->capacity_cells*230*sizeof(double))||
+        patch_overlap(p,bytes,w->prepared,(size_t)w->capacity_cells*RF2_HEX_PREPARED_CELL*sizeof(double));
+}
+
+RF2_PATCH_API int rf2_patch_reset(rf2_patch_workspace *w,const rf2_patch_config *c,
+ const rf2_patch_initial *s,const double *p,const double *v,const double *f,
+ const double *contact,const double *records){
+ if(!w)return -301;
+ /* Reject incompatible dimensions before traversing caller arrays. No part of
+    the previous test changes until all validation and alias checks pass. */
+ if(!c||!s||c->N<2||c->L<2||c->S<4||(c->S&1)||
+    c->N>INT_MAX/c->L||c->N*c->L>INT_MAX/c->S)return -301;
+ if(c->N*c->L*c->S>w->capacity_count||c->cell_count>w->capacity_cells)return -305;
+ int count=0,code=patch_validate(c,s,p,v,f,contact,records,&count);
+ if(code)return code;
+ size_t cells=c->cell_count,n=(size_t)count;
+ if(patch_owned(w,c,sizeof(*c))||patch_owned(w,s,sizeof(*s))||
+    patch_owned(w,p,n*3*sizeof(double))||patch_owned(w,v,n*3*sizeof(double))||
+    patch_owned(w,f,n*3*sizeof(double))||patch_owned(w,contact,n*sizeof(double))||
+    patch_owned(w,records,cells*230*sizeof(double))||
+    patch_owned(w,c->m,n*sizeof(double))||patch_owned(w,c->g,(size_t)c->N*sizeof(double))||
+    patch_owned(w,c->indices,cells*8*sizeof(uint32_t))||
+    patch_owned(w,c->reference,cells*24*sizeof(double))||
+    patch_owned(w,c->scales,cells*sizeof(double))||patch_owned(w,c->maps,cells*120*sizeof(double))||
+    patch_owned(w,c->ends,8*sizeof(uint32_t))||patch_owned(w,c->links,(size_t)c->N*32*sizeof(double))||
+    patch_owned(w,c->anchor_targets,n*3*sizeof(double))||
+    patch_owned(w,c->anchor_k,(size_t)c->N*sizeof(double))||
+    patch_owned(w,c->plane_k,(size_t)c->N*sizeof(double)))return -305;
+ patch_initialize(w,c,s,p,v,f,contact,records,count);
+ return 0;
 }
 
 RF2_PATCH_API int rf2_patch_advance(rf2_patch_workspace *w,int max_steps){
@@ -103,10 +169,10 @@ RF2_PATCH_API int rf2_patch_advance(rf2_patch_workspace *w,int max_steps){
  for(int iteration=0;iteration<max_steps;iteration++){
   step_counter=(step_counter+1)&0xffffffffu;
   int refresh=(step_counter&31u)==0u;
-  code=rf2_qsa_fast_force(N,L,S,p,v,m,g,cutoff,edge,fraction,loads,
+  code=rf2_qsa_fast_force_impl(N,L,S,p,v,m,g,cutoff,edge,fraction,loads,
        cell_count,indices,reference,scales,records,maps,ends,links,
        anchor_targets,anchor_k,plane_k,normal,plane_offset,
-       inner_pressure,outer_pressure,refresh,next_f,contact,reciprocals);
+       inner_pressure,outer_pressure,refresh,next_f,contact,reciprocals,w->prepared);
   if(code)break;
   refreshes+=refresh;
   code=rf2_qsa_fast_relax(count,p,v,old,next_f,m,step_factor,time_scale,
@@ -151,10 +217,10 @@ RF2_PATCH_API int rf2_patch_advance(rf2_patch_workspace *w,int max_steps){
    boundary_progress=progress;
    if(complete)break;
    for(int getter=0;getter<getters_per_block;getter++){
-    code=rf2_qsa_fast_force(N,L,S,p,v,m,g,cutoff,edge,fraction,loads,
+    code=rf2_qsa_fast_force_impl(N,L,S,p,v,m,g,cutoff,edge,fraction,loads,
          cell_count,indices,reference,scales,records,maps,ends,links,
          anchor_targets,anchor_k,plane_k,normal,plane_offset,
-         inner_pressure,outer_pressure,0,next_f,contact,reciprocals);
+         inner_pressure,outer_pressure,0,next_f,contact,reciprocals,w->prepared);
     if(code)break;
     swap=old;old=next_f;next_f=swap;getters++;
    }

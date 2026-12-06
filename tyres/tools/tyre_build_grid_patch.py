@@ -25,13 +25,13 @@ from tyres.reconstruction.qsa_multipoint import (
 from tyres.reconstruction.qsa_native_crt_atan import load_atan_table
 from tyres.reconstruction.qsa_native_crt_atan_small import atan2_observed
 from tyres.reconstruction.qsa_patch_case_producer import SolvedPatchTest
-from tyres.reconstruction.qsa_patch_resident import PatchWorkspaceLibrary, advance_prepared_resident
+from tyres.reconstruction.qsa_patch_resident import PatchWorkspaceLibrary
 from tyres.reconstruction.qsa_patch_source_setup import prepare_patch_source_test
 from tyres.reconstruction.qsa_patch_source_setup_v2 import prepare_fixed_force_patch_source_test
 from tyres.reconstruction.qsa_patch_warm_start_v1 import PatchPositionCache, select_patch_start_positions
 from tyres.tools import tyre_build_grid
 from tyres.tools.patch_contact_checkpoint_v6 import load, save
-from tyres.tools.tyre_build_backend import NATIVE, build_provenance, sha, source_controls, vectors_sha
+from tyres.tools.tyre_build_backend import NATIVE, sha, source_controls, vectors_sha
 from tyres.tools.tyre_build_checkpoint import settings_digest
 from tyres.tools.tyre_build_cli import write_report
 from tyres.tools.tyre_build_patch_observation import PE, PE_SHA, observe
@@ -69,10 +69,7 @@ def admit_structure(structural_result, library):
     workspace = PatchWorkspaceLibrary(library)
     model, conditions = tyre_build_grid.source_grid(report["sourceTgm"])
     provenance = report["provenance"]
-    expected = dict(schemaVersion=1, sourceSha256=model.sha256, sourceOnly=True,
-        nativeLibrarySha256=workspace.binary_sha256, gridBackendSha256=sha(tyre_build_grid.__file__),
-        residentAdapterSha256=sha(ROOT / "tyres/reconstruction/qsa_patch_resident.py"),
-        provenance=build_provenance("native", workspace.path))
+    expected = tyre_build_grid.grid_solver_identity(model, workspace)
     count = 5 * len(conditions)
     if (provenance != expected or report["sourceSha256"] != model.sha256
             or report["pointCount"] != len(conditions) or report["currentTestIndex"] != count
@@ -111,7 +108,8 @@ def admit_structure(structural_result, library):
     grid = MultipointQsaGrid(model, points)
     if sha(PE) != PE_SHA:
         raise ValueError("The verified atan table executable is required for Patch observations")
-    files = ("tyres/tools/tyre_build_grid_patch.py", "tyres/tools/tyre_build_patch_observation.py",
+    files = ("tyres/tools/tyre_build_grid_patch.py", "tyres/tools/tyre_build_grid_patch_resident.py",
+             "tyres/tools/tyre_build_patch_observation.py",
              "tyres/tools/patch_contact_checkpoint_v6.py", "tyres/reconstruction/qsa_multipoint.py",
              "tyres/reconstruction/qsa_patch_warm_start_v1.py", "tyres/reconstruction/qsa_patch_test_record.py",
              "tyres/reconstruction/qsa_patch_source_setup.py", "tyres/reconstruction/qsa_patch_source_setup_v2.py",
@@ -222,47 +220,36 @@ def _prepare_contact(source, previous):
 
 
 def run_grid_patch(*, structural_result, out, library, previous_report=None, resume=None,
-                   max_steps=10000, max_seconds=120.):
-    """Run one native-order test and save its V6 checkpoint and result report.
-
-    Resume accepts the incomplete result report or its checkpoint directory.
-    The per-call limits follow the resident solver: 1..60000 steps and
-    1..7200 seconds.
-    """
+                   max_steps=10000, max_seconds=120., session=None):
+    """Run one native-order test and save its V6 checkpoint and result report."""
     started = monotonic()
-    source = admit_structure(structural_result, library)
-    retained = None
-    if resume is not None:
-        resume_path = Path(resume).resolve(strict=True)
-        resume_is_checkpoint = resume_path.is_dir()
-        report_path = resume_path.parent / "result.json" if resume_is_checkpoint else resume_path
-        retained = _read_test(report_path, source, terminal=False)
-        if resume_is_checkpoint and retained[2] != resume_path:
-            raise ValueError("Partial Patch report points to a different checkpoint")
-    if retained is not None:
-        previous = retained[1]["provenance"]["previous"]
-        if previous_report is not None and (previous is None or
-                Path(previous_report).resolve(strict=True) != Path(previous["report"])):
-            raise ValueError("Explicit predecessor differs from the partial Patch report")
-        previous = _linked_terminal(previous, source) if previous is not None else None
-    else:
-        previous = _read_test(previous_report, source, terminal=True) if previous_report is not None else None
-    prepared, settings, sweep, state, history, provenance, position_proof = _prepare_contact(source, previous)
+    if session is None:
+        from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
+        with ResidentGridPatch(structural_result, library) as session:
+            return _run_resident_patch(session, out, previous_report, resume, max_steps, max_seconds, started)
+    if (session.source.identity["structuralResultSha256"] != sha(Path(structural_result))
+            or session.source.workspace.path != Path(library).resolve(strict=True)):
+        raise ValueError("The resident Patch session belongs to a different grid result or library")
+    return _run_resident_patch(session, out, previous_report, resume, max_steps, max_seconds, started)
+
+
+def _run_resident_patch(session, out, previous_report, resume, max_steps, max_seconds, started):
+    out = Path(out).resolve()
+    if out.exists():
+        raise FileExistsError(out)
+    admitted = session.prepare(previous_report=previous_report, resume=resume)
+    prepared, settings, sweep = admitted.prepared, admitted.settings, admitted.sweep
+    provenance = admitted.provenance
     ordinal = provenance["ordinal"]
     case, test = divmod(ordinal, 10)
-    contact, steps, previous_getters = prepared.plane_magnitudes, 0, 0
-    if retained is not None:
-        state, contact, history, steps = load(retained[2], prepared.state, expected_provenance=provenance)
-        if steps >= STEPS_PER_TEST:
-            raise ValueError("The unconverged Patch test reached its step limit")
-        previous_getters = retained[1]["totalGetterCalls"]
-    inputs = {**prepared.assembly_inputs, "bulk_batch_kernel": NativeBulkBatch(NATIVE / "rf2_bulk_batch.dll")}
-    fast = FastQsaBackend(NATIVE / "rf2_qsa_fast.dll", state=state, assembly_inputs=inputs)
-    progress = advance_prepared_resident(source.workspace, fast=fast, state=state,
-        contact=contact, history=history, steps=steps, gas=prepared.gas,
-        step_factor=settings["step_factor"], time_scale_s=settings["time_scale_s"],
-        goal_load_n=settings["goal_load_n"], max_steps=max_steps, max_seconds=max_seconds)
-    out = Path(out).resolve()
+    session.open_test(admitted)
+    solver_start = monotonic()
+    try:
+        progress = session.advance(max_steps=max_steps, max_seconds=max_seconds)
+        total_getters = session.total_getter_calls
+    finally:
+        session.close_test()
+    checkpoint_start = monotonic()
     out.mkdir(parents=True, exist_ok=False)
     folder = out / "state.checkpoint"
     save(folder, progress, provenance=provenance)
@@ -271,18 +258,19 @@ def run_grid_patch(*, structural_result, out, library, previous_report=None, res
         ordinal=ordinal, case=case, test=test, complete=complete, stopped=progress.stopped,
         status="patch_test_complete" if complete else (
             "patch_test_unconverged" if progress.steps == STEPS_PER_TEST else "bounded_partial"),
-        patchSteps=progress.steps, invocationSteps=progress.steps - steps,
+        patchSteps=progress.steps, invocationSteps=progress.steps - admitted.steps,
         completion=asdict(progress.completion) if progress.completion is not None else None,
         adaptiveHistory=asdict(progress.history), getterCalls=progress.getter_calls,
-        totalGetterCalls=previous_getters + progress.getter_calls, stateCheckpoint=str(folder),
+        totalGetterCalls=total_getters, stateCheckpoint=str(folder),
         checkpointManifestSha256=sha(folder / "manifest.json"), provenance=provenance,
-        resumedFromManifestSha256=retained[1]["checkpointManifestSha256"] if retained is not None else None,
-        positionSelection=position_proof, planeOffsetM=settings["plane_offset"],
+        resumedFromManifestSha256=admitted.resumed_manifest_sha256,
+        positionSelection=admitted.position_proof, planeOffsetM=settings["plane_offset"],
         nominalDeflectionStepM=sweep["nominal_deflection_step_m"], runtimeReady=False)
+    observation_start = monotonic()
     if complete:
         angles = load_atan_table(PE)
         actual = progress.state
-        record, completion = observe(source.grid.model, prepared, settings, sweep,
+        record, completion = observe(session.source.grid.model, prepared, settings, sweep,
             dict(positions=actual.positions, masses=actual.masses, patch_force=actual.patch_force,
                  plane_offset=actual.plane_offset, target_x=settings["target_x"], target_z=settings["target_z"]),
             dict(contact=progress.contact), report, atan2_fn=lambda y, x: atan2_observed(y, x, angles))
@@ -290,7 +278,10 @@ def run_grid_patch(*, structural_result, out, library, previous_report=None, res
         write_report(observed, dict(ordinal=ordinal, checkpointManifestSha256=report["checkpointManifestSha256"],
                                    record=asdict(record), completion=asdict(completion)))
         report["observationSha256"] = sha(observed)
-    report["elapsedSeconds"] = monotonic() - started
+    finished = monotonic()
+    report["elapsedSeconds"] = finished - started
+    report["timing"] = dict(setupSeconds=solver_start - started, solverSeconds=checkpoint_start - solver_start,
+        checkpointSeconds=observation_start - checkpoint_start, observationSeconds=finished - observation_start)
     write_report(out / "result.json", report)
     return report
 

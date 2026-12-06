@@ -139,6 +139,10 @@ end
 if isfield(model,'structuralController')
     bericht.structuralController = model.structuralController;
 end
+for diagnostic = {'structuralTiming','structuralPreparationCache','patchTiming','patchWorkspace','patchInvocationSteps'}
+    field = diagnostic{1};
+    if isfield(model,field), bericht.(field) = model.(field); end
+end
 if fullBuild
     bericht.completedPatchTestCount = model.completedPatchTestCount;
     bericht.fullBuildSeconds = model.fullBuildSeconds;
