@@ -11,7 +11,9 @@ from scipy.sparse.linalg import LinearOperator, gmres
 
 from tyres.reconstruction.native_axisymmetric import NativeAxisymmetric
 from tyres.reconstruction.qsa_patch_resident import ResidentPatch
-from tyres.tools.tyre_build_backend import sha, source_calibration
+from tyres.reconstruction.qsa_structural_preparation_cache import StructuralPreparationCache
+from tyres.tools.tyre_build_structure_mesh import load_source_preparation
+from tyres.tools.tyre_build_backend import bind_backend, sha, source_calibration
 
 
 def _time_left(deadline):
@@ -70,7 +72,8 @@ class StaticResidual:
 
     def jacobian(self, x, f):
         # Coupling is local across adjacent profile nodes for all mechanical
-        # terms. Case 2's global torque normalization is treated explicitly.
+        # terms. Global torque normalization is sampled in the physical residual,
+        # so the colored band is an approximate Newton derivative for those loads.
         delta = 1.0e-8
         n = len(x)
         bw = 2 * self.stride - 1
@@ -184,6 +187,8 @@ class PhysicalResidual:
 class FourierTangent:
     def __init__(self, model, x):
         self.S, self.N, self.L = model.S, model.N, model.L
+        if self.S < 5:
+            raise ValueError("Fourier tangent requires five distinct circumferential stencil sectors")
         self.w = 3 * self.L
         self.n = self.w * self.N
         self.bw = 2 * self.w - 1
@@ -258,9 +263,11 @@ class FourierTangent:
 
 
 class StructureEquilibrium:
-    calibrate = staticmethod(source_calibration)
-
-    def __init__(self):
+    def __init__(self, *, retry_reduced_ramp=False):
+        if type(retry_reduced_ramp) is not bool:
+            raise ValueError("The reduced-ramp confirmation option must be boolean")
+        self.retry_reduced_ramp = retry_reduced_ramp
+        self.source = None
         self.point = None
         self.unloaded = self.unloaded_mesh = self.tangent = None
         self.identity = dict(
@@ -273,6 +280,30 @@ class StructureEquilibrium:
             fullGateSteps=100,
             fallback="native_controller_from_original_start",
         )
+        if retry_reduced_ramp:
+            self.identity["experimentalReducedRampConfirmation"] = dict(
+                retrySteps=100, maximumGateSteps=200, requiresNativeRampDecrease=True)
+
+    def configure_source(self, core):
+        self.source = load_source_preparation(core)
+        self.identity.pop("sourcePreparation", None)
+        if self.source is not None:
+            self.identity["sourcePreparation"] = self.source.identity
+
+    def calibrate(self, model, base):
+        if self.source is None:
+            return source_calibration(model, base)
+        return self.source.calibrate(model, base)
+
+    def preparation_cache(self, max_templates):
+        if self.source is None:
+            return StructuralPreparationCache(max_templates)
+        return self.source.cache(max_templates)
+
+    def bind_backend(self, pipeline, bulk):
+        if self.source is None:
+            return bind_backend(pipeline, bulk)
+        return self.source.bind(pipeline, bulk)
 
     def try_axis(
         self, point, case, pipeline, schedule, library, options, stats, *, deadline
@@ -295,10 +326,11 @@ class StructureEquilibrium:
         stats,
         *,
         deadline,
+        max_steps=100,
     ):
         return self._attempt(
             self.full,
-            (point, resident, workspace, bind_options, schedule, workers),
+            (point, resident, workspace, bind_options, schedule, workers, max_steps),
             stats,
             deadline,
         )
@@ -383,9 +415,12 @@ class StructureEquilibrium:
         bind_options,
         schedule,
         workers,
+        max_steps,
         stats,
         deadline,
     ):
+        if type(max_steps) is not int or max_steps < 100:
+            raise ValueError("Insufficient step budget for a full native confirmation")
         if point != self.point or self.unloaded_mesh is None:
             raise ValueError("No certified unloaded seed in this invocation")
         model = PhysicalResidual(resident, deadline)
@@ -449,18 +484,36 @@ class StructureEquilibrium:
         # The candidate owns a second workspace. The ordinary solver and its
         # initial records remain available until the candidate gate succeeds.
         with ResidentPatch(workspace, **bind_options) as trial:
-            for dest, array in (
-                (trial.view.positions, x),
-                (trial.view.velocities, model.v),
-                (trial.view.forces, force),
-                (trial.view.contact, model.contact),
-                (trial.view.records, model.records),
-            ):
-                ct.memmove(dest, array.ctypes.data, array.nbytes)
+            def apply_static_candidate():
+                # The native block swaps its active buffers. Read its current
+                # view on every application and preserve all regulator state.
+                for dest, array in (
+                    (trial.view.positions, x),
+                    (trial.view.velocities, model.v),
+                    (trial.view.forces, force),
+                    (trial.view.contact, model.contact),
+                    (trial.view.records, model.records),
+                ):
+                    ct.memmove(dest, array.ctypes.data, array.nbytes)
+
+            apply_static_candidate()
             trial.set_worker_count(workers)
+            expected_steps = 100
             gate = schedule.workspace(
                 trial, max_steps=100, max_seconds=_time_left(deadline)
             )
+            if self.retry_reduced_ramp:
+                first = gate.last_metric
+                initial_ramp = bind_options["state"].ramp
+                native_ramp = trial.view.control[0]
+                stats.update(firstGateSteps=gate.steps, firstGateResidualN=None if first is None else first.combined_error,
+                             initialRamp=initial_ramp, rampAfterFirstGate=native_ramp, retryGateSteps=0)
+                if (max_steps >= 200 and gate.steps == 100 and gate.stopped == "step_limit"
+                        and first is not None and not first.complete and 0. < native_ramp < initial_ramp):
+                    apply_static_candidate()
+                    gate = schedule.workspace(trial, max_steps=100, max_seconds=_time_left(deadline))
+                    expected_steps = 200
+                    stats.update(retryGateSteps=gate.steps-100, rampAfterRetry=trial.view.control[0])
             metric = gate.last_metric
             stats.update(
                 gateSteps=gate.steps,
@@ -468,11 +521,11 @@ class StructureEquilibrium:
             )
             if (
                 gate.stopped != "converged_block"
-                or gate.steps != 100
+                or gate.steps != expected_steps
                 or not metric
                 or not metric.complete
             ):
                 raise ValueError(
-                    "Original 100-step full-grid controller declined the candidate"
+                    "Original full-grid controller declined the candidate"
                 )
             return gate, trial.materialize()

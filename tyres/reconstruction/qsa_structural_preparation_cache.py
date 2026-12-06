@@ -27,10 +27,11 @@ class StructuralPreparationCache:
     zero-force dynamic state. Resident solvers own their mutable rotations.
     """
 
-    def __init__(self, max_templates=2):
+    def __init__(self, max_templates=2, *, prepare_template=None):
         if type(max_templates) is not int or max_templates < 1:
             raise ValueError("Positive structural preparation cache size required")
         self.max_templates = max_templates
+        self._prepare_template = prepare_template
         self._templates = OrderedDict()
         self._model = None
         self.hits = self.misses = 0
@@ -61,7 +62,8 @@ class StructuralPreparationCache:
         template = self._templates.get(key)
         if template is None:
             self.misses += 1
-            template = prepare_structural_test(model, settings, axisymmetric=axisymmetric)
+            prepare = self._prepare_template or prepare_structural_test
+            template = prepare(model, settings, axisymmetric=axisymmetric)
             self._templates[key] = template
             if len(self._templates) > self.max_templates:
                 self._templates.popitem(last=False)

@@ -15,25 +15,37 @@ from tyres.reconstruction.qsa_automated import AdaptiveHistory
 from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS, PatchWorkspaceLibrary, ResidentPatch
 from tyres.reconstruction.qsa_structural_preparation_cache import StructuralPreparationCache
 from tyres.reconstruction.qsa_structural_pipeline import StructuralPipeline
-from tyres.reconstruction.tgm_input import AXIS_KEYS, Assignment, load_tgm
+from tyres.reconstruction.tgm_input import AXIS_KEYS, load_tgm
 from tyres.tools.run_qsa_relaxation import write_checkpoint
 from tyres.tools.tyre_build_backend import (
-    CONSTRUCTION_SHA, NATIVE, bind_backend, build_provenance, construction_sha,
+    NATIVE, admit_source_model, bind_backend, build_provenance,
     prepare_case0_entry, sha, source_calibration, source_controls, vectors_sha,
 )
 from tyres.tools.tyre_build_checkpoint import finite_tree, restore, settings_digest
+from tyres.tools.tyre_build_provenance import matches_structure_provenance
 
 
 CASE_LIMIT = 60000
-AXIS_BASELINE = ("234100", "353.15", "0")
 CONDITION_KEYS = ("gauge_pressure", "temperature", "rotation_squared")
-_REFERENCE_GRID_BACKENDS = frozenset({
+_PRE_GENERIC_GRID = frozenset({
     "d6bb69531aeba4ab25ea6cee3629958809fb2da512dc62964c6618c67690ffbd",
     "5d8c538cb92c0611c30f330b26c6ce6b685ff39c27ef78d83b598a54001e8aae",
+    "1f4ccb7ff7108ca833a487eda317b61684fd0d0e0c03c31717ccf55b045b7d55",
+    "848c1cf081e94bd11fe133827ace5cf1380c9e38870d533e2404a520d7b0c3b9",
+})
+_PRE_GENERIC_PREPARATION = frozenset({
+    "291cc6ec1fb3670fe8cda7157d2bae468335b705d49c6d33ee0b75a34ffdff35",
+    "c3c3bb59edcfb65989f03870d74194421571ceeb753d5a6253790639c6374112",
+})
+_PRE_GENERIC_EQUILIBRIUM = frozenset({
+    "e64d2e3983c8d233f96ab8690400b64ca3b6e80523a67ee2ffd6f1db3fcc2773",
+    "f6d8d0a1f48ed44b775b7f56af0e06d4d415511e42710b23c09abf2ee65f6107",
+    # Formatting-only precursor used for the published 7:12 benchmark.
+    "baaee248f11ee0fbd4c642cc97374f610183a207ea297d664e2bde2eb17dd35c",
 })
 
 
-def grid_solver_identity(model, workspace, accelerator=None):
+def grid_solver_identity(model, workspace, accelerator=None, *, source_preparation=None):
     identity = dict(schemaVersion=1, sourceSha256=model.sha256, sourceOnly=True,
         nativeLibrarySha256=workspace.binary_sha256, gridBackendSha256=sha(__file__),
         residentAdapterSha256=sha(qsa_patch_resident.__file__),
@@ -41,43 +53,41 @@ def grid_solver_identity(model, workspace, accelerator=None):
         preparationAdapterSha256=sha(qsa_structural_preparation_cache.__file__),
         provenance=build_provenance("native", workspace.path))
     if accelerator is not None:
+        accelerator.configure_source(workspace.path)
         identity["structuralEquilibrium"] = accelerator.identity
+    if source_preparation is not None:
+        identity["structuralSourcePreparation"] = source_preparation.identity
     return identity
 
 
 def matches_solver_identity(actual, expected):
     if actual == expected:
         return True
-    if not isinstance(actual, dict) or "structuralEquilibrium" in expected:
+    if not isinstance(actual, dict):
         return False
-    previous = actual.get("gridBackendSha256")
-    return (isinstance(previous, str) and previous in _REFERENCE_GRID_BACKENDS
-            and actual == dict(expected, gridBackendSha256=previous))
+    backend = actual.get("gridBackendSha256")
+    preparation = actual.get("preparationAdapterSha256")
+    provenance = actual.get("provenance")
+    if (not isinstance(backend, str) or backend not in _PRE_GENERIC_GRID or
+            not isinstance(preparation, str) or preparation not in _PRE_GENERIC_PREPARATION or
+            not matches_structure_provenance(provenance, expected["provenance"])):
+        return False
+    previous = dict(expected, gridBackendSha256=backend, preparationAdapterSha256=preparation,
+                    provenance=provenance)
+    if "structuralEquilibrium" in expected:
+        equilibrium = actual.get("structuralEquilibrium")
+        solver = equilibrium.get("solverSha256") if isinstance(equilibrium, dict) else None
+        if not isinstance(solver, str) or solver not in _PRE_GENERIC_EQUILIBRIUM:
+            return False
+        archived_solver = dict(expected["structuralEquilibrium"], solverSha256=solver)
+        archived_solver.pop("sourcePreparation", None)
+        previous["structuralEquilibrium"] = archived_solver
+    return actual == previous
 
 
 def source_grid(path):
-    model = load_tgm(path).require_valid()
-    sections = []
-    for section in model.sections:
-        if section.name in ("LookupData", "LookupV2", "PatchV1"):
-            continue
-        if section.name == "QuasiStaticAnalysis":
-            assignments = []
-            seen = set()
-            for entry in section.assignments:
-                if entry.key not in AXIS_KEYS:
-                    assignments.append(entry)
-                elif entry.key not in seen:
-                    value = AXIS_BASELINE[AXIS_KEYS.index(entry.key)]
-                    assignments.append(Assignment(entry.line, entry.key, value))
-                    seen.add(entry.key)
-            section = replace(section, assignments=tuple(assignments))
-        sections.append(section)
-    if construction_sha(replace(model, sections=tuple(sections))) != CONSTRUCTION_SHA:
-        raise ValueError("The structural grid currently admits only the Sport225 construction")
+    model = admit_source_model(load_tgm(path))
     axes = tuple(model.axes[key] for key in AXIS_KEYS)
-    if axes[0][0] <= -101325 or axes[1][0] <= 0 or axes[2][0] < 0:
-        raise ValueError("Invalid pressure, temperature or squared rotation axis")
     return model, tuple(dict(zip(CONDITION_KEYS, condition)) for condition in product(*axes))
 
 
@@ -139,7 +149,7 @@ def _save_checkpoint(folder, *, identity, base, pipeline, calibration, completed
     return str(folder.resolve())
 
 
-def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None):
+def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source_preparation=None):
     started = monotonic()
     if request.get("kind") != "qsa_grid_structure" or set(request) - {
             "kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds", "resumeCheckpoint", "structureWorkers"}:
@@ -157,18 +167,28 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None):
     library = Path(request["nativeLibrary"]).resolve(strict=True)
     workspace = PatchWorkspaceLibrary(library)
     schedule = NativeStructuralSchedule(library)
-    identity = grid_solver_identity(model, workspace, accelerator)
+    if accelerator is not None and source_preparation is not None:
+        raise ValueError("An equilibrium experiment owns its source preparation")
+    identity = grid_solver_identity(model, workspace, accelerator, source_preparation=source_preparation)
     base, mass = source_controls(model)
     resume = request.get("resumeCheckpoint")
     total_cases = 5 * len(conditions)
     controls, parent = _read_resume(resume, identity=identity, base=base, total_cases=total_cases,
-                                    allow_legacy=accelerator is None) if resume else (None, None)
-    calibrate_source = accelerator.calibrate if accelerator is not None else source_calibration
+                                    allow_legacy=True) if resume else (None, None)
+    native_preparation = source_preparation or accelerator
+    calibrate_source = native_preparation.calibrate if native_preparation is not None else source_calibration
     calibration = controls["calibration"] if controls else calibrate_source(model, base)
     base["time_scale_s"] = calibration["timeScaleSeconds"]
     completed = controls["gridTests"] if controls else []
-    preparation = (StructuralPreparationCache() if accelerator is None else
-                   StructuralPreparationCache(max_templates=min(4, 2 * len({c["temperature"] for c in conditions}))))
+    if accelerator is not None:
+        preparation = accelerator.preparation_cache(min(4, 2 * len({c["temperature"] for c in conditions})))
+        bind_structure = accelerator.bind_backend
+    elif source_preparation is not None:
+        preparation = source_preparation.cache(min(4, 2 * len({c["temperature"] for c in conditions})))
+        bind_structure = source_preparation.bind
+    else:
+        preparation = StructuralPreparationCache()
+        bind_structure = bind_backend
     pipeline = StructuralPipeline(model, base, total_mass=mass, condition=conditions[0], prepare=preparation,
         adaptive_history=AdaptiveHistory(0, 0., 0., 0., 0), display_counter=0,
         rounding_policy="nearest_even", bulk_force_kernel=NativeHexForce(NATIVE / "rf2_bulk.dll"))
@@ -236,7 +256,7 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None):
                 schedule.finish_display(solver, stage)
             pipeline.state, pipeline.contact = solver.get_state()
         else:
-            _, fast = bind_backend(pipeline, bulk)
+            _, fast = bind_structure(pipeline, bulk)
             binding = dict(fast=fast, state=pipeline.state, contact=pipeline.contact,
                     history=pipeline.history, steps=case_steps, gas=pipeline.prepared.gas,
                     step_factor=settings["step_factor"], time_scale_s=settings["time_scale_s"],
@@ -246,7 +266,7 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None):
                 solve_started = monotonic()
                 preparation_seconds += solve_started - prepare_started
                 candidate = accelerator.try_full(point, solver, workspace, binding, schedule, workers, trial,
-                    deadline=started + max_seconds) if can_try else None
+                    deadline=started + max_seconds, max_steps=limit-case_steps) if can_try else None
                 if candidate is None:
                     stage = schedule.workspace(solver, max_steps=limit-case_steps,
                         max_seconds=max(1e-9, max_seconds - ((monotonic() if can_try else solve_started) - started)))
@@ -293,7 +313,7 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None):
         stateDigest=None if state is None else dict(positions=vectors_sha(state.positions),
             velocities=vectors_sha(state.velocities), forces=vectors_sha(state.forces),
             ramp=state.ramp, damping=state.damping, adaptiveHistory=asdict(pipeline.history)),
-        validationScope="Sport225 source-only structural grid with native controller cadence",
+        validationScope="Source-only TGM structural grid with native controller cadence",
         limitations=["Patch relaxation and model export are separate stages."],
         structureWorkers=workers,
         structuralPreparationCache=dict(hits=preparation.hits, misses=preparation.misses))

@@ -83,7 +83,7 @@ def build_full(request, *, job):
                          calculatedTgmSha256=output['calculated_sha256'],
                          lookupDiagnostic=output['diagnostic_only'], runtimeReady=output['runtime_ready'])
         value['limitations'] = [
-            'This full-build path admits the Sport225 singleton source construction.',
+            'A singleton build produces a diagnostic TGM for a one-point QSA grid.',
             'A singleton volume blend can produce a diagnostic TGM with nonfinite LookupV2 entries.',
             'The R1 transient test engine admits its verified BFGoodrich R1 input.',
         ]

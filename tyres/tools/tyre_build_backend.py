@@ -18,14 +18,14 @@ from time import monotonic
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tyres/tools')]
-from tyres.reconstruction.tgm_input import load_tgm
+from tyres.reconstruction.tgm_input import AXIS_KEYS, load_tgm, strict_numbers
 from tyres.reconstruction.qsa_source_init import initialize_source
 from tyres.reconstruction.qsa_geometry import geometry_from_tgm
 from tyres.reconstruction.qsa_air_volume import air_volume
 from tyres.reconstruction.qsa_preparation import source_link_transition
 from tyres.reconstruction.qsa_automated import AdaptiveHistory, adaptive_update
 from tyres.reconstruction.qsa_convergence import completion_metric, native_total_mass
-from tyres.reconstruction.qsa_axisymmetric import axisymmetric_step
+from tyres.reconstruction.qsa_axisymmetric import assemble_axisymmetric, axisymmetric_step
 from tyres.reconstruction.qsa_bulk_topology import AxisymmetricBulkTopology
 from tyres.reconstruction.qsa_structural_pipeline import StructuralPipeline
 from tyres.reconstruction.qsa_display import update_axisymmetric_display
@@ -36,11 +36,10 @@ from tyres.reconstruction.qsa_relaxation import force_residual
 from tyres.reconstruction.native_bulk import NativeHexForce
 from tyres.reconstruction.native_bulk_batch import NativeBulkBatch
 from tyres.reconstruction.qsa_fast_backend import FastQsaBackend
-from derive_sport_case0_idle_controls import rim_volume, SCENARIO
-from predict_sport_case0_first4 import prepare_case0_entry
 from tyres.tools.tyre_build_checkpoint import admit, restore, settings_digest
 
-CONSTRUCTION_SHA = '58bfa9ea21d053fe8ada25a1340ae240b5e7ca4be21355692e59119abd5c60bf'
+# Evidence for the native constructor defaults below. The defaults are shared
+# by the QSA model; the captured scenario is never loaded as an input tyre.
 SCENARIO_SHA = 'fac2879eeb404f10d92098b3d707a7abe070a5df2b708f82249c248507577a3c'
 NATIVE = ROOT / 'tyres/output/reconstruction/native'
 AXISYMMETRIC_LIBRARY = NATIVE / 'rf2_qsa_axisymmetric_verified_78314f6c95de49f2a9c4209e4bc28ca7.dll'
@@ -56,34 +55,83 @@ def construction_sha(model):
     return hashlib.sha256(json.dumps(rows, separators=(',', ':')).encode()).hexdigest()
 
 
+def _qsa_scalar(model, name, default=None):
+    values = [field.raw_value for section in model.sections if section.name == 'QuasiStaticAnalysis'
+              for field in section.assignments if field.key == name]
+    if not values and default is not None:
+        return default
+    if len(values) != 1:
+        raise ValueError(f'One QSA {name} assignment required')
+    numbers = strict_numbers(values[0])
+    if len(numbers) != 1:
+        raise ValueError(f'One QSA {name} value required')
+    return numbers[0]
+
+
+def admit_source_model(model, *, patch_sweep=False):
+    """Admit by QSA format and the active backend's mesh capabilities."""
+    model.require_valid()
+    pressure, temperature, speed_squared = (model.axes[name][0] for name in AXIS_KEYS)
+    if pressure <= -101325. or temperature <= 0. or speed_squared < 0.:
+        raise ValueError('QSA axes require positive absolute pressure and temperature and nonnegative squared speed')
+    layers, sections = (_qsa_scalar(model, name) for name in ('NumLayers', 'NumSections'))
+    if len(model.nodes) < 2 or not layers.is_integer() or layers < 2:
+        raise ValueError('QSA bulk elements require at least two profile nodes and two mesh layers')
+    if not sections.is_integer() or sections < (13 if patch_sweep else 4) or int(sections) % 2:
+        requirement = 'at least 13' if patch_sweep else 'at least 4'
+        raise ValueError(f'The native full-mesh solver requires an even NumSections of {requirement}')
+    return model
+
+
 def source_controls(model):
-    # Explicit, checked-in constructor scenario, never an Idle snapshot.
-    if sha(SCENARIO) != SCENARIO_SHA:
-        raise ValueError('Constructor scenario changed; fresh-source validation must be repeated')
-    scenario = json.loads(SCENARIO.read_text())
-    source = initialize_source(model, temperature=scenario['initial_carcass_temperature_k'])
+    """Derive constructor controls from the source TGM and native defaults."""
+    ambient_temperature = 298.15
+    ambient_pressure = 101325.
+    step_factor = _qsa_scalar(model, 'UserDTMultiplier', 1.)
+    rotational_blend = _qsa_scalar(model, 'CalcPointAccel', 0.)
+    rim = _qsa_scalar(model, 'RimVolume', 0.)
+    if step_factor <= 0. or rim < 0.:
+        raise ValueError('QSA requires positive UserDTMultiplier and nonnegative RimVolume')
+    source = initialize_source(model, temperature=ambient_temperature)
     geometry = geometry_from_tgm(model)
-    rim = rim_volume(model)
     volume = air_volume(source['positions'], tuple(g.inner[0] for g in geometry),
         section_count=source['sections'], layer_count=source['layers'], rim_volume=rim).volume
+    if not math.isfinite(volume) or volume <= 0.:
+        raise ValueError('Source cavity volume after subtracting RimVolume must be positive')
     transition = source_link_transition(model)
-    base = dict(carcass_temperature_k=scenario['initial_carcass_temperature_k'],
+    base = dict(carcass_temperature_k=ambient_temperature,
         anchor_stiffness='source_ring_and_rim', plane_stiffness='source_tread',
         plane_normal=[0., 1., 0.], plane_offset=-2.,
-        outer_pressure_pa=scenario['ambient_pressure_pa'],
+        outer_pressure_pa=ambient_pressure,
         gas=dict(fixed_pressure=True,
-            pressure_pa=scenario['ambient_pressure_pa'] + scenario['initial_gauge_pressure_pa'],
-            moles=volume * scenario['ambient_pressure_pa'] / (scenario['initial_gas_temperature_k'] * 8.31447215),
-            temperature_k=scenario['initial_gas_temperature_k'], rim_volume=rim),
+            pressure_pa=ambient_pressure + 150000.,
+            moles=volume * ambient_pressure / (ambient_temperature * 8.31447215),
+            temperature_k=ambient_temperature, rim_volume=rim),
         compression_fraction=transition.compression_fraction,
         tension_fraction=transition.tension_fraction, transition_blend=transition.blend,
-        target_x=0., target_z=0., angular_speed_rad_s=0., rotational_blend=0.,
+        target_x=0., target_z=0., angular_speed_rad_s=0., rotational_blend=rotational_blend,
         selected_force=[0., 0., 0.], selected_torque=[0., 0., 0.],
         reference_geometry=False, patch_force=[0., 0.], width_parameter=-1.,
-        ramp=scenario['initial_ramp'], damping=scenario['initial_damping'],
-        step_counter=0xffffffff, step_factor=scenario['step_factor'],
-        time_scale_s=scenario['time_scale_s'], auto_damping=True, goal_load_n=-1.)
+        ramp=1., damping=.99, step_counter=0xffffffff, step_factor=step_factor,
+        time_scale_s=7e-7, auto_damping=True, goal_load_n=-1.)
     return base, native_total_mass(source['masses'])
+
+
+def prepare_case0_entry(prepared):
+    """Apply the two initial force evaluations to the source state."""
+    state = prepared.state
+    magnitudes = prepared.plane_magnitudes
+    for _ in range(2):
+        assembly = assemble_axisymmetric(
+            state.positions, state.velocities, state.masses,
+            bulk_groups=state.bulk_groups, plane_offset=state.plane_offset,
+            patch_force=state.patch_force, width_parameter=state.width_parameter,
+            inner_pressure=prepared.gas.pressure_pa, refresh_rotations=False,
+            capture_stages=False, existing_forces=state.forces,
+            existing_plane_magnitudes=magnitudes, **prepared.assembly_inputs)
+        state = replace(state, forces=assembly.forces, bulk_groups=assembly.bulk_groups)
+        magnitudes = assembly.plane_magnitudes
+    return state, magnitudes
 
 
 def source_calibration(model, base):
@@ -174,7 +222,7 @@ def build_provenance(axisymmetric_engine='python', axisymmetric_library=None, fu
             binarySha256=sha(library), manifestSha256=sha(manifest_path))
     return dict(axisymmetricEngine=axisymmetric_engine, axisymmetricAdapter=axisymmetric,
         fullStructuralEngine=full_structural_engine, fullStructuralAdapter=full_block,
-        scenarioSha256=sha(SCENARIO), backendSha256=sha(__file__),
+        scenarioSha256=SCENARIO_SHA, backendSha256=sha(__file__),
         checkpointImplementationSha256=sha(ROOT / 'tyres/tools/tyre_build_checkpoint.py'),
         physics=physics, nativeBinaries={p.name: sha(p) for p in (NATIVE / 'rf2_bulk.dll',
             NATIVE / 'rf2_bulk_batch.dll', NATIVE / 'rf2_qsa_fast.dll')})
@@ -213,10 +261,10 @@ def run(request, *, checkpoint_dir=None):
             type(max_seconds) not in (int, float) or not math.isfinite(max_seconds) or
             not 1 <= max_seconds <= 86400):
         raise ValueError('Require integer maxSteps=1..1000000 and maxSeconds=1..86400')
-    model = load_tgm(Path(request['tgm']).resolve()).require_valid()
+    model = admit_source_model(load_tgm(request['tgm']))
+    if any(len(axis) != 1 for axis in model.axes.values()):
+        raise ValueError('Use qsa_grid_structure for a TGM with multiple structural points')
     fingerprint = construction_sha(model)
-    if fingerprint != CONSTRUCTION_SHA:
-        raise ValueError('Current fresh-source engine supports only the Sport225 singleton construction; LookupData may be absent')
     base, mass = source_controls(model)
     axisymmetric_engine = request.get('axisymmetricEngine', 'python')
     axisymmetric_library = request.get('axisymmetricLibrary')
@@ -348,7 +396,7 @@ def run(request, *, checkpoint_dir=None):
             ramp=state.ramp, damping=state.damping, adaptiveHistory=asdict(pipeline.history)),
         validationScope='Fresh calibration and Case0 trajectory verified separately; source-carried Cases1..4 require native end-to-end comparison',
         limitations=['No Patch sweep, LookupV2/PatchV1 generation or runtime Brush model',
-            'Single admitted Sport225 construction and QSA point',
+            'Single source TGM and QSA point',
             'Python orchestration and axisymmetric stages remain',
             'Bounded output is diagnostic, not an unconverged lookup',
             'Time bound checked between steps; initialization/calibration may exceed it'],

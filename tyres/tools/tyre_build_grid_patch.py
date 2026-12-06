@@ -36,15 +36,18 @@ from tyres.tools.patch_contact_checkpoint_v6 import load, save
 from tyres.tools.tyre_build_backend import NATIVE, sha, source_controls, vectors_sha
 from tyres.tools.tyre_build_checkpoint import settings_digest
 from tyres.tools.tyre_build_cli import write_report
-from tyres.tools.tyre_build_patch_observation import PE, PE_SHA, observe
+from tyres.tools.tyre_build_patch_observation import PATCH_CASES, PE, PE_SHA, TESTS_PER_CASE, observe
+from tyres.tools.tyre_build_patch_terminal import ConfirmedState, FastPatchIO
 
 
-TOTAL = 110
+TOTAL = PATCH_CASES * TESTS_PER_CASE
 STEPS_PER_TEST = 60000
 KIND = "qsa_grid_patch"
 PATCH_START_POLICIES = ("reference", "equilibrium")
 PACKING_SOURCE = "tyres/tools/tyre_build_grid_patch_packing.py"
 REPORT_SOURCE = "tyres/tools/tyre_build_cli.py"
+_IO_MODULES = ("tyres/tools/tyre_build_native_sidecar.py", "tyres/tools/tyre_build_patch_terminal.py")
+_FAST_MODULES = (*_IO_MODULES, "tyres/tools/tyre_build_patch_static.py", "tyres/tools/tyre_build_patch_reuse.py")
 
 
 # The 6bfd944 adapters construct the same model from newly packed arrays.
@@ -83,6 +86,45 @@ _PRE_SOLVE_MODE_ADAPTERS = {
         "697f289ee306d8a0d99166a0a35928acd0411c82063f932f11cb454fc8d2e95b",
     },
 }
+_RELEASE_ADAPTERS = {
+    "tyres/tools/tyre_build_grid_patch.py": {
+        "7bf1d838ab9d485bb6e61af1105bd1bee5a09859b45bf40dcd4c2e5d780814b9",
+        "accefc4bb9e4ec748d7da5137e83656056376db47b6651d5dff156c7c9ec2344",
+    },
+    "tyres/tools/tyre_build_grid_patch_resident.py": {
+        "7c6c42996c17f95644ab8d2da0649e413d1c7d62bbbc360959744e506395a62c",
+        "c289df598fea3154cc38297ffe6bf9b2f0c8832239682e995face95ddd51ee3c",
+    },
+    REPORT_SOURCE: {
+        "5268d06bb2bbb362e40f3c19a48d155813b7fc3211614883a4be8ee99b8924d9",
+        "8079e10e922ffd90afc58a95fb7e305f575a29606584091b8f9a6695aed98abe",
+    },
+}
+_ARCHIVED_OBSERVERS = {
+    "tyres/tools/tyre_build_patch_observation.py": {
+        "7676a3b93caf282d0d8c9b71b95c02950b907f04f8b3484c68dfae9b51aeabec",
+        "d8b8ced955ee087f2ff1a6049928658761b98b7a630a0d92a266c5d7e02b1f40",
+    },
+    # This version admitted exactly two layers. Its native observation and
+    # reduction contracts are preserved for every originally admitted mesh.
+    "tyres/reconstruction/qsa_multipoint.py": {
+        "9576ce7c673c0c31c016ffda55a32dd53208161678feb652f7454e55decf1724",
+        "c9f5be5f575ddb7c95710ab0aa01385b1183ce9bd76c0eee3bc1a4dbae6d0a0f",
+    },
+}
+_RELEASE_PACKING_HASHES = {
+    "9598ae1dc7e374a5c2a87fd2158222a60c71452f13b13b8639ea20eef0768b4d",
+    "5efeef6861d9d1e5a2925a450045579ef820b618844abda284a3e2100b227c67",
+}
+_RELEASE_EQUILIBRIUM = {
+    "tyres/tools/tyre_build_patch_equilibrium.py": {
+        "26933169dbe17cea82528b9af6a4a8f93fa6048c2b0f8d5c2701c81c2b4a6602",
+        "2086e54c59353c2afed19efe3736a22165be0c934dbcc342df50320c3eeabbe5",
+        # The measured release preceded source formatting; its AST is identical.
+        "9d175f4a1882d94d606714eb99884a349c92d420a6cc68650abc096bf969bb3f",
+        "3401a862f252eb4f5f0b621f108d69e178eb051ba100d4ab57e17de9e8de18a2",
+    },
+}
 
 
 def _read(path):
@@ -101,6 +143,7 @@ class GridSource:
     base: dict
     history: AdaptiveHistory
     identity: dict
+    angles: object = None
 
 
 def admit_structure(structural_result, library, *, start_policy="reference"):
@@ -120,8 +163,14 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
         from tyres.tools.tyre_build_structure_equilibrium import StructureEquilibrium
         expected = tyre_build_grid.grid_solver_identity(model, workspace, StructureEquilibrium())
         if (report.get("engine") != "native_verified_equilibrium_structure" or
-                report.get("structuralEquilibrium", {}).get("identity") != expected["structuralEquilibrium"]):
+                report.get("structuralEquilibrium", {}).get("identity") != provenance["structuralEquilibrium"]):
             raise ValueError("Accelerated structure report or computed identity differs")
+    elif "structuralSourcePreparation" in provenance:
+        from tyres.tools.tyre_build_structure_mesh import load_source_preparation
+        preparation = load_source_preparation(library)
+        if preparation is None:
+            raise ValueError("The native structural source preparation library is required for verification")
+        expected = tyre_build_grid.grid_solver_identity(model, workspace, source_preparation=preparation)
     else:
         expected = tyre_build_grid.grid_solver_identity(model, workspace)
     count = 5 * len(conditions)
@@ -160,7 +209,8 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
             tuple(condition[key] for key in tyre_build_grid.CONDITION_KEYS),
             rows, tuple(row["steps"] for row in rows)))
     grid = MultipointQsaGrid(model, points)
-    if sha(PE) != PE_SHA:
+    angles = load_atan_table(PE)
+    if angles.pe_sha256 != PE_SHA:
         raise ValueError("The verified atan table executable is required for Patch observations")
     files = ("tyres/tools/tyre_build_grid_patch.py", "tyres/tools/tyre_build_grid_patch_resident.py",
              PACKING_SOURCE, REPORT_SOURCE,
@@ -174,39 +224,65 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
         structuralManifestSha256=manifest_sha, nativeLibrarySha256=workspace.binary_sha256,
         nativeManifestSha256=workspace.manifest_sha256, crtSha256=PE_SHA, structuralTests=count,
         sources={path: sha(ROOT / path) for path in files})
+    workspace.fast_io = FastPatchIO.open(library, angles)
+    if workspace.fast_io is not None:
+        identity["fastPatchIo"] = workspace.fast_io.identity
+        identity["sources"].update({path: sha(ROOT / path) for path in _IO_MODULES})
     if start_policy == "equilibrium":
         from tyres.tools.tyre_build_patch_equilibrium import library_versions
         name = "tyres/tools/tyre_build_patch_equilibrium.py"
         identity["patchStartPolicy"] = start_policy
-        identity["patchSolverLibraries"] = library_versions()
-        identity["sources"][name] = sha(ROOT / name)
+        identity["patchSolverLibraries"] = library_versions(workspace=workspace)
+        identity["sources"].update({path: sha(ROOT / path) for path in (name, *_FAST_MODULES)})
     base.update(time_scale_s=controls["calibration"]["timeScaleSeconds"], ramp=final["ramp"], damping=final["damping"])
-    return GridSource(grid, workspace, base, AdaptiveHistory(**controls["adaptiveHistory"]), identity)
+    return GridSource(grid, workspace, base, AdaptiveHistory(**controls["adaptiveHistory"]), identity, angles)
 
 
 def _matches_grid(identity, expected):
     if identity == expected:
         return True
     sources = identity.get("sources") if isinstance(identity, dict) else None
-    if not isinstance(sources, dict) or "patchStartPolicy" in expected:
+    if not isinstance(sources, dict):
         return False
-    if REPORT_SOURCE in sources:
+    previous = dict(expected)
+    # Older manifest-bound adapters predate the optional I/O sidecar.
+    # Only the exact source sets verified below can use that lineage.
+    previous.pop("fastPatchIo", None)
+    report_sha = sources.get(REPORT_SOURCE)
+    if isinstance(report_sha, str) and report_sha in _RELEASE_ADAPTERS[REPORT_SOURCE]:
+        archived = _RELEASE_ADAPTERS
+        if "patchStartPolicy" in expected:
+            archived = {**archived, **_RELEASE_EQUILIBRIUM}
+            libraries = dict(previous["patchSolverLibraries"])
+            libraries.pop("staticManifestSha256", None)
+            libraries.pop("staticLibrarySha256", None)
+            previous["patchSolverLibraries"] = libraries
+    elif "patchStartPolicy" in expected:
+        return False
+    elif REPORT_SOURCE in sources:
         archived = _PRE_SOLVE_MODE_ADAPTERS
     elif PACKING_SOURCE in sources:
         archived = _PRE_HANDOFF_ADAPTERS
     else:
         archived = _PRE_PACKING_ADAPTERS
+    archived = {**archived, **_ARCHIVED_OBSERVERS}
     for name, hashes in archived.items():
         value = sources.get(name)
         if not isinstance(value, str) or value not in hashes:
             return False
     previous_sources = dict(expected["sources"])
+    for name in _FAST_MODULES:
+        previous_sources.pop(name, None)
     if REPORT_SOURCE not in sources:
         previous_sources.pop(REPORT_SOURCE)
     if PACKING_SOURCE not in sources:
         previous_sources.pop(PACKING_SOURCE)
+    elif (previous_sources.get(PACKING_SOURCE) in _RELEASE_PACKING_HASHES and
+          isinstance(sources[PACKING_SOURCE], str) and sources[PACKING_SOURCE] in _RELEASE_PACKING_HASHES):
+        # Identical released packing implementation, in its LF and CRLF forms.
+        previous_sources[PACKING_SOURCE] = sources[PACKING_SOURCE]
     previous_sources.update({name: sources[name] for name in archived})
-    return identity == dict(expected, sources=previous_sources)
+    return identity == dict(previous, sources=previous_sources)
 
 
 def _read_test(path, source, *, terminal):
@@ -218,7 +294,7 @@ def _read_test(path, source, *, terminal):
             or provenance["tgm_sha256"] != source.grid.model.sha256
             or report.get("sourceOnly") is not True or report.get("nativeSolvedInputUsed") is not False
             or type(ordinal) is not int or not 0 <= ordinal < TOTAL or provenance["ordinal"] != ordinal
-            or (report["case"], report["test"]) != divmod(ordinal, 10)
+            or (report["case"], report["test"]) != divmod(ordinal, TESTS_PER_CASE)
             or report["complete"] is not terminal
             or (report["stopped"] == "converged_block") != terminal):
         raise ValueError("Patch report lineage, order or status differs")
@@ -271,14 +347,19 @@ class PublishedTerminal:
     control_sha256: str
 
 
-def _publish_completed(folder, progress, provenance):
-    """Run the unchanged V6 writer privately, then publish the complete directory."""
+def _publish_completed(folder, progress, provenance, *, fast_io=None):
+    """Write all V6 files privately, then publish the complete directory."""
     folder = Path(folder).resolve()
     if folder.exists() or progress.stopped != "converged_block" or not progress.completion.complete:
         raise ValueError("A new destination and a converged Patch are required")
     with TemporaryDirectory(dir=folder.parent) as temp:
         staged = Path(temp) / folder.name
-        save(staged, progress, provenance=provenance)
+        if isinstance(progress.state, ConfirmedState):
+            if fast_io is None:
+                raise ValueError("Missing writer for the confirmed native Patch state")
+            fast_io.save(staged, progress, provenance)
+        else:
+            save(staged, progress, provenance=provenance)
         manifest_bytes = (staged / "manifest.json").read_bytes()
         manifest = json.loads(manifest_bytes)
         if manifest["schema"] != 1 or manifest["provenance"] != provenance:
@@ -304,7 +385,7 @@ def _prepare_contact(source, previous):
     ordinal = previous[1]["ordinal"] + 1 if previous is not None else 0
     if ordinal >= TOTAL:
         raise ValueError("The final Patch test has no successor")
-    case, test = divmod(ordinal, 10)
+    case, test = divmod(ordinal, TESTS_PER_CASE)
     base, history, latest = source.base, source.history, None
     if previous is not None:
         latest = _terminal_positions(previous, source)
@@ -360,7 +441,7 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
     provenance = admitted.provenance
     position_selection = admitted.position_proof
     ordinal = provenance["ordinal"]
-    case, test = divmod(ordinal, 10)
+    case, test = divmod(ordinal, TESTS_PER_CASE)
     solver_start = monotonic()
     progress = None
     diagnostics = None
@@ -383,7 +464,7 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
         session.open_test(admitted)
         solver_start = monotonic()
         try:
-            progress = session.advance(max_steps=max_steps, max_seconds=reference_budget)
+            progress = session.advance(max_steps=max_steps, max_seconds=reference_budget, for_publication=True)
             total_getters = session.total_getter_calls
         finally:
             session.close_test()
@@ -393,8 +474,9 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
     out.mkdir(parents=True, exist_ok=False)
     folder = out / "state.checkpoint"
     complete = progress.stopped == "converged_block"
+    fast_io = getattr(session.source.workspace, "fast_io", None)
     if complete:
-        receipt = _publish_completed(folder, progress, provenance)
+        receipt = _publish_completed(folder, progress, provenance, fast_io=fast_io)
     else:
         save(folder, progress, provenance=provenance)
     report = dict(kind=KIND, schemaVersion=1, sourceOnly=True, nativeSolvedInputUsed=False,
@@ -413,12 +495,13 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
         report["equilibrium"] = diagnostics
     observation_start = monotonic()
     if complete:
-        angles = load_atan_table(PE)
+        angles = session.source.angles or load_atan_table(PE)
         actual = progress.state
         record, completion = observe(session.source.grid.model, prepared, settings, sweep,
             dict(positions=actual.positions, masses=actual.masses, patch_force=actual.patch_force,
                  plane_offset=actual.plane_offset, target_x=settings["target_x"], target_z=settings["target_z"]),
-            dict(contact=progress.contact), report, atan2_fn=lambda y, x: atan2_observed(y, x, angles))
+            dict(contact=progress.contact), report, atan2_fn=lambda y, x: atan2_observed(y, x, angles),
+            summary_fn=fast_io.summary if fast_io is not None else None)
         observed = out / "observation.json"
         write_report(observed, dict(ordinal=ordinal, checkpointManifestSha256=report["checkpointManifestSha256"],
                                    record=asdict(record), completion=asdict(completion)))
@@ -462,10 +545,10 @@ def export_grid_patch(*, structural_result, latest, out, library, start_policy="
             raise ValueError("The first Patch test unexpectedly has a predecessor")
     observations.reverse()
     cases = []
-    for case in range(11):
-        subset = observations[10 * case:10 * case + 10]
+    for case in range(PATCH_CASES):
+        subset = observations[TESTS_PER_CASE * case:TESTS_PER_CASE * (case + 1)]
         cases.append(CompletedPatchCase(case, tuple(r[0] for r in subset), tuple(r[1] for r in subset)))
-    result = source.grid.render(CalculatedTgmEncoder(library), cases)
+    result = source.grid.render(CalculatedTgmEncoder(library, archived_source=source.grid.model.source), cases)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=False)
     (out / "calculated.tgm").write_bytes(result.tgm)

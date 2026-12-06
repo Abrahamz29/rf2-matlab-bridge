@@ -19,6 +19,7 @@ from tyres.reconstruction.qsa_native_crt_atan import load_atan_table
 from tyres.reconstruction.qsa_native_crt_atan_small import atan2_observed
 from tyres.reconstruction.qsa_native_crt_trig import sin_cos
 from tyres.reconstruction.qsa_patch_case_producer import SolvedPatchTest, produce_patch_case
+from tyres.reconstruction.qsa_patch_force_defaults_v2 import patch_test_forces_v2
 from tyres.reconstruction.qsa_patch_source_setup import prepare_patch_source_test
 from tyres.reconstruction.qsa_patch_source_setup_v2 import prepare_fixed_force_patch_source_test
 from tyres.reconstruction.qsa_patch_test_record import patch_test_summary
@@ -41,7 +42,7 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def observe(model, prepared, settings, sweep, state, controls, report, *, atan2_fn):
+def observe(model, prepared, settings, sweep, state, controls, report, *, atan2_fn, summary_fn=None):
     case = report['case']
     test = report['test']
     positions, contact = state['positions'], controls['contact']
@@ -55,7 +56,8 @@ def observe(model, prepared, settings, sweep, state, controls, report, *, atan2_
     sections, layers, nodes = mesh['sections'], mesh['layers'], len(inner)
     factors = tuple(_field(node, 'RingAndRim')[0] for node in model.nodes)
     gas = settings['gas']
-    summary = patch_test_summary(positions=positions, masses=state['masses'],
+    summarize = patch_test_summary if summary_fn is None else summary_fn
+    summary = summarize(positions=positions, masses=state['masses'],
         contact_loads=contact, profile_factors=factors, inner_geometry=inner,
         outer_geometry=outer, section_count=sections, layer_count=layers,
         pressure_pa=gas['pressure_pa'], outer_pressure_pa=settings['outer_pressure_pa'],
@@ -65,9 +67,9 @@ def observe(model, prepared, settings, sweep, state, controls, report, *, atan2_
     header = list(summary.header_first16)
     if case >= 7:
         force = tuple(state['patch_force'])
-        axis = 0 if case in (7, 8) else 1
-        sign = -1 if case in (7, 9) else 1
-        if (force[axis] * sign <= 0. or force[1-axis] != 0.
+        lateral, longitudinal = patch_test_forces_v2(model)
+        expected = ((-lateral, 0.), (lateral, 0.), (0., -longitudinal), (0., longitudinal))[case - 7]
+        if (force != expected or tuple(settings['patch_force']) != expected
                 or settings['target_x'] != 0. or settings['target_z'] != 0.
                 or mesh['target_x'] != 0. or mesh['target_z'] != 0.):
             raise ValueError('Expected source-derived fixed signed Patch force')
@@ -211,7 +213,7 @@ def export(structural, tgm, latest, out, *, library=None, counted_structure=None
             tuple(Completed(steps, row['completion']['combined_error'], row['completion']['threshold'])
                   for steps,row in zip(counts,tests,strict=True)))
         reference = initialize_source(model)
-        output = CalculatedTgmEncoder(library).render(tgm.read_bytes(), [point], patches,
+        output = CalculatedTgmEncoder(library, archived_source=tgm).render(tgm.read_bytes(), [point], patches,
             reference_positions=reference['positions'], masses=reference['masses'],
             ring_factors=tuple(_field(node,'RingAndRim')[0] for node in model.nodes),
             allow_singleton_diagnostic=allow_singleton_diagnostic)

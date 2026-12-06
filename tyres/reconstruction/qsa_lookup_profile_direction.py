@@ -120,10 +120,10 @@ def lookup_profile_from_solved_state(positions, inner_geometry, outer_geometry,
 
     The supplied positions must be the solved structural state before the
     controller's optional display expansion. This function does not solve QSA.
-    The current native QSA record uses two layers.
+    The record describes the outer surface regardless of interior mesh layers.
     """
-    if layer_count != 2:
-        raise ValueError("Two structural layers required for this LookupV2 path")
+    if layer_count < 2:
+        raise ValueError("LookupV2 requires separate inner and outer mesh layers")
     mesh = build_mesh(inner_geometry, outer_geometry,
                       section_count=section_count, layer_count=layer_count)
     positions = tuple(tuple(row) for row in positions)
@@ -132,7 +132,7 @@ def lookup_profile_from_solved_state(positions, inner_geometry, outer_geometry,
     count = len(mesh) // (section_count * layer_count)
     packed = []
     for profile in range(count):
-        index = count + profile  # section 0, outer layer
+        index = (layer_count - 1) * count + profile  # section 0, outer layer
         center = positions[index]
         direction = profile_direction(center, tuple(
             positions[neighbor] if neighbor is not None else None

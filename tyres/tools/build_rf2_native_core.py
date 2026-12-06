@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 
 
@@ -38,10 +39,61 @@ CORE_HEADERS = ("rf2_qsa_reduction.h", "rf2_tgm_codec.h", "rf2_lookup_prepare.h"
                 "rf2_qsa_calculated_output.h")
 INCLUDED_C = ("rf2_qsa_fast_block_v4.c", "rf2_qsa_fast_block_v3.c",
               "rf2_qsa_fast.c", "rf2_bulk_batch.c", "rf2_bulk.c", "rf2_qsa_stages.c")
+ACCELERATOR_TARGETS = (
+    ("rf2_qsa_structure_mesh", ("rf2_qsa_structure_mesh.c",), ("rf2_bulk_batch.c", "rf2_bulk.c")),
+    ("rf2_qsa_patch_static", ("rf2_qsa_patch_static.c",),
+     ("rf2_qsa_patch_workspace.c", "rf2_qsa_patch_workspace.h", *INCLUDED_C, "rf2_bulk_windows_workers.h")),
+    ("rf2_qsa_fast_io", ("rf2_qsa_patch_observer.c", "rf2_qsa_patch_json.cpp"), ()),
+)
+WINDOWS_RUNTIME = "libwinpthread-1.dll"
 
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def check_strict_binary(artifact, objdump, run):
+    assembly = run(objdump, "-d", artifact)
+    if re.search(r"\bv(?:f|fn)m(?:add|sub)[a-z0-9]+\b", assembly):
+        raise RuntimeError(f"Unexpected fused arithmetic in {artifact}")
+
+
+def build_accelerator(target, *, gcc, gxx, objdump, output, flags, run, commands):
+    name, units, included = target
+    cxx = any(unit.endswith(".cpp") for unit in units)
+    if cxx and not gxx.is_file():
+        # A C-only toolchain can still build the core and its C accelerators.
+        return None
+    first_command = len(commands)
+    objects = []
+    for unit in units:
+        source = NATIVE / unit
+        is_cpp = source.suffix == ".cpp"
+        obj = output / (source.stem + ".o")
+        run(gxx if is_cpp else gcc, "-std=c++17" if is_cpp else "-std=c11", *flags,
+            "-c", source, "-o", obj)
+        objects.append(obj)
+    artifact = output / (name + ".dll")
+    link_flags = ("-static-libgcc", "-static-libstdc++") if cxx else ()
+    run(gxx if cxx else gcc, "-shared", *link_flags, *objects, "-o", artifact)
+    check_strict_binary(artifact, objdump, run)
+
+    dependencies = {}
+    imports = run(objdump, "-p", artifact)
+    if WINDOWS_RUNTIME in imports.lower():
+        runtime = gcc.with_name(WINDOWS_RUNTIME).resolve(strict=True)
+        shutil.copyfile(runtime, output / WINDOWS_RUNTIME)
+        dependencies[WINDOWS_RUNTIME] = sha(runtime)
+    manifest = {
+        "schema": 1,
+        "output_sha256": sha(artifact),
+        "sources": {source: sha(NATIVE / source) for source in (*units, *included)},
+        "compilers": {str(tool): sha(tool) for tool in ((gcc, gxx) if cxx else (gcc,))},
+        "dependencies": dependencies,
+        "commands": commands[first_command:],
+    }
+    artifact.with_suffix(".build.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    return artifact
 
 
 def build(compiler, output, matlab_root=None, *, optimization="O2"):
@@ -97,9 +149,7 @@ def build(compiler, output, matlab_root=None, *, optimization="O2"):
         compilers.append(gxx)
 
     for artifact in artifacts:
-        assembly = run(objdump, "-d", artifact)
-        if re.search(r"\bv(?:f|fn)m(?:add|sub)[a-z0-9]+\b", assembly):
-            raise RuntimeError(f"Unexpected fused arithmetic in {artifact}")
+        check_strict_binary(artifact, objdump, run)
     manifest = {
         "schema": 1,
         "sources": {source.name: sha(source) for source in sources},
@@ -108,6 +158,11 @@ def build(compiler, output, matlab_root=None, *, optimization="O2"):
         "commands": commands,
     }
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    for target in ACCELERATOR_TARGETS:
+        artifact = build_accelerator(target, gcc=gcc, gxx=gxx, objdump=objdump, output=output,
+                                     flags=flags, run=run, commands=commands)
+        if artifact is not None:
+            artifacts.append(artifact)
     return artifacts
 
 

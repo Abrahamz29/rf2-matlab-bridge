@@ -65,6 +65,12 @@ rf2_tgm_status rf2_tgm_read_layout(const char *text, size_t text_size,
 rf2_tgm_status rf2_tgm_read_axes(const char *text, size_t text_size,
                                 const rf2_tgm_layout *layout, double *const values[3]);
 
+/* Also read the finite nonnegative lateral/longitudinal Patch test magnitudes
+   from QuasiStaticAnalysis. An absent key uses the native 2500 N default. */
+rf2_tgm_status rf2_tgm_read_patch_axes(const char *text, size_t text_size,
+                                      const rf2_tgm_layout *layout, double *const values[3],
+                                      double patch_forces[2]);
+
 /* Read one Geometry=(X,Y,thickness) per Node section in file order into
    geometry[3 * node_count] and the explicit RealtimeCamberLimit in degrees. */
 rf2_tgm_status rf2_tgm_read_profile(const char *text, size_t text_size, size_t node_count,

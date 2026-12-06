@@ -15,6 +15,9 @@ SOURCES = ("rf2_qsa_calculated_output.c", "rf2_qsa_calculated_output.h", "rf2_qs
            "rf2_qsa_patch_prepare.c", "rf2_qsa_patch_prepare.h",
            "rf2_lookup_prepare.c", "rf2_lookup_prepare.h")
 SOURCE_DIR = Path(__file__).resolve().parents[1] / "tools/native"
+# Exact manifest of the released native solver used by the historic V6 chains.
+_RELEASE_MANIFEST_SHA256 = "225244868deaf80c3e2236fd61db344bbd745dbeb421c0e099f1fa69a2af87ec"
+_FORCE_CODEC_SOURCES = {"rf2_qsa_calculated_output.c", "rf2_tgm_codec.c", "rf2_tgm_codec.h"}
 DOUBLE_PTR = ct.POINTER(ct.c_double)
 TRIPLE = ct.c_double * 3
 
@@ -152,11 +155,15 @@ def _patch(row, nodes):
 class CalculatedTgmEncoder:
     """Numeric operations and encoding in the native library; output is in memory."""
 
-    def __init__(self, library):
+    def __init__(self, library, *, archived_source=None):
         path = Path(library).resolve(strict=True)
-        manifest = json.loads(path.with_name("manifest.json").read_text())
-        if (manifest.get("artifacts", {}).get(path.name) != sha(path) or
-                any(manifest.get("sources", {}).get(name) != sha(SOURCE_DIR / name) for name in SOURCES)):
+        manifest_bytes = path.with_name("manifest.json").read_bytes()
+        manifest = json.loads(manifest_bytes)
+        changed = {name for name in SOURCES if manifest.get("sources", {}).get(name) != sha(SOURCE_DIR / name)}
+        self._legacy_force_codec = (changed == _FORCE_CODEC_SOURCES and
+                                    hashlib.sha256(manifest_bytes).hexdigest() == _RELEASE_MANIFEST_SHA256)
+        self._archived_source = archived_source
+        if manifest.get("artifacts", {}).get(path.name) != sha(path) or (changed and not self._legacy_force_codec):
             raise ValueError("Calculated TGM library fingerprint mismatch")
         self.dll = ct.CDLL(str(path))
         char = ct.c_char_p
@@ -219,6 +226,20 @@ class CalculatedTgmEncoder:
         count = layout.axis_counts[0] * layout.axis_counts[1] * layout.axis_counts[2]
         if len(points) != count or len(patches) != 11:
             raise ValueError("All structural grid points and eleven Patch cases are required")
+        if self._legacy_force_codec:
+            from .qsa_patch_force_defaults_v2 import patch_test_forces_v2
+            from .tgm_input import load_tgm
+            if self._archived_source is None:
+                raise ValueError("The archived encoder requires its admitted source TGM or a current native build")
+            source = load_tgm(self._archived_source).require_valid()
+            if source.sha256 != hashlib.sha256(template).hexdigest():
+                raise ValueError("Template differs from the archived encoder source TGM")
+            fx, fz = patch_test_forces_v2(source)
+            if not fx or not fz:
+                raise ValueError("Explicit zero Patch loads require a current native encoder")
+            expected = ((0., 0.),) * 7 + ((-fx, 0.), (fx, 0.), (0., -fz), (0., fz))
+            if any(tuple(row.r[7:9]) != forces for row, forces in zip(patches, expected, strict=True)):
+                raise ValueError("Archived Patch forces differ from the source TGM")
         mesh_count = len(masses)
         position_rows = tuple(tuple(row) for row in reference_positions)
         if len(position_rows) != mesh_count or any(len(row) != 3 for row in position_rows):

@@ -126,8 +126,8 @@ class MultipointQsaGrid:
         self.node_count = len(model.nodes)
         self.reference = initialize_source(model)
         self.sections = self.reference["sections"]
-        if self.reference["layers"] != 2 or self.sections < 13:
-            raise ValueError("The verified Patch shape requires two layers and at least thirteen sections")
+        if self.reference["layers"] < 2 or self.sections < 13:
+            raise ValueError("PatchV1 requires separate inner and outer layers and at least thirteen sections")
         self.total_mass = native_total_mass(self.reference["masses"])
         self.ring_factors = tuple(_field(node, "RingAndRim")[0] for node in model.nodes)
         self.reference_outer = tuple(tuple(node.outer[:2]) for node in geometry_from_tgm(model))

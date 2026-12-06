@@ -103,7 +103,7 @@ static double patch_axis(const double *values, size_t count, double fraction)
 
 static int check_patch(const rf2_calculated_patch *patch, unsigned index,
                        double *const axes[3], const size_t counts[3],
-                       size_t d_words, double step, double threshold)
+                       const double forces[2], size_t d_words, double step, double threshold)
 {
     if (patch->index != index || !patch->d || patch->d_words != d_words ||
         !equal_double(patch->deflection_step, step) || !finite_array(patch->r, 16) ||
@@ -124,14 +124,15 @@ static int check_patch(const rf2_calculated_patch *patch, unsigned index,
         if (a == 2) value = sqrt(value) * sqrt(value);
         if (!equal_double(patch->r[2 + a], value)) return RF2_CALCULATED_INVALID;
     }
-    double fx = patch->r[7], fz = patch->r[8];
+    double fx = 0.0, fz = 0.0;
     switch (index) {
-    case 7: if (fx >= 0.0 || fz != 0.0) return RF2_CALCULATED_INVALID; break;
-    case 8: if (fx <= 0.0 || fz != 0.0) return RF2_CALCULATED_INVALID; break;
-    case 9: if (fx != 0.0 || fz >= 0.0) return RF2_CALCULATED_INVALID; break;
-    case 10: if (fx != 0.0 || fz <= 0.0) return RF2_CALCULATED_INVALID; break;
-    default: if (fx != 0.0 || fz != 0.0) return RF2_CALCULATED_INVALID; break;
+    case 7: fx = -forces[0]; break;
+    case 8: fx =  forces[0]; break;
+    case 9: fz = -forces[1]; break;
+    case 10: fz =  forces[1]; break;
     }
+    /* Both zero signs describe zero applied load. Pack the original R words. */
+    if (patch->r[7] != fx || patch->r[8] != fz) return RF2_CALCULATED_INVALID;
     double fit[4];
     if (rf2_qsa_fit_volume(patch->load_volume, fit, NULL) != RF2_QSA_REDUCTION_OK ||
         memcmp(fit, patch->r + 10, sizeof fit)) return RF2_CALCULATED_INVALID;
@@ -197,7 +198,8 @@ int rf2_calculated_lookup(const char *text, size_t text_size,
         axes[i] = malloc(n[i] * sizeof(double));
         if (!axes[i]) { result = RF2_CALCULATED_OOM; goto cleanup; }
     }
-    if (rf2_tgm_read_axes(text, text_size, &payload.layout, axes) != RF2_TGM_OK) {
+    double forces[2];
+    if (rf2_tgm_read_patch_axes(text, text_size, &payload.layout, axes, forces) != RF2_TGM_OK) {
         result = RF2_CALCULATED_INVALID;
         goto cleanup;
     }
@@ -207,7 +209,7 @@ int rf2_calculated_lookup(const char *text, size_t text_size,
     }
     double fit[49];
     for (unsigned i = 0; i < RF2_TGM_PATCH_CASES; ++i) {
-        result = check_patch(&patches[i], i, axes, n, d_words, step, (total_mass + 8.0) * .001);
+        result = check_patch(&patches[i], i, axes, n, forces, d_words, step, (total_mass + 8.0) * .001);
         if (result != RF2_CALCULATED_OK) goto cleanup;
         if (i < 7) {
             memcpy(fit + 7 * i, patches[i].r + 2, 3 * sizeof(double));

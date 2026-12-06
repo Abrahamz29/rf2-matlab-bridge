@@ -25,6 +25,7 @@ from types import MappingProxyType
 
 from tyres.tools import tyre_build_grid_patch as legacy
 from tyres.tools.tyre_build_grid_patch_packing import CachedPatchBulkBatch
+from tyres.tools.tyre_build_patch_terminal import converged_progress
 from tyres.reconstruction.qsa_patch_preparation_cache import PatchPreparationCache
 from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS, ResidentPatch
 
@@ -223,7 +224,7 @@ class ResidentGridPatch:
         ordinal = previous.row[1]["ordinal"] + 1 if previous else 0
         if ordinal >= legacy.TOTAL:
             raise ValueError("The final Patch test has no successor")
-        case, test = divmod(ordinal, 10)
+        case, test = divmod(ordinal, legacy.TESTS_PER_CASE)
         base, history = source.base, source.history
         if previous:
             history = legacy.AdaptiveHistory(**previous.row[3]["adaptive_history"])
@@ -302,7 +303,7 @@ class ResidentGridPatch:
     def total_getter_calls(self):
         return self._prior_getters + (self._resident.getter_calls if self._resident else 0)
 
-    def advance(self, *, max_steps=10000, max_seconds=120.):
+    def advance(self, *, max_steps=10000, max_seconds=120., for_publication=False):
         """Return a V6-writable progress; getter_calls counts this invocation only."""
         resident = self._resident
         if resident is None:
@@ -328,7 +329,11 @@ class ResidentGridPatch:
                 self.stats["native_advances"] += 1
                 if block.completion and block.completion.complete:
                     break
-        progress = resident.materialize(stopped=stopped)
+        progress = None
+        if for_publication and resident.recent_completion and resident.recent_completion.complete:
+            progress = converged_progress(resident)
+        if progress is None:
+            progress = resident.materialize(stopped=stopped)
         return replace(progress, getter_calls=resident.getter_calls - getters)
 
     def close_test(self, *, release=False):

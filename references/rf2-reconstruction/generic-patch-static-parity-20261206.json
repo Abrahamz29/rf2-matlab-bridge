@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-06",
+  "platform": "Windows x64, CPU",
+  "checker": "tyres/tools/verify_qsa_patch_static.py",
+  "binaryDirectory": "tyres/output/fast-43s-production/native-prototype",
+  "staticDllSha256": "f02e33c579d9c369f168767ecd18933d2c0fb310e818c2a6cdfae39ad569a4c1",
+  "staticManifestSha256": "344ecabdede3cc4e2c2e9c680c4e45565b3e8438fea0a502e1bb587069c7db8a",
+  "kernelChecks": "Two position fields per input. The private static C handle and the normal C force returned identical force, contact and rotation/material words. Two separate ordinary C handles gave identical state and completion after 100 steps. Count and alias errors were rejected, corrupt geometry incidence was detected, and differences in pressure, deflection, prescribed force or material changed the reuse key.",
+  "inputs": [
+    {
+      "source": "tyres/scenarios/qsa_matrix_validation/r1_onepoint_matching_lookup.tgm",
+      "sourceSha256": "5f5edf9455e58bb2514d9a3bd6080110b41744817c17684b0964d9a6cfddba0f",
+      "sectionsLayersProfile": [210, 2, 69],
+      "case": 7, "test": 1, "prescribedForceN": [-5000, 0], "workers": 6,
+      "output": "tyres/output/fast-43s-study/static-r1.json"
+    },
+    {
+      "source": "tyres/cache/tgm/M 30-65-18x12 Rain P2H 2009__260e3a6f2a58.tgm",
+      "sourceSha256": "260e3a6f2a587c757abcfc3f2addd05d58b285b895e49ca10a44c4cd40ed08ec",
+      "sectionsLayersProfile": [200, 2, 57],
+      "case": 10, "test": 4, "prescribedForceN": [0, 2500], "workers": 2,
+      "output": "tyres/output/fast-43s-study/static-rain2009.json"
+    },
+    {
+      "source": "tyres/cache/tgm/BFGoodrich_g-ForceSport_195-55-R15x7__c42149d61e12.tgm",
+      "sourceSha256": "c42149d61e127e35094898df763288ce356b01cde176ec2f43ec9be7629ef6b2",
+      "sectionsLayersProfile": [132, 2, 49],
+      "case": 0, "test": 2, "prescribedForceN": [0, 0], "workers": 6,
+      "output": "tyres/output/fast-43s-study/paired-sport195.json"
+    }
+  ],
+  "pairedSport195": {
+    "commandArguments": "--case 0 --test 2 --workers 6 --reference-seconds 60",
+    "input": "The original TGM's stored legacy LookupData profile sets the plane. Both methods start with its source mesh, the same zeroed adaptive history and source constructor controls. An independently allocated ordinary C workspace retains the unmodified state for reference integration.",
+    "candidate": {"totalSeconds": 5.784886699984781, "ordinaryPilotSteps": 100, "nativeResidualN": 0.00010570215610041638},
+    "ordinary": {"integrationSeconds": 31.328697799996007, "steps": 16600, "nativeResidualN": 0.017111652385235977},
+    "nativeThresholdN": 0.017412522719792777,
+    "unitsAndOrder": "Lists give ordinary C integration followed by the candidate.",
+    "normalForceN": [3754.3605531553044, 3759.0383557351024],
+    "enclosedVolumeM3": [0.024969428869807804, 0.024969400706315772],
+    "contactMomentAboutAxleOriginNm": [[0.0000950576969868111, 0.0, 0.03330206029676544], [0.00010293780793405732, 0.0, 0.027181809385482425]],
+    "contactNodeCount": [131, 131],
+    "changedContactNodes": 0,
+    "maximumEuclideanNodeDifferenceM": 0.00001825061733292234,
+    "maximumNodeContactDifferenceN": 0.08263275185806496
+  },
+  "sourceOnlySport225": {
+    "scope": "Two consecutive source-only run_grid_patch calls using an authenticated completed structural grid and actual predecessor history.",
+    "outputs": ["tyres/output/fast-43s-study/generic-sport-chain/0/result.json", "tyres/output/fast-43s-study/generic-sport-chain/1/result.json"],
+    "ordinaryPilotSteps": [100, 100],
+    "nativeResidualN": [0.000004449958768071613, 0.0003770413033703402],
+    "nativeThresholdN": 0.019311250722447982
+  },
+  "limits": [
+    "The 195, R1 and rain tests reuse stored structural profiles for independent force/solver checks. Only the two Sport225 segments in this file use source-only structural ancestry. The checks do not certify a complete cold multipoint build or tTool agreement.",
+    "The sparse candidate was rejected before assembly for the R1 and rain meshes under the current 512 MiB estimated factor-storage limit. The regular CPU C solver remains available for these dimensions. See tyres/output/fast-43s-study/static-sparse-fallback.json.",
+    "The 195 contact moment about the Z axis differs by about 0.00612 Nm relative to its small 0.03330 Nm reference. Numerical completion alone is insufficient to validate every response component across tyre constructions.",
+    "Reported solver times measure one paired case, include the candidate's binding and ordinary pilot, and exclude common TGM preparation, checkpointing and I/O."
+  ]
+}

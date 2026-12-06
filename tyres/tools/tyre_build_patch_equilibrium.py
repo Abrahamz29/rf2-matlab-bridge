@@ -9,6 +9,7 @@ Numerical work uses only the proposed starting point and the admitted model.
 from __future__ import annotations
 
 import ctypes as ct
+from contextlib import ExitStack
 from dataclasses import dataclass, replace
 import hashlib
 import math
@@ -17,6 +18,8 @@ import weakref
 
 from tyres.reconstruction.qsa_patch_resident import DP, ResidentPatch
 from tyres.reconstruction.qsa_patch_warm_start_v1 import positions_sha256
+from tyres.tools.tyre_build_patch_reuse import PublishedEquilibria
+from tyres.tools.tyre_build_patch_static import static_library
 
 
 @dataclass(frozen=True)
@@ -46,11 +49,21 @@ class _Rejected(Exception):
     pass
 
 
-def library_versions():
-    import numpy as np
-    import scipy
-
-    return dict(numpy=np.__version__, scipy=scipy.__version__)
+def library_versions(*, workspace=None):
+    from importlib import import_module
+    versions = {}
+    for package in ("numpy", "scipy"):
+        try:
+            versions[package] = import_module(package).__version__
+        except (ImportError, OSError, ValueError):
+            versions[package] = None
+    if None in versions.values():
+        return versions
+    static = static_library(workspace) if workspace is not None else None
+    if static is not None:
+        versions.update(staticLibrarySha256=static.binary_sha256,
+                        staticManifestSha256=static.manifest_sha256)
+    return versions
 
 
 def _check_deadline(deadline):
@@ -63,12 +76,13 @@ def _native_pointer(values):
 
 
 class _StaticForces:
-    """Private R1/Sport mesh storage. Every evaluation refreshes all rotations."""
+    """Private static mesh storage. Every evaluation refreshes all rotations."""
 
-    def __init__(self, np, config, fast, positions, diagnostics, deadline, workspace):
+    def __init__(self, np, config, fast, positions, diagnostics, deadline, workspace, *, prepared=None):
         self.np = np
         self.config = config
         self.fast = fast
+        self.static = prepared
         # Indexing obtains a private ctypes function object, so this binding
         # never changes the ABI declarations of other callers of the same DLL.
         try:
@@ -81,11 +95,26 @@ class _StaticForces:
             self.force_fn.restype = fast.force_fn.restype
             diagnostics["staticForceBackend"] = "workspace"
         self.start = np.ascontiguousarray(positions, dtype=np.float64).reshape(-1)
-        self.zero_velocity = np.zeros_like(self.start)
-        self.forces = np.empty_like(self.start)
-        self.contact = np.empty(fast.count, dtype=np.float64)
-        self.reciprocals = np.empty(8, dtype=np.float64)
-        self.records = np.ctypeslib.as_array(fast.packed.records).copy()
+        profile = np.asarray(fast.inputs["outer_geometry"], dtype=np.float64)
+        distances = np.linalg.norm(np.diff(profile[:, :2], axis=0), axis=1)
+        circumferential_edge = 2.0 * math.sin(math.pi / config.S) * np.median(np.abs(profile[:, 1]))
+        self.mesh_spacing = min(float(np.median(distances)), float(circumferential_edge))
+        if not math.isfinite(self.mesh_spacing) or self.mesh_spacing <= 0.:
+            raise _Rejected("sparse tangent requires a positive representative mesh spacing")
+        self.difference_step = 2.0 * math.sqrt(np.finfo(np.float64).eps) * max(
+            self.mesh_spacing, float(np.max(np.abs(self.start))))
+        if prepared is None:
+            self.zero_velocity = np.zeros_like(self.start)
+            self.forces = np.empty_like(self.start)
+            self.contact = np.empty(fast.count, dtype=np.float64)
+            self.reciprocals = np.empty(8, dtype=np.float64)
+            self.records = np.ctypeslib.as_array(fast.packed.records).copy()
+        else:
+            view = prepared.view
+            self.records = np.ctypeslib.as_array(view.records, shape=(230*view.cell_count,))
+            self.forces = np.ctypeslib.as_array(view.forces, shape=(3*view.count,))
+            self.contact = np.ctypeslib.as_array(view.contact, shape=(view.count,))
+            diagnostics["staticForceBackend"] = "prepared_workspace"
         self.diagnostics = diagnostics
         self.deadline = deadline
         # The load-normalizing mass sums are constant as positions change.
@@ -100,6 +129,12 @@ class _StaticForces:
             raise _Rejected("force evaluation budget reached")
         self.diagnostics["forceCalls"] += 1
         c = self.config
+        if self.static is not None:
+            code = self.static.library.dll.rf2_patch_static_force(
+                self.static.handle, self.fast.count, _native_pointer(positions), c.loads)
+            if code:
+                raise _Rejected(f"native prepared static force assembly failed ({code})")
+            return self.forces.copy()
         code = self.force_fn(
             c.N,
             c.L,
@@ -140,12 +175,42 @@ class _StaticForces:
 class _MeshGraph:
     """FD supports and separators for the periodic section/layer/profile mesh."""
 
+    @staticmethod
+    def verify_topology(np, config, indices):
+        """Check the actual hexahedral incidence before assuming this stencil."""
+        n, layers, sections = config.N, config.L, config.S
+        if layers != 2 or config.cell_count != sections*(n-1):
+            raise _Rejected("sparse tangent requires a complete two-layer periodic cell mesh")
+        cells = indices.reshape(-1, 8)
+        section = (cells // (n*layers)).astype(np.int64)
+        profile = (cells % n).astype(np.int64)
+        layer = (cells // n) % layers
+        low_profile = profile.min(axis=1)
+        low_section = section.min(axis=1)
+        crosses_seam = (low_section == 0) & (section.max(axis=1) == sections-1)
+        low_section[crosses_seam] = sections-1
+        ds = (section-low_section[:,None]) % sections
+        dn = profile-low_profile[:,None]
+        corners = ds*4 + layer*2 + dn
+        if (np.max(ds) > 1 or np.max(dn) > 1 or
+                not np.all(np.sort(corners, axis=1) == np.arange(8)) or
+                np.unique(low_section*(n-1) + low_profile).size != config.cell_count):
+            raise _Rejected("actual bulk cells do not have the periodic local derivative support")
+
+
+    @staticmethod
+    def check_capacity(sections, layers, profile):
+        dof = 3 * sections * layers * profile
+        # A frontal-storage estimate bounds the optional sparse solve. Wider
+        # profiles and sections naturally require larger separators. The
+        # ordinary native solver has no dependency on this estimate.
+        storage_estimate = dof * min(sections, profile) * layers * 3 * 24
+        if layers != 2 or sections < 6 or profile < 2 or storage_estimate > 512*1024**2:
+            raise _Rejected("periodic two-layer mesh or sparse storage budget exceeded")
+
     def __init__(self, np, sections, layers, profile, radius, deadline):
         dof = 3 * sections * layers * profile
-        # Bound sparse-factor memory for this optional solver on admitted
-        # two-layer meshes. Larger meshes use the ordinary resident backend.
-        if layers != 2 or sections < 6 or profile < 2 or dof > 36000:
-            raise _Rejected("mesh outside the qualified sparse factorization size")
+        self.check_capacity(sections, layers, profile)
         ids = np.arange(dof, dtype=np.int32).reshape(sections, layers, profile, 3)
         section_colors = []
         for s in range(sections):
@@ -230,7 +295,7 @@ class _MeshGraph:
         np = force.np
         # Metres. Compare the first grouped derivative with an independent,
         # centered, ungrouped directional difference before using its factors.
-        step = 1.0e-8
+        step = force.difference_step
         values = np.empty(len(self.rows))
         cursor = 0
         for columns, rows in self.groups:
@@ -289,7 +354,7 @@ def _broyden(force, graph, factor, *, deadline, updates):
         maximum = float(np.max(np.abs(direction)))
         if not math.isfinite(maximum) or maximum == 0.0:
             raise _Rejected("unusable inverse secant direction")
-        length = min(1.0, 0.0025 / maximum)
+        length = min(1.0, 0.4 * force.mesh_spacing / maximum)
         norm = _square_norm(np, residual)
         for _ in range(9):
             trial = x + length * direction
@@ -315,9 +380,9 @@ def _broyden(force, graph, factor, *, deadline, updates):
 def _coefficient_digest(force, *, strip_tangential_load=False):
     """Hash the actual static arrays of this binding, including material records.
 
-    The plane height and its fixed-load application weights are test inputs.
-    For admitted zero torque the patch weights affect the force offset only.
-    Both the residual and its confirming ordinary trajectory use current inputs.
+    A position or inverse may only be reused for identical cells, materials,
+    supports, pressure, angular speed, plane and applied loads. The optional
+    prescribed-load continuation compares the exact unloaded equations.
     """
     c, np = force.config, force.np
     digest = hashlib.sha256()
@@ -332,6 +397,9 @@ def _coefficient_digest(force, *, strip_tangential_load=False):
         *loads,
         *c.normal,
         c.cutoff,
+        c.plane_offset,
+        c.edge,
+        c.fraction,
         c.inner_pressure,
         c.outer_pressure,
         c.threshold,
@@ -360,7 +428,6 @@ def _coefficient_digest(force, *, strip_tangential_load=False):
 class _AcceptedFactor:
     session: object
     digest: str
-    case: int
     accepted: int
     anchor: int
     terminal_positions: str
@@ -371,7 +438,6 @@ class _AcceptedFactor:
         if (
             self.session() is not session
             or ordinal != self.accepted + 1
-            or ordinal // 10 != self.case
             or self.digest != digest
         ):
             return False
@@ -413,7 +479,7 @@ def _equilibrate(force, graph, coo, splu):
             matrix = graph.tangent(force, x, residual, coo)
             if not diag["factorizations"]:
                 direction = np.random.default_rng(42).uniform(-1.0, 1.0, x.size)
-                direction *= 1.0e-8 / np.max(np.abs(direction))
+                direction *= force.difference_step / np.max(np.abs(direction))
                 predicted = matrix @ (2 * direction)
                 measured = force(x + direction) - force(x - direction)
                 relative = math.sqrt(
@@ -464,7 +530,7 @@ def _equilibrate(force, graph, coo, splu):
         max_component = float(np.max(np.abs(direction)))
         if not math.isfinite(max_component) or max_component == 0.0:
             raise _Rejected("unusable Newton direction")
-        length = min(1.0, 0.0015 / max_component)
+        length = min(1.0, 0.25 * force.mesh_spacing / max_component)
         scale = _square_norm(np, residual)
         for _ in range(9):
             trial = x + length * direction
@@ -482,12 +548,12 @@ def _vectors(values):
     return tuple(map(tuple, values.reshape(-1, 3).tolist()))
 
 
-def _continue_tangential_load(force, graph, coo, splu, mid_positions, diag):
+def _continue_tangential_load(force, graph, coo, splu, unloaded_positions, diag):
     """Solve eight bounded static loads using one force/factor/deadline budget."""
     c, np = force.config, force.np
     target_x, target_z = c.loads[2:4]
     target_threshold, original_positions = c.threshold, force.start
-    current = np.asarray(mid_positions, dtype=np.float64).ravel()
+    current = np.asarray(unloaded_positions, dtype=np.float64).ravel()
     previous = factor = None
     stages = diag["loadContinuation"]["stages"] = []
     try:
@@ -495,7 +561,7 @@ def _continue_tangential_load(force, graph, coo, splu, mid_positions, diag):
             _check_deadline(force.deadline)
             weight = i / 8.0
             c.loads[2], c.loads[3] = weight * target_x, weight * target_z
-            c.threshold = target_threshold if i == 8 else max(0.12, target_threshold)
+            c.threshold = target_threshold if i == 8 else 5.0 * target_threshold
             force.start = (
                 current if previous is None else current + (current - previous)
             )
@@ -544,6 +610,18 @@ def _continue_tangential_load(force, graph, coo, splu, mid_positions, diag):
     return current, residual, factor
 
 
+def _bind_static(session, entry, np, diagnostics, deadline, resources):
+    bulk, arguments = session.native_arguments(entry)
+    core = session.source.workspace
+    static = static_library(core)
+    workspace = resources.enter_context(ResidentPatch(static or core, **arguments))
+    if static is not None:
+        workspace.set_worker_count(session.workers)
+    force = _StaticForces(np, workspace.config, arguments["fast"], entry.state.positions,
+                          diagnostics, deadline, core, prepared=workspace if static is not None else None)
+    return bulk, arguments, force
+
+
 def _confirm(session, entry, bulk, arguments, force, x, f, diag):
     proposed = EquilibriumBundle(
         _vectors(x),
@@ -574,11 +652,12 @@ def _confirm(session, entry, bulk, arguments, force, x, f, diag):
         _check_deadline(force.deadline)
         metric = trial.advance(100).completion
         diag["pilotSteps"] += trial.steps
+        if trial.steps != 100 or metric is None:
+            raise _Rejected("ordinary 100-step native completion metric unavailable")
         diag["nativeResidualN"] = metric.combined_error
         diag["nativeThresholdN"] = metric.threshold
         if (
-            trial.steps != 100
-            or not metric.complete
+            not metric.complete
             or not math.isfinite(metric.combined_error)
             or metric.combined_error > metric.threshold
         ):
@@ -586,11 +665,14 @@ def _confirm(session, entry, bulk, arguments, force, x, f, diag):
         # materialize copies the native rotations and constructs their Python
         # objects after a refresh. Also publish valid rotations if a native
         # implementation reports no refresh during its completion block.
-        if not trial.refreshes:
-            ct.memmove(template, trial.view.records, ct.sizeof(template))
-            groups = force.fast._groups(state.bulk_groups, True)
-            trial.state = replace(trial.state, bulk_groups=groups)
-        finished = trial.materialize(stopped="converged_block")
+        from tyres.tools.tyre_build_patch_terminal import confirmed_progress
+        finished = confirmed_progress(trial)
+        if finished is None:
+            if not trial.refreshes:
+                ct.memmove(template, trial.view.records, ct.sizeof(template))
+                groups = force.fast._groups(state.bulk_groups, True)
+                trial.state = replace(trial.state, bulk_groups=groups)
+            finished = trial.materialize(stopped="converged_block")
         _check_deadline(force.deadline)
         return proposed, finished
 
@@ -602,75 +684,29 @@ class PatchEquilibriumSolver:
         self._graph_key = None
         self._graph = None
         self._accepted = None
-        self._mid = self._tip = None
+        self._published = PublishedEquilibria()
         if type(include_tangential) is not bool:
             raise ValueError("include_tangential must be true or false")
         self._include_tangential = include_tangential
 
     def remember_terminal(self, session, path, report, report_sha):
         """Track an uninterrupted chain of terminals admitted after publication."""
-        ordinal = report["ordinal"]
-        previous = report["provenance"]["previous"]
-        link = dict(
-            report=str(path),
-            reportSha256=report_sha,
-            manifestSha256=report["checkpointManifestSha256"],
-        )
-        if ordinal == 0:
-            self._mid = self._tip = None
-            if (
-                previous is None
-                and report.get("complete") is True
-                and report["patchSteps"] == 100
-                and report["provenance"].get("positionBranch")
-                == "certified_patch_equilibrium"
-                and report.get("equilibrium", {}).get("selected") == "equilibrium"
-            ):
-                self._mid = (weakref.ref(session), link)
-        elif (
-            self._mid is None
-            or self._mid[0]() is not session
-            or self._tip != (ordinal - 1, previous)
-        ):
-            self._mid = self._tip = None
-        if self._mid is not None:
-            self._tip = (ordinal, link)
+        self._published.remember(session, path, report, report_sha)
 
-    def _mid_positions(self, session, entry, force, diagnostics):
-        ordinal = entry.provenance["ordinal"]
-        if (
-            ordinal not in (70, 80, 90, 100)
-            or self._mid is None
-            or self._mid[0]() is not session
-            or self._tip != (ordinal - 1, entry.provenance["previous"])
-        ):
+    def _unloaded_positions(self, session, entry, force, diagnostics):
+        if not any(force.config.loads[2:4]) or entry.position_proof.get("cache_used"):
             return None
-        if bool(force.config.loads[2]) == bool(force.config.loads[3]) or any(
-            force.config.loads[4:]
-        ):
+        found = self._published.find(session, entry,
+            _coefficient_digest(force, strip_tangential_load=True), unloaded=True)
+        if found is None:
             return None
-        link = self._mid[1]
-        try:
-            terminal = session.terminal(link["report"], expected_link=link)
-        except (ValueError, FileNotFoundError):
-            diagnostics["midSkipped"] = "MID publication could not be reauthenticated"
-            return None
-        saved = terminal.row[1]
-        if (
-            saved["planeOffsetM"] != force.config.plane_offset
-            or saved["nominalDeflectionStepM"]
-            != entry.sweep["nominal_deflection_step_m"]
-            or saved["equilibrium"]["staticCoefficientsSha256"]
-            != _coefficient_digest(force, strip_tangential_load=True)
-        ):
-            diagnostics["midSkipped"] = "MID geometry or fixed coefficients differ"
-            return None
+        source, positions = found
         diagnostics["loadContinuation"] = dict(
-            midReportSha256=link["reportSha256"],
-            midManifestSha256=link["manifestSha256"],
-            midOrdinal=0,
+            sourceReportSha256=source.link["reportSha256"],
+            sourceManifestSha256=source.link["manifestSha256"],
+            sourceOrdinal=source.ordinal,
         )
-        return terminal.state["positions"]
+        return positions
 
     def try_candidate(self, session, entry, *, max_seconds, max_steps):
         """Try to certify a complete fresh patch test, leaving entry unchanged.
@@ -680,6 +716,10 @@ class PatchEquilibriumSolver:
         independent C check. A running native/SciPy call is checked on return.
         Diagnostic times use seconds and include unsuccessful candidate work.
         """
+        with ExitStack() as resources:
+            return self._try_candidate(session, entry, max_seconds, max_steps, resources)
+
+    def _try_candidate(self, session, entry, max_seconds, max_steps, resources):
         start = monotonic()
         diag = dict(
             method="sparse_patch_equilibrium_reuse_v1",
@@ -696,10 +736,10 @@ class PatchEquilibriumSolver:
         try:
             if entry.steps or entry.resumed_manifest_sha256 is not None:
                 raise _Rejected("candidate requires a fresh test")
-            if entry.provenance["ordinal"] // 10 >= 7 and not self._include_tangential:
-                raise _Rejected("tangential load cases use the reference start")
             if type(max_steps) is not int or max_steps < 100:
                 raise _Rejected("fewer than 100 native steps available")
+            inputs = entry.prepared.assembly_inputs
+            _MeshGraph.check_capacity(inputs["sections"], inputs["layers"], len(inputs["inner_geometry"]))
             if (
                 type(max_seconds) not in (int, float)
                 or not math.isfinite(max_seconds)
@@ -718,6 +758,7 @@ class PatchEquilibriumSolver:
             _check_deadline(deadline)
             ordinal = entry.provenance["ordinal"]
             continuation_attempted = False
+            same_attempted = False
             # Rebind independent storage after a failed reused solve or pilot.
             # No counter, force, rotation or secant from a failed trial survives.
             while True:
@@ -726,34 +767,44 @@ class PatchEquilibriumSolver:
                     raise _Rejected(
                         "remaining budget cannot confirm another native trial"
                     )
-                bulk, arguments = session.native_arguments(entry)
-                with ResidentPatch(session.source.workspace, **arguments) as pristine:
-                    force = _StaticForces(
-                        np,
-                        pristine.config,
-                        arguments["fast"],
-                        entry.state.positions,
-                        diag,
-                        deadline,
-                        session.source.workspace,
-                    )
+                resources.close()
+                bulk, arguments, force = _bind_static(session, entry, np, diag, deadline, resources)
+                if any(force.config.loads[2:4]) and not self._include_tangential:
+                    raise _Rejected("tangential load cases use the reference start")
                 digest = _coefficient_digest(force)
                 diag["staticCoefficientsSha256"] = digest
+                if not any(force.config.loads[2:4]):
+                    diag["unloadedEquationSha256"] = digest
                 c = force.config
-                key = (c.S, c.L, c.N, force.radius)
+                incidence = np.ctypeslib.as_array(c.indices, shape=(8*c.cell_count,))
+                key = (c.S, c.L, c.N, force.radius, hashlib.sha256(incidence).digest())
                 if self._graph_key != key:
-                    self._graph = _MeshGraph(np, *key, deadline)
+                    _MeshGraph.verify_topology(np, c, incidence)
+                    self._graph = _MeshGraph(np, *key[:4], deadline)
                     self._graph_key = key
-                reused = prior is not None and prior.allows(session, entry, digest)
-                mid = (
+                same = None if same_attempted else self._published.find(session, entry, digest)
+                reused = same is None and prior is not None and prior.allows(session, entry, digest)
+                unloaded = (
                     None
-                    if continuation_attempted or reused
-                    else self._mid_positions(session, entry, force, diag)
+                    if continuation_attempted or reused or same is not None
+                    else self._unloaded_positions(session, entry, force, diag)
                 )
                 try:
                     started = monotonic()
                     try:
-                        if reused:
+                        if same is not None:
+                            basis = "identical_equation"
+                            same_attempted = True
+                            source, positions = same
+                            diag["identicalEquationOrdinal"] = source.ordinal
+                            x = np.ascontiguousarray(positions, dtype=np.float64).ravel()
+                            f = force(x)
+                            diag["staticResidualN"] = _merit(np, f)
+                            if diag["staticResidualN"] > c.threshold:
+                                raise _Rejected("published equilibrium fails current static residual")
+                            factor, anchor = None, ordinal
+                        elif reused:
+                            basis = "previous"
                             diag["reuseAnchorOrdinal"] = anchor = prior.anchor
                             factor = prior.factor
                             x, f, iterations = _broyden(
@@ -769,12 +820,14 @@ class PatchEquilibriumSolver:
                         else:
                             prior = None
                             anchor = ordinal
-                            if mid is not None:
+                            if unloaded is not None:
+                                basis = "prescribed_load_continuation"
                                 continuation_attempted = True
                                 x, f, factor = _continue_tangential_load(
-                                    force, self._graph, coo_matrix, splu, mid, diag
+                                    force, self._graph, coo_matrix, splu, unloaded, diag
                                 )
                             else:
+                                basis = "fresh"
                                 x, f, factor = _equilibrate(
                                     force, self._graph, coo_matrix, splu
                                 )
@@ -791,7 +844,10 @@ class PatchEquilibriumSolver:
                     finally:
                         diag["nativeGateSeconds"] += monotonic() - started
                 except _Rejected as err:
-                    if mid is not None:
+                    if same is not None:
+                        diag["identicalEquationRejected"] = str(err)
+                        continue
+                    if unloaded is not None:
                         diag["loadContinuation"]["rejected"] = str(err)
                         continue
                     if not reused:
@@ -799,13 +855,10 @@ class PatchEquilibriumSolver:
                     diag["reuseRejected"] = str(err)
                     prior = factor = None
                     continue
-                # Across both full Sport225 comparisons, a tangent two tests
-                # behind always required a fresh factorization after its trial.
-                if factor is not None and anchor == ordinal and ordinal % 10 != 9:
+                if factor is not None:
                     self._accepted = _AcceptedFactor(
                         weakref.ref(session),
                         digest,
-                        ordinal // 10,
                         ordinal,
                         anchor,
                         positions_sha256(finished.state.positions),
@@ -815,11 +868,7 @@ class PatchEquilibriumSolver:
                 diag.update(
                     selected="equilibrium",
                     reason="native C trial converged",
-                    candidateBasis="mid_load_continuation"
-                    if mid is not None
-                    else "previous"
-                    if reused
-                    else "fresh",
+                    candidateBasis=basis,
                 )
                 break
         except (_Rejected, ValueError, ArithmeticError, MemoryError) as err:

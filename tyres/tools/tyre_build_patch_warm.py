@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT))
 from tyres.tools.tyre_build_backend import NATIVE, sha
 from tyres.tools.tyre_build_patch_start import completed_predecessor, advance_prepared
 from tyres.tools.tyre_build_cli import write_report
+from tyres.tools.tyre_build_provenance import matches_singleton_patch_sources, singleton_patch_checkpoint_provenance
 from tyres.tools.patch_contact_checkpoint_v6 import load, save
 from tyres.reconstruction.qsa_automated import AdaptiveHistory
 from tyres.reconstruction.qsa_convergence import completion_metric, native_total_mass
@@ -54,7 +55,7 @@ def terminal(path, *, model, profile_sha, lineage, physics):
     if (provenance.get('origin') != 'fresh_tgm_source' or provenance.get('tgm_sha256') != model.sha256 or
             provenance.get('structural_lineage') != lineage or provenance.get('structural_physics') != physics or
             provenance.get('profile_sha256') != profile_sha or
-            provenance.get('source_files') != source_map(kind == 'fresh_patch_warm') or
+            not matches_singleton_patch_sources(provenance.get('source_files'), source_map(kind == 'fresh_patch_warm')) or
             provenance.get('block_binary_sha256') != sha(NATIVE/'rf2_qsa_fast_block_v4.dll') or
             provenance.get('block_manifest_sha256') != sha(NATIVE/'rf2_qsa_fast_block_v4.build.json') or
             provenance.get('case') != case or provenance.get('test') != test or
@@ -136,7 +137,8 @@ def run_successor(*, structural_result,tgm,previous_report,out,max_steps=10000,m
         structural_result=structural_result,tgm=tgm,previous_report=previous_report)
     contact,steps = prepared.plane_magnitudes,0
     if resume is not None:
-        state,contact,history,steps = load(Path(resume),prepared.state,expected_provenance=provenance)
+        expected = singleton_patch_checkpoint_provenance(resume, provenance)
+        state,contact,history,steps = load(Path(resume),prepared.state,expected_provenance=expected)
     inherited_counter = history.counter
     out = Path(out);out.mkdir(parents=True,exist_ok=False)
     write_report(out/'entry.json',dict(provenance=provenance,settings=settings,history=asdict(history),positionSelection=position_proof))

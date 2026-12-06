@@ -9,11 +9,11 @@ addpath('tyres/matlab/functions');
     struct('maxSteps',100,'maxSeconds',120));
 ```
 
-The admitted construction is the Sport225 singleton in `tyres/scenarios/qsa_matrix_validation/sport225_onepoint_legacy.tgm`: gauge pressure 234100 Pa, carcass temperature 353.15 K, squared angular speed 0. Remove its `[LookupData]` section and everything following that section to obtain an uncalculated input. Admission compares ordered section assignments excluding LookupData; comments and whitespace outside assignment values may differ. Other constructions and changed source parameters fail explicitly. The solver never consumes saved lookup data or native solved snapshots. Explicit resume accepts only integrity-bound checkpoints produced by this fresh-source workflow. The optional second output collects diagnostics and artifact/source references; one-output calls keep the existing result structure.
+`qsa_structure` accepts a single declared pressure, carcass temperature and squared rotation speed. Use `qsa_grid_structure` for multiple operating points. Both read the profile, materials, layer and section counts, and QSA options from the source TGM. The native structure mesh requires explicit profile nodes, at least two profile nodes and layers, and an even section count of at least four. Mirror and inlay directives require expansion before this initializer can use them. The solver computes from the source definitions and ignores any existing lookup. Explicit resume checks the exact source and its integrity-bound checkpoint. The optional second output collects diagnostics and artifact/source references.
 
 The function invokes `tyres/tools/tyre_build_cli.py` with a JSON request. This dataclass-aware JSON boundary calls the unchanged numerical backend and serializes completed Gaussian reductions correctly. Python orchestration derives constructor controls, mass, gas volume and materials from source, freshly performs all 13 timestep-calibration trials, and initializes structural geometry. The five tests are baseline, axial force, axial torque, transverse force and transverse torque. Test order and adaptive history are serial. Each test rebuilds geometry and retains the preceding ramp/damping and global adaptive history. Cases 0–2 use axisymmetric integration with the ordered C bulk-force kernel; cases 3–4 use the full C force/relaxation backend. Native completion checks remain at 1000/100-step boundaries. An unconverged intermediate state never becomes a compliance or lookup record.
 
-The output always declares `runtimeReady=false` and engine `transitional_python_orchestration_c_kernels`. `structure_complete` means only that all five structural cases converged. It does not mean a complete tTool replacement or a Brush model. Patch sweeps, full lookup generation/export, general construction admission and a source-to-runtime native comparison remain required. Generic source-carried Cases 1–4 have not yet been validated end to end against native execution. Existing native comparison evidence for individual kernels is not that validation. Observer/display trigonometry also retains the generic pipeline's known numerical limitations.
+The structural output declares `runtimeReady=false` and engine `transitional_python_orchestration_c_kernels`. `structure_complete` means all five structural cases converged. Its results feed the separate Patch and lookup stages. Comparisons against native results are available for selected source constructions and operating points. Observer and display trigonometry retain the known numerical limitations of the structural pipeline.
 
 Options are `maxSteps` (additional integration steps per call, default 100), `maxSeconds` (default 120), `pythonExecutable`, `outputDirectory`, `resumeCheckpoint`, `axisymmetricEngine` and `axisymmetricLibrary`. The axisymmetric engine defaults to `python`; opt-in `native` keeps Cases0–2 resident in the verified C adapter and preserves their 1000-step checks and display schedule. A time limit is checked between steps/blocks; source preparation/calibration is not interruptible and can exceed a short limit. Requests and results are retained in a new directory under `tyres/output/tyre-build/` by default. Each completed call retains a compressed state, controls/contact/history and a hash manifest beside the result. Resume rebuilds immutable coefficients, checks source/settings/software/runtime/native hashes and restores positions, velocities, forces, bulk rotations, contact, adaptive and display histories. It reuses the authenticated source calibration. `structuralSteps` is cumulative and `invocationSteps` counts this call. Original state files are never overwritten.
 
@@ -90,15 +90,14 @@ directory. A bounded result can be continued by passing
 and checks its source, solver, raw checkpoint, convergence and workspace
 identities. It generates each Patch R/D dataset after its ten actual tests.
 When all 110 are present, the C encoder writes the calculated TGM and
-round-trips the payload. This workflow still admits the pinned Sport225
-singleton with fixed controls. A diagnostic singleton export retains
-`runtimeReady=false`. The current fresh 110-test run remains in progress.
+round-trips the payload. This prepares a diagnostic lookup when the source has
+one value on each QSA axis. A diagnostic singleton export retains
+`runtimeReady=false`.
 
-## Sport225 structural grids
+## Structural grids
 
 `qsa_grid_structure` solves the five structural tests at every combination
-of the three TGM axes. The axis assignments can vary within the pinned
-Sport225 construction. Rotation squared changes fastest, then carcass
+of the three TGM axes. Rotation squared changes fastest, then carcass
 temperature, then gauge pressure. The controller calibrates once. Each test
 starts from fresh geometry and inherits the adaptive history, ramp and
 damping. The first axisymmetric test enters at display counter one. The
@@ -167,12 +166,12 @@ The final C reducer needs all 110 converged observations to write the
 calculated TGM and Runtime52 table. A finite lookup reports
 `lookupReady=true`. Coupled transient support is tracked by `runtimeReady`.
 
-For `qsa_full`, `options.solveMode='fast'` selects the verified equilibrium
-solver for the eight-point Sport225 grid. The default is `reference`. The
-fast mode uses the Python interpreter's NumPy and SciPy installations on
-the CPU. It first solves for a candidate geometry, then runs the existing C
-controller under the original loads and stopping criterion. A rejected
-candidate returns to the ordinary C integration for that test.
+For `qsa_full`, `options.solveMode='fast'` uses the optional native source
+mesh and calibration library. It runs the same C integration and checks as
+the default `reference` mode. Both can use the native checkpoint and
+observation writer when it is available. NumPy is needed for the fast
+preparation path. Source geometry or material parameters outside the native
+preparation's capabilities use the ordinary preparation.
 
 ```matlab
 opts = struct('nativeLibrary', nativeDll, 'solveMode', 'fast', ...
@@ -181,13 +180,32 @@ opts = struct('nativeLibrary', nativeDll, 'solveMode', 'fast', ...
 ```
 
 `solveModeRequested`, `solveModeEffective` and `solveModeFallbackReason`
-describe the selected workflow in the MATLAB output. A singleton, a grid
-outside the measured pressure, temperature and squared-speed points or an
-unavailable dependency selects `reference`. The native worker kernel uses
-the same Windows x64 SSE2 and AVX2 selection in both modes. Resume a fast
-build with the same solver sources and Python dependencies. Use the
-reference mode when comparing exact TGM or Runtime52 values.
-[Complete timing and physics comparisons](../../references/rf2-reconstruction/sport225-fast-build-20261206.md)
+describe the selected workflow in the MATLAB output. A singleton or an
+unavailable dependency selects `reference`. A finite PatchV1 lookup requires
+at least two distinct values on each structural axis and an even section
+count of at least 14. The native worker kernel uses Windows x64 SSE2 or AVX2
+on supported Intel and AMD CPUs. GPU execution has no production backend.
+Resume a fast build with the same solver sources and Python dependencies.
+The earlier Sport225 equilibrium benchmark used approximate initial geometry.
+With identical R1 inputs, the equilibrium experiment changed coupling term
+C30 by 55.88% relative to the regular controller. Equilibrium proposals now
+run only in the verification tools. Archived equilibrium exports require
+their corresponding tool workflow.
+
+A cold MATLAB R1 comparison through the first 1,000 integration steps took
+69.53 s with reference preparation and 7.09 s with native preparation. All
+13 calibration trials and the position, velocity, force and adaptive-state
+digests matched. A fresh MATLAB invocation continued the native-preparation
+checkpoint to 2,000 cumulative steps. These timings cover a bounded initial
+part of the R1 grid.
+
+A separate cold comparison at one R1 operating point completed the three
+axisymmetric cases in 83.06 s with reference preparation and 19.89 s with
+native preparation. Each run took 91,000 regular C steps. The observations
+matched, and the checkpoint state remained byte-identical after continuing
+each one through the first 200 non-axisymmetric steps. The full tyre build
+has a separate runtime budget.
+[Comparison and checkpoint verification](../../references/rf2-reconstruction/qsa-native-structure-across-constructions-20261206.md)
 
 The eight-point verification grid completed all 40 structural tests.
 The first MID Patch test converged using those eight computed profiles

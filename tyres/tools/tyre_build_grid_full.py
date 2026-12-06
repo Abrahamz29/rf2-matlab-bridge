@@ -1,11 +1,11 @@
-"""MATLAB full-build coordinator for finite Sport225 structural grids."""
+"""MATLAB full-build coordinator for finite TGM structural grids."""
 import json
 import math
 from pathlib import Path
 from time import monotonic
 
-from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS, PatchWorkspaceLibrary
-from tyres.tools.tyre_build_backend import sha
+from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS
+from tyres.tools.tyre_build_backend import admit_source_model, sha
 from tyres.tools.tyre_build_cli import live_grid_progress, write_report
 from tyres.tools.tyre_build_full import _read_reference, _reference
 from tyres.tools.tyre_build_grid import source_grid, run_grid
@@ -13,18 +13,13 @@ from tyres.tools.tyre_build_grid_patch import export_grid_patch, run_grid_patch
 from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
 
 
-def _fast_structure(model, library):
-    verified_axes = {"GaugePressure": (234100., 245100.), "CarcassTemperature": (353.15, 363.15),
-                     "RotationSquared": (0., 1600.)}
-    if model.axes != verified_axes:
-        return None, "fast_grid_not_validated"
-    if not hasattr(PatchWorkspaceLibrary(library).dll, "rf2_qsa_fast_force"):
-        return None, "fast_native_export_unavailable"
+def _fast_structure(library):
     try:
-        from tyres.tools.tyre_build_structure_equilibrium import StructureEquilibrium
+        from tyres.tools.tyre_build_structure_mesh import load_source_preparation
     except (ImportError, OSError, ValueError, RuntimeError):
-        return None, "fast_numpy_or_scipy_unavailable"
-    return StructureEquilibrium(), ""
+        return None, "fast_numpy_unavailable"
+    preparation = load_source_preparation(library)
+    return preparation, "" if preparation is not None else "fast_native_preparation_unavailable"
 
 
 def build_grid_full(request, *, job):
@@ -34,6 +29,7 @@ def build_grid_full(request, *, job):
     if extra or request.get("kind") != "qsa_full":
         raise ValueError(f"Unknown grid full-build options: {sorted(extra)}")
     model, conditions = source_grid(request["tgm"])
+    admit_source_model(model, patch_sweep=True)
     if any(len(axis) < 2 for axis in model.axes.values()):
         raise ValueError("A finite full build requires two or more values on each structural axis. Use qsa_grid_structure for a diagnostic grid.")
     native_library = Path(request["nativeLibrary"]).resolve(strict=True)
@@ -57,10 +53,8 @@ def build_grid_full(request, *, job):
                         checkpointSeconds=0., observationSeconds=0., reductionSeconds=0.)
     patch_invocation_steps = 0
     patch_workspace = {}
-    accelerator, mode_fallback = _fast_structure(model, native_library) if requested_mode == "fast" else (None, "")
-    mode = "fast" if accelerator is not None else "reference"
-    patch_policy = "equilibrium" if mode == "fast" else "reference"
-    patch_outcomes = {"accepted": 0, "fallback": 0}
+    source_preparation, mode_fallback = _fast_structure(native_library) if requested_mode == "fast" else (None, "")
+    mode = "fast" if source_preparation is not None else "reference"
 
     def time_left():
         return total_budget - (monotonic() - started)
@@ -87,11 +81,13 @@ def build_grid_full(request, *, job):
         else:
             raise ValueError("Expected a bounded full grid build or a verified grid structure report")
 
-        prior_structural_mode = "fast" if "structuralEquilibrium" in structure["provenance"] else "reference"
-        if prior_structural_mode == "fast" and mode != "fast":
-            raise ValueError("An accelerated structure requires an explicit fast build with its solver libraries")
-        if prior_structural_mode == "reference":
-            accelerator = None
+        provenance = structure["provenance"]
+        if "structuralEquilibrium" in provenance:
+            raise ValueError("The archived equilibrium mode needs its original tools. Start a fresh build for the current fast mode.")
+        if "structuralSourcePreparation" in provenance and source_preparation is None:
+            raise ValueError("Fast grid resume requires the original native source preparation library")
+        if "structuralSourcePreparation" not in provenance:
+            source_preparation = None
 
     def last_patch(reference):
         return _read_reference(reference["path"], reference["sha256"]) if reference else (None, None)
@@ -111,7 +107,7 @@ def build_grid_full(request, *, job):
             patchWorkspace=dict(patch_workspace),
             solveModeRequested=requested_mode, solveModeEffective=mode, solveModeFallbackReason=mode_fallback,
             patchProgress=dict(completed=previous_ref, partial=partial_ref),
-            limitations=["The full build admits the Sport225 construction.",
+            limitations=["The full build uses the TGM source mesh, materials and declared QSA axes.",
                          "The coupled tyreTest engine currently admits its verified R1 construction."])
         if output:
             value.update(lookupReady=output["lookupReady"], calculatedTgm=output["calculatedTgm"],
@@ -130,7 +126,7 @@ def build_grid_full(request, *, job):
             options["resumeCheckpoint"] = structure["checkpointDirectory"]
         path = job / "structure.json"
         structure = run_grid(options, checkpoint_dir=job / "structure.checkpoint",
-            progress=lambda report: live_grid_progress(path, report), accelerator=accelerator)
+            progress=lambda report: live_grid_progress(path, report), source_preparation=source_preparation)
         structure_invocation_steps = structure["invocationSteps"]
         write_report(path, structure)
         structure_ref = _reference(path)
@@ -146,8 +142,7 @@ def build_grid_full(request, *, job):
     segment = 0
     if completed < 110 and time_left() >= 1:
         patch_start = monotonic()
-        with ResidentGridPatch(structure_ref["path"], native_library, workers=workers,
-                               start_policy=patch_policy) as session:
+        with ResidentGridPatch(structure_ref["path"], native_library, workers=workers) as session:
             patch_timing["admissionSeconds"] = monotonic() - patch_start
             while completed < 110 and time_left() >= 1:
                 run_path = job / "patch" / f"segment-{segment:04d}"
@@ -161,11 +156,6 @@ def build_grid_full(request, *, job):
                 for key, seconds in patch["timing"].items():
                     patch_timing[key] += seconds
                 patch_workspace = dict(session.stats)
-                if mode == "fast" and patch["complete"]:
-                    accepted = patch.get("equilibrium", {}).get("selected") == "equilibrium"
-                    patch_outcomes["accepted" if accepted else "fallback"] += 1
-                if mode == "fast":
-                    patch_workspace["equilibriumThisInvocation"] = dict(patch_outcomes)
                 if patch["complete"]:
                     complete_path, complete_test, previous_ref = path, patch, _reference(path)
                     partial_path, partial_ref = None, None
@@ -180,6 +170,6 @@ def build_grid_full(request, *, job):
         return result("patch_partial")
     reduction_start = monotonic()
     output = export_grid_patch(structural_result=structure_ref["path"], latest=complete_path,
-                               out=job / "calculated", library=native_library, start_policy=patch_policy)
+                               out=job / "calculated", library=native_library)
     patch_timing["reductionSeconds"] = monotonic() - reduction_start
     return result("grid_lookup_complete", output)

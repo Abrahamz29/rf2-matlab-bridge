@@ -1,24 +1,25 @@
 function [model, bericht] = tyreBuild(tgm, lastfaelle, options)
-%TYREBUILD Compute the admitted fresh-source Sport225 QSA construction.
+%TYREBUILD Compute QSA results from the source TGM geometry and materials.
 % model = tyreBuild(tgm, struct('kind','qsa_structure'), ...
 %     struct('maxSteps',100,'maxSeconds',120))
 % [model, bericht] also returns diagnostics and artifact/source references.
 % options.resumeCheckpoint continues a verified fresh-source checkpoint;
 % maxSteps is an additional per-call budget, structuralSteps is cumulative.
 % kind='qsa_grid_structure' computes all five structural cases for each
-% Sport225 grid point using options.nativeLibrary and supports the same resume.
+% TGM grid point using options.nativeLibrary and supports the same resume.
 % kind='qsa_full' also runs all Patch tests and attempts calculated TGM export.
 % It requires options.nativeLibrary from build_rf2_native_core.py. A bounded
 % full build can resume from options.resumeFull=model.resultFile. Its default
 % budget is six hours, including structure and the Patch stages. A finite
-% Sport225 grid can start Patch from a complete qsa_grid_structure result.
+% grid can start Patch from a complete qsa_grid_structure result.
 % Finite grids default to four workers in each non-axisymmetric phase.
 % options.structureWorkers and options.patchWorkers accept 1..8.
 % For qsa_full, options.solveMode accepts 'reference' (default) or 'fast'.
-% A singleton requested with 'fast' uses the reference solver. The model
+% Fast uses native source preparation and retains regular C integration.
+% A singleton requested with 'fast' uses the reference preparation. The model
 % and bericht report solveModeRequested, solveModeEffective and
 % solveModeFallbackReason (empty when the requested mode runs).
-% The admitted Sport225 singleton may produce a diagnostic TGM. A finite
+% A singleton may produce a diagnostic TGM. A finite
 % calculated lookup reports lookupReady=true separately from runtimeReady.
 arguments
     tgm (1,1) string

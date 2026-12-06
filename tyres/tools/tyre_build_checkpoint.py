@@ -7,6 +7,7 @@ from pathlib import Path
 from tyres.reconstruction.qsa_automated import AdaptiveHistory, structural_settings, prepare_structural_test
 from tyres.reconstruction.qsa_convergence import completion_metric
 from tyres.tools.run_qsa_relaxation import read_checkpoint
+from tyres.tools.tyre_build_provenance import matches_legacy_physics_digest, matches_structure_provenance
 
 # These are the two completed source-only jobs predating resumable schema 2.
 # No general legacy checkpoint import or native snapshot conversion is allowed.
@@ -47,14 +48,12 @@ def admit(folder, *, model, construction_sha, fresh_base, provenance):
         if (previous['scenarioSha256'] != provenance['scenarioSha256'] or
                 previous['nativeBinaries'] != provenance['nativeBinaries']):
             raise ValueError('Legacy checkpoint scenario/native binaries changed')
-        physics_sha = hashlib.sha256(json.dumps(provenance['physics'], sort_keys=True,
-            separators=(',', ':')).encode()).hexdigest()
-        if physics_sha != LEGACY_PHYSICS_SHA:
+        if not matches_legacy_physics_digest(provenance['physics'], LEGACY_PHYSICS_SHA):
             raise ValueError('Legacy checkpoint reconstruction physics/runtime changed')
     elif schema == 2:
         if (manifest.get('nativeSolvedInputUsed') is not False or
                 manifest.get('origin') != 'fresh_tgm_source' or
-                manifest.get('provenance') != provenance):
+                not matches_structure_provenance(manifest.get('provenance'), provenance)):
             raise ValueError('Checkpoint implementation/runtime/provenance mismatch')
     else:
         raise ValueError('Unsupported tyreBuild checkpoint schema')

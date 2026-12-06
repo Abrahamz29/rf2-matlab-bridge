@@ -235,9 +235,11 @@ const char *rf2_tgm_patch_name(size_t case_index)
 }
 
 static rf2_tgm_status read_layout(const char *text, size_t text_size, rf2_tgm_layout *out,
-                                  const rf2_tgm_layout *capacity, double *const values[3])
+                                  const rf2_tgm_layout *capacity, double *const values[3],
+                                  double patch_forces[2])
 {
     static const char *const axes[3] = {"GaugePressure", "CarcassTemperature", "RotationSquared"};
+    static const char *const force_keys[2] = {"LateralTestForce", "LongitudinalTestForce"};
     if (!text || !out || memchr(text, '\0', text_size)) return RF2_TGM_INVALID_ARGUMENT;
     span remaining = {text, text_size};
     size_t bom = bom_size(remaining);
@@ -246,6 +248,9 @@ static rf2_tgm_status read_layout(const char *text, size_t text_size, rf2_tgm_la
     section current = SECTION_NONE;
     rf2_tgm_layout layout = {0};
     double previous[3] = {0};
+    /* Native QSA constructor defaults (qsa_patch_force_defaults_v2). */
+    double forces[2] = {2500.0, 2500.0};
+    int force_present[2] = {0};
     int saw_qsa = 0;
     while (remaining.size) {
         span line = next_line(&remaining);
@@ -258,6 +263,15 @@ static rf2_tgm_status read_layout(const char *text, size_t text_size, rf2_tgm_la
         span key, value;
         if (current != SECTION_QSA || !assignment(line, &key, &value)) continue;
         value = scalar(value);
+        if (patch_forces) {
+            for (size_t i = 0; i < 2; ++i) {
+                if (!equals(key, force_keys[i])) continue;
+                if (force_present[i] || !parse_double(value, &forces[i]) || forces[i] < 0.0) {
+                    return RF2_TGM_INVALID_FORMAT;
+                }
+                force_present[i] = 1;
+            }
+        }
         if (equals(key, "NumNodes")) {
             if (layout.node_count || !parse_size(value, &layout.node_count) || layout.node_count < 2) {
                 return RF2_TGM_INVALID_FORMAT;
@@ -281,6 +295,7 @@ static rf2_tgm_status read_layout(const char *text, size_t text_size, rf2_tgm_la
     }
     size_t lookup, d7, d13;
     if (!layout_sizes(&layout, &lookup, &d7, &d13)) return RF2_TGM_INVALID_SHAPE;
+    if (patch_forces) memcpy(patch_forces, forces, sizeof forces);
     *out = layout;
     return RF2_TGM_OK;
 }
@@ -288,17 +303,24 @@ static rf2_tgm_status read_layout(const char *text, size_t text_size, rf2_tgm_la
 rf2_tgm_status rf2_tgm_read_layout(const char *text, size_t text_size,
                                   rf2_tgm_layout *out)
 {
-    return read_layout(text, text_size, out, NULL, NULL);
+    return read_layout(text, text_size, out, NULL, NULL, NULL);
 }
 
 rf2_tgm_status rf2_tgm_read_axes(const char *text, size_t text_size,
                                 const rf2_tgm_layout *layout, double *const values[3])
 {
+    return rf2_tgm_read_patch_axes(text, text_size, layout, values, NULL);
+}
+
+rf2_tgm_status rf2_tgm_read_patch_axes(const char *text, size_t text_size,
+                                      const rf2_tgm_layout *layout, double *const values[3],
+                                      double patch_forces[2])
+{
     if (!layout || !values || !values[0] || !values[1] || !values[2]) {
         return RF2_TGM_INVALID_ARGUMENT;
     }
     rf2_tgm_layout observed;
-    rf2_tgm_status status = read_layout(text, text_size, &observed, layout, values);
+    rf2_tgm_status status = read_layout(text, text_size, &observed, layout, values, patch_forces);
     if (status != RF2_TGM_OK) return status;
     if (layout->node_count != observed.node_count ||
         memcmp(layout->axis_counts, observed.axis_counts, sizeof(layout->axis_counts))) {

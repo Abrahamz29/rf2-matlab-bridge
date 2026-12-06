@@ -14,9 +14,10 @@ from time import monotonic
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from tyres.tools.tyre_build_backend import (NATIVE, CONSTRUCTION_SHA, sha,
+from tyres.tools.tyre_build_backend import (NATIVE, admit_source_model, sha,
     construction_sha, source_controls, build_provenance)
 from tyres.tools.tyre_build_checkpoint import admit, restore
+from tyres.tools.tyre_build_provenance import matches_structure_provenance, singleton_patch_checkpoint_provenance
 from tyres.reconstruction.tgm_input import load_tgm
 from tyres.reconstruction.qsa_automated import AdaptiveHistory
 from tyres.reconstruction.qsa_structural_pipeline import StructuralPipeline
@@ -55,19 +56,21 @@ def completed_predecessor(result_path, tgm):
             result.get('runtimeReady') is not False or
             len(result.get('completedTests', [])) != 5):
         raise ValueError('All five genuinely source-converged structural tests are required before Patch start')
-    model = load_tgm(Path(tgm).resolve()).require_valid()
+    model = admit_source_model(load_tgm(tgm), patch_sweep=True)
+    if any(len(axis) != 1 for axis in model.axes.values()):
+        raise ValueError('A singleton Patch predecessor requires one value on each QSA axis')
     fingerprint = construction_sha(model)
-    if fingerprint != CONSTRUCTION_SHA:
-        raise ValueError('Admitted singleton construction required')
     base, mass = source_controls(model)
-    provenance = build_provenance(result.get('axisymmetricEngine', 'python'),
+    expected = build_provenance(result.get('axisymmetricEngine', 'python'),
         result.get('axisymmetricLibrary'), result.get('fullStructuralEngine', 'step'))
+    provenance = result.get('provenance')
+    if result.get('sourceSha256') != model.sha256 or not matches_structure_provenance(provenance, expected):
+        raise ValueError('Structural report does not match the TGM and solver')
     checkpoint = Path(result['checkpointDirectory'])
     controls, manifest_sha, _ = admit(checkpoint, model=model,
         construction_sha=fingerprint, fresh_base=base, provenance=provenance)
     if (controls['currentTestIndex'] != 5 or controls['initialized'] or
-            result['completedTests'] != controls['completedTests'] or
-            result.get('provenance') != provenance or result.get('sourceSha256') != model.sha256):
+            result['completedTests'] != controls['completedTests']):
         raise ValueError('Structural report and verified terminal checkpoint differ')
     pipeline = StructuralPipeline(model, controls['base'], total_mass=mass,
         condition=dict(gauge_pressure=model.axes['GaugePressure'][0],
@@ -138,7 +141,8 @@ def run_start(*, structural_result, tgm, out, max_steps=100, max_seconds=120., r
         case=0, test=0, getters_per_block=2)
     contact, steps = prepared.plane_magnitudes, 0
     if resume is not None:
-        state, contact, history, steps = load(Path(resume), prepared.state, expected_provenance=provenance)
+        expected = singleton_patch_checkpoint_provenance(resume, provenance)
+        state, contact, history, steps = load(Path(resume), prepared.state, expected_provenance=expected)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=False)
     (out / 'profile.f64le').write_bytes(profile_bytes)

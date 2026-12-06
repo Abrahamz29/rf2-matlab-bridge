@@ -125,6 +125,37 @@ def finite_fixture(template, point, patches):
     return template, points, cases, axes
 
 
+def verify_force_admission(encoder, template, points, patches, mesh):
+    qsa = b"[QuasiStaticAnalysis]"
+
+    def declared(fields):
+        return template.replace(qsa, qsa + b"\n" + fields, 1)
+
+    def loaded(force_x, force_z):
+        cases = list(patches)
+        for i, fx, fz in ((7, -force_x, 0.), (8, force_x, 0.),
+                          (9, 0., -force_z), (10, 0., force_z)):
+            r = cases[i].r
+            cases[i] = replace(cases[i], r=(*r[:7], fx, fz, *r[9:]))
+        return cases
+
+    for fields, fx, fz in (
+        (b"LateralTestForce=0.0\nLongitudinalTestForce=-0.0", 0., -0.),
+        (b"LateralTestForce=-0.0 // no lateral load", -0., 2500.),
+        (b"LongitudinalTestForce=0", 2500., 0.),
+        (b"LateralTestForce=5000\nLongitudinalTestForce=125.5", 5000., 125.5),
+    ):
+        cases = loaded(fx, fz)
+        encoded = encoder.render(declared(fields), points, cases, **mesh)
+        for i in range(7, 11):
+            assert encoded.patch_r_f64le[i][56:72] == struct.pack("<dd", *cases[i].r[7:9])
+        rejects(lambda: encoder.render(declared(fields), points, patches, **mesh), "lookup assembly failed (1)")
+    for fields in (b"LateralTestForce=-1", b"LateralTestForce=nan",
+                   b"LateralTestForce=0\nLateralTestForce=2500", b"LongitudinalTestForce=1,5"):
+        rejects(lambda: encoder.render(declared(fields), points, patches, **mesh), "lookup assembly failed (1)")
+    rejects(lambda: encoder.render(template, points, loaded(0., 0.), **mesh), "lookup assembly failed (1)")
+
+
 def verify(library):
     encoder = CalculatedTgmEncoder(library)
     template, point, patches, mesh, properties, expected_lookup = archived_fixture()
@@ -148,9 +179,11 @@ def verify(library):
     assert len(finite.lookup_f64le) == 8 * 220 * 8
     assert len(finite.runtime52_f32le) == 8 * 52 * 4
     assert all(map(math.isfinite, struct.unpack("<416f", finite.runtime52_f32le)))
+    verify_force_admission(encoder, template, points, patches, mesh)
     print(json.dumps(dict(archived_singleton_patch_r_exact=11, archived_singleton_patch_d_exact=11,
                           archived_lookup_exact_except_observer_alignment=219,
-                          standard_mass_and_inertia_exact=8, synthetic_runtime52_rows=8)))
+                          standard_mass_and_inertia_exact=8, synthetic_runtime52_rows=8,
+                          source_force_configurations=4, force_rejections=9)))
 
 
 if __name__ == "__main__":
