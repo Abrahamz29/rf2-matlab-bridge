@@ -21,6 +21,8 @@ from tyres.reconstruction.qsa_structural_preparation_cache import StructuralPrep
 from tyres.tools.tyre_build_structure_mesh import load_source_preparation
 from tyres.tools.tyre_build_backend import bind_backend, sha, source_calibration
 from tyres.tools import tyre_build_native_sidecar, tyre_build_patch_static, tyre_build_structure_buffers
+from tyres.tools import tyre_build_structure_storage
+from tyres.tools.run_qsa_relaxation import write_checkpoint
 
 
 def _time_left(deadline):
@@ -411,6 +413,8 @@ class StructureEquilibrium:
             raise ValueError("The reduced-ramp confirmation option must be boolean")
         self.retry_reduced_ramp = retry_reduced_ramp
         self.source = None
+        self.structural_source = None
+        self.checkpoint_writer = None
         self.static = None
         self.buffers = tyre_build_structure_buffers.StructureBuffers()
         self.point = None
@@ -432,6 +436,14 @@ class StructureEquilibrium:
 
     def configure_source(self, core):
         self.source = load_source_preparation(core)
+        self.structural_source = (tyre_build_structure_storage.StructureSource(self.source.library)
+                                  if self.source is not None else None)
+        self.checkpoint_writer = tyre_build_structure_storage.StructureCheckpointWriter.open(core)
+        storage = dict(adapterSha256=sha(tyre_build_structure_storage.__file__),
+                       loaderSha256=sha(tyre_build_native_sidecar.__file__))
+        if self.checkpoint_writer is not None:
+            storage["writer"] = self.checkpoint_writer.identity
+        self.identity["structuralStorage"] = storage
         self.identity.pop("sourcePreparation", None)
         if self.source is not None:
             self.identity["sourcePreparation"] = self.source.identity
@@ -453,14 +465,25 @@ class StructureEquilibrium:
         return self.source.calibrate(model, base)
 
     def preparation_cache(self, max_templates):
-        if self.source is None:
+        if self.structural_source is None:
             return StructuralPreparationCache(max_templates)
-        return self.source.cache(max_templates)
+        return self.structural_source.cache(max_templates)
 
     def bind_backend(self, pipeline, bulk):
-        if self.source is None:
+        if self.structural_source is None:
             return bind_backend(pipeline, bulk)
-        return self.buffers.bind(self.source, pipeline, bulk)
+        return self.buffers.bind(self.structural_source, pipeline, bulk)
+
+    def write_checkpoint(self, path, state, **settings):
+        groups = state.bulk_groups
+        if (self.checkpoint_writer is not None and isinstance(groups, _ConfirmedRotationGroups)
+                and groups.rotations is not None):
+            try:
+                return self.checkpoint_writer.write(path, state, groups.rotations, tuple(map(len, groups.groups)),
+                                                    **settings)
+            except (ValueError, MemoryError):
+                pass
+        return write_checkpoint(path, state, **settings)
 
     def observe(self, pipeline, case):
         return self.buffers.observe(pipeline, case)
@@ -518,8 +541,8 @@ class StructureEquilibrium:
             self.unloaded = self.unloaded_mesh = self.tangent = None
         elif point != self.point or self.unloaded is None:
             raise ValueError("No certified unloaded seed in this invocation")
-        fresh_mesh = self.source is not None and any(pipeline.state.bulk_groups is mesh.groups
-                                                      for mesh in self.source.meshes.values())
+        fresh_mesh = self.structural_source is not None and any(
+            pipeline.state.bulk_groups is mesh.groups for mesh in self.structural_source.meshes.values())
         adapter = self.buffers.axis if fresh_mesh else NativeAxisymmetric
         trial = adapter(library, pipeline.prepared, pipeline.state, pipeline.contact)
         func = StaticResidual(trial, deadline)

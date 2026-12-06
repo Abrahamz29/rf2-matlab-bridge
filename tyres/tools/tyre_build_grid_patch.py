@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict, dataclass, replace
+from functools import partial
 import gzip
 import hashlib
 import json
@@ -58,7 +59,12 @@ _CONTINUATION_SOURCE = "tyres/tools/tyre_build_patch_continuation.py"
 _TANGENT_SOURCE = "tyres/tools/tyre_build_patch_tangent.py"
 _EQUILIBRIUM_SOURCE = "tyres/tools/tyre_build_patch_equilibrium.py"
 _STATIC_PREFETCH_SOURCE = "tyres/tools/tyre_build_ultra_prefetch.py"
+_ULTRA_V6_SOURCE = "tyres/tools/tyre_build_patch_ultra_v6.py"
 _PREPARATION_SOURCE = "tyres/reconstruction/qsa_patch_preparation_cache.py"
+_BEFORE_ULTRA_V6 = {
+    "6971af9c4f1c1a47e9348cbf3a233567066edb448c8de220edcc91a56eb138e6",
+    "fb1881d690eac5a0069d85a77c2b78bb6a2ed161ef79a205989d488995a82ea9",
+}
 _BEFORE_STATIC_PREFETCH = {
     "71c4839f814c5ff7881f9c8b0429a083cd12b1663b10df8bd425aa09b4464d88",
     "425e9b13a9eac617fd9f689c17780e802635a9961d9023823d599dd84990a1d1",
@@ -344,6 +350,8 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
             identity["sources"][_TANGENT_SOURCE] = sha(ROOT / _TANGENT_SOURCE)
         if start_policy == "equilibrium":
             identity["sources"][_STATIC_PREFETCH_SOURCE] = sha(ROOT / _STATIC_PREFETCH_SOURCE)
+            if workspace.fast_io is not None:
+                identity["sources"][_ULTRA_V6_SOURCE] = sha(ROOT / _ULTRA_V6_SOURCE)
         if start_policy == "continuation":
             identity["sources"][_CONTINUATION_SOURCE] = sha(ROOT / _CONTINUATION_SOURCE)
     base.update(time_scale_s=controls["calibration"]["timeScaleSeconds"], ramp=final["ramp"], damping=final["damping"])
@@ -357,6 +365,12 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     own_path = "tyres/tools/tyre_build_grid_patch.py"
     if isinstance(sources, dict):
         old_writer = sources.get(own_path)
+        if old_writer != expected["sources"].get(own_path) and _ULTRA_V6_SOURCE not in sources:
+            archived = dict(expected["sources"])
+            archived.pop(_ULTRA_V6_SOURCE, None)
+            expected = dict(expected, sources=archived)
+        if isinstance(old_writer, str) and old_writer in _BEFORE_ULTRA_V6:
+            return identity == dict(expected, sources={**expected["sources"], own_path: old_writer})
         equilibrium_archive = (archived_equilibrium_export
                                and identity.get("patchStartPolicy") == expected.get("patchStartPolicy") == "equilibrium")
         if equilibrium_archive and _STATIC_PREFETCH_SOURCE not in sources:
@@ -540,7 +554,7 @@ class PublishedTerminal:
     control_sha256: str
 
 
-def _publish_completed(folder, progress, provenance, *, fast_io=None):
+def _publish_completed(folder, progress, provenance, *, fast_io=None, checkpoint_write=None):
     """Write all V6 files privately, then publish the complete directory."""
     folder = Path(folder).resolve()
     if folder.exists() or progress.stopped != "converged_block" or not progress.completion.complete:
@@ -550,7 +564,8 @@ def _publish_completed(folder, progress, provenance, *, fast_io=None):
         if isinstance(progress.state, ConfirmedState):
             if fast_io is None:
                 raise ValueError("Missing writer for the confirmed native Patch state")
-            fast_io.save(staged, progress, provenance)
+            write = fast_io.save if checkpoint_write is None else checkpoint_write
+            write(staged, progress, provenance)
         else:
             save(staged, progress, provenance=provenance)
         manifest_bytes = (staged / "manifest.json").read_bytes()
@@ -610,22 +625,26 @@ def _prepare_contact(source, previous):
 
 
 def run_grid_patch(*, structural_result, out, library, previous_report=None, resume=None,
-                   max_steps=10000, max_seconds=120., session=None, workers=1, start_policy=None):
+                   max_steps=10000, max_seconds=120., session=None, workers=1, start_policy=None,
+                   checkpoint_writer=None):
     """Run one native-order test and save its V6 checkpoint and result report."""
     started = monotonic()
     if session is None:
         from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
         with ResidentGridPatch(structural_result, library, workers=workers,
                                start_policy="reference" if start_policy is None else start_policy) as session:
-            return _run_resident_patch(session, out, previous_report, resume, max_steps, max_seconds, started)
+            return _run_resident_patch(session, out, previous_report, resume, max_steps, max_seconds,
+                                       started, checkpoint_writer)
     if (start_policy is not None and start_policy != session.start_policy) or (
             session.source.identity["structuralResultSha256"] != sha(Path(structural_result))
             or session.source.workspace.path != Path(library).resolve(strict=True)):
         raise ValueError("The resident Patch session belongs to a different grid result or library")
-    return _run_resident_patch(session, out, previous_report, resume, max_steps, max_seconds, started)
+    return _run_resident_patch(session, out, previous_report, resume, max_steps, max_seconds,
+                               started, checkpoint_writer)
 
 
-def _run_resident_patch(session, out, previous_report, resume, max_steps, max_seconds, started):
+def _run_resident_patch(session, out, previous_report, resume, max_steps, max_seconds, started,
+                        checkpoint_writer):
     out = Path(out).resolve()
     if out.exists():
         raise FileExistsError(out)
@@ -665,7 +684,8 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
     solver_seconds = monotonic() - solver_start
     return _publish_progress(session, out, admitted, progress, total_getters=total_getters,
         setup_seconds=solver_start - started, solver_seconds=solver_seconds, provenance=provenance,
-        position_selection=position_selection, diagnostics=diagnostics, accepted_candidate=accepted_candidate)
+        position_selection=position_selection, diagnostics=diagnostics, accepted_candidate=accepted_candidate,
+        checkpoint_writer=checkpoint_writer)
 
 
 def publish_resident_patch_progress(session, out, admitted, progress, *, total_getters,
@@ -696,7 +716,7 @@ def publish_resident_patch_progress(session, out, admitted, progress, *, total_g
 
 
 def _publish_progress(session, out, admitted, progress, *, total_getters, setup_seconds, solver_seconds,
-                      provenance, position_selection, diagnostics, accepted_candidate):
+                      provenance, position_selection, diagnostics, accepted_candidate, checkpoint_writer=None):
     checkpoint_start = monotonic()
     prepared, settings, sweep = admitted.prepared, admitted.settings, admitted.sweep
     ordinal = provenance["ordinal"]
@@ -706,7 +726,11 @@ def _publish_progress(session, out, admitted, progress, *, total_getters, setup_
     complete = progress.stopped == "converged_block"
     fast_io = getattr(session.source.workspace, "fast_io", None)
     if complete:
-        receipt = _publish_completed(folder, progress, provenance, fast_io=fast_io)
+        checkpoint_write = None
+        if checkpoint_writer is not None and session.start_policy == "equilibrium" and session.workers >= 4:
+            checkpoint_write = partial(checkpoint_writer.save, workers=min(session.workers, checkpoint_writer.workers))
+        receipt = _publish_completed(folder, progress, provenance, fast_io=fast_io,
+                                     checkpoint_write=checkpoint_write)
     else:
         save(folder, progress, provenance=provenance)
     report = dict(kind=KIND, schemaVersion=1, sourceOnly=True, nativeSolvedInputUsed=False,

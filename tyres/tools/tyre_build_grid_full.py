@@ -3,7 +3,7 @@ from contextlib import ExitStack
 import json
 import math
 from pathlib import Path
-from time import monotonic
+from time import monotonic, sleep
 
 from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS
 from tyres.tools.tyre_build_backend import admit_source_model, sha
@@ -21,6 +21,21 @@ def _fast_structure(library):
         return None, "fast_numpy_unavailable"
     preparation = load_source_preparation(library)
     return preparation, "" if preparation is not None else "fast_native_preparation_unavailable"
+
+
+def _ultra_live_progress(path, report):
+    """A Windows reader can briefly block replacement of the optional status file."""
+    status = path.with_suffix(".progress.json")
+    for delay in (.005, .015, .040, None):
+        try:
+            live_grid_progress(path, report)
+            return
+        except PermissionError as error:
+            if (getattr(error, "winerror", None) not in (5, 32, 33)
+                    or error.filename2 is None or Path(error.filename2) != status):
+                raise
+            if delay is not None:
+                sleep(delay)
 
 
 def build_grid_full(request, *, job, experimental_continuation=False, experimental_structure=False):
@@ -54,6 +69,7 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
                 raise
             ultra_fallback = "ultra_fast_numpy_scipy_unavailable"
     ultra_equilibrium = ultra_requested and accelerator is not None
+    notify_progress = _ultra_live_progress if ultra_equilibrium else live_grid_progress
     patch_policy = "continuation" if experimental_continuation else "reference"
     if ultra_equilibrium:
         patch_policy = "equilibrium"
@@ -186,7 +202,7 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
             options["resumeCheckpoint"] = structure["checkpointDirectory"]
         path = job / "structure.json"
         structure = run_grid(options, checkpoint_dir=job / "structure.checkpoint",
-            progress=lambda report: live_grid_progress(path, report), accelerator=accelerator,
+            progress=lambda report: notify_progress(path, report), accelerator=accelerator,
             source_preparation=source_preparation)
         structure_invocation_steps = structure["invocationSteps"]
         write_report(path, structure)
@@ -207,6 +223,7 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
         with ExitStack() as stack:
             session = stack.enter_context(ResidentGridPatch(structure_ref["path"], native_library,
                                              workers=workers, start_policy=patch_policy))
+            checkpoint_writer = None
             if parallel_cases:
                 from tyres.tools.tyre_build_parallel_cases import ParallelPatchCases
                 scheduling = stack.enter_context(ParallelPatchCases(session, structure_ref["path"],
@@ -217,6 +234,11 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
                 equilibrium_prefetch = stack.enter_context(UltraPatchPrefetch(
                     session, structure_ref["path"], native_library, workers=workers,
                     deadline=started + total_budget))
+            if ultra_equilibrium and workers >= 4 and session.source.workspace.fast_io is not None:
+                from tyres.tools.tyre_build_patch_ultra_v6 import UltraV6Writer
+
+                checkpoint_writer = stack.enter_context(UltraV6Writer(session.source.workspace.fast_io,
+                                                                      workers=workers))
             patch_timing["admissionSeconds"] = monotonic() - patch_start
             while completed < TOTAL and time_left() >= 1:
                 run_path = job / "patch" / f"segment-{segment:04d}"
@@ -231,7 +253,8 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
                         session.set_workers(scheduling.foreground_workers())
                     patch = run_grid_patch(structural_result=structure_ref["path"], out=run_path,
                         library=native_library, previous_report=complete_path, resume=partial_path,
-                        max_steps=STEPS_PER_TEST, max_seconds=max(1., min(7200., time_left())), session=session)
+                        max_steps=STEPS_PER_TEST, max_seconds=max(1., min(7200., time_left())), session=session,
+                        checkpoint_writer=checkpoint_writer)
                 path = run_path / "result.json"
                 if patch["ordinal"] != completed:
                     raise ValueError("Patch solver returned an unexpected ordinal")
@@ -262,7 +285,7 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
                 if patch["status"] == "patch_test_unconverged":
                     unconverged = True
                     break
-                live_grid_progress(job / "full.json", result("patch_partial"))
+                notify_progress(job / "full.json", result("patch_partial"))
                 segment += 1
     if unconverged:
         return result("patch_unconverged")

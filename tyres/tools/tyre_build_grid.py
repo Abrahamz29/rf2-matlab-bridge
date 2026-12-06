@@ -30,6 +30,9 @@ CASE_LIMIT = 60000
 CONDITION_KEYS = ("gauge_pressure", "temperature", "rotation_squared")
 _PREVIOUS_GRID_ADAPTERS = {
     "gridBackendSha256": {
+        "4fc65e2bb1a111bd923c5cdd50e4edf4fdc8d47e043a95373c752b7553547bac",
+        "2075200a371a27079cd9bac5681ff40a7fc081db4f2cf917c1dc35ee11a9a919",
+        "949d051b8a47d8ce171045e0654bef0cb743f0665777cd03ea5f5dd1aaac3035",
         "fe31c1835b53059f83f9dac6c5fe33aa1ea357be18ad70800fe62296c0576fcb",
         "bf61b086484cc467950c5094abc9e9715d94980d0b9f81e1567c825d44e98e77",
         "d6bb69531aeba4ab25ea6cee3629958809fb2da512dc62964c6618c67690ffbd",
@@ -60,6 +63,10 @@ _PRE_GENERIC_EQUILIBRIUM = frozenset({
 })
 _PRE_STATIC_RESIDUAL_EQUILIBRIUM = "8a69aa0acecdb809f6354fd1a42fbfb4ffe640ba39a94511c74c5e584880e439"
 _PRE_BUFFER_EQUILIBRIUM = "d357fb48bdf53e62363b903d73dcb5b2fec3783c8a2333b8071c72cf247d0a59"
+_PRE_STORAGE_EQUILIBRIUM = frozenset({
+    "be7c2ce41156e2cccce93b99464bc77f07cca6c2c34abe06947313966259f127",
+    "339e230d36864fe332ca6015fd7e068478399234fe281c1154e3701024cda4f3",
+})
 
 
 def grid_solver_identity(model, workspace, accelerator=None, *, source_preparation=None):
@@ -102,14 +109,18 @@ def matches_solver_identity(actual, expected):
         if not isinstance(solver, str):
             return False
         archived_solver = dict(expected["structuralEquilibrium"], solverSha256=solver)
+        if (solver in _PRE_GENERIC_EQUILIBRIUM or solver in _PRE_STORAGE_EQUILIBRIUM
+                or solver in (_PRE_STATIC_RESIDUAL_EQUILIBRIUM, _PRE_BUFFER_EQUILIBRIUM)):
+            archived_solver.pop("structuralStorage", None)
         if solver in _PRE_GENERIC_EQUILIBRIUM or solver in (_PRE_STATIC_RESIDUAL_EQUILIBRIUM, _PRE_BUFFER_EQUILIBRIUM):
             archived_solver.pop("buffersSha256", None)
         if solver in _PRE_GENERIC_EQUILIBRIUM or solver == _PRE_STATIC_RESIDUAL_EQUILIBRIUM:
             archived_solver.pop("staticResidual", None)
         if solver in _PRE_GENERIC_EQUILIBRIUM:
             archived_solver.pop("sourcePreparation", None)
-        elif solver not in (expected["structuralEquilibrium"]["solverSha256"], _PRE_STATIC_RESIDUAL_EQUILIBRIUM,
-                            _PRE_BUFFER_EQUILIBRIUM):
+        elif (solver not in _PRE_STORAGE_EQUILIBRIUM
+              and solver not in (expected["structuralEquilibrium"]["solverSha256"], _PRE_STATIC_RESIDUAL_EQUILIBRIUM,
+                                 _PRE_BUFFER_EQUILIBRIUM)):
             return False
         elif "sourcePreparation" in archived_solver:
             preparation = equilibrium.get("sourcePreparation")
@@ -166,11 +177,12 @@ def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False):
     return controls, sha(manifest_path)
 
 
-def _save_checkpoint(folder, *, identity, base, pipeline, calibration, completed, steps, case_steps):
+def _save_checkpoint(folder, *, identity, base, pipeline, calibration, completed, steps, case_steps,
+                     writer=write_checkpoint):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=False)
     digest = settings_digest(base)
-    write_checkpoint(folder / "state.json.gz", pipeline.state, iteration=steps,
+    writer(folder / "state.json.gz", pipeline.state, iteration=steps,
         source_sha256=identity["sourceSha256"], settings_sha256=digest,
         observation_mode="tyre_build_fresh_structure")
     controls = dict(settingsSha256=digest, currentSettings=pipeline.current_settings,
@@ -367,7 +379,8 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
     if state is not None and steps:
         checkpoint_started = monotonic()
         report["checkpointDirectory"] = _save_checkpoint(checkpoint_dir, identity=identity, base=base,
-            pipeline=pipeline, calibration=calibration, completed=completed, steps=steps, case_steps=case_steps)
+            pipeline=pipeline, calibration=calibration, completed=completed, steps=steps, case_steps=case_steps,
+            writer=getattr(accelerator, "write_checkpoint", write_checkpoint))
         checkpoint_seconds = monotonic() - checkpoint_started
     else:
         checkpoint_seconds = 0.

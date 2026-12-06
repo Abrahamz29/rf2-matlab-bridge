@@ -161,3 +161,89 @@ einer vollständigen 110er-Kette mit diesem letzten V6
 bestanden. Die Variante bleibt ein Laborversuch.
 [V6-Zeitvergleich](../../tyres/output/ultra-checkpoint-writer-study/publication-summary.json) ·
 [Wiederanlauf und Export](../../tyres/output/ultra-checkpoint-writer-study/restart-0109.json)
+
+## Struktur- und Patch-Zwischenstände im Ultra-Fast-Build
+
+Die Strukturphase verwendet die bereits nativ aufgebauten Quell-Tetraeder.
+Der bisherige Python-Zustand bleibt für Rückfälle und zum Einlesen von
+Zwischenständen verfügbar. Der Schreiber übernimmt bestätigte Rotationen
+direkt und erzeugt das bestehende JSON-Format. In der Patchphase erzeugt
+der V6-Schreiber ab vier verfügbaren CPU-Lanes kompakte gzip-Blöcke für
+die Rotationen. Er verwendet die beim jeweiligen Schreiben freien Lanes.
+Bei fehlender nativer Schreibhilfe, kleinerem CPU-Budget oder Überschreiten
+der V6-Größengrenze schreibt der bisherige Pfad. Beide Schreibweisen lassen
+sich mit den vorhandenen Lesern wiederaufnehmen und exportieren.
+[Strukturspeicher](../../tyres/tools/tyre_build_structure_storage.py) ·
+[Patch-Schreiber](../../tyres/tools/tyre_build_patch_ultra_v6.py)
+
+Im gepaarten Sport225-Arbeitstest dauerte die Strukturphase 11,09 statt
+14,05 s und das Schreiben des Struktur-Zwischenstands 0,073 statt
+1,594 s. Alle 40 Beobachtungen, die acht Compliance- und
+Steifigkeitsmatrizen und der entpackte Zustand waren bytegleich.
+Die erfassten Kraft- und Momentkomponenten wichen in keinem Test ab.
+Mit dem früheren Checkpoint rechneten beide Versionen von Test 5 bis 10
+und mit separat geschriebenen Zwischenständen weiter bis Test 11.
+Beim BFGoodrich R1 (69 Profilknoten, 210 Sektoren) lief ein Zwischenstand
+in beiden Versionen von Schritt 200 bis 400 mit bytegleichem Endzustand.
+[Gepaarter Strukturtest](../../tyres/output/ultra-structure-modal-reduction/exact.json) ·
+[Wiederaufnahme Sport225 und R1](../../tyres/output/ultra-structure-modal-reduction/restart-evidence.json)
+
+In drei Sport225-V6-Proben sank die gesamte Veröffentlichungszeit mit
+vier Lanes um 7,2 bis 12,0 % und mit sechs Lanes um 18,0 bis 28,7 %.
+Die entpackten Nutzdaten blieben bytegleich. Die gzip-Dateien wuchsen
+um 4,31 bis 5,38 % und erhielten eigene Prüfsummen. Drei neue
+Python-Prozesse lasen die Zwischenstände und wiesen eine gezielte
+Dateiänderung ab. Der neu exportierte 110er-Stand und die archivierten
+Fast- und Ultra-Fast-Stände erzeugten wieder dieselben TGM- und
+Runtime52-Bytes.
+[Patch-Zeitproben](../../tyres/output/ultra-v6-production-92s/final-timing.json) ·
+[Patch-Wiederanlauf](../../tyres/output/ultra-v6-production-92s/restart-and-export.json) ·
+[Fast-Archivexport](../../tyres/output/ultra-structure-modal-reduction/export-fast-baseline-155d778/comparison.json) ·
+[Ultra-Fast-Archivexport](../../tyres/output/ultra-structure-modal-reduction/export-ultra-fast-static-prefetch-cold/comparison.json)
+
+In zwei getrennten kalten MATLAB-Aufrufen auf demselben Ryzen 7 5800X
+mit sechs C-Workern und gleicher TGM sank die Wandzeit von **93,45 auf
+89,81 s**. Die Strukturphase dauerte 11,94 statt 13,56 s, darin sank
+der Checkpoint von 1,630 auf 0,073 s. Die Patch-Zwischenstände benötigten
+5,98 statt 8,40 s. Beide Aufrufe bestätigten 40 Struktur- und 110
+Patchtests. Die Patchphase benötigte je 11.000 reguläre Schritte.
+Beide exportierten TGM und Runtime52 mit identischen SHA-256-Werten.
+Ein erster Kaltlauf mit gleichzeitigen Laborprüfungen benötigte 98,36 s
+und erzeugte dieselben Ausgaben.
+[Eingefrorene Wiederholung](../../tyres/output/ultra-fast-checkpoint-old-repeat/cold-result.json) ·
+[Neue Wiederholung](../../tyres/output/ultra-fast-checkpoint-six-repeat/cold-result.json) ·
+[Lauf mit Nebenlast](../../tyres/output/ultra-fast-checkpoint-cold/cold-result.json)
+
+Mit acht explizit gewählten C-Workern dauerte der neue Aufbau **86,94 s**.
+Der Vergleich innerhalb der neuen Version ergibt 2,87 s weniger als
+mit sechs Workern. Die Strukturphase dauerte 11,33 s. Die Patchphase
+bestätigte 110 von 110 Tests mit jeweils 100 regulären C-Schritten.
+Die SHA-256-Werte beider Exporte entsprachen dem Sechs-Worker-Lauf.
+Die 86,94 s entsprechen 20,11 % der historischen 432,222 s.
+[Acht-Worker-Kaltlauf](../../tyres/output/ultra-fast-checkpoint-eight-retry/cold-result.json) ·
+[Vergleich der Kaltläufe](../../tyres/output/ultra-fast-checkpoint-six-repeat/cold-comparison.json)
+
+Der unabhängige Vergleich des Acht-Worker-Laufs mit dem regulären
+`fast`-Aufbau prüfte alle 110 Patch-Endresiduen, erzeugte beide jeweiligen
+Exporte neu und rechnete die 21 Fahrprogramme. Die Struktur-, Patch- und
+Fahrvergleichswerte zur regulären Rechnung entsprachen dem vorherigen
+Ultra-Fast-Stand einschließlich der oben aufgeführten normierten
+Momentabweichungen. Der Modus bleibt experimentell.
+[Vollvergleich](../../tyres/output/ultra-fast-checkpoint-eight-retry/full-pair-with-drive.json)
+
+Im 89,81-s-Lauf brauchte die Vorberechnung der 60 Normalfälle 19,53 s.
+Die regulären 100-Schritte-Bestätigungen brauchten zusammen 12,15 s.
+Außerhalb der Patch-Solverphase lagen weitere 35,00 s. Das Ziel von
+43,222 s erfordert daher auch Einsparungen oder Überlappung auf dem
+übrigen Ablaufpfad.
+
+Eine offene Lesedatei blockierte unter Windows das atomare Ersetzen
+der optionalen Fortschrittsanzeige. Ultra-Fast versucht die Anzeige
+dann erneut und kann bei weiter gesperrter Anzeige den nächsten Test
+rechnen. Die eigentlichen Zwischenstände und der Endbericht werden
+weiterhin vollständig geschrieben. Ein Windows-Dateihandle reproduzierte
+den Fehler und bestätigte die nächste Aktualisierung nach Freigabe.
+Ein neuer Prozess nahm den abgebrochenen Lauf bei 23 bestätigten
+Patchtests wieder auf und erreichte in einem begrenzten Aufruf Test 25.
+[Statusprüfung](../../tyres/tools/test_tyre_build_grid_full.py) ·
+[Wiederaufnahme](../../tyres/output/ultra-fast-checkpoint-eight-retry/resume-file-lock/result.json)
