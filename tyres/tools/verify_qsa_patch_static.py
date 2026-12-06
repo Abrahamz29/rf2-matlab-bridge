@@ -127,18 +127,22 @@ def verify(library, tgm, case, test, workers, try_equilibrium=False, reference_s
         else:
             raise AssertionError("Corrupt cell incidence accepted")
         base_digest = _coefficient_digest(accelerated)
+        unloaded_digest = _coefficient_digest(accelerated, strip_tangential_load=True)
         changed = []
         for field in ("plane_offset", "inner_pressure"):
             previous = getattr(c, field)
             setattr(c, field, math.nextafter(previous, math.inf))
             different = _coefficient_digest(accelerated)
+            assert _coefficient_digest(accelerated, strip_tangential_load=True) != unloaded_digest
             setattr(c, field, previous)
             assert different != base_digest
             changed.append(field)
-        previous = c.loads[2]
+        previous_load, edge, fraction = c.loads[2], c.edge, c.fraction
         c.loads[2] += 1.
+        c.edge, c.fraction = edge + 1, math.nextafter(fraction, math.inf)
         assert _coefficient_digest(accelerated) != base_digest
-        c.loads[2] = previous
+        assert _coefficient_digest(accelerated, strip_tangential_load=True) == unloaded_digest
+        c.loads[2], c.edge, c.fraction = previous_load, edge, fraction
         coef = accelerated.records.reshape(-1, 23)
         previous = coef[0, 13]
         coef[0, 13] = math.nextafter(previous, math.inf)

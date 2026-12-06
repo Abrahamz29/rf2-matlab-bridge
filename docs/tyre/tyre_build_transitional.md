@@ -220,11 +220,17 @@ at least two distinct values on each structural axis and an even section
 count of at least 14. The native worker kernel uses Windows x64 SSE2 or AVX2
 on supported Intel and AMD CPUs. GPU execution has no production backend.
 Resume a fast build with the same solver sources and Python dependencies.
-The earlier Sport225 equilibrium benchmark used approximate initial geometry.
-With identical R1 inputs, the equilibrium experiment changed coupling term
-C30 by 55.88% relative to the regular controller. Equilibrium proposals now
-run only in the verification tools. Archived equilibrium exports require
-their corresponding tool workflow.
+
+The explicit experimental option `opts.solveMode = 'ultra_fast'` uses
+structural and Patch equilibrium candidates and confirms each candidate
+with the regular C convergence check. The inputs come from the requested
+TGM mesh, materials and loads. An unavailable candidate uses the regular
+C integrator. A singleton uses the reference workflow. The report
+records the effective mode, the accepted and fallback Patch tests and
+the sum of the native confirmation and integration steps. With identical
+R1 inputs, an earlier equilibrium experiment changed coupling term C30 by
+55.88% relative to the regular controller.
+[Ultra-Fast experiment and result comparison](../../references/rf2-reconstruction/qsa-ultra-fast-20261206.md)
 
 The separate `python -m tyres.tools.run_qsa_continuation_experiment`
 command times a candidate Patch build for independent validation. The

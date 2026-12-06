@@ -16,9 +16,12 @@ function [model, bericht] = tyreBuild(tgm, lastfaelle, options)
 % options.structureWorkers and options.patchWorkers accept 1..8.
 % options.patchCaseParallel=true allows concurrent C Patch cases on a finite grid.
 % The actual predecessor state must confirm a parallel result before it is saved.
-% For qsa_full, options.solveMode accepts 'reference' (default) or 'fast'.
+% For qsa_full, options.solveMode accepts 'reference' (default), 'fast',
+% or 'ultra_fast'.
 % Fast uses native source preparation and retains regular C integration.
-% A singleton requested with 'fast' uses the reference preparation. The model
+% Ultra-fast is experimental. It proposes structural and contact equilibria
+% and checks them with the native solver. Its calculated lookup may differ
+% from the reference. Both modes use the reference path on a singleton. The model
 % and bericht report solveModeRequested, solveModeEffective and
 % solveModeFallbackReason (empty when the requested mode runs).
 % A singleton may produce a diagnostic TGM. A finite
@@ -108,8 +111,8 @@ if fullBuild
     if isfield(options,'solveMode')
         mode = options.solveMode;
         if ~(isStringScalar(mode) || (ischar(mode) && isrow(mode))) || ...
-                ~any(strcmp(mode,{'reference','fast'}))
-            error('tyreBuild:UnsupportedSolveMode','solveMode must be reference or fast.');
+                ~any(strcmp(mode,{'reference','fast','ultra_fast'}))
+            error('tyreBuild:UnsupportedSolveMode','solveMode must be reference, fast or ultra_fast.');
         end
         request.solveMode = char(mode);
     end
@@ -146,7 +149,11 @@ cleanup = onCleanup(@() fclose(fid));
 fprintf(fid,'%s\n',jsonencode(request));
 clear cleanup;
 python = string(getOption(options,'pythonExecutable','python'));
-script = fullfile(root,'tyres','tools','tyre_build_cli.py');
+if isfield(request,'solveMode') && strcmp(request.solveMode,'ultra_fast')
+    script = fullfile(root,'tyres','tools','tyre_build_ultra_cli.py');
+else
+    script = fullfile(root,'tyres','tools','tyre_build_cli.py');
+end
 command = quoteArgument(python) + " " + quoteArgument(script) + ...
     " --request " + quoteArgument(requestPath) + " --out " + quoteArgument(resultPath);
 [status, log] = system(command);
@@ -172,7 +179,9 @@ if isfield(model,'structuralController')
 end
 for diagnostic = {'structuralTiming','structuralPreparationCache','structureWorkers', ...
         'patchTiming','patchWorkspace','patchInvocationSteps','patchCaseScheduling', ...
-        'solveModeRequested','solveModeEffective','solveModeFallbackReason'}
+        'solveModeRequested','solveModeEffective','solveModeFallbackReason', ...
+        'patchStartPolicy','experimental','patchNativeWorkSteps','patchEquilibriumSelections', ...
+        'structuralEquilibrium'}
     field = diagnostic{1};
     if isfield(model,field), bericht.(field) = model.(field); end
 end

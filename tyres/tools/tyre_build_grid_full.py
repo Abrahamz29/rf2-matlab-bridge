@@ -36,20 +36,33 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
     native_library = Path(request["nativeLibrary"]).resolve(strict=True)
     library_sha = sha(native_library)
     requested_mode = request.get("solveMode", "reference")
-    if requested_mode not in ("reference", "fast"):
-        raise ValueError("solveMode must be reference or fast")
+    if requested_mode not in ("reference", "fast", "ultra_fast"):
+        raise ValueError("solveMode must be reference, fast or ultra_fast")
+    ultra_requested = requested_mode == "ultra_fast"
+    if ultra_requested and experimental_continuation:
+        raise ValueError("Ultra-Fast and the continuation experiment have different Patch solvers")
     if experimental_structure and not experimental_continuation:
         raise ValueError("Equilibrium structure is confined to the continuation experiment")
     accelerator = None
-    if experimental_structure:
-        from tyres.tools.tyre_build_structure_equilibrium import StructureEquilibrium
-        accelerator = StructureEquilibrium()
+    ultra_fallback = ""
+    if experimental_structure or ultra_requested:
+        try:
+            from tyres.tools.tyre_build_structure_equilibrium import StructureEquilibrium
+            accelerator = StructureEquilibrium()
+        except (ImportError, OSError):
+            if not ultra_requested:
+                raise
+            ultra_fallback = "ultra_fast_numpy_scipy_unavailable"
+    ultra_equilibrium = ultra_requested and accelerator is not None
     patch_policy = "continuation" if experimental_continuation else "reference"
-    parallel_cases = request.get("patchCaseParallel", False)
-    if type(parallel_cases) is not bool:
+    if ultra_equilibrium:
+        patch_policy = "equilibrium"
+    parallel_requested = request.get("patchCaseParallel", False)
+    if type(parallel_requested) is not bool:
         raise ValueError("patchCaseParallel must be a boolean")
-    if parallel_cases and experimental_continuation:
+    if parallel_requested and experimental_continuation:
         raise ValueError("Parallel Patch cases require the regular native integrator")
+    parallel_cases = parallel_requested and patch_policy == "reference"
     total_budget = request.get("maxSeconds", 21600)
     if (type(total_budget) not in (int, float) or not math.isfinite(total_budget)
             or not 1 <= total_budget <= 86400):
@@ -66,12 +79,17 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
                         checkpointSeconds=0., observationSeconds=0., reductionSeconds=0.)
     patch_invocation_steps = 0
     patch_native_work_steps = 0
+    patch_selections = dict(equilibrium=0, reference=0, unattempted=0)
     patch_workspace = {}
     scheduling = None
     source_preparation, mode_fallback = (
-        _fast_structure(native_library) if requested_mode == "fast" and accelerator is None else (None, "")
+        _fast_structure(native_library)
+        if requested_mode in ("fast", "ultra_fast") and accelerator is None else (None, "")
     )
+    mode_fallback = ultra_fallback or mode_fallback
     mode = "fast" if source_preparation is not None else "reference"
+    if ultra_equilibrium:
+        mode = "ultra_fast"
     if experimental_continuation:
         requested_mode = mode = "experimental_continuation"
 
@@ -93,6 +111,9 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
                 and prior.get("nativeLibrarySha256") == library_sha):
             if prior.get("solveModeEffective", "reference") != mode:
                 raise ValueError("Resume the full build with the same effective solve mode")
+            if ultra_equilibrium and (prior.get("experimental") is not True
+                                      or prior.get("patchStartPolicy") != patch_policy):
+                raise ValueError("Ultra-Fast resume requires the original experimental Patch policy")
             structure_ref = prior["structuralResult"]
             _, structure = _read_reference(structure_ref["path"], structure_ref["sha256"])
             previous_ref = prior["patchProgress"]["completed"]
@@ -101,7 +122,7 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
             raise ValueError("Expected a bounded full grid build or a verified grid structure report")
 
         provenance = structure["provenance"]
-        if ("structuralEquilibrium" in provenance) != experimental_structure:
+        if ("structuralEquilibrium" in provenance) != (accelerator is not None):
             raise ValueError("Resume requires the same regular or experimental structural solver")
         if "structuralSourcePreparation" in provenance and source_preparation is None:
             raise ValueError("Fast grid resume requires the original native source preparation library")
@@ -113,6 +134,11 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
 
     complete_path, complete_test = last_patch(previous_ref)
     partial_path, partial_test = last_patch(partial_ref)
+    if ultra_equilibrium and any(
+        entry and entry["provenance"]["grid"].get("patchStartPolicy") != patch_policy
+        for entry in (complete_test, partial_test)
+    ):
+        raise ValueError("Ultra-Fast resume requires equilibrium Patch checkpoints")
     initial_completed = complete_test["ordinal"] + 1 if complete_test else 0
     initial_partial = partial_ref
 
@@ -130,13 +156,18 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
             patchProgress=dict(completed=previous_ref, partial=partial_ref),
             limitations=["The full build uses the TGM source mesh, materials and declared QSA axes.",
                          "The coupled tyreTest engine currently admits its verified R1 construction."])
-        if experimental_continuation:
+        if patch_policy != "reference":
             value.update(patchStartPolicy=patch_policy, patchNativeWorkSteps=patch_native_work_steps,
                          patchInitialCompletedTestCount=initial_completed, patchInitialPartial=initial_partial)
+        if ultra_equilibrium:
+            value.update(experimental=True, patchEquilibriumSelections=dict(patch_selections))
+            value["limitations"].append("Experimental equilibrium requires independent structural and driving comparisons.")
+        if experimental_continuation:
             value["limitations"].append("Experimental continuation requires independent endpoint comparison.")
-        if parallel_cases:
+        if parallel_requested:
             value["patchCaseScheduling"] = scheduling.report() if scheduling is not None else {
-                "requested": True, "enabled": False, "fallbackReason": "patch_phase_not_started",
+                "requested": True, "enabled": False, "fallbackReason": (
+                    "patch_phase_not_started" if parallel_cases else "equilibrium_requires_serial_patch_cases"),
             }
         if output:
             value.update(lookupReady=output["lookupReady"], calculatedTgm=output["calculatedTgm"],
@@ -201,6 +232,18 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
                 patch_invocation_steps += patch["invocationSteps"]
                 if experimental_continuation:
                     patch_native_work_steps += patch["nativeWorkSteps"]
+                if ultra_equilibrium:
+                    trial = patch.get("equilibrium")
+                    selection = trial["selected"] if trial else "unattempted"
+                    pilot_steps = trial["pilotSteps"] if trial else 0
+                    accepted = selection == "equilibrium"
+                    if (selection not in patch_selections or type(pilot_steps) is not int
+                            or pilot_steps < 0 or pilot_steps % 100
+                            or (accepted and (not patch["complete"] or pilot_steps < patch["invocationSteps"]))):
+                        raise ValueError("Equilibrium candidate returned inconsistent native step accounting")
+                    patch_native_work_steps += pilot_steps + (0 if accepted else patch["invocationSteps"])
+                    if patch["complete"]:
+                        patch_selections[selection] += 1
                 for key, seconds in patch["timing"].items():
                     patch_timing[key] += seconds
                 patch_workspace = dict(session.stats)

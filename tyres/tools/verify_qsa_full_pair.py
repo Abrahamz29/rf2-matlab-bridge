@@ -61,6 +61,19 @@ def _sha256(value):
     return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
 
 
+def _solver_inventory(identity, modules):
+    sources = identity.get("sources", {})
+    if not all(_sha256(sources.get(f"tyres/tools/tyre_build_patch_{name}.py")) for name in modules):
+        raise ValueError("Missing or invalid experimental Patch source identity")
+    versions = identity.get("patchSolverLibraries", {})
+    if any(name not in versions or (versions[name] is not None and not isinstance(versions[name], str))
+           for name in ("numpy", "scipy")):
+        raise ValueError("Missing or invalid experimental Patch library inventory")
+    keys = ("staticLibrarySha256", "staticManifestSha256")
+    if any(k in versions for k in keys) and not all(_sha256(versions.get(k)) for k in keys):
+        raise ValueError("Incomplete experimental native library identity")
+
+
 def _continuation_policy(report, identity):
     mode = "experimental_continuation"
     labels = (
@@ -72,21 +85,41 @@ def _continuation_policy(report, identity):
     if any(labels) and not all(labels):
         raise ValueError("Continuation mode differs between full result and Patch identity")
     if all(labels):
-        required = ("tyre_build_patch_continuation", "tyre_build_patch_equilibrium",
-                    "tyre_build_patch_reuse", "tyre_build_patch_static")
-        if not all(_sha256(identity["sources"].get(f"tyres/tools/{name}.py")) for name in required):
-            raise ValueError("Missing or invalid continuation source identity")
-        versions = identity.get("patchSolverLibraries", {})
-        if any(name not in versions or (versions[name] is not None and not isinstance(versions[name], str))
-               for name in ("numpy", "scipy")):
-            raise ValueError("Missing or invalid continuation library inventory")
-        static_keys = ("staticLibrarySha256", "staticManifestSha256")
-        if any(k in versions for k in static_keys) and not all(_sha256(versions.get(k)) for k in static_keys):
-            raise ValueError("Incomplete continuation native library identity")
+        _solver_inventory(identity, ("continuation", "equilibrium", "reuse", "static"))
     return all(labels)
 
 
-def _continuation_steps(entry, accepted_ancestors):
+def _experimental_policy(report, identity, st):
+    continuation = _continuation_policy(report, identity)
+    requested, effective = report.get("solveModeRequested"), report.get("solveModeEffective")
+    if requested == "ultra_fast" and effective in ("fast", "reference"):
+        experimental_fields = ("experimental", "patchStartPolicy", "patchEquilibriumSelections", "patchNativeWorkSteps",
+                               "patchInitialCompletedTestCount", "patchInitialPartial", "structuralEquilibrium")
+        if (report.get("solveModeFallbackReason") != "ultra_fast_numpy_scipy_unavailable"
+                or any(k in report for k in experimental_fields) or identity.get("patchStartPolicy") is not None
+                or "structuralEquilibrium" in st["provenance"] or "structuralEquilibrium" in st):
+            raise ValueError("Ultra-fast dependency fallback must identify the regular solver that ran")
+        return None
+    labels = (requested == "ultra_fast", effective == "ultra_fast",
+              report.get("experimental") is True, report.get("patchStartPolicy") == "equilibrium")
+    if not any(labels) and "patchEquilibriumSelections" not in report:
+        # Archived equilibrium exports predate the public mode and its invocation ledger.
+        return "continuation" if continuation else None
+    if not all(labels) or identity.get("patchStartPolicy") != "equilibrium" or report.get("solveModeFallbackReason", ""):
+        raise ValueError("Ultra-fast mode differs between full result and Patch identity")
+    _solver_inventory(identity, ("equilibrium", "reuse", "static"))
+    stats = st.get("structuralEquilibrium")
+    solver = st["provenance"].get("structuralEquilibrium")
+    if (not isinstance(solver, dict) or not isinstance(stats, dict) or stats.get("identity") != solver
+            or report.get("structuralEquilibrium") != stats or st.get("engine") != "native_verified_equilibrium_structure"
+            or solver.get("method") != "banded_and_fourier_newton_with_native_confirmation"
+            or not _sha256(solver.get("solverSha256")) or solver.get("axisGateSteps") != 1000
+            or solver.get("fullGateSteps") != 100):
+        raise ValueError("Ultra-fast structural equilibrium identity differs from its report")
+    return "equilibrium"
+
+
+def _continuation_steps(entry, accepted_ancestors, *, policy="continuation"):
     """Audit the diagnostic against the position selection bound into the V6 manifest."""
     prov, proof = entry["provenance"], entry["positionSelection"]
     ordinal, case, test = entry["ordinal"], entry["case"], entry["test"]
@@ -111,23 +144,26 @@ def _continuation_steps(entry, accepted_ancestors):
     selected = "unattempted"
     if diag is not None:
         selected, pilot = diag["selected"], diag["pilotSteps"]
-        if (resumed is not None or diag.get("method") != "fixed_control_patch_continuation_v1"
+        method = ("fixed_control_patch_continuation_v1" if policy == "continuation"
+                  else "sparse_patch_equilibrium_reuse_v1")
+        if (resumed is not None or diag.get("method") != method
                 or selected not in ("reference", "equilibrium") or type(pilot) is not int
                 or pilot < 0 or pilot % 100):
-            raise ValueError(f"Invalid continuation attempt at {ordinal}")
+            raise ValueError(f"Invalid {policy} attempt at {ordinal}")
         versions = prov["grid"]["patchSolverLibraries"]
         for package in ("numpy", "scipy"):
             field = package + "Version"
             if selected == "equilibrium" or field in diag:
                 if not diag.get(field) or diag[field] != versions.get(package):
                     raise ValueError(f"Continuation {package} differs from its bound library at {ordinal}")
-        if diag.get("positionSource") == "published" or "positionSourceOrdinal" in diag or "positionSourceReportSha256" in diag:
+        if policy == "continuation" and (diag.get("positionSource") == "published" or
+                "positionSourceOrdinal" in diag or "positionSourceReportSha256" in diag):
             index = diag.get("positionSourceOrdinal")
             if (diag.get("positionSource") != "published" or type(index) is not int
                     or index not in accepted_ancestors or index >= ordinal
                     or diag.get("positionSourceReportSha256") != accepted_ancestors[index]):
                 raise ValueError(f"Unverified continuation position ancestor at {ordinal}")
-        if "factorSourceOrdinal" in diag:
+        if policy == "continuation" and "factorSourceOrdinal" in diag:
             index = diag["factorSourceOrdinal"]
             if type(index) is not int or index not in accepted_ancestors or index >= ordinal:
                 raise ValueError(f"Unverified continuation factor ancestor at {ordinal}")
@@ -147,15 +183,16 @@ def _continuation_steps(entry, accepted_ancestors):
     ):
         raise ValueError(f"Fallback did not select the original Patch position branch at {ordinal}")
     expected_work = pilot + (0 if accepted else invocation)
-    if type(entry.get("nativeWorkSteps")) is not int or entry["nativeWorkSteps"] != expected_work:
+    if policy == "continuation" and (type(entry.get("nativeWorkSteps")) is not int or
+                                      entry["nativeWorkSteps"] != expected_work):
         raise ValueError(f"Native Patch work differs from accepted and discarded steps at {ordinal}")
     return selected, invocation, expected_work
 
 
-def _continuation_work(path, report, source, terminals, accepted, links):
+def _continuation_work(path, report, source, terminals, accepted, links, *, policy="continuation"):
     """Replay the current invocation's ledger up to the report's last published segment."""
-    initial_count = report["patchInitialCompletedTestCount"]
-    count_done = report["completedPatchTestCount"]
+    initial_count = report.get("patchInitialCompletedTestCount")
+    count_done = report.get("completedPatchTestCount")
     if (type(initial_count) is not int or type(count_done) is not int
             or not 0 <= initial_count <= count_done <= patch.TOTAL or len(links) != count_done):
         raise ValueError("Invalid initial or terminal Patch prefix length")
@@ -179,18 +216,24 @@ def _continuation_work(path, report, source, terminals, accepted, links):
             raise ValueError("Gap in Patch phase segments")
     partial = None
     initial_partial = report.get("patchInitialPartial")
+    if policy == "equilibrium":
+        if "patchInitialPartial" not in report or (initial_partial is not None and (
+                not isinstance(initial_partial, dict) or not _sha256(initial_partial.get("sha256"))
+                or not isinstance(initial_partial.get("path"), str))):
+            raise ValueError("Invalid initial partial in ultra-fast Patch invocation")
     if initial_partial:
         partial_path, _ = bound(initial_partial)
         _, partial, _, _ = patch._read_test(partial_path, source, terminal=False)
         if partial["ordinal"] != initial_count or partial["provenance"]["previous"] != previous:
             raise ValueError("Initial partial comes from a different Patch phase")
     committed = work = 0
+    selections = dict(equilibrium=0, reference=0, unattempted=0)
     completed = initial_count
     for p in segment_paths:
         cached = terminals.get(p)
         if cached is None:
             _, entry, _, _ = patch._read_test(p, source, terminal=False)
-            _, count, actual = _continuation_steps(entry, accepted)
+            _, count, actual = _continuation_steps(entry, accepted, policy=policy)
         else:
             entry, count, actual = cached
         if partial is not None and (
@@ -209,6 +252,7 @@ def _continuation_work(path, report, source, terminals, accepted, links):
             if completed >= len(links) or previous != links[completed]:
                 raise ValueError("Local invocation terminal missing from the exported prefix")
             completed += 1
+            selections[(entry.get("equilibrium") or {}).get("selected", "unattempted")] += 1
         committed += count
         work += actual
     if partial is not None and partial_tip is not None:
@@ -220,12 +264,28 @@ def _continuation_work(path, report, source, terminals, accepted, links):
             or type(report.get("patchNativeWorkSteps")) is not int
             or committed != report["patchInvocationSteps"] or work != report["patchNativeWorkSteps"]):
         raise ValueError("Full report differs from the Patch invocation step ledger")
-    return dict(initialCompletedTests=initial_count, completedTests=count_done, segments=len(segment_paths),
-                committedSteps=committed, nativeWorkSteps=work, discardedPilotSteps=work - committed)
+    summary = dict(initialCompletedTests=initial_count, completedTests=count_done, segments=len(segment_paths),
+                   committedSteps=committed, nativeWorkSteps=work, discardedPilotSteps=work - committed)
+    if policy == "equilibrium":
+        claimed = report.get("patchEquilibriumSelections")
+        if (not isinstance(claimed, dict) or claimed != selections
+                or any(type(v) is not int for v in claimed.values())):
+            raise ValueError("Ultra-fast selections differ from this invocation's completed Patch segments")
+        summary["terminalSelections"] = selections
+    return summary
 
 
 def verify_continuation_phase(path, expected_source):
     """Audit the published Patch prefix of a bounded job without claiming an exported endpoint."""
+    return _verify_experimental_phase(path, expected_source, "continuation")
+
+
+def verify_ultra_fast_phase(path, expected_source):
+    """Audit the equilibria and current-invocation ledger of a bounded public ultra-fast job."""
+    return _verify_experimental_phase(path, expected_source, "equilibrium")
+
+
+def _verify_experimental_phase(path, expected_source, policy):
     path = Path(path).resolve(strict=True)
     report = read(path)
     if (report.get("kind") != "qsa_full" or report.get("status") not in ("patch_partial", "patch_unconverged")
@@ -249,14 +309,16 @@ def verify_continuation_phase(path, expected_source):
             or (partial is None) != last["complete"]):
         raise ValueError("Phase status differs from the last published Patch checkpoint")
     cid = last["provenance"]["grid"]
-    if (not _continuation_policy(report, cid) or cid["tgm_sha256"] != model.sha256
+    if (_experimental_policy(report, cid, st) != policy or cid["tgm_sha256"] != model.sha256
             or cid["structuralTests"] != len(conditions) * 5
             or cid["structuralResultSha256"] != report["structuralResult"]["sha256"]
             or cid["structuralManifestSha256"] != digest(Path(st["checkpointDirectory"]) / "manifest.json")
             or cid["nativeLibrarySha256"] != report["nativeLibrarySha256"]
             or cid["nativeLibrarySha256"] != st["provenance"]["nativeLibrarySha256"]):
         raise ValueError("Phase checkpoint solver, source or structural binding differs")
-    source = SimpleNamespace(identity=cid, grid=SimpleNamespace(model=model))
+    grid = (_verified_grid(model, conditions, st["completedTests"]) if policy == "equilibrium" else
+            SimpleNamespace(model=model))
+    source = SimpleNamespace(identity=cid, grid=grid)
     count = report["completedPatchTestCount"]
     if type(count) is not int or not 0 <= count <= patch.TOTAL:
         raise ValueError("Invalid completed Patch prefix")
@@ -265,25 +327,31 @@ def verify_continuation_phase(path, expected_source):
     for ordinal in range(count - 1, -1, -1):
         if not link:
             raise ValueError("Missing terminal in Patch phase")
-        p, entry, _, _ = patch._read_test(link["report"], source, terminal=True)
+        row = patch._read_test(link["report"], source, terminal=True)
+        p, entry = row[:2]
         actual = patch._link(p, entry)
         if (entry["ordinal"] != ordinal or any(actual[k] != v for k, v in link.items())
                 or digest(p.with_name("observation.json")) != entry["observationSha256"]):
             raise ValueError("Invalid terminal in Patch phase")
+        if policy == "equilibrium":
+            patch._terminal_positions(row, source)
         entries.append((p, entry, actual))
         link = entry["provenance"]["previous"]
     if link is not None:
         raise ValueError("Unexpected predecessor before first Patch phase")
     accepted, terminals, links = {}, {}, []
     for p, entry, link in reversed(entries):
-        selected, steps, work = _continuation_steps(entry, accepted)
+        selected, steps, work = _continuation_steps(entry, accepted, policy=policy)
         if selected == "equilibrium":
             accepted[entry["ordinal"]] = link["reportSha256"]
         terminals[p] = entry, steps, work
         links.append(link)
-    return dict(sourceSha256=model.sha256, status=report["status"], lookupReady=False,
-                acceptedTerminals=len(accepted), invocation=_continuation_work(
-                    path, report, source, terminals, accepted, links))
+    result = dict(sourceSha256=model.sha256, status=report["status"], lookupReady=False,
+                  acceptedTerminals=len(accepted), invocation=_continuation_work(
+                      path, report, source, terminals, accepted, links, policy=policy))
+    if policy == "equilibrium":
+        result.update(experimental=True, patchStartPolicy=policy, verifiedTerminalResiduals=len(links))
+    return result
 
 
 def metric(reference, candidate, code="d"):
@@ -330,6 +398,15 @@ class Verified:
     identity: dict
 
 
+def _verified_grid(model, conditions, completed):
+    points = []
+    for i, condition in enumerate(conditions):
+        rows = completed[i * 5 : (i + 1) * 5]
+        points.append(point_from_completed_tests(
+            tuple(condition[k] for k in structure.CONDITION_KEYS), rows, (r["steps"] for r in rows)))
+    return MultipointQsaGrid(model, points)
+
+
 def verify_build(path, report, model, conditions, library):
     grid_axes = {name: list(model.axes[name]) for name in AXIS_KEYS}
     ntests = len(conditions) * 5
@@ -347,7 +424,7 @@ def verify_build(path, report, model, conditions, library):
     structure_path, st = bound(report["structuralResult"])
     export_path, export = bound(report["calculatedOutput"])
     cid = export["structuralIdentity"]
-    continuation = _continuation_policy(report, cid)
+    policy = _experimental_policy(report, cid, st)
     if (
         st["kind"] != "qsa_grid_structure"
         or st["status"] != "grid_structure_complete"
@@ -419,15 +496,7 @@ def verify_build(path, report, model, conditions, library):
         or asdict(residual) != st["latestCompletion"]
     ):
         raise ValueError("Structural terminal state does not reproduce its recorded identity or residual")
-    points = []
-    for i, condition in enumerate(conditions):
-        rows = st["completedTests"][i * 5 : (i + 1) * 5]
-        points.append(
-            point_from_completed_tests(
-                tuple(condition[k] for k in structure.CONDITION_KEYS), rows, (r["steps"] for r in rows)
-            )
-        )
-    grid = MultipointQsaGrid(model, points)
+    grid = _verified_grid(model, conditions, st["completedTests"])
     source = SimpleNamespace(identity=cid, grid=grid)
     terminals, accepted = {}, {}
     selections = dict(equilibrium=0, reference=0, unattempted=0)
@@ -457,8 +526,8 @@ def verify_build(path, report, model, conditions, library):
             )
         ):
             raise ValueError(f"Patch observation, ordinal or predecessor differs at {ordinal}")
-        if continuation:
-            selected, count, actual = _continuation_steps(entry, accepted)
+        if policy:
+            selected, count, actual = _continuation_steps(entry, accepted, policy=policy)
             # Independently reproduce the native completion from the forces in
             # each experimental V6, including ordinary integration fallbacks.
             patch._terminal_positions(row, source)
@@ -513,13 +582,16 @@ def verify_build(path, report, model, conditions, library):
         structuralSteps=st["structuralSteps"],
         patchSteps=sum(c.steps for row in cases for c in row.completion),
     )
-    if continuation:
+    if policy:
         local_structure = structure_path == path.parent / "structure.json"
         structure_work = st["invocationSteps"] if local_structure else 0
         if type(report["invocationSteps"]) is not int or report["invocationSteps"] != structure_work:
             raise ValueError("Full report differs from the structure invocation step ledger")
-        identity["patchContinuation"] = dict(
-            invocation=_continuation_work(path, report, source, terminals, accepted, links),
+        key = "patchContinuation" if policy == "continuation" else "patchEquilibrium"
+        if policy == "equilibrium":
+            identity.update(experimental=True, patchStartPolicy=policy)
+        identity[key] = dict(
+            invocation=_continuation_work(path, report, source, terminals, accepted, links, policy=policy),
             terminalSelections=selections, verifiedTerminalResiduals=len(links),
             structureInvocationSteps=structure_work, structureComputedInInvocation=local_structure,
             structuralSourcePreparation=st["provenance"].get("structuralSourcePreparation"),

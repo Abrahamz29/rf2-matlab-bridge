@@ -387,8 +387,12 @@ def _coefficient_digest(force, *, strip_tangential_load=False):
     c, np = force.config, force.np
     digest = hashlib.sha256()
     loads = list(c.loads)
+    edge, fraction = c.edge, c.fraction
     if strip_tangential_load:
         loads[2:4] = (0.0, 0.0)
+        # The sector weights distribute only the prescribed X/Z forces.
+        # Keep the actual weights in every full-equation and factor key.
+        edge, fraction = 0, 0.0
     scalars = (
         c.N,
         c.L,
@@ -398,8 +402,8 @@ def _coefficient_digest(force, *, strip_tangential_load=False):
         *c.normal,
         c.cutoff,
         c.plane_offset,
-        c.edge,
-        c.fraction,
+        edge,
+        fraction,
         c.inner_pressure,
         c.outer_pressure,
         c.threshold,
@@ -774,7 +778,8 @@ class PatchEquilibriumSolver:
                 digest = _coefficient_digest(force)
                 diag["staticCoefficientsSha256"] = digest
                 if not any(force.config.loads[2:4]):
-                    diag["unloadedEquationSha256"] = digest
+                    diag["unloadedEquationSha256"] = _coefficient_digest(
+                        force, strip_tangential_load=True)
                 c = force.config
                 incidence = np.ctypeslib.as_array(c.indices, shape=(8*c.cell_count,))
                 key = (c.S, c.L, c.N, force.radius, hashlib.sha256(incidence).digest())
