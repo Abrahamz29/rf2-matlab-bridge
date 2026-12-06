@@ -22,6 +22,7 @@ CORE_SOURCES = ("rf2_qsa_reduction.c", "rf2_tgm_codec.c", "rf2_lookup_prepare.c"
                 "rf2_runtime_collision_frame.c", "rf2_runtime_hub_motion.c",
                 "rf2_runtime_step_prepare.c", "rf2_runtime_step_finish.c", "rf2_runtime_series.c",
                 "rf2_qsa_patch_workspace.c", "rf2_qsa_patch_prepare.c", "rf2_qsa_axisymmetric.c",
+                "rf2_qsa_structural_schedule.c",
                 "rf2_qsa_calculated_output.c")
 CORE_HEADERS = ("rf2_qsa_reduction.h", "rf2_tgm_codec.h", "rf2_lookup_prepare.h",
                 "rf2_runtime_core.h", "rf2_runtime_bristle.h", "rf2_runtime_patch_load.h",
@@ -33,6 +34,7 @@ CORE_HEADERS = ("rf2_qsa_reduction.h", "rf2_tgm_codec.h", "rf2_lookup_prepare.h"
                 "rf2_runtime_collision_frame.h", "rf2_runtime_hub_motion.h",
                 "rf2_runtime_step_prepare.h", "rf2_runtime_step_finish.h", "rf2_runtime_series.h",
                 "rf2_qsa_patch_workspace.h", "rf2_qsa_patch_prepare.h", "rf2_qsa_axisymmetric.h",
+                "rf2_bulk_windows_workers.h", "rf2_qsa_structural_schedule.h",
                 "rf2_qsa_calculated_output.h")
 INCLUDED_C = ("rf2_qsa_fast_block_v4.c", "rf2_qsa_fast_block_v3.c",
               "rf2_qsa_fast.c", "rf2_bulk_batch.c", "rf2_bulk.c", "rf2_qsa_stages.c")

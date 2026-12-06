@@ -27,7 +27,8 @@ def build(compiler, output):
     if any(op in assembly for op in ('vfmadd', 'vfmsub')):
         raise RuntimeError('Unexpected FMA')
     digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
-    report = dict(sources={p.name: digest(p) for p in (source, folder / 'rf2_bulk.c')},
+    dependencies = (source, folder / 'rf2_bulk.c', folder / 'rf2_bulk_windows_workers.h')
+    report = dict(sources={p.name: digest(p) for p in dependencies},
                   compiler=str(compiler), compiler_sha256=digest(compiler), command=command,
                   output=str(output), output_sha256=digest(output), fma_in_export=False)
     output.with_suffix('.build.json').write_text(json.dumps(report, indent=2))

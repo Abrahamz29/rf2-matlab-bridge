@@ -1,0 +1,592 @@
+{
+  "schema": 1,
+  "measuredDate": "2026-12-06",
+  "pairedPrototype": {
+    "case": 0,
+    "test": 5,
+    "startingSteps": 10000,
+    "comparedSteps": 300,
+    "checkpointReport": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\fresh-resident-patch-sweep-20261206\\segment-0006\\result.json",
+    "checkpointManifestSha256": "b2f779039db434d5d77855b6ed00ddd1a6ee4314134335e019ac08a63d54250a",
+    "checkpointReportSha256": "dfa67a2e19558fc800976ab70e111134c05bb2f4c2d0f1eb1b9ed98c8714f665",
+    "officialDllSha256": "1484a375831651023ad30399b8b358a4c7f1ada8a0257c014ad3292b3c3a3ec1",
+    "serialPreparedDllSha256": "1e1f1342cbb60772114bf21468f83fc1c62be6c3e99a532317ea2999931861bb",
+    "testTopologiesDisjoint": true,
+    "overlappingCandidateRejected": true,
+    "fullRawStateBitwiseEqual": true,
+    "topology": "cb27c4e121aafedbfc44e06bdb43a919636472b21067031ff49e53c71b34affb",
+    "forcePasses": 306,
+    "getters": 6,
+    "rotationRefreshes": 9,
+    "realtimeWorkers": {
+      "2": {
+        "trials": [
+          {
+            "cycle": 1,
+            "lanes": 1,
+            "bindSeconds": 0.026226199988741428,
+            "advanceSeconds": 1.2610139000462368
+          },
+          {
+            "cycle": 1,
+            "lanes": 2,
+            "bindSeconds": 0.026455000042915344,
+            "advanceSeconds": 0.9515566999907605
+          },
+          {
+            "cycle": 1,
+            "lanes": 2,
+            "bindSeconds": 0.025791099993512034,
+            "advanceSeconds": 0.9086786000407301
+          },
+          {
+            "cycle": 1,
+            "lanes": 1,
+            "bindSeconds": 0.026983600051607937,
+            "advanceSeconds": 1.2197029999806546
+          },
+          {
+            "cycle": 2,
+            "lanes": 1,
+            "bindSeconds": 0.02836689999094233,
+            "advanceSeconds": 1.257078199996613
+          },
+          {
+            "cycle": 2,
+            "lanes": 2,
+            "bindSeconds": 0.031090299948118627,
+            "advanceSeconds": 0.89127710001776
+          },
+          {
+            "cycle": 2,
+            "lanes": 2,
+            "bindSeconds": 0.028579399979207665,
+            "advanceSeconds": 0.8937524000066333
+          },
+          {
+            "cycle": 2,
+            "lanes": 1,
+            "bindSeconds": 0.025444300030358136,
+            "advanceSeconds": 1.2390091000124812
+          }
+        ],
+        "medianAdvanceSeconds": {
+          "1": 1.248043650004547,
+          "2": 0.9012155000236817
+        },
+        "computeSpeedup": 1.3848448567204532,
+        "wallReductionPercent": 27.789745172743096
+      },
+      "4": {
+        "trials": [
+          {
+            "cycle": 1,
+            "lanes": 1,
+            "bindSeconds": 0.029345799994189292,
+            "advanceSeconds": 1.2887407999951392
+          },
+          {
+            "cycle": 1,
+            "lanes": 4,
+            "bindSeconds": 0.02527439995901659,
+            "advanceSeconds": 0.7288465999881737
+          },
+          {
+            "cycle": 1,
+            "lanes": 4,
+            "bindSeconds": 0.04059569997480139,
+            "advanceSeconds": 0.7332565999822691
+          },
+          {
+            "cycle": 1,
+            "lanes": 1,
+            "bindSeconds": 0.029056100000161678,
+            "advanceSeconds": 1.2881836000015028
+          },
+          {
+            "cycle": 2,
+            "lanes": 1,
+            "bindSeconds": 0.024721499998122454,
+            "advanceSeconds": 1.248522599984426
+          },
+          {
+            "cycle": 2,
+            "lanes": 4,
+            "bindSeconds": 0.03221620002295822,
+            "advanceSeconds": 0.7478037999826483
+          },
+          {
+            "cycle": 2,
+            "lanes": 4,
+            "bindSeconds": 0.02646720001939684,
+            "advanceSeconds": 0.72524360002717
+          },
+          {
+            "cycle": 2,
+            "lanes": 1,
+            "bindSeconds": 0.027772400004323572,
+            "advanceSeconds": 1.259522799984552
+          }
+        ],
+        "medianAdvanceSeconds": {
+          "1": 1.2738531999930274,
+          "4": 0.7310515999852214
+        },
+        "computeSpeedup": 1.7424942370945895,
+        "wallReductionPercent": 42.611001017289674
+      }
+    },
+    "stateChecks": [
+      {
+        "steps": 10100,
+        "getters": 2,
+        "refreshes": 3,
+        "rawStateSha256": "39cb22fa088de768e64cd6fe5520eed20f947841568935a447516cf5a8070479"
+      },
+      {
+        "steps": 10200,
+        "getters": 2,
+        "refreshes": 3,
+        "rawStateSha256": "e6227ad2b4500b8b1754c73df51c5647bdb8aeb53096961568906845af1fc017"
+      },
+      {
+        "steps": 10300,
+        "getters": 2,
+        "refreshes": 3,
+        "rawStateSha256": "ac66cdab787109dd0821d62ab571ce880af3e5bb85936eb00e7b938729392f22"
+      }
+    ],
+    "buildCommand": [
+      "C:\\Program Files\\GNU Octave\\Octave-10.1.0\\mingw64\\bin\\gcc.exe",
+      "-std=c11",
+      "-O2",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-fno-tree-vectorize",
+      "-msse2",
+      "-mno-avx",
+      "-shared",
+      "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyrecore-patch-native-parallel-20261206\\copied-native\\rf2_qsa_patch_workspace.c",
+      "-o",
+      "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyrecore-patch-native-parallel-20261206\\workers.dll"
+    ],
+    "serialPreparedSourcesSha256": {
+      "rf2_qsa_patch_workspace.c": "d34117cdf24fd931394b83ae0e01ee689ae0b7bc6da1474a15c462b2613a76cd",
+      "rf2_qsa_patch_workspace.h": "33d57d568b5a1053202d4a040bf4badaafcb7e58011aa70a86144e6ce7e0a30b",
+      "rf2_qsa_fast_block_v4.c": "78cafb631efd29c78cfe56d8e83e25a3b7255db06406b9b231b93fc280af7b38",
+      "rf2_qsa_fast_block_v3.c": "c1fcde7c7939db9ab20af316f7f2a6cbace46229dc536a721a06ad1a76405a78",
+      "rf2_qsa_fast.c": "29d36fab1888cfeb2a34e158bdfea509600269b852f23ea635a4291a446afe39",
+      "rf2_bulk_batch.c": "231aca4803327ff009fbddd329c099ce8c862afeb2625ee060bdee002296cb81",
+      "rf2_bulk.c": "804fc9060f7b09b6f1778682611d67e7542aedc50dbd54d7388dd56e09921e5b",
+      "rf2_qsa_stages.c": "a7affa2afd3f8b75702b2645c1afbfaf26823ce2e1a94e69fdf3403522973d84"
+    },
+    "binarySha256": "d712ce6ccb48a1cccfdfdaf0494244aee96c9cf9967568b01572be8d9c00debc",
+    "scope": "Actual source-only retained Sport225 state. Advance timing includes native barriers and excludes binding, extraction and destruction."
+  },
+  "integratedNativeGate": {
+    "dllSha256": "001acd484389d27bad644d9596e824080bb3ec90606843bb68feab93e13db0ed",
+    "manifestSha256": "0c5734288e3dd6b3c42f5e65819a053c7ada071d2d01cb967f04f54bc9c513bc",
+    "sourceGridSha256": "22e03e4705fd3ef920eff60dfa26f43847037c7cfeb827a74b19359eb6979452",
+    "workers": 4,
+    "nativeStateBitwiseEqual": true,
+    "cases": [
+      {
+        "case": 0,
+        "test": 5,
+        "previousReport": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\sport225-grid-structure-20261206\\full-follow-on\\patch\\segment-0004\\result.json",
+        "previousReportSha256": "39b906f27851743fbbc3c0347d0d1013e943a1b194a670039c292c2379024d42",
+        "sourceTgmSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+        "force": [
+          0.0,
+          0.0
+        ],
+        "width": -1.0,
+        "plane": -0.29212594440515866,
+        "reset": false,
+        "initialRawStateSha256": "fe0a0a23bbe717a195dcb4c9e7d84ca7d355d755ff9d1d554ef4fe3c95eae969",
+        "blocks": [
+          {
+            "steps": 100,
+            "rawStateSha256": "ef462686195c863116eb7feef6b4dff682dcb3cfba0568ea44555254f658a2eb",
+            "getters": 2,
+            "rotations": 4
+          },
+          {
+            "steps": 200,
+            "rawStateSha256": "65dedcf1f87a710a01f35b389e7156db7db47740f5a3e7441ff2029a717ba0ce",
+            "getters": 2,
+            "rotations": 3
+          },
+          {
+            "steps": 299,
+            "rawStateSha256": "c98717f29f4ad6c495c7c7a891d85030aab3eb42d4eaa44ef7b05ebd087f87b6",
+            "getters": 0,
+            "rotations": 3
+          }
+        ],
+        "totalGetters": 6,
+        "totalRotationRefreshes": 10,
+        "seconds": {
+          "serial": 1.3105569000472315,
+          "parallel": 0.7206528999959119
+        },
+        "steps": 300,
+        "terminalRawStateSha256": "92a0c271802af39171cd0a923cb04617a231fe159384f4b74b859f380c2f7bb4"
+      },
+      {
+        "case": 4,
+        "test": 5,
+        "previousReport": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\sport225-grid-structure-20261206\\full-follow-on\\patch\\segment-0044\\result.json",
+        "previousReportSha256": "3e0cc0c8a9fda98bcabbfaf06ae6a8957f1d3ba142b838abaec9669eac8e3ae2",
+        "sourceTgmSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+        "force": [
+          0.0,
+          0.0
+        ],
+        "width": -1.0,
+        "plane": -0.2921571398582378,
+        "reset": true,
+        "initialRawStateSha256": "9bdd82e7bf91dbed54ea708fe45633b90a125d28ec49249d6eca49e0fb8cb5d6",
+        "blocks": [
+          {
+            "steps": 100,
+            "rawStateSha256": "9b0502a6146987a7174ce99bdcbaa75651f054a8c067db4b2c05476703b77b06",
+            "getters": 2,
+            "rotations": 4
+          },
+          {
+            "steps": 200,
+            "rawStateSha256": "f56c30d29ae7108441bc525133c9fc925b15b02cd7cd69d5f57b7f45d4c0bc0f",
+            "getters": 2,
+            "rotations": 3
+          },
+          {
+            "steps": 299,
+            "rawStateSha256": "adaf998f1f82385b26e71b901656d1148a12f925cbf245caf41847bfcb85e399",
+            "getters": 0,
+            "rotations": 3
+          }
+        ],
+        "totalGetters": 6,
+        "totalRotationRefreshes": 10,
+        "seconds": {
+          "serial": 1.2795586999855004,
+          "parallel": 0.7268612999469042
+        },
+        "steps": 300,
+        "terminalRawStateSha256": "0e043f24e994be34772d45acdfd6ea0687e5f66f7272b7e091fcf8474d4448e1"
+      },
+      {
+        "case": 7,
+        "test": 3,
+        "previousReport": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\sport225-grid-structure-20261206\\full-follow-on\\patch\\segment-0072\\result.json",
+        "previousReportSha256": "5feb5b12c763247a059e8007435cb1d6d1223096648345456f956e226b499929",
+        "sourceTgmSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+        "force": [
+          -2500.0,
+          0.0
+        ],
+        "width": -1.0,
+        "plane": -0.3019096236117952,
+        "reset": true,
+        "initialRawStateSha256": "6fae3f482878d6b50df5565f128b5e7a849b25240d82314a47b6114554093444",
+        "blocks": [
+          {
+            "steps": 100,
+            "rawStateSha256": "90a956cbc90f211eec1ae6ce81033fcb74d0e81cb89993f54e7351e56b2481bb",
+            "getters": 2,
+            "rotations": 4
+          },
+          {
+            "steps": 200,
+            "rawStateSha256": "8ea210586c7fd851bd1580475b4f2387f00f40d45e6514d681dc482ba7fa4f16",
+            "getters": 2,
+            "rotations": 3
+          },
+          {
+            "steps": 299,
+            "rawStateSha256": "d6cff9faf7360ca27fab80ea41503e814c38868067a0646dedb8fdcdef74dbc6",
+            "getters": 0,
+            "rotations": 3
+          }
+        ],
+        "totalGetters": 6,
+        "totalRotationRefreshes": 10,
+        "seconds": {
+          "serial": 1.2576304999529384,
+          "parallel": 0.6869134000153281
+        },
+        "steps": 300,
+        "terminalRawStateSha256": "d0ba99fca0380fd70de13fafc3e35fd7bc1b597b1372aaab3841286f737e82bd"
+      },
+      {
+        "case": 8,
+        "test": 3,
+        "previousReport": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\tyre-build\\sport225-grid-structure-20261206\\full-follow-on\\patch\\segment-0082\\result.json",
+        "previousReportSha256": "a61c20dc7cb53b2642b20d56595763695b1c1a5f137ea05275287ce040075664",
+        "sourceTgmSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+        "force": [
+          2500.0,
+          0.0
+        ],
+        "width": -1.0,
+        "plane": -0.3019096236117952,
+        "reset": true,
+        "initialRawStateSha256": "b152b36bde17d95b1dbcabadfa554501fe854416f38e18de76872fbb0a28669e",
+        "blocks": [
+          {
+            "steps": 100,
+            "rawStateSha256": "68ef7d44e5170ee8a474d7df9291fbde2e3f1c677f489f87c560c133cf33b689",
+            "getters": 2,
+            "rotations": 4
+          },
+          {
+            "steps": 200,
+            "rawStateSha256": "67cb6b05dfe7986daaac9ebd2faa6c71d9541fa5915899852be04ea5c9f59ea1",
+            "getters": 2,
+            "rotations": 3
+          },
+          {
+            "steps": 299,
+            "rawStateSha256": "b038edd2c0bcea990aca1cf8cfcf332713e5d8aeb59c8cefd8ab18e8209116ac",
+            "getters": 0,
+            "rotations": 3
+          }
+        ],
+        "totalGetters": 6,
+        "totalRotationRefreshes": 10,
+        "seconds": {
+          "serial": 1.2547291000373662,
+          "parallel": 0.6849639000138268
+        },
+        "steps": 300,
+        "terminalRawStateSha256": "a56796597d71643de7057c00948fb39fb17fcf92057e27b0dde364d58ce60204"
+      }
+    ],
+    "rejectedResets": [
+      {
+        "nextCase": 4,
+        "overlap": -308,
+        "outOfRangeIndex": -301,
+        "invalidColorEnd": -301,
+        "continuedPriorSteps": 1,
+        "allPriorBytesExact": true
+      },
+      {
+        "nextCase": 7,
+        "overlap": -308,
+        "outOfRangeIndex": -301,
+        "invalidColorEnd": -301,
+        "continuedPriorSteps": 1,
+        "allPriorBytesExact": true
+      },
+      {
+        "nextCase": 8,
+        "overlap": -308,
+        "outOfRangeIndex": -301,
+        "invalidColorEnd": -301,
+        "continuedPriorSteps": 1,
+        "allPriorBytesExact": true
+      }
+    ],
+    "scope": "Four genuine source Patch preparations with 300 bounded carried steps each. The old solver also continues an odd step after each set of rejected resets."
+  },
+  "patchPreparationGate": {
+    "all_exact": true,
+    "source_sha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+    "structural_report_sha256": "22e03e4705fd3ef920eff60dfa26f43847037c7cfeb827a74b19359eb6979452",
+    "prototype_sha256": "930d140919b59c46084c6b11b8ce6cf8919fd0ddfcada5c84ae9c2ac7417a0d7",
+    "cases": [
+      {
+        "case": 0,
+        "test": 0,
+        "temperature_k": 358.15,
+        "pressure_pa": 340925.0,
+        "speed": 28.284271247461902,
+        "cold": true,
+        "reference_seconds": 5.95295280002756,
+        "candidate_seconds": 5.8588538999902084,
+        "all_retained_fields_bit_exact": true,
+        "initial_observation_retained_bulk_fields_identical": true,
+        "selection_branch": "fresh_test0"
+      },
+      {
+        "case": 0,
+        "test": 1,
+        "temperature_k": 358.15,
+        "pressure_pa": 340925.0,
+        "speed": 28.284271247461902,
+        "cold": false,
+        "reference_seconds": 5.698716800019611,
+        "candidate_seconds": 0.0013418999733403325,
+        "all_retained_fields_bit_exact": true,
+        "initial_observation_retained_bulk_fields_identical": true,
+        "selection_branch": "restored_latest_test1"
+      },
+      {
+        "case": 0,
+        "test": 2,
+        "temperature_k": 358.15,
+        "pressure_pa": 340925.0,
+        "speed": 28.284271247461902,
+        "cold": false,
+        "reference_seconds": 5.7902793000102974,
+        "candidate_seconds": 0.0013722999719902873,
+        "all_retained_fields_bit_exact": true,
+        "initial_observation_retained_bulk_fields_identical": true,
+        "selection_branch": "extrapolated_two_terminal"
+      },
+      {
+        "case": 1,
+        "test": 0,
+        "temperature_k": 358.15,
+        "pressure_pa": 338175.0,
+        "speed": 28.284271247461902,
+        "cold": false,
+        "reference_seconds": 5.54888330004178,
+        "candidate_seconds": 0.0013970999862067401,
+        "all_retained_fields_bit_exact": true,
+        "initial_observation_retained_bulk_fields_identical": true,
+        "selection_branch": "fresh_test0"
+      },
+      {
+        "case": 2,
+        "test": 0,
+        "temperature_k": 358.15,
+        "pressure_pa": 343675.0,
+        "speed": 28.284271247461902,
+        "cold": false,
+        "reference_seconds": 5.607555199996568,
+        "candidate_seconds": 0.0014044999843463302,
+        "all_retained_fields_bit_exact": true,
+        "initial_observation_retained_bulk_fields_identical": true,
+        "selection_branch": "fresh_test0"
+      },
+      {
+        "case": 3,
+        "test": 0,
+        "temperature_k": 355.65,
+        "pressure_pa": 340925.0,
+        "speed": 28.284271247461902,
+        "cold": true,
+        "reference_seconds": 5.653481900051702,
+        "candidate_seconds": 5.6701097000041045,
+        "all_retained_fields_bit_exact": true,
+        "initial_observation_retained_bulk_fields_identical": true,
+        "selection_branch": "fresh_test0"
+      },
+      {
+        "case": 4,
+        "test": 0,
+        "temperature_k": 360.65,
+        "pressure_pa": 340925.0,
+        "speed": 28.284271247461902,
+        "cold": true,
+        "reference_seconds": 5.6813341999659315,
+        "candidate_seconds": 5.763131699990481,
+        "all_retained_fields_bit_exact": true,
+        "initial_observation_retained_bulk_fields_identical": true,
+        "selection_branch": "fresh_test0"
+      },
+      {
+        "case": 5,
+        "test": 0,
+        "temperature_k": 358.15,
+        "pressure_pa": 340925.0,
+        "speed": 20.0,
+        "cold": false,
+        "reference_seconds": 5.6405427000136115,
+        "candidate_seconds": 0.0016935999738052487,
+        "all_retained_fields_bit_exact": true,
+        "initial_observation_retained_bulk_fields_identical": true,
+        "selection_branch": "fresh_test0"
+      },
+      {
+        "case": 6,
+        "test": 0,
+        "temperature_k": 358.15,
+        "pressure_pa": 340925.0,
+        "speed": 34.64101615137755,
+        "cold": false,
+        "reference_seconds": 5.342305599944666,
+        "candidate_seconds": 0.0016494999872520566,
+        "all_retained_fields_bit_exact": true,
+        "initial_observation_retained_bulk_fields_identical": true,
+        "selection_branch": "fresh_test0"
+      },
+      {
+        "case": 7,
+        "test": 0,
+        "temperature_k": 358.15,
+        "pressure_pa": 340925.0,
+        "speed": 28.284271247461902,
+        "cold": false,
+        "reference_seconds": 5.719928300008178,
+        "candidate_seconds": 0.0019619999802671373,
+        "all_retained_fields_bit_exact": true,
+        "initial_observation_retained_bulk_fields_identical": true,
+        "selection_branch": "fresh_test0"
+      },
+      {
+        "case": 8,
+        "test": 0,
+        "temperature_k": 358.15,
+        "pressure_pa": 340925.0,
+        "speed": 28.284271247461902,
+        "cold": false,
+        "reference_seconds": 5.458440200018231,
+        "candidate_seconds": 0.00182529998710379,
+        "all_retained_fields_bit_exact": true,
+        "initial_observation_retained_bulk_fields_identical": true,
+        "selection_branch": "fresh_test0"
+      },
+      {
+        "case": 9,
+        "test": 0,
+        "temperature_k": 358.15,
+        "pressure_pa": 340925.0,
+        "speed": 28.284271247461902,
+        "cold": false,
+        "reference_seconds": 5.53218109998852,
+        "candidate_seconds": 0.001791000016964972,
+        "all_retained_fields_bit_exact": true,
+        "initial_observation_retained_bulk_fields_identical": true,
+        "selection_branch": "fresh_test0"
+      },
+      {
+        "case": 10,
+        "test": 0,
+        "temperature_k": 358.15,
+        "pressure_pa": 340925.0,
+        "speed": 28.284271247461902,
+        "cold": false,
+        "reference_seconds": 5.624860899988562,
+        "candidate_seconds": 0.0018466999754309654,
+        "all_retained_fields_bit_exact": true,
+        "initial_observation_retained_bulk_fields_identical": true,
+        "selection_branch": "fresh_test0"
+      }
+    ],
+    "templates": 3,
+    "cache_hits": 23,
+    "median_reference_seconds": 5.6405427000136115,
+    "median_warm_seconds": 0.0016715499805286527,
+    "total_seconds": 120.62823789997492,
+    "source_assembly_skipped_on_cold_miss": false,
+    "source_assembly_skipped_on_compatible_hit": true,
+    "note": "Zero solver steps; real source structural profiles and MID terminal0/1 warm selections. Baseline observation instrumented only to inspect retained fields; all output fields compared including raw bulk arrays. No live branch changed.",
+    "baseline_sources": {
+      "qsa_source_state.py": "6f4ffa33a9b7d66e9d94f2f1bc5084a2fb82a1b7200dd3f97fa091331781bf11",
+      "qsa_source_init.py": "a231d8cc1c1802e94e7e9ac81ee881a0bfe05556ea1b2994a67454e52b1022cf",
+      "qsa_preparation.py": "8999b97d028d8f7dc4bf24886e3728b35546fc3277ebdd29536cdb34ed98e8f5",
+      "qsa_geometry.py": "c65ed24d02f8376266e69d761fb72e28e609c191e51967f169ac2d642c5bf874",
+      "qsa_patch_source_setup.py": "831939a1e8e1dfd3b9b71e39ed0b891dbef1d0035dd4740810b5cadd2377242f",
+      "qsa_patch_source_setup_v2.py": "491e64e74f22f1bda45ecb09a4685cfecda9a47ffd1f5b9039748f644f676c46",
+      "qsa_patch_force_defaults_v2.py": "2312effdda99463f63578dbf61ded23d077e141ea63fb97d5850b67f2fc4c44c",
+      "qsa_relaxation_driver.py": "a76d33bbb69554c5f8e3ba435d1f92ef5fd9a87f95f05e063e4d468780d437af",
+      "qsa_force_assembly.py": "33711ab2627504a133ea432557759223d24e1a5b555f9332ef2d20a53289118c",
+      "qsa_patch_structural_grid.py": "b07f7a7dd46877da8e946a25aaf54525a258a862af285d572d8405b98b868740",
+      "qsa_patch_warm_start_v1.py": "43bd15c9bc86fa0494850c506b22a5173123eecd5937461abe7d1555cd3227f6"
+    }
+  }
+}

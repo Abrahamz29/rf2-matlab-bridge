@@ -1,0 +1,279 @@
+"""Process-local, authenticated Patch preparation and resident continuation.
+
+This is an additive integration helper, not a new checkpoint/report format.
+Construct once per process; ``prepare`` returns the original per-test provenance
+and ``open_test``/``advance`` retain C work areas across bounded invocations.
+Persist each returned progress with the existing V6 writer/report code. After
+persisting a terminal result, close the test and pass that result to ``prepare``.
+A new process must construct a new helper and use ``prepare(resume=...)``: no
+serialized cache or in-memory state bypasses the existing admission routines.
+
+Closing a test parks its native workspace. Opening the successor uses the
+public reset API to retain all C arenas, including prepared bulk coefficients.
+The immutable static arrays for the new test are separately prepared; the old
+arrays stay alive until reset succeeds. Leaving the context frees the workspace.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+import json
+import math
+from pathlib import Path
+from time import monotonic
+from types import MappingProxyType
+
+from tyres.tools import tyre_build_grid_patch as legacy
+from tyres.reconstruction.qsa_patch_preparation_cache import PatchPreparationCache
+from tyres.reconstruction.qsa_patch_resident import ResidentPatch
+
+
+def _freeze(value):
+    if isinstance(value, dict):
+        return MappingProxyType({key: _freeze(item) for key, item in value.items()})
+    if isinstance(value, list):
+        return tuple(_freeze(item) for item in value)
+    return value
+
+
+def _fingerprints(path, folder):
+    return tuple(legacy.sha(file) for file in
+                 (path, folder / "manifest.json", folder / "state.json.gz", folder / "control.json"))
+
+
+@dataclass(frozen=True)
+class _Terminal:
+    row: tuple
+    state: object
+    fingerprints: tuple
+
+
+@dataclass(frozen=True)
+class PreparedContact:
+    """Existing seven preparation outputs plus admitted resume state/control."""
+    prepared: object
+    settings: dict
+    sweep: dict
+    state: object
+    history: object
+    provenance: dict
+    position_proof: dict
+    contact: tuple
+    steps: int
+    previous_getters: int
+    resumed_manifest_sha256: str | None
+
+
+class ResidentGridPatch:
+    """Single-threaded owner of one admitted grid and at most one live test.
+
+    Existing source objects and prepared objects must not be mutated by callers.
+    Cached terminal JSON is recursively immutable. Every cache hit hashes all
+    four durable files again: mutation is rejected, never silently re-admitted.
+    Hashing remains intentional; gzip decoding and JSON/state reconstruction do
+    not repeat. The two-entry limit also bounds full terminal-state memory.
+    """
+
+    def __init__(self, structural_result, library, *, workers=1):
+        if type(workers) is not int or not 1 <= workers <= 4:
+            raise ValueError("Patch workers must be an integer in 1..4")
+        self.source = legacy.admit_structure(structural_result, library)
+        self._preparation = PatchPreparationCache(self.source.grid.model, self.source.grid.profiles)
+        self._workers = workers
+        self._identity = json.dumps(self.source.identity, sort_keys=True)
+        self._base = json.dumps(self.source.base, sort_keys=True)
+        self._terminals = {}
+        self._bulk = None
+        self._resident = None
+        self._parked = None
+        self._prepared = None
+        self._prior_getters = 0
+        self._schedule = None
+        if hasattr(self.source.workspace.dll, "rf2_qsa_schedule_workspace"):
+            from tyres.reconstruction.native_structural_schedule import NativeStructuralSchedule
+            self._schedule = NativeStructuralSchedule(self.source.workspace.path)
+        self.stats = dict(structural_admissions=1, terminal_decodes=0,
+                          terminal_cache_hits=0, native_creates=0, native_resets=0,
+                          native_advances=0, native_workers=workers,
+                          preparation_hits=0, preparation_misses=0)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close_test(release=True)
+
+    def _check_source(self):
+        if (json.dumps(self.source.identity, sort_keys=True) != self._identity or
+                json.dumps(self.source.base, sort_keys=True) != self._base):
+            raise ValueError("The admitted grid identity or base controls were mutated")
+
+    def terminal(self, path, *, expected_link=None):
+        """Authenticate a terminal result and retain its immutable deformation."""
+        self._check_source()
+        path = Path(path).resolve(strict=True)
+        retained = self._terminals.get(path)
+        if retained is not None:
+            if _fingerprints(path, retained.row[2]) != retained.fingerprints:
+                raise ValueError("A cached terminal report or checkpoint changed")
+            self.stats["terminal_cache_hits"] += 1
+        else:
+            row = legacy._read_test(path, self.source, terminal=True)
+            before = _fingerprints(path, row[2])
+            # Bind the parsed report/control to the before/after digest window.
+            row = legacy._read_test(path, self.source, terminal=True)
+            state = legacy._terminal_positions(row, self.source)
+            if _fingerprints(path, row[2]) != before:
+                raise ValueError("Terminal files changed during admission")
+            retained = _Terminal((row[0], _freeze(row[1]), row[2], _freeze(row[3])),
+                                 _freeze(state), before)
+            self.stats["terminal_decodes"] += 1
+        link = dict(report=str(path), reportSha256=retained.fingerprints[0],
+                    manifestSha256=retained.row[1]["checkpointManifestSha256"])
+        if expected_link is not None and dict(expected_link) != link:
+            raise ValueError("Patch predecessor report or manifest digest changed")
+        self._terminals[path] = retained
+        while len(self._terminals) > 2:
+            oldest = min(self._terminals, key=lambda key: self._terminals[key].row[1]["ordinal"])
+            del self._terminals[oldest]
+        return retained
+
+    def _linked(self, link):
+        if not isinstance(link, (dict, MappingProxyType)) or set(link) != {
+                "report", "reportSha256", "manifestSha256"}:
+            raise ValueError("A consecutive Patch predecessor link is required")
+        return self.terminal(link["report"], expected_link=link)
+
+    def prepare(self, *, previous_report=None, resume=None):
+        """Reproduce legacy preparation, reusing only authenticated prior states."""
+        if self._resident is not None:
+            raise ValueError("Close the current native test before preparing another")
+        self._check_source()
+        source = self.source
+        retained = None
+        if resume is not None:
+            path = Path(resume).resolve(strict=True)
+            retained = legacy._read_test(path.parent / "result.json" if path.is_dir() else path,
+                                         source, terminal=False)
+            if path.is_dir() and retained[2] != path:
+                raise ValueError("Partial Patch report points to a different checkpoint")
+            link = retained[1]["provenance"]["previous"]
+            if previous_report is not None and (link is None or
+                    Path(previous_report).resolve(strict=True) != Path(link["report"])):
+                raise ValueError("Explicit predecessor differs from the partial Patch report")
+            previous = self._linked(link) if link is not None else None
+        else:
+            previous = self.terminal(previous_report) if previous_report is not None else None
+        ordinal = previous.row[1]["ordinal"] + 1 if previous else 0
+        if ordinal >= legacy.TOTAL:
+            raise ValueError("The final Patch test has no successor")
+        case, test = divmod(ordinal, 10)
+        base, history = source.base, source.history
+        if previous:
+            history = legacy.AdaptiveHistory(**previous.row[3]["adaptive_history"])
+            base = {**base, "ramp": previous.state["ramp"], "damping": previous.state["damping"]}
+        prepared, settings, sweep = self._preparation.prepare(base, case=case, test=test,
+            normal=legacy.PLANE_NORMAL)
+        self.stats['preparation_hits'] = self._preparation.hits
+        self.stats['preparation_misses'] = self._preparation.misses
+        count = source.identity["structuralTests"]
+        cache = None
+        if test:
+            earlier = self._linked(previous.row[1]["provenance"]["previous"]) if test >= 2 else None
+            if earlier and earlier.row[1]["ordinal"] != ordinal - 2:
+                raise ValueError("Warm position cache is not consecutive")
+            cache = legacy.PatchPositionCache(count + ordinal - 1, previous.state["positions"],
+                count + ordinal - 2 if earlier else None, earlier.state["positions"] if earlier else None)
+        selected = legacy.select_patch_start_positions(case=case, test=test,
+            structural_test_count=count, fresh_positions=prepared.state.positions, cache=cache)
+        # Source preparation can take time; recheck the files supplying ancestry
+        # before emitting its unchanged legacy link/provenance.
+        if previous:
+            self.terminal(previous.row[0])
+        provenance = dict(grid=source.identity, tgm_sha256=source.grid.model.sha256, ordinal=ordinal,
+            previous=legacy._link(*previous.row[:2]) if previous else None,
+            settingsSha256=legacy.settings_digest(settings),
+            selectedPositionsSha256=selected.proof["selected_sha256"], positionBranch=selected.branch,
+            initializedAdaptiveCounter=history.counter)
+        state = replace(prepared.state, positions=selected.positions)
+        contact, steps, previous_getters, resumed_sha = prepared.plane_magnitudes, 0, 0, None
+        if retained:
+            state, contact, history, steps = legacy.load(retained[2], prepared.state,
+                                                       expected_provenance=provenance)
+            if steps >= legacy.STEPS_PER_TEST:
+                raise ValueError("The unconverged Patch test reached its step limit")
+            previous_getters = retained[1]["totalGetterCalls"]
+            resumed_sha = retained[1]["checkpointManifestSha256"]
+        self._prepared = PreparedContact(prepared, settings, sweep, state, history, provenance,
+                                         selected.proof, contact, steps, previous_getters, resumed_sha)
+        return self._prepared
+
+    def open_test(self, prepared):
+        """Bind/reset once per test, retaining C allocation across successors."""
+        if prepared is not self._prepared or self._resident is not None:
+            raise ValueError("Only the current admitted preparation can open a test")
+        self._check_source()
+        # Repacking the previous fast.packed would invalidate its borrowed
+        # buffers before reset can validate/commit. Keep both graphs alive here.
+        bulk = legacy.NativeBulkBatch(legacy.NATIVE / "rf2_bulk_batch.dll")
+        inputs = {**prepared.prepared.assembly_inputs, "bulk_batch_kernel": bulk}
+        fast = legacy.FastQsaBackend(legacy.NATIVE / "rf2_qsa_fast.dll",
+                                     state=prepared.state, assembly_inputs=inputs)
+        settings = prepared.settings
+        arguments = dict(fast=fast,
+            state=prepared.state, contact=prepared.contact, history=prepared.history, steps=prepared.steps,
+            gas=prepared.prepared.gas, step_factor=settings["step_factor"],
+            time_scale_s=settings["time_scale_s"], goal_load_n=settings["goal_load_n"])
+        if self._parked is None:
+            self._resident = ResidentPatch(self.source.workspace, **arguments)
+            self._resident.set_worker_count(self._workers)
+            self.stats["native_creates"] += 1
+        else:
+            self._parked.reset(**arguments)
+            self._resident, self._parked = self._parked, None
+            self.stats["native_resets"] += 1
+        self._bulk = bulk
+        self._prior_getters = prepared.previous_getters
+
+    @property
+    def total_getter_calls(self):
+        return self._prior_getters + (self._resident.getter_calls if self._resident else 0)
+
+    def advance(self, *, max_steps=10000, max_seconds=120.):
+        """Return a V6-writable progress; getter_calls counts this invocation only."""
+        resident = self._resident
+        if resident is None:
+            raise ValueError("Open an admitted test first")
+        if (type(max_steps) is not int or not 1 <= max_steps <= 60000 or
+                type(max_seconds) not in (int, float) or not math.isfinite(max_seconds) or
+                not 1 <= max_seconds <= 7200):
+            raise ValueError("Bounded resident Patch step and time limits required")
+        if resident.steps >= 60000 or (resident.recent_completion and resident.recent_completion.complete):
+            raise ValueError("The current test is terminal and cannot advance")
+        first, getters, started = resident.steps, resident.getter_calls, monotonic()
+        limit, stopped = min(60000, first + max_steps), "step_limit"
+        if self._schedule is not None:
+            stage = self._schedule.workspace(resident, max_steps=limit-first, max_seconds=max_seconds)
+            stopped = stage.stopped
+            self.stats["native_advances"] += 1
+        else:
+            while resident.steps < limit:
+                if resident.steps > first and monotonic() - started >= max_seconds:
+                    stopped = "wall_time_limit"
+                    break
+                block = resident.advance(min(100, limit - resident.steps))
+                self.stats["native_advances"] += 1
+                if block.completion and block.completion.complete:
+                    break
+        progress = resident.materialize(stopped=stopped)
+        return replace(progress, getter_calls=resident.getter_calls - getters)
+
+    def close_test(self, *, release=False):
+        """Park between tests; release=True also frees all retained C arenas."""
+        if self._resident is not None:
+            self._prior_getters += self._resident.getter_calls
+            self._parked = self._resident
+            self._resident = None
+        if release and self._parked is not None:
+            self._parked.close()
+            self._parked = None
+            self._bulk = None

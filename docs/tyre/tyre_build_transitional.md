@@ -101,7 +101,11 @@ of the three TGM axes. The axis assignments can vary within the pinned
 Sport225 construction. Rotation squared changes fastest, then carcass
 temperature, then gauge pressure. The controller calibrates once. Each test
 starts from fresh geometry and inherits the adaptive history, ramp and
-damping. The axisymmetric display counter also carries across grid points.
+damping. The first axisymmetric test enters at display counter one. The
+counter carries across grid points, and the first display expansion occurs
+at step 7000. Each nonterminal controller boundary includes the two force
+evaluations used by the next step. MATLAB reports this schedule in
+`report.structuralController`.
 
 ```matlab
 options = struct('nativeLibrary',nativeLibrary,'maxSeconds',1800);
@@ -111,9 +115,18 @@ options = struct('nativeLibrary',nativeLibrary,'maxSeconds',1800);
 
 Each axis is specified with repeated assignments in the TGM. The measured
 grid used 234100 and 245100 Pa gauge, 353.15 and 363.15 K, and 0 and
-1600 rad²/s². The C solvers retain integration buffers within each test.
+1600 rad²/s². The structural preparation cache shares fixed-temperature
+geometry and topology across compatible tests. The C scheduler advances
+each prepared test through its native convergence and display boundaries.
+`report.structuralPreparationCache` records reuse, and
+`report.structuralTiming` reports preparation, integration, observation and
+checkpoint time for the invocation.
 The checkpoint carries the source, library and solver identities and can
 resume within a test or on a grid boundary through `options.resumeCheckpoint`.
+Checkpoints produced with a different controller schedule require their
+original version of the solver. With the corrected schedule, 7000 direct
+steps plus 509 resumed steps returned the same state digest as 7509 direct
+steps. The split preserves the first display expansion and force evaluations.
 MATLAB returned identical state digests for eight direct steps and four plus
 four resumed steps. A separate true-grid test also resumed immediately
 after the fifth test at the first point and reproduced the next point's
@@ -122,8 +135,19 @@ first converged observation from the uninterrupted run.
 A `qsa_full` request for a finite grid continues with 110 resident Patch
 tests in native order. It needs at least two values on each structural axis.
 To start from an existing grid solve, pass its result file as
-`options.resumeFull`. During Patch the job records `full.progress.json`
-with verified references to the most recent complete or partial test.
+`options.resumeFull`. The Patch session admits the structural grid once,
+keeps the last two authenticated terminal deformations in memory and resets
+the C workspace for each successor. The C arena retains its allocations
+across the reset. Partial and terminal checkpoints are still persisted with
+their original provenance. A fresh process verifies them before resuming.
+`full.progress.json` links the most recent terminal and partial result and
+reports the per-phase times and native workspace create/reset counts.
+The Patch session reuses fresh-state templates at the three sweep
+temperatures. It binds the current plane, gas and controller values for each
+test. The geometry and material tables remain resident. Within a native
+colour group, separate cells write separate vertices. The default four
+workers assemble those cells in parallel and synchronize before the next
+group. `options.patchWorkers` selects one to four workers.
 The final C reducer needs all 110 converged observations to write the
 calculated TGM and Runtime52 table. A finite lookup reports
 `lookupReady=true`. Coupled transient support is tracked by `runtimeReady`.
@@ -141,3 +165,16 @@ python tyres/tools/compare_calculated_grid_native.py --actual path/to/source-cal
 
 The native scheduler and measured checkpoints are documented in the
 [Sport225 structural grid evidence](../../references/rf2-reconstruction/sport225-grid-structure-resident-20261206.md).
+
+The optimized structural path reproduced all five first-point observations
+and their 122800 steps exactly. The combined library's C scheduling and
+arena reset matched separate creation in four 100-step Patch cases. The
+prepared bulk terms reduced a paired 500-step Patch median from 2.071 s to
+1.951 s. [Bounded optimization measurements](../../references/rf2-reconstruction/sport225-resident-optimizations-20261206.json)
+
+Four workers reduced the paired 300-step median from 1.274 s to 0.731 s.
+An independent combined-library test reproduced four 300-step cases
+bitwise, including signed tangential loads, rotations and getter calls.
+Thirteen Patch initializations also matched bitwise, with a compatible
+preparation-cache hit taking a median of 1.67 ms versus 5.64 s for a fresh
+preparation. [Parallel solver and preparation checks](../../references/rf2-reconstruction/sport225-parallel-patch-20261206.json)

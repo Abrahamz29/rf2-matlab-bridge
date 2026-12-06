@@ -9,11 +9,12 @@ from tyres.tools.tyre_build_cli import live_grid_progress, write_report
 from tyres.tools.tyre_build_full import _read_reference, _reference
 from tyres.tools.tyre_build_grid import source_grid, run_grid
 from tyres.tools.tyre_build_grid_patch import export_grid_patch, run_grid_patch
+from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
 
 
 def build_grid_full(request, *, job):
     started = monotonic()
-    extra = set(request) - {"kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds", "resumeFull"}
+    extra = set(request) - {"kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds", "resumeFull", "patchWorkers"}
     if extra or request.get("kind") != "qsa_full":
         raise ValueError(f"Unknown grid full-build options: {sorted(extra)}")
     model, conditions = source_grid(request["tgm"])
@@ -25,9 +26,16 @@ def build_grid_full(request, *, job):
     if (type(total_budget) not in (int, float) or not math.isfinite(total_budget)
             or not 1 <= total_budget <= 86400):
         raise ValueError("Full tyreBuild maxSeconds must be in 1..86400")
+    workers = request.get("patchWorkers", 4)
+    if type(workers) is not int or not 1 <= workers <= 4:
+        raise ValueError("Full tyreBuild patchWorkers must be an integer in 1..4")
     job = Path(job).resolve()
     structure_ref = previous_ref = partial_ref = None
     structure = None
+    patch_timing = dict(admissionSeconds=0., setupSeconds=0., solverSeconds=0.,
+                        checkpointSeconds=0., observationSeconds=0., reductionSeconds=0.)
+    patch_invocation_steps = 0
+    patch_workspace = {}
 
     def time_left():
         return total_budget - (monotonic() - started)
@@ -66,6 +74,8 @@ def build_grid_full(request, *, job):
             structuralResult=structure_ref, nativeLibrarySha256=library_sha,
             completedPatchTestCount=patch_test_count, fullBuildSeconds=elapsed,
             elapsedSeconds=elapsed, calculatedTgm=None,
+            patchInvocationSteps=patch_invocation_steps, patchTiming=dict(patch_timing),
+            patchWorkspace=dict(patch_workspace),
             patchProgress=dict(completed=previous_ref, partial=partial_ref),
             limitations=["The full build admits the Sport225 construction.",
                          "The coupled tyreTest engine currently admits its verified R1 construction."])
@@ -99,26 +109,36 @@ def build_grid_full(request, *, job):
     if not 0 <= completed <= 110 or (partial_test and partial_test["ordinal"] != completed):
         raise ValueError("Patch resume position differs from its completed predecessor")
     segment = 0
-    while completed < 110 and time_left() >= 1:
-        run_path = job / "patch" / f"segment-{segment:04d}"
-        patch = run_grid_patch(structural_result=structure_ref["path"], out=run_path,
-            library=native_library, previous_report=complete_path, resume=partial_path,
-            max_steps=60000, max_seconds=max(1., min(7200., time_left())))
-        path = run_path / "result.json"
-        if patch["ordinal"] != completed:
-            raise ValueError("Patch solver returned an unexpected ordinal")
-        if patch["complete"]:
-            complete_path, complete_test, previous_ref = path, patch, _reference(path)
-            partial_path, partial_ref = None, None
-            completed += 1
-        else:
-            partial_path, partial_ref = path, _reference(path)
-        if patch["status"] == "patch_test_unconverged":
-            return result("patch_unconverged")
-        live_grid_progress(job / "full.json", result("patch_partial"))
-        segment += 1
+    if completed < 110 and time_left() >= 1:
+        patch_start = monotonic()
+        with ResidentGridPatch(structure_ref["path"], native_library, workers=workers) as session:
+            patch_timing["admissionSeconds"] = monotonic() - patch_start
+            while completed < 110 and time_left() >= 1:
+                run_path = job / "patch" / f"segment-{segment:04d}"
+                patch = run_grid_patch(structural_result=structure_ref["path"], out=run_path,
+                    library=native_library, previous_report=complete_path, resume=partial_path,
+                    max_steps=60000, max_seconds=max(1., min(7200., time_left())), session=session)
+                path = run_path / "result.json"
+                if patch["ordinal"] != completed:
+                    raise ValueError("Patch solver returned an unexpected ordinal")
+                patch_invocation_steps += patch["invocationSteps"]
+                for key, seconds in patch["timing"].items():
+                    patch_timing[key] += seconds
+                patch_workspace = dict(session.stats)
+                if patch["complete"]:
+                    complete_path, complete_test, previous_ref = path, patch, _reference(path)
+                    partial_path, partial_ref = None, None
+                    completed += 1
+                else:
+                    partial_path, partial_ref = path, _reference(path)
+                if patch["status"] == "patch_test_unconverged":
+                    return result("patch_unconverged")
+                live_grid_progress(job / "full.json", result("patch_partial"))
+                segment += 1
     if completed < 110 or time_left() < 1:
         return result("patch_partial")
+    reduction_start = monotonic()
     output = export_grid_patch(structural_result=structure_ref["path"], latest=complete_path,
                                out=job / "calculated", library=native_library)
+    patch_timing["reductionSeconds"] = monotonic() - reduction_start
     return result("grid_lookup_complete", output)

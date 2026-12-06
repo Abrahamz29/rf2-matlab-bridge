@@ -10,7 +10,7 @@ import subprocess
 def build(compiler, output):
     compiler, output = Path(compiler).resolve(), Path(output).resolve()
     folder = Path(__file__).parent / 'native'
-    names = ('rf2_qsa_fast.c', 'rf2_bulk_batch.c', 'rf2_bulk.c', 'rf2_qsa_stages.c')
+    names = ('rf2_qsa_fast.c', 'rf2_bulk_batch.c', 'rf2_bulk_windows_workers.h', 'rf2_bulk.c', 'rf2_qsa_stages.c')
     if output.exists():
         raise FileExistsError(output)
     if output.suffix.lower() != '.dll':
