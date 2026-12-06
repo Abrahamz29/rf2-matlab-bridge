@@ -14,8 +14,9 @@ function [model, bericht] = tyreBuild(tgm, lastfaelle, options)
 % grid can start Patch from a complete qsa_grid_structure result.
 % Finite grids default to four workers in each non-axisymmetric phase.
 % options.structureWorkers and options.patchWorkers accept 1..8.
-% options.patchCaseParallel=true allows concurrent C Patch cases on a finite grid.
-% The actual predecessor state must confirm a parallel result before it is saved.
+% options.patchCaseParallel=true lets reference and fast run concurrent C Patch cases.
+% Ultra-Fast uses this option to prepare static candidates on spare C-worker lanes.
+% The actual predecessor state must confirm a parallel result before publication.
 % For qsa_full, options.solveMode accepts 'reference' (default), 'fast',
 % or 'ultra_fast'.
 % Fast uses native source preparation and retains regular C integration.

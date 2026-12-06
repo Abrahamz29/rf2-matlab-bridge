@@ -198,8 +198,9 @@ reference in the exports, the Patch endpoints and all 21 driving
 programmes.
 [Frozen fast baseline](../../references/rf2-reconstruction/qsa-fast-baseline-20261206.md)
 
-For a finite grid, setting `opts.patchCaseParallel = true` allows two
-Patch cases from the same tyre to run concurrently. They use the regular
+For a finite grid in `reference` or `fast`, setting
+`opts.patchCaseParallel = true` allows two Patch cases from the same tyre
+to run concurrently. They use the regular
 native integrator with the requested Patch workers divided between them.
 The next case starts from the source mesh. The live predecessor must
 produce the same C state and controller at the eight-step checkpoint
@@ -231,6 +232,14 @@ the sum of the native confirmation and integration steps. With identical
 R1 inputs, an earlier equilibrium experiment changed coupling term C30 by
 55.88% relative to the regular controller.
 [Ultra-Fast experiment and result comparison](../../references/rf2-reconstruction/qsa-ultra-fast-20261206.md)
+
+With `ultra_fast`, `opts.patchCaseParallel = true` uses available worker
+lanes to prepare independent static tangential candidates after the first
+confirmed Patch endpoint. The foreground checks the target equation and
+performs the usual C confirmation in the original Patch sequence.
+`report.patchCaseScheduling` records available, confirmed and rejected
+proposals. The optional analytical tangent DLL is built separately.
+[Analytical tangent and static prefetch](../../references/rf2-reconstruction/qsa-ultra-analytic-tangent-20261206.md)
 
 The separate `python -m tyres.tools.run_qsa_continuation_experiment`
 command times a candidate Patch build for independent validation. The

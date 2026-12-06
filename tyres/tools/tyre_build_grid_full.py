@@ -82,6 +82,7 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
     patch_selections = dict(equilibrium=0, reference=0, unattempted=0)
     patch_workspace = {}
     scheduling = None
+    equilibrium_prefetch = None
     source_preparation, mode_fallback = (
         _fast_structure(native_library)
         if requested_mode in ("fast", "ultra_fast") and accelerator is None else (None, "")
@@ -165,10 +166,9 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
         if experimental_continuation:
             value["limitations"].append("Experimental continuation requires independent endpoint comparison.")
         if parallel_requested:
-            value["patchCaseScheduling"] = scheduling.report() if scheduling is not None else {
-                "requested": True, "enabled": False, "fallbackReason": (
-                    "patch_phase_not_started" if parallel_cases else "equilibrium_requires_serial_patch_cases"),
-            }
+            dispatch = equilibrium_prefetch if ultra_equilibrium else scheduling
+            value["patchCaseScheduling"] = (dispatch.report() if dispatch is not None else
+                dict(requested=True, enabled=False, fallbackReason="patch_phase_not_started"))
         if output:
             value.update(lookupReady=output["lookupReady"], calculatedTgm=output["calculatedTgm"],
                          calculatedTgmSha256=output["files"]["calculated.tgm"],
@@ -211,6 +211,12 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
                 from tyres.tools.tyre_build_parallel_cases import ParallelPatchCases
                 scheduling = stack.enter_context(ParallelPatchCases(session, structure_ref["path"],
                     native_library, workers=workers, deadline=started + total_budget))
+            if ultra_equilibrium and parallel_requested:
+                from tyres.tools.tyre_build_ultra_prefetch import UltraPatchPrefetch
+
+                equilibrium_prefetch = stack.enter_context(UltraPatchPrefetch(
+                    session, structure_ref["path"], native_library, workers=workers,
+                    deadline=started + total_budget))
             patch_timing["admissionSeconds"] = monotonic() - patch_start
             while completed < TOTAL and time_left() >= 1:
                 run_path = job / "patch" / f"segment-{segment:04d}"

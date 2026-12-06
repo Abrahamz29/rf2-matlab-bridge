@@ -72,6 +72,12 @@ def _solver_inventory(identity, modules):
     keys = ("staticLibrarySha256", "staticManifestSha256")
     if any(k in versions for k in keys) and not all(_sha256(versions.get(k)) for k in keys):
         raise ValueError("Incomplete experimental native library identity")
+    tangent = "tyres/tools/tyre_build_patch_tangent.py"
+    tangent_keys = ("tangentLibrarySha256", "tangentManifestSha256")
+    if tangent in sources or any(k in versions for k in tangent_keys):
+        if (identity.get("patchStartPolicy") != "equilibrium" or not _sha256(sources.get(tangent))
+                or not all(_sha256(versions.get(k)) for k in tangent_keys)):
+            raise ValueError("Incomplete analytical tangent identity")
 
 
 def _continuation_policy(report, identity):
@@ -151,6 +157,12 @@ def _continuation_steps(entry, accepted_ancestors, *, policy="continuation"):
                 or pilot < 0 or pilot % 100):
             raise ValueError(f"Invalid {policy} attempt at {ordinal}")
         versions = prov["grid"]["patchSolverLibraries"]
+        if "analyticalTangents" in diag:
+            count, error = diag["analyticalTangents"], diag.get("latestAnalyticalDerivativeRelativeError")
+            if (policy != "equilibrium" or not _sha256(versions.get("tangentLibrarySha256"))
+                    or type(count) is not int or count < 1 or type(error) not in (int, float)
+                    or not 0. <= error <= 1.0e-3):
+                raise ValueError(f"Unverified analytical tangent at {ordinal}")
         for package in ("numpy", "scipy"):
             field = package + "Version"
             if selected == "equilibrium" or field in diag:
@@ -173,6 +185,14 @@ def _continuation_steps(entry, accepted_ancestors, *, policy="continuation"):
             if (not case or type(index) is not int or index != test
                     or not _sha256(anchor_sha) or accepted_ancestors.get(index) != anchor_sha):
                 raise ValueError(f"Unverified normal-prediction ancestor at {ordinal}")
+        if diag.get("candidateBasis") == "prefetched_independent_static":
+            anchor = diag.get("prefetchAnchorOrdinal")
+            anchor_sha = diag.get("prefetchAnchorReportSha256")
+            implementation = prov["grid"]["sources"].get("tyres/tools/tyre_build_ultra_prefetch.py")
+            if (policy != "equilibrium" or not case or type(anchor) is not int or anchor != 0
+                    or not _sha256(anchor_sha) or accepted_ancestors.get(anchor) != anchor_sha
+                    or not _sha256(implementation) or not _sha256(diag.get("staticCoefficientsSha256"))):
+                raise ValueError(f"Unverified static-prefetch ancestor or solver at {ordinal}")
     accepted = selected == "equilibrium"
     if accepted:
         completion = entry["completion"]

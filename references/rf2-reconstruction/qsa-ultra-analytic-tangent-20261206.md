@@ -1,0 +1,145 @@
+# Analytische Patch-Tangente für Ultra-Fast
+
+Der experimentelle Gleichgewichtslöser kann die dünnbesetzte
+Tangente aus der aktuellen nativen Kraft, Geometrie und den
+aktuellen Tetraederrotationen aufbauen. Eine unabhängige zentrale
+C-Richtungsableitung muss jede verwendete Tangente bestätigen.
+Es folgen die reguläre Kraftprüfung und die native Bestätigung
+mit der zum jeweiligen Lastfall gehörenden Reglerhistorie.
+Ungeeignete Geometrie, fehlende Bibliothek, abweichende
+Fingerabdrücke und nicht bestandene Richtungsprüfungen wählen
+die farbigen finiten Differenzen.
+[C-Tangente](../../tyres/tools/native/rf2_qsa_patch_tangent.c) ·
+[Python-Anbindung](../../tyres/tools/tyre_build_patch_tangent.py)
+
+Die optionale DLL und ihr separates Manifest lassen sich an eine
+bestehende Windows-x64-Core-Bibliothek anbinden. Der Builder
+verwendet die strikten Gleitkomma- und SSE2-Optionen des Projekts.
+
+```powershell
+python -B -m tyres.tools.build_rf2_patch_tangent --compiler $gcc --out $coreDirectory
+```
+
+In einer Einzelmessung kostete der Matrixaufbau einschließlich
+CSC 81 ms am Sport225 MID/5 und 204 ms am R1 MID/2. Die relativen
+Abweichungen zur unabhängigen C-Richtungsableitung waren
+1,71 × 10⁻⁸ und 1,13 × 10⁻⁹. Die DLL überprüfte außerdem einen
+aktiven Drehzahlmischterm und lehnte unter anderem eine ungültige
+Zellinzidenz und veraltete Rotationsdaten ab. An den ersten sieben
+Sport225-Patchtests bestätigte der begrenzte Ultra-Fast-Aufruf
+alle Kandidaten nach je 100 Schritten. Der unabhängige Prüfer
+rekonstruierte ihre Endresiduen aus den V6-Zuständen.
+[Native Schnittstellenprüfung](../../tyres/output/ultra-analytic-tangent/production-sidecar-check.json) ·
+[Sieben bestätigte Patchfälle](../../tyres/output/ultra-analytical-admission/verified.json)
+
+## Serieller Kaltlauf
+
+| Phase | Voriger Ultra-Fast-Stand | Aktueller Lauf |
+|---|---:|---:|
+| MATLAB einschließlich Export | 146,17 s | **125,77 s** |
+| Struktur | 19,93 s | 13,84 s |
+| Patch und Export | 125,20 s | 110,80 s |
+| Patch-Solver einschließlich Vorkorrektur und C-Bestätigung | 100,68 s | 87,48 s |
+
+Der Lauf bestätigte alle 40 Struktur- und 110 Patchtests. Er
+verwendete 60 analytische Tangenten, deren größte relative
+Richtungsabweichung 2,47 × 10⁻⁶ betrug. Die Zahl der vollen
+Kraftauswertungen in der direkten Patch-Kandidatensuche sank
+von 6.797 auf 1.453. Die separate Vorkorrektur der Normalfälle
+ist in diesen Zählern ausgenommen. Die Patch-Endzustände
+erforderten weiterhin 11.000 reguläre C-Schritte.
+[Kaltlauf](../../tyres/output/ultra-fast-analytic-tangent-cold/cold-result.json) ·
+[Quell- und Bibliothekshashes](../../tyres/output/ultra-fast-analytic-tangent-cold/source-version.json)
+
+Die Struktur verwendet Geometrie- und Materialdaten erneut,
+bereitet Ringdaten mit derselben Summationsreihenfolge auf
+und vermeidet Kopien des Achszustands. Ein separater
+Sport225-Vergleich reproduzierte alle 40 Beobachtungen,
+acht Compliance- und Inversmatrizen und den gesamten
+Endcheckpoint bytegleich. Beim R1 stimmten drei bestätigte
+Achsfälle und der Zustand nach 200 Schritten im ersten
+regulären Vollnetzfall überein.
+[Strukturvergleich](../../tyres/output/ultra-structure-grid-reuse/production-matched.json) ·
+[R1](../../tyres/output/ultra-structure-grid-reuse/production-r1.json)
+
+Der unabhängige Vollvergleich rekonstruierte die Endresiduen
+und beide Exportdateien. In den 21 Fahrprogrammen betrugen
+die größten Abweichungen zur regulären Rechnung 34,22 N und
+10,70 Nm am Kontakt sowie 25,40 N und 3,01 Nm an der Nabe.
+[Vollvergleich](../../tyres/output/ultra-fast-analytic-tangent-cold/full-pair-with-drive.json)
+
+## Kaltlauf mit statischer Vorberechnung
+
+`opts.patchCaseParallel = true` teilt in `ultra_fast` das
+angeforderte Worker-Budget zwischen Hauptprozess und höchstens
+zwei privaten Prozessen. Die Vorberechnung startet nach der
+nativen Bestätigung und Veröffentlichung des ersten Patchtests.
+Die Prozesse rechnen mit der authentifizierten Struktur und
+der gerade bestätigten Ausgangsgeometrie. Sie schreiben keine
+Patch-Checkpoints. Der Hauptprozess prüft den Vorgänger, die
+tatsächliche Kraftgleichung und die Restkraft. Er startet
+die reguläre C-Bestätigung mit der jeweils echten Historie.
+Ungeeignete oder fehlende Vorschläge lassen den regulären
+Solver des experimentellen Pfads weiterrechnen.
+[Vorberechnung](../../tyres/tools/tyre_build_ultra_prefetch.py) ·
+[Prüfung der Rückfallpfade](../../tyres/output/ultra-parallel-static/production_guard_checks.py)
+
+Bei übereinstimmendem Budget von sechs C-Workern benötigte
+der vollständige kalte Sport225-Aufbau **92,27 s**. Das sind
+33,50 s oder 26,6 % weniger als der serielle Lauf mit
+analytischer Tangente. Gegenüber dem 146,17-s-Stand sank die
+Wandzeit um 53,90 s. Die Strukturphase dauerte 13,57 s,
+Patch einschließlich Export 77,70 s. Beide Prozesse lieferten
+alle 40 Tangentialvorschläge rechtzeitig. Alle 40 wurden
+publiziert. Alle 40 Struktur- und 110 Patchtests bestanden
+die native Prüfung. Die Patchphase benötigte insgesamt
+11.000 reguläre C-Schritte.
+[Kaltlauf](../../tyres/output/ultra-fast-static-prefetch-cold/cold-result.json) ·
+[Quell- und Bibliothekshashes](../../tyres/output/ultra-fast-static-prefetch-cold/source-version.json)
+
+Der unabhängige Prüfer validierte alle Patch-Endresiduen und
+rekonstruierte die beiden Exporte. Über die 21 Fahrprogramme
+betrugen die größten Abweichungen zur regulären Rechnung
+34,22 N und 10,70 Nm am Kontakt sowie 25,40 N und 3,01 Nm an
+der Nabe. Die Patch-Kontaktmasken blieben gleich. Vier
+archivierte Aufbauten ließen sich mit ihren jeweiligen
+ursprünglichen TGM- und Runtime52-Bytes erneut exportieren.
+[Vollvergleich](../../tyres/output/ultra-fast-static-prefetch-cold/full-pair-with-drive.json) ·
+[Archiv-Exporte](../../tyres/output/ultra-fast-static-prefetch-cold/archive-reexport-verified.json)
+
+Ein begrenzter Folgeaufruf ohne Tangenten-DLL und mit einem C-Worker
+bestätigte drei Patchtests mit finiten Differenzen. Der Bericht
+meldete den Worker-Rückfall, und der unabhängige Prüfer
+rekonstruierte die drei Endresiduen.
+[CPU-Rückfall](../../tyres/output/ultra-fast-static-prefetch-cold/single-worker-no-tangent/verified.json)
+
+Im neuen Lauf entfielen 38,43 s auf Arbeit außerhalb der
+Patch-Solverphase und weitere 10,86 s auf die separaten
+C-Bestätigungen innerhalb dieser Phase. Bei der beobachteten
+Taktung benötigt das Ziel von 43,222 s daher kürzere oder
+überlappte Arbeit auch außerhalb der Gleichgewichtssuche.
+
+## Getrennte CPU-Parallelprobe
+
+In der statischen Tangentialphase wurden vier unabhängige
+Lastfolgen mit je vier Einfederungsstufen berechnet. Beide
+Varianten verwendeten dasselbe Budget von acht C-Workern. Die
+serielle Variante benötigte 28,59 s, vier Prozesse mit je zwei
+C-Workern 14,56 s, jeweils nach der vorgelagerten Normalrechnung.
+Alle 16 Gleichgewichtskoordinaten waren bytegleich. Die unabhängige
+C-Prüfung mit der tatsächlichen Reglerhistorie akzeptierte alle
+16 Zustände und gehört zeitlich zu einem separaten Schritt.
+[Seriell](../../tyres/output/ultra-parallel-static/serial.json) ·
+[Parallel und native Bestätigung](../../tyres/output/ultra-parallel-static/parallel.json) ·
+[Vollvergleich des Laboraufbaus ab fertiger Struktur](../../tyres/output/ultra-parallel-static/full-patch-overlap/full-pair-lab-with-drive.json)
+
+Die separate Überlappung von gzip-Kompression und Beobachtung
+senkte die Zeit einer bestätigten V6-Veröffentlichung an drei
+Sport225-Punkten um 31,4 bis 33,9 ms. Das entpackte V6, die
+Kontrollen und die Beobachtungen stimmten überein. Neue
+gzip-Mitgliedsgrenzen änderten die komprimierte Prüfsumme und
+das Manifest. Die beiden Wiederanlaufproben und der Export
+einer vollständigen 110er-Kette mit diesem letzten V6
+bestanden. Die Variante bleibt ein Laborversuch.
+[V6-Zeitvergleich](../../tyres/output/ultra-checkpoint-writer-study/publication-summary.json) ·
+[Wiederanlauf und Export](../../tyres/output/ultra-checkpoint-writer-study/restart-0109.json)

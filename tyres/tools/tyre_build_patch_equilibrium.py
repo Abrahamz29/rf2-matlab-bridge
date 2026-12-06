@@ -51,7 +51,7 @@ class _Rejected(Exception):
     pass
 
 
-def library_versions(*, workspace=None):
+def library_versions(*, workspace=None, enable_analytical=False):
     from importlib import import_module
     versions = {}
     for package in ("numpy", "scipy"):
@@ -65,6 +65,14 @@ def library_versions(*, workspace=None):
     if static is not None:
         versions.update(staticLibrarySha256=static.binary_sha256,
                         staticManifestSha256=static.manifest_sha256)
+    if workspace is not None and enable_analytical:
+        from tyres.tools.tyre_build_patch_tangent import tangent_library
+
+        tangent = tangent_library(workspace)
+        workspace.equilibrium_tangent = tangent
+        if tangent is not None:
+            versions.update(tangentLibrarySha256=tangent.binary_sha256,
+                            tangentManifestSha256=tangent.manifest_sha256)
     return versions
 
 
@@ -85,6 +93,8 @@ class _StaticForces:
         self.config = config
         self.fast = fast
         self.static = prepared
+        self.analytical = getattr(workspace, "equilibrium_tangent", None)
+        self.analytical_error = None
         # Indexing obtains a private ctypes function object, so this binding
         # never changes the ABI declarations of other callers of the same DLL.
         try:
@@ -295,6 +305,21 @@ class _MeshGraph:
 
     def tangent(self, force, positions, residual, coo):
         np = force.np
+        force.analytical_error = None
+        if force.analytical is not None:
+            from tyres.tools.tyre_build_patch_tangent import analytical_tangent
+
+            matrix = analytical_tangent(force.analytical, force, positions, residual)
+            if matrix is not None:
+                error = _directional_error(force, positions, matrix)
+                if math.isfinite(error) and error <= 1.0e-3:
+                    force.analytical_error = error
+                    stats = force.diagnostics
+                    stats["analyticalTangents"] = stats.get("analyticalTangents", 0) + 1
+                    stats["latestAnalyticalDerivativeRelativeError"] = error
+                    return matrix
+            stats = force.diagnostics
+            stats["analyticalTangentFallbacks"] = stats.get("analyticalTangentFallbacks", 0) + 1
         # Metres. Compare the first grouped derivative with an independent,
         # centered, ungrouped directional difference before using its factors.
         step = force.difference_step
@@ -314,6 +339,15 @@ class _MeshGraph:
 
 def _square_norm(np, values):
     return float(np.sum(values * values))
+
+
+def _directional_error(force, positions, matrix):
+    np = force.np
+    direction = np.random.default_rng(42).uniform(-1.0, 1.0, positions.size)
+    direction *= force.difference_step / np.max(np.abs(direction))
+    predicted = matrix @ (2 * direction)
+    measured = force(positions + direction) - force(positions - direction)
+    return math.sqrt(_square_norm(np, predicted - measured) / max(_square_norm(np, measured), 1.0e-300))
 
 
 def _merit(np, force):
@@ -484,14 +518,9 @@ def _equilibrate(force, graph, coo, splu):
                 raise _Rejected("tangent factorization budget reached")
             matrix = graph.tangent(force, x, residual, coo)
             if not diag["factorizations"]:
-                direction = np.random.default_rng(42).uniform(-1.0, 1.0, x.size)
-                direction *= force.difference_step / np.max(np.abs(direction))
-                predicted = matrix @ (2 * direction)
-                measured = force(x + direction) - force(x - direction)
-                relative = math.sqrt(
-                    _square_norm(np, predicted - measured)
-                    / max(_square_norm(np, measured), 1.0e-300)
-                )
+                relative = force.analytical_error
+                if relative is None:
+                    relative = _directional_error(force, x, matrix)
                 diag["directionalDerivativeRelativeError"] = relative
                 if not math.isfinite(relative) or relative > 1.0e-3:
                     raise _Rejected(

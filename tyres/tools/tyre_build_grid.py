@@ -1,5 +1,6 @@
 """Source-only structural grid with resident C relaxation and native ordering."""
 from dataclasses import asdict, replace
+from functools import partial
 from itertools import product
 import json
 import math
@@ -29,6 +30,7 @@ CASE_LIMIT = 60000
 CONDITION_KEYS = ("gauge_pressure", "temperature", "rotation_squared")
 _PREVIOUS_GRID_ADAPTERS = {
     "gridBackendSha256": {
+        "fe31c1835b53059f83f9dac6c5fe33aa1ea357be18ad70800fe62296c0576fcb",
         "bf61b086484cc467950c5094abc9e9715d94980d0b9f81e1567c825d44e98e77",
         "d6bb69531aeba4ab25ea6cee3629958809fb2da512dc62964c6618c67690ffbd",
         "5d8c538cb92c0611c30f330b26c6ce6b685ff39c27ef78d83b598a54001e8aae",
@@ -57,6 +59,7 @@ _PRE_GENERIC_EQUILIBRIUM = frozenset({
     "baaee248f11ee0fbd4c642cc97374f610183a207ea297d664e2bde2eb17dd35c",
 })
 _PRE_STATIC_RESIDUAL_EQUILIBRIUM = "8a69aa0acecdb809f6354fd1a42fbfb4ffe640ba39a94511c74c5e584880e439"
+_PRE_BUFFER_EQUILIBRIUM = "d357fb48bdf53e62363b903d73dcb5b2fec3783c8a2333b8071c72cf247d0a59"
 
 
 def grid_solver_identity(model, workspace, accelerator=None, *, source_preparation=None):
@@ -99,11 +102,14 @@ def matches_solver_identity(actual, expected):
         if not isinstance(solver, str):
             return False
         archived_solver = dict(expected["structuralEquilibrium"], solverSha256=solver)
+        if solver in _PRE_GENERIC_EQUILIBRIUM or solver in (_PRE_STATIC_RESIDUAL_EQUILIBRIUM, _PRE_BUFFER_EQUILIBRIUM):
+            archived_solver.pop("buffersSha256", None)
         if solver in _PRE_GENERIC_EQUILIBRIUM or solver == _PRE_STATIC_RESIDUAL_EQUILIBRIUM:
             archived_solver.pop("staticResidual", None)
         if solver in _PRE_GENERIC_EQUILIBRIUM:
             archived_solver.pop("sourcePreparation", None)
-        elif solver not in (expected["structuralEquilibrium"]["solverSha256"], _PRE_STATIC_RESIDUAL_EQUILIBRIUM):
+        elif solver not in (expected["structuralEquilibrium"]["solverSha256"], _PRE_STATIC_RESIDUAL_EQUILIBRIUM,
+                            _PRE_BUFFER_EQUILIBRIUM):
             return False
         elif "sourcePreparation" in archived_solver:
             preparation = equilibrium.get("sourcePreparation")
@@ -221,6 +227,7 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
     pipeline = StructuralPipeline(model, base, total_mass=mass, condition=conditions[0], prepare=preparation,
         adaptive_history=AdaptiveHistory(0, 0., 0., 0., 0), display_counter=0,
         rounding_policy="nearest_even", bulk_force_kernel=NativeHexForce(NATIVE / "rf2_bulk.dll"))
+    observe = partial(accelerator.observe, pipeline) if hasattr(accelerator, "observe") else pipeline.observe
     steps = case_steps = 0
     metric = None
     if controls:
@@ -259,7 +266,8 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
             trial = dict(status="fallback", reason="boundary budget or continued native state")
         can_try = trial is not None and case_steps == 0 and limit >= gate_steps
         if pipeline.symmetric:
-            solver = NativeAxisymmetric(library, pipeline.prepared, pipeline.state, pipeline.contact)
+            if not can_try:
+                solver = NativeAxisymmetric(library, pipeline.prepared, pipeline.state, pipeline.contact)
             solve_started = monotonic()
             preparation_seconds += solve_started - prepare_started
             options = dict(step_factor=settings["step_factor"], time_scale=settings["time_scale_s"],
@@ -272,6 +280,8 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
             else:
                 candidate = None
             if candidate is None:
+                if can_try:
+                    solver = NativeAxisymmetric(library, pipeline.prepared, pipeline.state, pipeline.contact)
                 stage = schedule.axis(solver, pipeline.history, **options, max_steps=limit-case_steps,
                     max_seconds=max(1e-9, max_seconds - ((monotonic() if can_try else solve_started) - started)))
             observe_started = monotonic()
@@ -281,9 +291,12 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
             if stage.stopped == "converged_block":
                 pipeline.state, pipeline.contact = solver.get_state()
                 pipeline.last_completion = metric
-                observation = pipeline.observe(case)
-                schedule.finish_display(solver, stage)
-            pipeline.state, pipeline.contact = solver.get_state()
+                observation = observe(case)
+                expanded = schedule.finish_display(solver, stage)
+                if candidate is None or expanded:
+                    pipeline.state, pipeline.contact = solver.get_state()
+            else:
+                pipeline.state, pipeline.contact = solver.get_state()
         else:
             _, fast = bind_structure(pipeline, bulk)
             binding = dict(fast=fast, state=pipeline.state, contact=pipeline.contact,
@@ -309,7 +322,7 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
             pipeline.state, pipeline.contact, pipeline.history = result.state, result.contact, result.history
             if metric and metric.complete:
                 pipeline.last_completion = metric
-                observation = pipeline.observe(case)
+                observation = observe(case)
         observation_seconds += monotonic() - observe_started
         steps += case_steps - initial_case_steps
         if case_steps % gate_steps == 0 and metric and metric.complete:

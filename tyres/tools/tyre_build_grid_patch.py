@@ -55,7 +55,22 @@ _IO_MODULES = ("tyres/tools/tyre_build_native_sidecar.py", "tyres/tools/tyre_bui
                _INVENTORY_SOURCE)
 _FAST_MODULES = (*_IO_MODULES, "tyres/tools/tyre_build_patch_static.py", "tyres/tools/tyre_build_patch_reuse.py")
 _CONTINUATION_SOURCE = "tyres/tools/tyre_build_patch_continuation.py"
+_TANGENT_SOURCE = "tyres/tools/tyre_build_patch_tangent.py"
+_EQUILIBRIUM_SOURCE = "tyres/tools/tyre_build_patch_equilibrium.py"
+_STATIC_PREFETCH_SOURCE = "tyres/tools/tyre_build_ultra_prefetch.py"
 _PREPARATION_SOURCE = "tyres/reconstruction/qsa_patch_preparation_cache.py"
+_BEFORE_STATIC_PREFETCH = {
+    "71c4839f814c5ff7881f9c8b0429a083cd12b1663b10df8bd425aa09b4464d88",
+    "425e9b13a9eac617fd9f689c17780e802635a9961d9023823d599dd84990a1d1",
+}
+_BEFORE_ANALYTICAL_TANGENT = {
+    "22a1091f3b82c2dc28fa75fba3eb071f83fbac3c7e9a82baebe1addd0aa0fdd5",
+    "98a34c9cf2acc20be77941fce2170e7de248a19543426e83aa20f803fd2cdd84",
+}
+_BEFORE_ANALYTICAL_EQUILIBRIUM = {
+    "86da01aea462b6e1f9e2f2ee5d0073508e5651c69cbeb5b28ff7f05ee25b3ae8",
+    "32e88ca8b09e62b9df8d4670e94c1744116d3b14b2b8d57700e1dca7e81ec58d",
+}
 _BEFORE_EQUILIBRIUM_PATCH_PREPARATION = {
     "cdd3a9c791ddad08f6b36f189a99dedbaedfff2b5a5ea84bd3d014e233de0d44",
     "c4a2e58bc7713886f22098c14883a85b56dcf99d2d680e1b4a138b5539bd002f",
@@ -321,10 +336,14 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
         identity["sources"].update({path: sha(ROOT / path) for path in _IO_MODULES})
     if start_policy != "reference":
         from tyres.tools.tyre_build_patch_equilibrium import library_versions
-        name = "tyres/tools/tyre_build_patch_equilibrium.py"
         identity["patchStartPolicy"] = start_policy
-        identity["patchSolverLibraries"] = library_versions(workspace=workspace)
-        identity["sources"].update({path: sha(ROOT / path) for path in (name, *_FAST_MODULES)})
+        identity["patchSolverLibraries"] = library_versions(
+            workspace=workspace, enable_analytical=start_policy == "equilibrium")
+        identity["sources"].update({path: sha(ROOT / path) for path in (_EQUILIBRIUM_SOURCE, *_FAST_MODULES)})
+        if "tangentLibrarySha256" in identity["patchSolverLibraries"]:
+            identity["sources"][_TANGENT_SOURCE] = sha(ROOT / _TANGENT_SOURCE)
+        if start_policy == "equilibrium":
+            identity["sources"][_STATIC_PREFETCH_SOURCE] = sha(ROOT / _STATIC_PREFETCH_SOURCE)
         if start_policy == "continuation":
             identity["sources"][_CONTINUATION_SOURCE] = sha(ROOT / _CONTINUATION_SOURCE)
     base.update(time_scale_s=controls["calibration"]["timeScaleSeconds"], ramp=final["ramp"], damping=final["damping"])
@@ -337,8 +356,32 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     sources = identity.get("sources") if isinstance(identity, dict) else None
     own_path = "tyres/tools/tyre_build_grid_patch.py"
     if isinstance(sources, dict):
+        old_writer = sources.get(own_path)
+        equilibrium_archive = (archived_equilibrium_export
+                               and identity.get("patchStartPolicy") == expected.get("patchStartPolicy") == "equilibrium")
+        if equilibrium_archive and _STATIC_PREFETCH_SOURCE not in sources:
+            archived = dict(expected["sources"])
+            archived.pop(_STATIC_PREFETCH_SOURCE, None)
+            expected = dict(expected, sources=archived)
+        if isinstance(old_writer, str) and old_writer in _BEFORE_STATIC_PREFETCH:
+            return identity == dict(expected, sources={**expected["sources"], own_path: old_writer})
+        if equilibrium_archive and _TANGENT_SOURCE not in sources and _TANGENT_SOURCE in expected["sources"]:
+            archived = dict(expected["sources"])
+            archived.pop(_TANGENT_SOURCE)
+            libraries = dict(expected["patchSolverLibraries"])
+            libraries.pop("tangentLibrarySha256")
+            libraries.pop("tangentManifestSha256")
+            expected = dict(expected, sources=archived, patchSolverLibraries=libraries)
+        if isinstance(old_writer, str) and old_writer in _BEFORE_ANALYTICAL_TANGENT:
+            archived = {**expected["sources"], own_path: old_writer}
+            old_solver = sources.get(_EQUILIBRIUM_SOURCE)
+            continuation = identity.get("patchStartPolicy") == expected.get("patchStartPolicy") == "continuation"
+            if ((equilibrium_archive or continuation) and isinstance(old_solver, str)
+                    and old_solver in _BEFORE_ANALYTICAL_EQUILIBRIUM):
+                archived[_EQUILIBRIUM_SOURCE] = old_solver
+            return identity == dict(expected, sources=archived)
         if "patchSourcePreparationOrigin" in identity:
-            return False  # Known previous writers did not publish this field.
+            return False  # Earlier writers did not publish this field.
         # Earlier equilibrium writers used Python for this specific structural
         # lineage. Reconstruct their expected inventory only at known writers.
         nested_preparation = expected.get("patchSourcePreparationOrigin") == "structuralEquilibrium"
@@ -346,14 +389,11 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
             expected = dict(expected)
             expected.pop("patchSourcePreparationOrigin")
             expected.pop("patchSourcePreparation")
-        old_writer = sources.get(own_path)
         if isinstance(old_writer, str) and old_writer in _BEFORE_EQUILIBRIUM_PATCH_PREPARATION:
             archived = {**expected["sources"], own_path: old_writer}
-            eq_path = "tyres/tools/tyre_build_patch_equilibrium.py"
-            if (archived_equilibrium_export and nested_preparation and "patchSourcePreparation" not in identity
-                    and identity.get("patchStartPolicy") == "equilibrium"
-                    and sources.get(eq_path) == _TANGENTIAL_EQUILIBRIUM_SOLVER):
-                archived[eq_path] = _TANGENTIAL_EQUILIBRIUM_SOLVER
+            if (equilibrium_archive and nested_preparation and "patchSourcePreparation" not in identity
+                    and sources.get(_EQUILIBRIUM_SOURCE) == _TANGENTIAL_EQUILIBRIUM_SOLVER):
+                archived[_EQUILIBRIUM_SOURCE] = _TANGENTIAL_EQUILIBRIUM_SOLVER
             return identity == dict(expected, sources=archived)
         for inventory in (_BEFORE_WARM_CACHE, _BEFORE_PARALLEL_CASES):
             if all(isinstance(sources.get(path), str) and sources[path] in hashes

@@ -1,7 +1,9 @@
 # Experimenteller QSA-Modus `ultra_fast`
 
-Der aktuelle Sport225-Kaltlauf benötigt **146,17 s**.
-[Aktueller Messstand](qsa-ultra-normal-prediction-20261206.md)
+Die analytische Patch-Tangente, die optimierte Strukturrechnung
+und die statische Vorberechnung erreichen im Sport225-Kaltaufbau
+**92,27 s** mit `ultra_fast` und `patchCaseParallel=true`.
+[Aktueller Messstand](qsa-ultra-analytic-tangent-20261206.md)
 
 `tyreBuild` stellt den Gleichgewichtspfad als eigenen experimentellen
 Modus für finite QSA-Raster bereit. Er berechnet die Startlagen aus der
@@ -22,8 +24,8 @@ arbeitet der betreffende Test vom regulären Eingangszustand mit der
 C-Relaxation weiter. Fehlen NumPy oder SciPy, wählt der vollständige
 Aufruf die reguläre Integration. Je nach verfügbarer Quellvorbereitung
 meldet er dafür `fast` oder `reference`. Die Tests behalten ihre
-Reihenfolge. Die spekulative Patch-Fallparallelisierung ist in diesem
-Gleichgewichtspfad deaktiviert.
+Reihenfolge. Mit `patchCaseParallel=true` können freie Worker-Lanes
+statische Tangentialkandidaten vor der nativen Bestätigung vorbereiten.
 [Koordinator](../../tyres/tools/tyre_build_grid_full.py)
 
 ```matlab

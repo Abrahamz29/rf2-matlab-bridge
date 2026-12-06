@@ -20,7 +20,7 @@ from tyres.reconstruction.qsa_patch_resident import (
 from tyres.reconstruction.qsa_structural_preparation_cache import StructuralPreparationCache
 from tyres.tools.tyre_build_structure_mesh import load_source_preparation
 from tyres.tools.tyre_build_backend import bind_backend, sha, source_calibration
-from tyres.tools import tyre_build_native_sidecar, tyre_build_patch_static
+from tyres.tools import tyre_build_native_sidecar, tyre_build_patch_static, tyre_build_structure_buffers
 
 
 def _time_left(deadline):
@@ -412,12 +412,14 @@ class StructureEquilibrium:
         self.retry_reduced_ramp = retry_reduced_ramp
         self.source = None
         self.static = None
+        self.buffers = tyre_build_structure_buffers.StructureBuffers()
         self.point = None
         self.unloaded = self.unloaded_mesh = self.tangent = None
         self.identity = dict(
             schemaVersion=1,
             method="banded_and_fourier_newton_with_native_confirmation",
             solverSha256=sha(Path(__file__)),
+            buffersSha256=sha(tyre_build_structure_buffers.__file__),
             numpyVersion=np.__version__,
             scipyVersion=scipy.__version__,
             axisGateSteps=1000,
@@ -458,7 +460,10 @@ class StructureEquilibrium:
     def bind_backend(self, pipeline, bulk):
         if self.source is None:
             return bind_backend(pipeline, bulk)
-        return self.source.bind(pipeline, bulk)
+        return self.buffers.bind(self.source, pipeline, bulk)
+
+    def observe(self, pipeline, case):
+        return self.buffers.observe(pipeline, case)
 
     def try_axis(
         self, point, case, pipeline, schedule, library, options, stats, *, deadline
@@ -513,9 +518,10 @@ class StructureEquilibrium:
             self.unloaded = self.unloaded_mesh = self.tangent = None
         elif point != self.point or self.unloaded is None:
             raise ValueError("No certified unloaded seed in this invocation")
-        trial = NativeAxisymmetric(
-            library, pipeline.prepared, pipeline.state, pipeline.contact
-        )
+        fresh_mesh = self.source is not None and any(pipeline.state.bulk_groups is mesh.groups
+                                                      for mesh in self.source.meshes.values())
+        adapter = self.buffers.axis if fresh_mesh else NativeAxisymmetric
+        trial = adapter(library, pipeline.prepared, pipeline.state, pipeline.contact)
         func = StaticResidual(trial, deadline)
         x0 = func.source.copy() if case == 0 else self.unloaded.copy()
         x, history = equilibrate(func, x0, case != 0)

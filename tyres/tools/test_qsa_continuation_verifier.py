@@ -101,6 +101,22 @@ class ContinuationVerifier(unittest.TestCase):
             with self.subTest(ancestors), self.assertRaises(ValueError):
                 verify._continuation_steps(target, ancestors, policy="equilibrium")
 
+    def test_ultra_fast_verifies_the_static_prefetch_code_and_public_anchor(self):
+        target = segment(selected="equilibrium", pilot=100)
+        target.update(ordinal=70, case=7)
+        target["positionSelection"].update(case=7, requested_auto_id=110)
+        target["provenance"]["grid"]["sources"] = {"tyres/tools/tyre_build_ultra_prefetch.py": "a" * 64}
+        source = "e" * 64
+        method = dict(method="sparse_patch_equilibrium_reuse_v1", candidateBasis="prefetched_independent_static",
+                      prefetchAnchorOrdinal=0, prefetchAnchorReportSha256=source, staticCoefficientsSha256="b" * 64)
+        target["equilibrium"].update(method)
+        self.assertEqual(verify._continuation_steps(target, {0: source}, policy="equilibrium"),
+                         ("equilibrium", 100, 100))
+        for field in ("prefetchAnchorOrdinal", "prefetchAnchorReportSha256", "staticCoefficientsSha256"):
+            altered = dict(target, equilibrium=dict(target["equilibrium"], **{field: None}))
+            with self.subTest(field), self.assertRaises(ValueError):
+                verify._continuation_steps(altered, {0: source}, policy="equilibrium")
+
     def test_ultra_fast_work_and_selections_only_in_this_invocation(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -193,6 +209,17 @@ class ContinuationVerifier(unittest.TestCase):
                        (report, dict(identity, sources={}))]:
             with self.subTest(r), self.assertRaises(ValueError):
                 verify._continuation_policy(r, cid)
+
+    def test_analytical_patch_requires_both_library_hashes_and_its_adapter(self):
+        tangent = "tyres/tools/tyre_build_patch_tangent.py"
+        keys = dict(tangentLibrarySha256="a" * 64, tangentManifestSha256="b" * 64)
+        identity = dict(patchStartPolicy="equilibrium", sources={tangent: "c" * 64},
+                        patchSolverLibraries=dict(numpy="2", scipy="1", **keys))
+        verify._solver_inventory(identity, ())
+        for mutation in (dict(sources={}), dict(patchStartPolicy="continuation"),
+                         dict(patchSolverLibraries=dict(numpy="2", scipy="1", tangentLibrarySha256="a" * 64))):
+            with self.subTest(mutation), self.assertRaises(ValueError):
+                verify._solver_inventory(dict(identity, **mutation), ())
 
     def test_partial_resume_from_another_job(self):
         with tempfile.TemporaryDirectory() as folder:
