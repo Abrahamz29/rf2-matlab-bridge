@@ -582,3 +582,40 @@ ein Laborstand. Die 75,17 s entsprechen 17,39 % der historischen
 [MATLAB-Kaltlauf](../../tyres/output/ultra-fast-pooled-rhs-stream-bind/cold-result.json) ·
 [Vergleich der 110 Zustände](../../tyres/output/ultra-fast-pooled-rhs-stream-bind/matched-state-identities.json) ·
 [Vollvergleich](../../tyres/output/ultra-fast-pooled-rhs-stream-bind/full-pair-with-drive.json)
+
+In der Produktionsanbindung für den dedizierten MATLAB-Kommandoaufruf
+dauerte der Sport225-Kaltaufbau **75,29 s**, gegenüber **79,55 s**
+mit serieller Normalvorhersage und demselben Acht-Worker-Budget. Alle
+60 Vorhersagen liefen parallel über die zehn Tiefen und benötigten
+insgesamt **9,19 statt 15,11 s**. Jeder der 110 Patchtests bestand
+erneut nach 100 C-Schritten. Der Tabellenausgang und die Abweichungen
+zur regulären Rechnung in 21 Fahrprogrammen entsprachen dem
+veröffentlichten seriellen Stand. Sieben vollständige Ketten wurden
+mit ihren ursprünglichen Export-Hashes erneut exportiert.
+
+Der Prozess verwendet die serielle CPU-Vorhersage bei anderer
+Bibliothekskennung, zu geringem Workerbudget oder unpassenden
+Arbeitsbereichen. Prüfung und Rückgabe der OpenBLAS-Workerzahlen
+erfolgen im dedizierten Prozess. Der Parallelpfad bindet seinen
+Runtime-Fingerprint und seine Quellidentitäten an den Patchjob.
+[Produktions-Kaltlauf](../../tyres/output/ultra-fast-normal-parallel-release/cold-result.json) ·
+[Vollvergleich](../../tyres/output/ultra-fast-normal-parallel-release/full-pair-with-drive.json) ·
+[Archiv- und Ausweichprüfung](../../tyres/output/ultra-fast-normal-parallel-release/archive-verified.json) ·
+[Prüfung der nativen Übergabe](../../tyres/output/ultra-rhs-original-factor/production-smoke.json)
+
+## Einzelprobe zu Faktorpräzision und Reihenfolge
+
+Auf zwei Sport225-Tangenten und einer größeren S7H-Tangente
+verkürzte Binary32 die Faktorisierung von etwa 0,38–0,89 s auf
+0,26–0,59 s. Eine einzelne Anwendung auf die gemessenen Kraftvektoren
+erreichte relative lineare Residuen von 1,70 × 10⁻⁵ bis 8,82 × 10⁻⁵.
+Ein Korrekturschritt mit dem Binary64-Residuum senkte sie auf
+2,91 × 10⁻⁹ bis 2,16 × 10⁻⁸ und benötigte mehr Rechenzeit als
+der bisherige Binary64-Rückwärtsschritt. MATLABs verschachtelte
+Zerlegung auf dem Knotengraphen verkürzte die einzelne S7H-Lösung
+von 31,4 auf 27,7 ms. Für die Aufbereitung der Reihenfolge und
+die Faktorisierung kamen zusammen 0,23 s hinzu. Die Messung
+benutzte vorhandene Tangenten und Kraftvektoren.
+[Präzisionsprobe](../../tyres/output/ultra-mixed-precision/results.json) ·
+[Reihenfolgeprobe](../../tyres/output/ultra-mixed-precision/ordering.json) ·
+[MATLAB-Dokumentation zu dissect](https://www.mathworks.com/help/matlab/ref/dissect.html)

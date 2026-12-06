@@ -78,6 +78,16 @@ def _solver_inventory(identity, modules):
         if (identity.get("patchStartPolicy") != "equilibrium" or not _sha256(sources.get(tangent))
                 or not all(_sha256(versions.get(k)) for k in tangent_keys)):
             raise ValueError("Incomplete analytical tangent identity")
+    parallel_sources = ("tyres/tools/tyre_build_patch_normal_parallel.py",
+                        "tyres/tools/tyre_build_patch_normal_runtime.py",
+                        "tyres/tools/tyre_build_ultra_cli.py")
+    parallel_runtime = "normalParallelRuntimeSha256"
+    if parallel_runtime in versions or any(path in sources for path in parallel_sources):
+        if (identity.get("patchStartPolicy") != "equilibrium"
+                or not all(_sha256(sources.get(path)) for path in parallel_sources)
+                or not all(_sha256(versions.get(k)) for k in
+                           (parallel_runtime, "staticPoolLibrarySha256", "staticPoolManifestSha256"))):
+            raise ValueError("Incomplete parallel normal prediction identity")
 
 
 def _continuation_policy(report, identity):

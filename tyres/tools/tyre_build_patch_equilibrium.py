@@ -733,6 +733,7 @@ def _confirm(session, entry, bulk, arguments, force, x, f, diag):
 
 def _predict_normal_conditions(session, entry, force, graph, factor, positions, diagnostics):
     """Apply one available factor to the other normal equations at this depth."""
+    from tyres.tools.tyre_build_patch_normal_parallel import try_predictions
     from tyres.tools.tyre_build_patch_static_pool import NormalPredictionPool, pool_library
 
     np = force.np
@@ -747,17 +748,29 @@ def _predict_normal_conditions(session, entry, force, graph, factor, positions, 
         library = pool_library(session.source.workspace)
         if library is not None:
             pool = session._normal_prediction_pool = NormalPredictionPool(library)
-    for case, condition in enumerate(conditions[1:], 1):
-        if condition == conditions[0] or monotonic() >= deadline:
+    def target_at(ordinal):
+        prepared, settings, sweep = session._test_inputs(ordinal, session.source.base)
+        if settings["target_x"] or settings["target_z"]:
+            return None
+        return replace(entry, prepared=prepared, settings=settings, sweep=sweep,
+                       state=prepared.state, contact=prepared.plane_magnitudes, history=session.source.history)
+
+    ordinals = tuple(case * TESTS_PER_CASE + depth for case, condition in enumerate(conditions[1:], 1)
+                     if condition != conditions[0])
+    numerical_errors = (_Rejected, ArithmeticError, ValueError, MemoryError)
+    concurrent = try_predictions(session, pool, ordinals, target_at, point, force, graph, factor, deadline,
+                                 diagnostics, broyden=_broyden, coefficient_digest=_coefficient_digest,
+                                 numerical_errors=numerical_errors)
+    if concurrent is not None:
+        diagnostics.update(predictedTests=len(concurrent), predictionSeconds=monotonic() - started)
+        return concurrent
+    for ordinal in ordinals:
+        if monotonic() >= deadline:
             continue
-        ordinal = case * TESTS_PER_CASE + depth
         try:
-            prepared, settings, sweep = session._test_inputs(ordinal, session.source.base)
-            if settings["target_x"] or settings["target_z"]:
+            target = target_at(ordinal)
+            if target is None:
                 continue
-            target = replace(entry, prepared=prepared, settings=settings, sweep=sweep,
-                             state=prepared.state, contact=prepared.plane_magnitudes,
-                             history=session.source.history)
             with ExitStack() as lifetime:
                 stats = dict(forceCalls=0, factorizations=0)
                 residual = pool.bind(session, target, np, stats, deadline, type(force)) if pool is not None else None
@@ -768,7 +781,7 @@ def _predict_normal_conditions(session, entry, force, graph, factor, positions, 
                                     deadline=min(deadline, monotonic() + .6), updates=24)
                 x.flags.writeable = False
                 predicted[ordinal] = (_coefficient_digest(residual), x)
-        except (_Rejected, ArithmeticError, ValueError, MemoryError):
+        except numerical_errors:
             continue
     if pool is not None:
         pool.park()

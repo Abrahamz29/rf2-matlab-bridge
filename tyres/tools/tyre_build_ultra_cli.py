@@ -26,8 +26,10 @@ def main():
     model = load_tgm(request["tgm"]).require_valid()
     if any(len(axis) > 1 for axis in model.axes.values()):
         from tyres.tools.tyre_build_grid_full import build_grid_full
+        from tyres.tools.tyre_build_patch_normal_runtime import normal_prediction_job
 
-        report = build_grid_full(request, job=args.out.parent)
+        with normal_prediction_job():
+            report = build_grid_full(request, job=args.out.parent)
     else:
         from tyres.tools.tyre_build_full import build_full
 

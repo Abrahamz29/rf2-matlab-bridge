@@ -65,6 +65,26 @@ _FAST_BINDING_SOURCE = "tyres/tools/tyre_build_patch_fast_binding.py"
 _CANDIDATE_HANDOFF_SOURCE = "tyres/reconstruction/qsa_patch_resident.py"
 _STATIC_POOL_SOURCE = "tyres/tools/tyre_build_patch_static_pool.py"
 _PREPARATION_SOURCE = "tyres/reconstruction/qsa_patch_preparation_cache.py"
+_NORMAL_PARALLEL_SOURCES = (
+    "tyres/tools/tyre_build_patch_normal_parallel.py",
+    "tyres/tools/tyre_build_patch_normal_runtime.py",
+    "tyres/tools/tyre_build_ultra_cli.py",
+)
+_NORMAL_PARALLEL_RUNTIME = "normalParallelRuntimeSha256"
+_BEFORE_NORMAL_PARALLEL = {
+    "db1fe9dd5c53067fbab430e8f8f403556917408f5e9b0b53df09cc7ad9140b0f",
+    "497b81d7f333a3e968473adbe97e3be344e284b01ce51d3b6e3c93cd686e8478",
+}
+_BEFORE_NORMAL_PARALLEL_SOURCES = {
+    _EQUILIBRIUM_SOURCE: {
+        "83aebad1184c4b435d84f74d740a65774584fef9e8a41c4c690d646d8dabc041",
+        "a03ebbbe8e9e8cd35c20a208d6a67920c022a909b168cd09ede28c867ff7e7e6",
+    },
+    _STATIC_POOL_SOURCE: {
+        "8bf74d249053bd4bf13b351d58c0b6f6c9cf12feabd983ce2e29788b7a9e1af0",
+        "bc69567004f7af4a98d319f626619ae510ee822c4d1b9de243e32ead196c647b",
+    },
+}
 _BEFORE_STATIC_POOL = {
     "03e9657824167ebf6c6a55e6c1665e5672958e96717e5afc772bd1590ab9900f",
     "75fda5ea1d6ba834a14363ff2b43fba447963f817fce9a71339093a33db541b0",
@@ -383,6 +403,7 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
         if "tangentLibrarySha256" in identity["patchSolverLibraries"]:
             identity["sources"][_TANGENT_SOURCE] = sha(ROOT / _TANGENT_SOURCE)
         if start_policy == "equilibrium":
+            from tyres.tools.tyre_build_patch_normal_runtime import package_fingerprint
             from tyres.tools.tyre_build_patch_static_pool import pool_library
 
             identity["sources"][_STATIC_PREFETCH_SOURCE] = sha(ROOT / _STATIC_PREFETCH_SOURCE)
@@ -392,6 +413,10 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
                 identity["patchSolverLibraries"].update(staticPoolLibrarySha256=pool.binary_sha256,
                                                         staticPoolManifestSha256=pool.manifest_sha256)
                 identity["sources"][_STATIC_POOL_SOURCE] = sha(ROOT / _STATIC_POOL_SOURCE)
+                fingerprint = package_fingerprint()
+                if fingerprint is not None:
+                    identity["patchSolverLibraries"][_NORMAL_PARALLEL_RUNTIME] = fingerprint
+                    identity["sources"].update({path: sha(ROOT / path) for path in _NORMAL_PARALLEL_SOURCES})
             if preparation is not None:
                 identity["sources"][_FAST_BINDING_SOURCE] = sha(ROOT / _FAST_BINDING_SOURCE)
             if workspace.fast_io is not None:
@@ -409,6 +434,26 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     own_path = "tyres/tools/tyre_build_grid_patch.py"
     if isinstance(sources, dict):
         old_writer = sources.get(own_path)
+        if (old_writer != expected["sources"].get(own_path)
+                and not any(path in sources for path in _NORMAL_PARALLEL_SOURCES)):
+            archived = {path: value for path, value in expected["sources"].items()
+                        if path not in _NORMAL_PARALLEL_SOURCES}
+            for path, hashes in _BEFORE_NORMAL_PARALLEL_SOURCES.items():
+                previous = sources.get(path)
+                if isinstance(previous, str) and previous in hashes:
+                    archived[path] = previous
+            expected = dict(expected, sources=archived)
+            if _NORMAL_PARALLEL_RUNTIME in expected.get("patchSolverLibraries", {}):
+                libraries = dict(expected["patchSolverLibraries"])
+                libraries.pop(_NORMAL_PARALLEL_RUNTIME)
+                expected["patchSolverLibraries"] = libraries
+        if isinstance(old_writer, str) and old_writer in _BEFORE_NORMAL_PARALLEL:
+            for path, hashes in _BEFORE_NORMAL_PARALLEL_SOURCES.items():
+                if path in expected["sources"]:
+                    previous = sources.get(path)
+                    if not isinstance(previous, str) or previous not in hashes:
+                        return False
+            return identity == dict(expected, sources={**expected["sources"], own_path: old_writer})
         if old_writer != expected["sources"].get(own_path) and _STATIC_POOL_SOURCE not in sources:
             archived = dict(expected["sources"])
             archived.pop(_STATIC_POOL_SOURCE, None)

@@ -20,6 +20,16 @@ _BUDGET = 320 * 1024**2
 _OPTIONAL_ERRORS = (ValueError, TypeError, OSError, AttributeError, KeyError, OverflowError, MemoryError)
 
 
+def _slot_bytes(node_count, cell_count):
+    return node_count * (24 * 8 + 512) + cell_count * ((360 + 375) * 8 + 32 + 256) + 1024**2
+
+
+def normal_group_fits(node_count, cell_count, target_count):
+    """Whether all these independently bound predictions could fit the pool."""
+    return (0 < target_count <= _MAX_SLOTS and node_count > 0 and cell_count > 0
+            and target_count * _slot_bytes(node_count, cell_count) <= _BUDGET)
+
+
 def pool_library(workspace):
     """Return a verified optional sidecar, or None for the ordinary per-test path."""
     if not hasattr(workspace, "_normal_pool_library"):
@@ -151,7 +161,7 @@ class NormalPredictionPool:
                 # geometry, backend buffers and fixed overhead. Oversized/unretained
                 # conditions keep using the ordinary short-lived binding.
                 count, cells = mesh.count, len(mesh.cells)
-                cost = count*(24*8+512) + cells*((360+375)*8+32+256) + 1024**2
+                cost = _slot_bytes(count, cells)
                 if len(self.slots) >= _MAX_SLOTS or self.charged + cost > _BUDGET:
                     return None
                 bulk, arguments = session.native_arguments(target)
