@@ -4,15 +4,21 @@ Am einzelnen Sport225 übernahm der Versuch die regulär berechnete Struktur und
 
 Der Kandidat bildet Tangenten und Kraftresiduen aus dem Netz, dem Materialzustand und der Last des angeforderten Tests. Geometrie und Tangente früherer bestätigter Fälle dienen als Startwert und Vorkonditionierung. Der anschließende C-Lauf berechnet den aktuellen Fall mit seinem eigenen Regler. Die sparsame Faktorisierung ist auf periodische zweilagige Netze mit einem geschätzten Speicherbedarf von höchstens 512 MiB begrenzt. Das größere R1-Netz und S7H überschreiten diese Grenze mit 824 und 535 MiB. Bei einer nicht unterstützten Konstruktion, einer fehlenden Bibliothek oder einem verworfenen Kandidaten übernimmt die reguläre CPU-Rechnung ab dem unveränderten Eingangszustand. [Kandidatenlöser](../../tyres/tools/tyre_build_patch_continuation.py) · [Netz- und Speichergrenzen](../../tyres/tools/tyre_build_patch_equilibrium.py)
 
+Die Summe der 110 C-Bestätigungen einschließlich ihrer Einrichtung betrug 23,75 s. Patch-Zulassung, Einrichtung je Test, Checkpoints, Beobachtung und Export kosteten weitere 45,68 s. Diese gemessenen Arbeitsschritte ergeben bereits 69,43 s, bevor der Kandidat auch nur ein Kraftresiduum löst und bevor der Strukturteil hinzukommt. [Phasen- und Abschnittszeiten](../../tyres/output/qsa-continuation-live-e18fe97/result.json)
+
+Mit komprimierten Dreiecksfaktoren benötigten vier separat berechnete Normalfälle 0,268–0,314 s je Fall für Wiederherstellung, Korrektur und C-Bestätigung. Diese Probe deckt vier Lastzustände auf einem Netz ab. [Versuch mit gepackten Faktoren](patch-solver-continuation-20261206/packed-factors.md)
+
 ## Physikalischer Vergleich
 
 Die Struktur-Compliance stimmte komponentenweise bitgleich überein. Alle Patch-Kontaktmasken waren identisch. Die größte Abweichung der Patch-Normalkraft betrug **3,30 N** und die des Luftvolumens **7,25×10⁻⁷ m³**. Der kleine PatchR-Koeffizient PFZ[14] wich absolut um 0,002073 ab. Sein maximaler Referenzbetrag lag bei 0,001302. In den 21 Fahrprogrammen mit insgesamt 2.688 Schritten pro Reifen lagen die maximalen komponentenweisen Kontaktabweichungen bei **30,18 N** und **9,43 Nm**, an der Nabe bei **9,42 N** und **2,43 Nm**. Jeweils drei Runtime52-Wörter pro Gitterpunkt wichen ab. Ein unabhängiger Export aus den verifizierten Beobachtungen reproduzierte für beide Varianten deren jeweilige TGM- und Runtime52-Datei bytegenau. [Paarvergleich](../../tyres/output/qsa-continuation-live-e18fe97/full-pair-with-drive.json) · [Fahrprogramme](../../tyres/scenarios/qsa_matrix_validation/sport225_full_build_drive_comparison_21.json)
+
+Im Median endete die reguläre Rechnung bei 92,66 % ihres zulässigen Kraftresiduums und die Kandidatenrechnung bei 4,12 %. Ein kleineres Restkraftmaß erklärt für sich weder die Abweichungen noch die Übereinstimmung der exportierten Lastkurven. [Reguläre Patch-Checkpoints](../../tyres/output/target43-reference-3e2bc9e/jobs/tpb743bbfc_44ba_48d3_8a19_02cd167ec614/patch/) · [Experimentelle Patch-Checkpoints](../../tyres/output/qsa-continuation-live-e18fe97/patch/)
 
 Diese Messung belegt weder das 43,222-s-Ziel noch die für alle Konstruktionen erforderliche physikalische Übereinstimmung. Der getrennte Strukturversuch dauerte 33,96 s und änderte trotz bestandener nativer Konvergenzkontrollen die gemessene Drehmoment-Nachgiebigkeit C30 um bis zu 64,11 %. Der öffentliche MATLAB-Aufruf verwendet in beiden Modi die reguläre C-Integration. [Strukturvergleich über acht Arbeitspunkte](qsa-finite-vs-equilibrium-grid-20261206.md)
 
 ## Reproduktion
 
-Der Laboraufruf startet aus einer TGM ohne berechnete Lookup-Daten. `--resume` kann einen geprüften, vollständigen Strukturbericht desselben TGM- und C-Stands laden, um die Patchphase einzeln zu messen. Python, optionales NumPy/SciPy sowie die quellengebundene native Bibliothek werden aus derselben Prüfumgebung bereitgestellt.
+Der Laboraufruf berechnet die Lookup-Daten aus den Quellparametern der TGM. `--resume` kann einen geprüften, vollständigen Strukturbericht desselben TGM- und C-Stands laden, um die Patchphase einzeln zu messen. Python, optionales NumPy/SciPy sowie die quellengebundene native Bibliothek werden aus derselben Prüfumgebung bereitgestellt.
 
 ```powershell
 python -B -m tyres.tools.run_qsa_continuation_experiment --tgm $sourceTgm --dll $nativeDll --out $freshJob --workers 6 --structure-workers 6

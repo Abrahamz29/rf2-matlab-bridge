@@ -76,6 +76,13 @@ def _continuation_policy(report, identity):
                     "tyre_build_patch_reuse", "tyre_build_patch_static")
         if not all(_sha256(identity["sources"].get(f"tyres/tools/{name}.py")) for name in required):
             raise ValueError("Missing or invalid continuation source identity")
+        versions = identity.get("patchSolverLibraries", {})
+        if any(name not in versions or (versions[name] is not None and not isinstance(versions[name], str))
+               for name in ("numpy", "scipy")):
+            raise ValueError("Missing or invalid continuation library inventory")
+        static_keys = ("staticLibrarySha256", "staticManifestSha256")
+        if any(k in versions for k in static_keys) and not all(_sha256(versions.get(k)) for k in static_keys):
+            raise ValueError("Incomplete continuation native library identity")
     return all(labels)
 
 
@@ -88,6 +95,10 @@ def _continuation_steps(entry, accepted_ancestors):
     if (type(invocation) is not int or type(steps) is not int or not 0 < invocation <= steps
             or ((resumed is None) != (steps == invocation)) or (resumed is not None and not _sha256(resumed))):
         raise ValueError(f"Invalid fresh/resumed Patch step counts at {ordinal}")
+    expected_status = ("patch_test_complete" if entry["complete"] else
+                       "patch_test_unconverged" if steps == patch.STEPS_PER_TEST else "bounded_partial")
+    if entry["status"] != expected_status:
+        raise ValueError(f"Patch status differs from the native checkpoint at {ordinal}")
     branch = prov["positionBranch"]
     if (branch != proof["branch"] or not _sha256(proof["selected_sha256"])
             or prov["selectedPositionsSha256"] != proof["selected_sha256"]
@@ -104,6 +115,12 @@ def _continuation_steps(entry, accepted_ancestors):
                 or selected not in ("reference", "equilibrium") or type(pilot) is not int
                 or pilot < 0 or pilot % 100):
             raise ValueError(f"Invalid continuation attempt at {ordinal}")
+        versions = prov["grid"]["patchSolverLibraries"]
+        for package in ("numpy", "scipy"):
+            field = package + "Version"
+            if selected == "equilibrium" or field in diag:
+                if not diag.get(field) or diag[field] != versions.get(package):
+                    raise ValueError(f"Continuation {package} differs from its bound library at {ordinal}")
         if diag.get("positionSource") == "published" or "positionSourceOrdinal" in diag or "positionSourceReportSha256" in diag:
             index = diag.get("positionSourceOrdinal")
             if (diag.get("positionSource") != "published" or type(index) is not int
@@ -219,16 +236,23 @@ def verify_continuation_phase(path, expected_source):
     model, conditions = structure.source_grid(report["sourceTgm"])
     if (digest(expected_source) != model.sha256 or report["sourceSha256"] != model.sha256
             or st["sourceSha256"] != model.sha256 or st["conditions"] != list(conditions)
-            or st["status"] != "grid_structure_complete" or st["provenance"] != report["provenance"]):
+            or st["status"] != "grid_structure_complete" or st["provenance"] != report["provenance"]
+            or st["currentTestIndex"] != 5 * len(conditions)
+            or len(st["completedTests"]) != st["currentTestIndex"]
+            or report["completedTests"] != st["completedTests"]):
         raise ValueError("Phase structure or expected source differs")
     tip, partial = (report["patchProgress"][name] for name in ("completed", "partial"))
     if not (tip or partial):
         raise ValueError("No published Patch checkpoint to audit")
     _, last = bound(partial or tip)
+    if ((report["status"] == "patch_unconverged") != (last["status"] == "patch_test_unconverged")
+            or (partial is None) != last["complete"]):
+        raise ValueError("Phase status differs from the last published Patch checkpoint")
     cid = last["provenance"]["grid"]
     if (not _continuation_policy(report, cid) or cid["tgm_sha256"] != model.sha256
             or cid["structuralTests"] != len(conditions) * 5
             or cid["structuralResultSha256"] != report["structuralResult"]["sha256"]
+            or cid["structuralManifestSha256"] != digest(Path(st["checkpointDirectory"]) / "manifest.json")
             or cid["nativeLibrarySha256"] != report["nativeLibrarySha256"]
             or cid["nativeLibrarySha256"] != st["provenance"]["nativeLibrarySha256"]):
         raise ValueError("Phase checkpoint solver, source or structural binding differs")

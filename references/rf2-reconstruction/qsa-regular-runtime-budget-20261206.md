@@ -30,8 +30,21 @@ Patchbeobachtungen stimmten mit der früheren Referenz überein.
 Im getrennt gestarteten kalten MATLAB-Lauf des Stands `3e3534b` dauerte die
 Strukturphase 214,99 s. Ihre 946.500 Schritte, alle 40 Beobachtungen und der
 letzte Zustandsdigest stimmen mit dem vollständigen kalten Referenzlauf
-überein. Dieser Zwischenstand enthält noch keine Gesamtzeit des neuen Kerns.
-[Strukturvergleich des aktuellen Kaltlaufs](../../tyres/output/target43-current-3e3534b/verified-structure-prefix.json)
+überein. Der Aufruf beendete auch alle 110 Patchtests mit 1.543.900
+regulären Schritten und erzeugte beide Exporte. Die MATLAB-Wandzeit sank
+in diesen beiden Läufen von 2.430,00 s auf **1.636,41 s**. Das sind
+**793,59 s oder 32,66 %**. Für die Patch-Integration wurden separat
+1.365,89 s gegenüber 2.062,86 s gemessen. Die Messungen liefen zeitweise
+parallel zu weiteren Versuchen auf dem Host.
+[Kalter MATLAB-Aufruf](../../tyres/output/target43-current-3e3534b/cold-result.json)
+
+TGM und Runtime52 sind zwischen den beiden regulären Ständen und beim
+unabhängigen Re-Export für jeden Stand byteidentisch. Alle 4.855
+Komponentenvergleiche der strukturellen Beobachtungen, Patchbeobachtungen
+und daraus erzeugten Tabellen waren bitgleich. In den 21 Fahrprogrammen mit
+insgesamt 2.688 Schritten pro Reifen stimmten alle 756
+Komponentenvergleiche und alle Endzustands-Hashes überein.
+[Regulärer Vollvergleich einschließlich Fahrprogrammen](../../tyres/output/target43-current-3e3534b/full-pair-with-drive.json)
 
 Die getrennten Paarmessungen belegen die Änderung innerhalb der betroffenen
 Phasen. Die axialsymmetrische R1-Integration über 91.000 Schritte sank von

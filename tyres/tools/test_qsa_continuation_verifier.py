@@ -15,16 +15,18 @@ from tyres.tools import verify_qsa_full_pair as verify
 def segment(steps=100, invocation=100, resumed=None, selected=None, pilot=0, complete=True):
     branch = "certified_patch_equilibrium" if selected == "equilibrium" else "fresh_test0"
     item = dict(ordinal=0, case=0, test=0, patchSteps=steps, invocationSteps=invocation,
-                resumedFromManifestSha256=resumed, complete=complete, checkpointManifestSha256="b" * 64,
+                resumedFromManifestSha256=resumed, complete=complete,
+                status="patch_test_complete" if complete else "bounded_partial", checkpointManifestSha256="b" * 64,
                 nativeWorkSteps=pilot if selected == "equilibrium" else invocation + pilot,
                 provenance=dict(positionBranch=branch, previous=None, selectedPositionsSha256="a" * 64,
-                                grid=dict(structuralTests=40)),
+                                grid=dict(structuralTests=40, patchSolverLibraries=dict(numpy="2", scipy="1"))),
                 positionSelection=dict(branch=branch, selected_sha256="a" * 64, case=0, test=0,
                                        structural_test_count=40, requested_auto_id=40),
                 completion=dict(combined_error=0.01, threshold=0.02))
     if selected is not None:
         item["equilibrium"] = dict(method="fixed_control_patch_continuation_v1", selected=selected,
-                                   pilotSteps=pilot, nativeResidualN=0.01, nativeThresholdN=0.02)
+                                   pilotSteps=pilot, nativeResidualN=0.01, nativeThresholdN=0.02,
+                                   numpyVersion="2", scipyVersion="1")
     return item
 
 
@@ -48,6 +50,7 @@ class ContinuationVerifier(unittest.TestCase):
             {"nativeWorkSteps": 200}, {"invocationSteps": True}, {"patchSteps": 200},
             {"complete": False}, {"resumedFromManifestSha256": "c" * 64},
             {"equilibrium": dict(good["equilibrium"], nativeResidualN=0.0)},
+            {"equilibrium": dict(good["equilibrium"], scipyVersion="other")},
             {"equilibrium": dict(good["equilibrium"], selected="reference")},
             {"equilibrium": dict(good["equilibrium"], factorSourceOrdinal=0)},
             {"positionSelection": dict(good["positionSelection"], selected_sha256="d" * 64)},
@@ -61,7 +64,8 @@ class ContinuationVerifier(unittest.TestCase):
         report = dict(solveModeRequested=mode, solveModeEffective=mode, patchStartPolicy="continuation")
         sources = {f"tyres/tools/tyre_build_patch_{module}.py": "c"*64
                    for module in ("continuation", "equilibrium", "static", "reuse")}
-        identity = dict(patchStartPolicy="continuation", sources=sources)
+        identity = dict(patchStartPolicy="continuation", sources=sources,
+                        patchSolverLibraries=dict(numpy=None, scipy=None))
         self.assertTrue(verify._continuation_policy(report, identity))
         self.assertFalse(verify._continuation_policy({}, {}))
         for r, cid in [(report, {}), ({}, identity), (dict(report, solveModeEffective="fast"), identity),
