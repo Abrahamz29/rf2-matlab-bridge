@@ -30,6 +30,11 @@ CASE_LIMIT = 60000
 CONDITION_KEYS = ("gauge_pressure", "temperature", "rotation_squared")
 _PREVIOUS_GRID_ADAPTERS = {
     "gridBackendSha256": {
+        "db89783b38049d7192bb86964e4bcd753c602950a02eef04d6ccdbb65aa50650",
+        "acd12fb317e525d35a5570ce3b995fecb51bc8959d3ece405679a8c6be4da783",
+        "67cf686904983247a86a51567b7cafa099e7b4123aa3568c37e099eb0761445e",
+        "fdb67ceb6738f37ed7be3e4ad6bd17cf737a48dcbce42e60f04216ba561c221f",
+        "efcd7eb032a66488b4864b6af27f43fa98cdbe8f2e1cf779a8753f82c89ada64",
         "4fc65e2bb1a111bd923c5cdd50e4edf4fdc8d47e043a95373c752b7553547bac",
         "2075200a371a27079cd9bac5681ff40a7fc081db4f2cf917c1dc35ee11a9a919",
         "949d051b8a47d8ce171045e0654bef0cb743f0665777cd03ea5f5dd1aaac3035",
@@ -61,12 +66,32 @@ _PRE_GENERIC_EQUILIBRIUM = frozenset({
     # Formatting-only precursor used for the published 7:12 benchmark.
     "baaee248f11ee0fbd4c642cc97374f610183a207ea297d664e2bde2eb17dd35c",
 })
-_PRE_STATIC_RESIDUAL_EQUILIBRIUM = "8a69aa0acecdb809f6354fd1a42fbfb4ffe640ba39a94511c74c5e584880e439"
-_PRE_BUFFER_EQUILIBRIUM = "d357fb48bdf53e62363b903d73dcb5b2fec3783c8a2333b8071c72cf247d0a59"
+_PRE_STATIC_RESIDUAL_EQUILIBRIUM = frozenset({
+    "8a69aa0acecdb809f6354fd1a42fbfb4ffe640ba39a94511c74c5e584880e439",
+    "4707e25e316c7668f5c3a7cfb7ddc7b27e0ab47dde092fed10ad76d23a5068f7",
+})
+_PRE_BUFFER_EQUILIBRIUM = frozenset({
+    "d357fb48bdf53e62363b903d73dcb5b2fec3783c8a2333b8071c72cf247d0a59",
+    "005a923ec2c2945bad227ee62b33b355506debb6d2aec0d257ed0766f77092e4",
+})
 _PRE_STORAGE_EQUILIBRIUM = frozenset({
     "be7c2ce41156e2cccce93b99464bc77f07cca6c2c34abe06947313966259f127",
     "339e230d36864fe332ca6015fd7e068478399234fe281c1154e3701024cda4f3",
 })
+_PRE_OBSERVER_EQUILIBRIUM = frozenset({
+    "51998cf77bdfda8df05ad4919e1a9ec9a69da48abacb0e9f47ea80d75efd96de",
+    "05d3e9e8e9fe15deb7a150fed2007e37c392de70740b1d0444040c5a8b57dd26",
+})
+# Reconstruct exactly the fields emitted by each known solver revision.
+_ABSENT_SOLVER_FIELDS = {}
+for _revisions, _fields in (
+    (_PRE_GENERIC_EQUILIBRIUM, ("sourcePreparation", "staticResidual", "buffersSha256", "structuralStorage", "observationSha256")),
+    (_PRE_STATIC_RESIDUAL_EQUILIBRIUM, ("staticResidual", "buffersSha256", "structuralStorage", "observationSha256")),
+    (_PRE_BUFFER_EQUILIBRIUM, ("buffersSha256", "structuralStorage", "observationSha256")),
+    (_PRE_STORAGE_EQUILIBRIUM, ("structuralStorage", "observationSha256")),
+    (_PRE_OBSERVER_EQUILIBRIUM, ("observationSha256",)),
+):
+    _ABSENT_SOLVER_FIELDS.update(dict.fromkeys(_revisions, _fields))
 
 
 def grid_solver_identity(model, workspace, accelerator=None, *, source_preparation=None):
@@ -109,20 +134,12 @@ def matches_solver_identity(actual, expected):
         if not isinstance(solver, str):
             return False
         archived_solver = dict(expected["structuralEquilibrium"], solverSha256=solver)
-        if (solver in _PRE_GENERIC_EQUILIBRIUM or solver in _PRE_STORAGE_EQUILIBRIUM
-                or solver in (_PRE_STATIC_RESIDUAL_EQUILIBRIUM, _PRE_BUFFER_EQUILIBRIUM)):
-            archived_solver.pop("structuralStorage", None)
-        if solver in _PRE_GENERIC_EQUILIBRIUM or solver in (_PRE_STATIC_RESIDUAL_EQUILIBRIUM, _PRE_BUFFER_EQUILIBRIUM):
-            archived_solver.pop("buffersSha256", None)
-        if solver in _PRE_GENERIC_EQUILIBRIUM or solver == _PRE_STATIC_RESIDUAL_EQUILIBRIUM:
-            archived_solver.pop("staticResidual", None)
-        if solver in _PRE_GENERIC_EQUILIBRIUM:
-            archived_solver.pop("sourcePreparation", None)
-        elif (solver not in _PRE_STORAGE_EQUILIBRIUM
-              and solver not in (expected["structuralEquilibrium"]["solverSha256"], _PRE_STATIC_RESIDUAL_EQUILIBRIUM,
-                                 _PRE_BUFFER_EQUILIBRIUM)):
-            return False
-        elif "sourcePreparation" in archived_solver:
+        if solver != expected["structuralEquilibrium"]["solverSha256"]:
+            if solver not in _ABSENT_SOLVER_FIELDS:
+                return False
+            for field in _ABSENT_SOLVER_FIELDS[solver]:
+                archived_solver.pop(field, None)
+        if "sourcePreparation" in archived_solver:
             preparation = equilibrium.get("sourcePreparation")
             if not matches_source_preparation(preparation, archived_solver["sourcePreparation"]):
                 return False
@@ -301,12 +318,15 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
             case_steps, metric = stage.steps, stage.metric
             pipeline.history, pipeline.display_counter = stage.history, stage.display_counter
             if stage.stopped == "converged_block":
-                pipeline.state, pipeline.contact = solver.get_state()
+                read_state = (partial(accelerator.axis_observation_state, solver)
+                              if candidate is not None and hasattr(accelerator, "axis_observation_state")
+                              else solver.get_state)
+                pipeline.state, pipeline.contact = read_state()
                 pipeline.last_completion = metric
                 observation = observe(case)
                 expanded = schedule.finish_display(solver, stage)
                 if candidate is None or expanded:
-                    pipeline.state, pipeline.contact = solver.get_state()
+                    pipeline.state, pipeline.contact = read_state()
             else:
                 pipeline.state, pipeline.contact = solver.get_state()
         else:

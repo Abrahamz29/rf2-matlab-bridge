@@ -21,7 +21,7 @@ from tyres.reconstruction.qsa_structural_preparation_cache import StructuralPrep
 from tyres.tools.tyre_build_structure_mesh import load_source_preparation
 from tyres.tools.tyre_build_backend import bind_backend, sha, source_calibration
 from tyres.tools import tyre_build_native_sidecar, tyre_build_patch_static, tyre_build_structure_buffers
-from tyres.tools import tyre_build_structure_storage
+from tyres.tools import tyre_build_structure_observation, tyre_build_structure_storage
 from tyres.tools.run_qsa_relaxation import write_checkpoint
 
 
@@ -417,6 +417,7 @@ class StructureEquilibrium:
         self.checkpoint_writer = None
         self.static = None
         self.buffers = tyre_build_structure_buffers.StructureBuffers()
+        self.observations = tyre_build_structure_observation.StructuralObservation(self.buffers)
         self.point = None
         self.unloaded = self.unloaded_mesh = self.tangent = None
         self.identity = dict(
@@ -424,6 +425,7 @@ class StructureEquilibrium:
             method="banded_and_fourier_newton_with_native_confirmation",
             solverSha256=sha(Path(__file__)),
             buffersSha256=sha(tyre_build_structure_buffers.__file__),
+            observationSha256=sha(tyre_build_structure_observation.__file__),
             numpyVersion=np.__version__,
             scipyVersion=scipy.__version__,
             axisGateSteps=1000,
@@ -475,6 +477,8 @@ class StructureEquilibrium:
         return self.buffers.bind(self.structural_source, pipeline, bulk)
 
     def write_checkpoint(self, path, state, **settings):
+        if isinstance(state, tyre_build_structure_observation.NativeAxisView):
+            state = state.materialize()
         groups = state.bulk_groups
         if (self.checkpoint_writer is not None and isinstance(groups, _ConfirmedRotationGroups)
                 and groups.rotations is not None):
@@ -486,7 +490,12 @@ class StructureEquilibrium:
         return write_checkpoint(path, state, **settings)
 
     def observe(self, pipeline, case):
-        return self.buffers.observe(pipeline, case)
+        return self.observations.observe(pipeline, case)
+
+    @staticmethod
+    def axis_observation_state(solver):
+        return (tyre_build_structure_observation.NativeAxisView(solver),
+                tuple(solver._state.contact[:solver.count]))
 
     def try_axis(
         self, point, case, pipeline, schedule, library, options, stats, *, deadline

@@ -145,9 +145,13 @@ class ResidentGridPatch:
         self.source = legacy.admit_structure(structural_result, library, start_policy=start_policy)
         self.start_policy = start_policy
         self.equilibrium = None
+        self._fast_binding = None
         if start_policy == "equilibrium":
             from tyres.tools.tyre_build_patch_equilibrium import PatchEquilibriumSolver
             self.equilibrium = PatchEquilibriumSolver(include_tangential=True)
+            if self.source.preparation is not None:
+                from tyres.tools.tyre_build_patch_fast_binding import PatchFastBinding
+                self._fast_binding = PatchFastBinding()
         elif start_policy == "continuation":
             solver_libraries = self.source.identity["patchSolverLibraries"]
             if solver_libraries["numpy"] is not None and solver_libraries["scipy"] is not None:
@@ -197,6 +201,8 @@ class ResidentGridPatch:
 
     def __exit__(self, exc_type, exc_value, traceback):
         self.close_test(release=True)
+        if self._fast_binding is not None:
+            self._fast_binding.clear()
 
     def _check_source(self):
         if (json.dumps(self.source.identity, sort_keys=True) != self._identity or
@@ -388,8 +394,11 @@ class ResidentGridPatch:
         bulk = mesh.private_copy() if mesh is not None else CachedPatchBulkBatch(
             legacy.NATIVE / "rf2_bulk_batch.dll", self._packed_meshes)
         inputs = {**prepared.prepared.assembly_inputs, "bulk_batch_kernel": bulk}
-        fast = legacy.FastQsaBackend(legacy.NATIVE / "rf2_qsa_fast.dll",
-                                     state=prepared.state, assembly_inputs=inputs)
+        path = legacy.NATIVE / "rf2_qsa_fast.dll"
+        if self._fast_binding is not None and mesh is not None and prepared.resumed_manifest_sha256 is None:
+            fast = self._fast_binding.bind(path, mesh, prepared.state, inputs)
+        else:
+            fast = legacy.FastQsaBackend(path, state=prepared.state, assembly_inputs=inputs)
         settings = prepared.settings
         arguments = dict(fast=fast,
             state=prepared.state, contact=prepared.contact, history=prepared.history, steps=prepared.steps,

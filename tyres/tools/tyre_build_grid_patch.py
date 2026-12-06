@@ -60,7 +60,17 @@ _TANGENT_SOURCE = "tyres/tools/tyre_build_patch_tangent.py"
 _EQUILIBRIUM_SOURCE = "tyres/tools/tyre_build_patch_equilibrium.py"
 _STATIC_PREFETCH_SOURCE = "tyres/tools/tyre_build_ultra_prefetch.py"
 _ULTRA_V6_SOURCE = "tyres/tools/tyre_build_patch_ultra_v6.py"
+_RESIDENT_SOURCE = "tyres/tools/tyre_build_grid_patch_resident.py"
+_FAST_BINDING_SOURCE = "tyres/tools/tyre_build_patch_fast_binding.py"
 _PREPARATION_SOURCE = "tyres/reconstruction/qsa_patch_preparation_cache.py"
+_BEFORE_FAST_BINDING = {
+    "9e73c3452a268420606b32d0415255caa738abd66a81c83df0d132b2e2904b2b",
+    "cc33525d19204b9d4e7107e9c51a71dfa865a9ee1376101ffb6ba4abe25b4c2e",
+}
+_BEFORE_FAST_BINDING_RESIDENT = {
+    "24caab0d7bc43b8e0c29c990795b193522869fc6e3e782ce840918d5f636f6c6",
+    "de2d743e57d990eebeb0df86bd562581e5f610b146533e00b8cc45caeb3b8a70",
+}
 _BEFORE_ULTRA_V6 = {
     "6971af9c4f1c1a47e9348cbf3a233567066edb448c8de220edcc91a56eb138e6",
     "fb1881d690eac5a0069d85a77c2b78bb6a2ed161ef79a205989d488995a82ea9",
@@ -320,7 +330,7 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
     angles = load_atan_table(PE)
     if angles.pe_sha256 != PE_SHA:
         raise ValueError("The verified atan table executable is required for Patch observations")
-    files = ("tyres/tools/tyre_build_grid_patch.py", "tyres/tools/tyre_build_grid_patch_resident.py",
+    files = ("tyres/tools/tyre_build_grid_patch.py", _RESIDENT_SOURCE,
              PACKING_SOURCE, REPORT_SOURCE,
              "tyres/tools/tyre_build_patch_observation.py",
              "tyres/tools/patch_contact_checkpoint_v6.py", "tyres/reconstruction/qsa_multipoint.py",
@@ -350,6 +360,8 @@ def admit_structure(structural_result, library, *, start_policy="reference"):
             identity["sources"][_TANGENT_SOURCE] = sha(ROOT / _TANGENT_SOURCE)
         if start_policy == "equilibrium":
             identity["sources"][_STATIC_PREFETCH_SOURCE] = sha(ROOT / _STATIC_PREFETCH_SOURCE)
+            if preparation is not None:
+                identity["sources"][_FAST_BINDING_SOURCE] = sha(ROOT / _FAST_BINDING_SOURCE)
             if workspace.fast_io is not None:
                 identity["sources"][_ULTRA_V6_SOURCE] = sha(ROOT / _ULTRA_V6_SOURCE)
         if start_policy == "continuation":
@@ -365,6 +377,15 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     own_path = "tyres/tools/tyre_build_grid_patch.py"
     if isinstance(sources, dict):
         old_writer = sources.get(own_path)
+        if old_writer != expected["sources"].get(own_path) and _FAST_BINDING_SOURCE not in sources:
+            archived = dict(expected["sources"])
+            archived.pop(_FAST_BINDING_SOURCE, None)
+            resident = sources.get(_RESIDENT_SOURCE)
+            if isinstance(resident, str) and resident in _BEFORE_FAST_BINDING_RESIDENT:
+                archived[_RESIDENT_SOURCE] = resident
+            expected = dict(expected, sources=archived)
+        if isinstance(old_writer, str) and old_writer in _BEFORE_FAST_BINDING:
+            return identity == dict(expected, sources={**expected["sources"], own_path: old_writer})
         if old_writer != expected["sources"].get(own_path) and _ULTRA_V6_SOURCE not in sources:
             archived = dict(expected["sources"])
             archived.pop(_ULTRA_V6_SOURCE, None)

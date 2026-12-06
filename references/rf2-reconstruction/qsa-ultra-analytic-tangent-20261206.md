@@ -292,3 +292,109 @@ absoluten Änderungen unter 4 × 10⁻¹¹ Nm. Ein vollständiger Patch- und
 Fahrvergleich steht für diese Speichererweiterung noch aus.
 [Begrenzte Laborprobe](../../tyres/output/ultra-fast-wider-sparse-assay/result.json) ·
 [Kraft- und Momentvergleich derselben Lastfälle](../../tyres/output/ultra-fast-wider-sparse-assay/matched-slick-patch.json)
+
+## Beobachtung direkt aus dem bestätigten nativen Strukturpuffer
+
+Ultra-Fast liest die bestätigten Achszustände aus dem lebenden nativen
+Puffer, bevor die Anzeige den Zustand umformt. Für gespeicherte
+Zwischenstände und reguläre Rückfälle wird der vollständige Zustand
+weiterhin materialisiert. Die Reihenfolge der Summen für Masse,
+Trägheit, Volumen und Rohprofil entspricht dem bisherigen Pfad.
+[Beobachtungspfad](../../tyres/tools/tyre_build_structure_observation.py) ·
+[Regressionstest](../../tyres/tools/test_qsa_structure_observation.py)
+
+Im gepaarten Sport225-Arbeitstest benötigte das 40er-Strukturraster
+9,63 s. Die Rohbeobachtungen, Profile, acht C/K-Paare und der entpackte
+Endzustand waren bytegleich. Auf dem S7H wurden ebenfalls alle 40
+Strukturtests und dieselben 38.400 C-Schritte einschließlich eines
+regulären Rückfalls bestätigt. Die verglichenen Kraft- und
+Momentkomponenten änderten sich in beiden Rastern um 0 %. Der
+R1-Teiltest reproduzierte drei Achsfälle und 200 Schritte der laufenden
+regulären Querlastrechnung. Ein aus der neuen Achsbeobachtung
+geschriebener Sport225-Zwischenstand ließ sich mit bytegleichem Ergebnis
+weiterrechnen.
+[Sport225](../../tyres/output/ultra-structure-modal-reduction/direct-production.json) ·
+[S7H](../../tyres/output/ultra-structure-modal-reduction/direct-s7h.json) ·
+[R1](../../tyres/output/ultra-structure-modal-reduction/direct-r1.json)
+
+## Wiederverwendung unveränderlicher Patch-Quelldaten
+
+Die jeweilige Ultra-Fast-Sitzung hält bis zu drei bereits verifizierte
+Quellvorlagen mit einem gemeinsamen Budget von 32 MiB. Die aktuelle
+Geometrie, Rotationen, C-Reglerhistorie und schreibbaren nativen Puffer
+stammen weiterhin aus dem angeforderten Test. Geänderte Quellen und
+Abweichungen vom vorbereiteten Netz sowie fortgesetzte laufende Tests
+verwenden den bisherigen Konstruktor. Auf dem Slick S7H ergaben zwei
+warme Bindungen und eine kalte Bindung mit jeweils 100 echten nativen
+Schritten dieselben Start- und Endpuffer wie der bisherige Pfad.
+[Quellbindung](../../tyres/tools/tyre_build_patch_fast_binding.py) ·
+[Sport225-Einzelmessungen](../../tyres/output/ultra-c100-critical/production.json) ·
+[S7H-Gegenprobe](../../tyres/output/ultra-fast-live-binding-eight/alternate-binding-parity.json)
+
+Der vollständige Sport225-Kaltaufbau mit Quellcache und neuer
+Strukturbeobachtung benötigte **83,92 statt 86,94 s** mit acht
+C-Workern. Die Strukturbeobachtung sank von 1,876 auf 0,319 s. Die
+Wandzeit sank um 3,02 s und entspricht jetzt 19,41 % der historischen
+432,222 s. Alle 40 Struktur- und 110 Patchtests wurden bestätigt. Der
+Patchpfad verwendete 11.000 reguläre Schritte. TGM, Runtime52 und die
+Vergleichswerte zur regulären Rechnung in 21 Fahrprogrammen entsprachen
+dem vorherigen veröffentlichten Ultra-Fast-Stand. Drei ältere
+Archivstände konnten erneut mit identischen Ausgabe-Hashes exportiert
+werden. Unbekannte Quellhashes wurden in den Archivproben abgewiesen.
+[Kaltlauf](../../tyres/output/ultra-fast-live-binding-eight/cold-result.json) ·
+[Zeitvergleich](../../tyres/output/ultra-fast-live-binding-eight/timing-comparison.json) ·
+[Vollvergleich](../../tyres/output/ultra-fast-live-binding-eight/full-pair-with-drive.json) ·
+[Archivprüfung](../../tyres/output/ultra-fast-live-binding-eight/archive-verified.json)
+
+## Laborproben mit identischem Acht-Worker-Budget
+
+60 von 60 Normalfall-Vorhersagen aus einem separaten Thread-Pool
+erreichten den Hauptprozess rechtzeitig. Die interne Wartezeit lag
+unter 1 ms. Der vollständige Sport225-Aufbau benötigte trotzdem 88,67
+statt 86,94 s. Bei der ersten belasteten Normalstufe erreichte das
+Sekantenverfahren sein internes Zeitlimit, worauf der bestehende
+Newton-Pfad übernahm. Die Patch-Endresiduen bestanden alle Prüfungen.
+Im Fahrvergleich stieg die größte normierte Kontaktmomentabweichung
+zur regulären Rechnung von 39,16 auf 44,50 %. Diese Anordnung bleibt
+im Labor.
+[Thread-Pool-Kaltlauf](../../tyres/output/ultra-fast-normal-overlap/cold-result.json) ·
+[Fahrvergleich](../../tyres/output/ultra-fast-normal-overlap/full-pair-with-drive.json)
+
+Auch bei gestaffeltem Start von vier Tangential-Arbeitsprozessen
+lagen alle 100 Vorhersagen rechtzeitig vor. Der Kaltaufbau dauerte
+97,65 s. Dieser Lauf enthielt bereits in der Strukturphase deutlich
+längere Zeiten als die Vergleichsmessung. Seine Export-Hashes
+entsprachen denen der ersten Thread-Pool-Variante.
+[Gestaffelter Laborlauf](../../tyres/output/ultra-fast-staged-overlap/cold-result.json)
+
+An zwei tatsächlich verwendeten Sport225-Tangenten zeigte die
+symmetrische Komponente allein keinen Laufzeitvorteil. MATLAB Cholesky
+benötigte für den belasteten Test 0,644 s zur Faktorisierung, gegenüber
+0,371 s mit der bisherigen LU-Reihenfolge. Am unbelasteten Start
+erfüllte die symmetrische Komponente die Voraussetzung der positiven
+Definitheit nicht. Die Fourier-Vorkonditionierung erreichte dort das
+Residuenziel in einer GMRES-Iteration. An der belasteten Tangente
+benötigte sie bei einem gemessenen Kraftresiduum 75 Iterationen und
+verfehlte die relative Toleranz von 10⁻⁶.
+[MATLAB-Cholesky-Messung](../../tyres/output/ultra-linear-assay/matlab-chol.json) ·
+[Belastete Sport225-Tangente](../../tyres/output/ultra-linear-assay/sport-5-terminal.json) ·
+[MATLAB-Dokumentation zu chol](https://www.mathworks.com/help/matlab/ref/chol.html)
+
+Auf der RTX 3060 multiplizierte MATLAB R2025b dieselben realen
+dünnbesetzten Double-Matrizen um Faktor 3,36 bis 3,85 schneller, sobald
+die Daten auf der GPU lagen. Das erste Übertragen dauerte im Test
+125 ms, die beiden folgenden Übertragungen je rund 7 ms. MATLAB
+meldete für die direkte Lösung mit den dünnbesetzten GPU-Arrays
+`SparseMldivideNotSupported`. Der Messwert belegt den Vorteil der
+Matrix-Vektor-Produkte auf dieser Hardware.
+[GPU-Messung](../../tyres/output/ultra-linear-assay/gpu-probe.json) ·
+[MATLAB-Dokumentation zu gpuArray](https://www.mathworks.com/help/parallel-computing/gpuarray.html)
+
+Die experimentelle Überlappung einer angefangenen Patch-Publikation
+mit dem nächsten C100-Test ließ Start- und Endzustände, Beobachtungen
+und vollständige Exporte in den geprüften Serien unverändert. Vier
+Normalfälle sparten 0,112 s, zehn Tangentialfälle 0,336 s. Die
+Hochrechnung auf die 100 entsprechenden Sport225-Tests ergibt
+3,03 s. Im vollständigen Kaltaufbau mit statischer Vorberechnung
+steht diese Messung aus.
+[Publikationsversuch und Belastungsgrenzen](../../tyres/output/ultra-patch-publication-pipeline/LAB.md)
