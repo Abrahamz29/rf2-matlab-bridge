@@ -146,6 +146,7 @@ class ResidentGridPatch:
         self.start_policy = start_policy
         self.equilibrium = None
         self._fast_binding = None
+        self._reserve_temperature_owners = start_policy == "equilibrium" and self.source.preparation is not None
         if start_policy == "equilibrium":
             from tyres.tools.tyre_build_patch_equilibrium import PatchEquilibriumSolver
             self.equilibrium = PatchEquilibriumSolver(include_tangential=True)
@@ -292,6 +293,19 @@ class ResidentGridPatch:
         case, test = divmod(ordinal, legacy.TESTS_PER_CASE)
         prepared, settings, sweep = self._preparation.prepare(base, case=case, test=test,
             normal=legacy.PLANE_NORMAL)
+        if self._reserve_temperature_owners and self.source.preparation.meshes:
+            # Normal predictions can visit every temperature during the very first test.
+            # The prepared templates already own the Python cell groups; retain only
+            # up to 32 MiB of additional constructor arrays for those same groups.
+            import ctypes
+            source = self.source.preparation
+            mesh = next(iter(source.meshes.values()))
+            names = ("indices", "reference", "scales", "maps", "records", "ends")
+            packed_bytes = sum(ctypes.sizeof(getattr(mesh, name)) for name in names)
+            temperatures = {condition[1] for condition in self.source.grid.patch_conditions}
+            slots = max(0, len(temperatures) - source.capacity)
+            source.capacity += min(slots, (32 * 1024**2) // packed_bytes)
+            self._reserve_temperature_owners = False
         self.stats['preparation_hits'] = self._preparation.hits
         self.stats['preparation_misses'] = self._preparation.misses
         return prepared, settings, sweep

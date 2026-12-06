@@ -72,6 +72,18 @@ _NORMAL_PARALLEL_SOURCES = (
     "tyres/tools/tyre_build_ultra_cli.py",
 )
 _NORMAL_PARALLEL_RUNTIME = "normalParallelRuntimeSha256"
+_TEMPERATURE_CACHE_RESIDENTS = {
+    "b32f103fc474125c3d13e879c9ba48277fce98ed1e00e529432a4b9c91943e66",
+    "3a2bb8abb5c04069ea5977a36e9410c62471426e7979fd24060d78c5ae57f630",
+}
+_BEFORE_TEMPERATURE_CACHE = (
+    ("5ff70c6e4d89349a52969b3f6edaa9c8083517fc94a54003ef3ce8963a6664b2",
+     "4f0226b247dd17240300ad51d6368ce7e8f0f009e51f4cfa8e55bd06ae46b78d"),
+    ("5ff70c6e4d89349a52969b3f6edaa9c8083517fc94a54003ef3ce8963a6664b2",
+     "6788a769d83b3620f21c0cfa1687b6379044b0a5d3cf15877328bf7bc9736dcb"),
+    ("6c4fad9905a50564b6126983e292bf587fa3b15caed5bbd8c35ca4521e9caa28",
+     "4f0226b247dd17240300ad51d6368ce7e8f0f009e51f4cfa8e55bd06ae46b78d"),
+)
 _BEFORE_OBSERVATION_WRITER = {
     "b0489c2c4b35b1a3f4ce204cd38e0b5b7f0b2b447357f9e5158cfc9eb2dc29ee",
     "2050637abf40877a250159edb3dd4112955aac1ee8f142df1d5ffb549f8a48f9",
@@ -439,6 +451,17 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     own_path = "tyres/tools/tyre_build_grid_patch.py"
     if isinstance(sources, dict):
         old_writer = sources.get(own_path)
+        if expected["sources"].get(_RESIDENT_SOURCE) in _TEMPERATURE_CACHE_RESIDENTS:
+            for writer, resident in _BEFORE_TEMPERATURE_CACHE:
+                # The measured cache build used the preceding writer and its new resident.
+                measured = {**expected["sources"], own_path: writer}
+                if identity == dict(expected, sources=measured):
+                    return True
+                previous = {**measured, _RESIDENT_SOURCE: resident}
+                if _matches_grid(identity, dict(expected, sources=previous),
+                                 archived_equilibrium_export=archived_equilibrium_export):
+                    return True
+            return False
         if isinstance(old_writer, str) and old_writer in _BEFORE_OBSERVATION_WRITER:
             return identity == dict(expected, sources={**expected["sources"], own_path: old_writer})
         if (old_writer != expected["sources"].get(own_path)

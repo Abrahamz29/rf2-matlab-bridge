@@ -637,10 +637,20 @@ Eine genaue Prüfung der ersten Normalvorhersage ergab, dass ein
 benötigtes Netz bereits vor diesem Hook verdrängt wird. Ein früher
 Hook am ersten tatsächlich erzeugten nativen Netz erhielt den
 Besitzer bei allen sieben geprüften Zugriffen. Die zusätzlichen
-nativen Felder belegten 17.755.424 Byte. Die frühe Anbindung wartet
-auf den vollständigen Kaltvergleich.
+nativen Felder belegten 17.755.424 Byte.
 [Vollaufbau mit spätem Hook](../../tyres/output/ultra-fast-thermal-observer-eight/cold-result.json) ·
 [Zugriffsfolge und Speicherprüfung](../../tyres/output/ultra-source-overlap/trace-first.json)
+
+Der frühe Hook leitet die benötigten Temperaturzustände aus dem
+tatsächlichen Patch-Raster und die Kosten aus den nativen Feldern
+des ersten aufgebauten Netzes ab. Er hält höchstens 32 MiB zusätzliche
+native Felder pro Sitzung. Im vollständigen MATLAB-Vergleich mit acht
+Patch- und acht Struktur-Workern sank die Zeit von **74,90 auf 71,13 s**.
+Die Patch-Solverphase sank von 42,09 auf 38,30 s. Alle 110 Patchtests
+bestanden jeweils nach 100 C-Schritten. Beide Exporte waren bytegleich.
+[Kaltlauf mit frühem Netzcache](../../tyres/output/ultra-fast-observer-early-cache-eight/cold-result.json) ·
+[Vollvergleich](../../tyres/output/ultra-fast-observer-early-cache-eight/full-pair-with-drive.json) ·
+[Archiv- und Ausweichprüfung](../../tyres/output/ultra-fast-observer-early-cache-eight/archive-verified.json)
 
 ## Patch-Beobachtungen in einem Kodierdurchlauf
 
