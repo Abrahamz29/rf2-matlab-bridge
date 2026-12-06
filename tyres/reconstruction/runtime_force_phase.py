@@ -13,20 +13,24 @@ from .runtime_source_pressure import pressure_from_tgm
 from .runtime_source_thermal import source_thermal_materials
 from .runtime_source_wear import source_wear_tables
 from .runtime_contact_load import patch_weights,source_normal_damping_from_tgm
+from .runtime_friction import PreparedPressureCoefficients
+from .runtime_logspeed import PreparedLogSpeedTable
 
 
 def prepare_force_material_inputs(model, *, initializer_wear_scale=1.0):
     """Source-derived material data shared by all invocations in one scene."""
+    pressure = pressure_from_tgm(model)
+    pressure['coefficients'] = PreparedPressureCoefficients(pressure['coefficients'])
     return dict(source_thermal=source_thermal_materials(model),
                 source_wear=source_wear_tables(model, initializer_wear_scale=initializer_wear_scale),
                 friction_source=source_friction_inputs(model), areas=source_material_areas(model),
-                pressure=pressure_from_tgm(model), normal_source=source_normal_damping_from_tgm(model))
+                pressure=pressure, normal_source=source_normal_damping_from_tgm(model))
 
 
 def replay_force_phase(model, before_runtime_contacts, enter_runtime_contacts, *, dt,
                        initial_force, initial_torque, rsqrtss, initial_removal_state1=None,
                        initializer_wear_scale=1.0, log_speed_table=None,
-                       prepared_material_inputs=None):
+                       prepared_material_inputs=None, prepared_geometry_by_pool=None):
     """Overlay dynamic onEnter data on bounded stable before constants.
 
     Required onEnter keys prevent accidentally using idle-before dynamics. The
@@ -61,17 +65,21 @@ def replay_force_phase(model, before_runtime_contacts, enter_runtime_contacts, *
     friction_source=materials['friction_source']
     if log_speed_table is not None:
         friction_source={**friction_source,'log_speed_kwargs':{
-            **friction_source['log_speed_kwargs'],'table':tuple(log_speed_table)}}
+            **friction_source['log_speed_kwargs'],'table':(
+                log_speed_table if isinstance(log_speed_table,PreparedLogSpeedTable) else tuple(log_speed_table))}}
+    associations = {record['pool_index']: record for record in cache['contact_associations']}
     context=dict(pre=pre,lookup={'reconstructed':pre['runtime52']},areas=materials['areas'],
         source_thermal=materials['source_thermal'],source_wear=materials['source_wear'],
         spring=spring,temperature=temperature,r2=r2,friction_source=friction_source,pressure=materials['pressure'],
         runtime_patch=runtime_patch,weights=weights,omega=omega,normal_inputs=normal,normal_source=materials['normal_source'],
-        cache=cache,runtime_friction={k.removeprefix('0x'):v for k,v in cache['runtime_fields'].items()},rsqrtss=rsqrtss,dt=dt)
+        cache=cache,cache_associations=associations,
+        runtime_friction={k.removeprefix('0x'):v for k,v in cache['runtime_fields'].items()},rsqrtss=rsqrtss,dt=dt)
     scratch_state1=initial_removal_state1
     def replay(pool,index):
         nonlocal scratch_state1
         contact=dict(by_pool[pool],active_index=index)
-        result=replay_prepared_contact(contact,removal_prior_state1=scratch_state1,**context)
+        geometry = None if prepared_geometry_by_pool is None else prepared_geometry_by_pool[pool]
+        result=replay_prepared_contact(contact,removal_prior_state1=scratch_state1,prepared_geometry=geometry,**context)
         #Whole-contact gate precedes both local scratch writes. Every entered
         #j1 writes its state, even when its negative-new-load branch is skipped.
         if result['bristles'][0]['replay']['status']!='whole_contact_gate_noop':

@@ -14,6 +14,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT/'tyres/tools')]
 from runtime_r1_engine_v4 import from_tgm, advance
+from runtime_r1_engine_v3 import SUPPORTED_R1_SHA256
 from tyres.reconstruction.runtime_r1_prescribed_motion import prescribed_hub_motion
 from tyres.reconstruction.runtime_r1_scenario import R1OperatingPoint
 from tyres.reconstruction.runtime_r1_static_descriptors import FlatGroundDescriptor
@@ -104,7 +105,7 @@ def run(request, *, observer=None):
     if not isinstance(model, str) or not model:
         raise ValueError('model must be an existing TGM path')
     tgm = Path(model).resolve(strict=True)
-    backend = options.get('backend', 'python_reference')
+    backend = options.get('backend', 'hybrid_c_pool' if options.get('nativeLibrary') else 'python_reference')
     if backend not in ('python_reference', *C_BACKENDS):
         raise ValueError(f"Expected python_reference or one of {', '.join(C_BACKENDS)}.")
     adapter = None
@@ -113,11 +114,17 @@ def run(request, *, observer=None):
         if not options.get('nativeLibrary'):
             raise ValueError('C backends require nativeLibrary from build_rf2_native_core.py')
         adapter = create_c_adapter(backend, options['nativeLibrary'])
+    scene_options = {'scenario': scenario}
     if backend in PRIMITIVE_BACKENDS:
-        scene, state = from_tgm(tgm, scenario=scenario,lookup_factory=adapter.prepare_lookup)
-        adapter.bind_scene(scene)
+        scene_options['lookup_factory'] = adapter.prepare_lookup
+    identity = None
+    if hashlib.sha256(tgm.read_bytes()).hexdigest() == SUPPORTED_R1_SHA256:
+        scene, state = from_tgm(tgm, **scene_options)
     else:
-        scene, state = from_tgm(tgm, scenario=scenario)
+        from runtime_calculated_model import from_equivalent_r1
+        scene, state, identity = from_equivalent_r1(tgm, **scene_options)
+    if backend in PRIMITIVE_BACKENDS:
+        adapter.bind_scene(scene)
     setup_seconds = time.perf_counter() - setup_start
     hub_state = initial_hub_state(scene.hub_initial, rotation_counter=int(rotation)) if dynamic_hub else None
     initial_thickness = [struct.unpack_from('<d',state.pool,i*0x108+0x30)[0] for i in range(504)]
@@ -175,6 +182,8 @@ def run(request, *, observer=None):
                ROOT/'tyres/reconstruction/runtime_r1_scenario.py']
     native = (dict(library=str(adapter.path),sha256=adapter.sha256,bristle_branches=dict(adapter.branches),
                    history_transitions=adapter.transitions) if adapter else None)
+    if identity:
+        sources.append(Path(__file__).with_name('runtime_calculated_model.py'))
     c_scope = 'C backend ports prepared bristle dispatch and transition history only; remaining coupled physics is Python.'
     if backend in PRIMITIVE_BACKENDS:
         native['kernel_calls'] = dict(adapter.kernel_calls)
@@ -205,7 +214,7 @@ def run(request, *, observer=None):
     controls = dict(goal_load_n=goal,free_rolling=free,hub_rotation_counter=int(rotation),
                     mode='experimental_dynamic_hub' if dynamic_hub else 'prescribed_hub')
     return dict(schema=1,status='completed',backend=backend,native_only=False,
-        model=dict(sourceTgm=str(tgm),sha256=scene.force.model.sha256),
+        model=dict(sourceTgm=str(tgm),sha256=scene.force.model.sha256,semanticAdmission=identity),
         programme={**asdict(scenario),**controls},steps=steps,dt_s=scene.force.dt,
         nominal_slip_angle_deg=math.degrees(math.atan2(
             scenario.lateral_velocity_m_s,scenario.longitudinal_velocity_m_s)),
@@ -229,7 +238,7 @@ def run(request, *, observer=None):
         native=native,
         source_hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sources},
         limitations=[
-            'Only the pinned R1 TGM, dry flat ground and 2400 Hz.',
+            'Verified R1 physics, dry flat ground and 2400 Hz.',
             'Lateral speed and camber are bounded. Target load and free rolling use experimental source hub dynamics with a declared initial repair phase.',
             c_scope,
             'Reference v4 uses defined contact-removal scratch; warm256 native internal-state parity is partial.',

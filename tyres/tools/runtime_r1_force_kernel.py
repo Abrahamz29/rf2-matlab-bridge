@@ -137,11 +137,13 @@ def advance(scene: StaticForceScene, *, header: bytes, pool: bytes,
     if len(cache_allocation) != len(permutation) * 0x60:
         raise ValueError('Cache allocation/permutation capacity mismatch')
     enter = _decode_contacts(scene, header, pool, active, permutation, cache_allocation, cache_only=True)
+    geometry_by_pool = {}
     cache = replay_lazy_cache(enter, scene.primitives,
                               material_base=scene.material_base,
                               default_rgba=scene.default_rgba_address,
                               permutation=permutation,
-                              initial_allocation=cache_allocation)
+                              initial_allocation=cache_allocation,
+                              prepared_geometry_by_pool=geometry_by_pool)
     patched_header = bytearray(header)
     struct.pack_into('<H', patched_header, 0xdd2, cache['active_count'])
     patched_pool = bytearray(pool)
@@ -158,6 +160,7 @@ def advance(scene: StaticForceScene, *, header: bytes, pool: bytes,
         initial_removal_state1=initial_removal_state1,
         log_speed_table=log_speed_table,
         prepared_material_inputs=scene.material_inputs,
+        prepared_geometry_by_pool=geometry_by_pool,
         rsqrtss=load_rsqrtss(SSE) if rsqrtss is None else rsqrtss)
     scratch = initial_removal_state1
     for row in source['contacts']:

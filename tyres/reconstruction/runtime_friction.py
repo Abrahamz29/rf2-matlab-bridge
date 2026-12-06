@@ -23,6 +23,17 @@ class PressureFactor:
     factor: float
 
 
+class PreparedPressureCoefficients(tuple):
+    """Immutable pressure curves rounded once to their native float32 lanes."""
+    __slots__ = ()
+
+    def __new__(cls, coefficients):
+        rows = tuple(tuple(f32(value) for value in row) for row in coefficients)
+        if len(rows) != 7 or any(len(row) != 4 or not all(map(math.isfinite, row)) for row in rows):
+            raise ValueError('Seven finite float32 cubic rows required')
+        return super().__new__(cls, rows)
+
+
 def pressure_factor(*,effective_load,material_50,runtime_7c8,runtime_7cc,runtime_7d0,coefficients,
                     rounding_mode='nearest_even'):
     """Seven runtime758 float32 cubic blocks; default MXCSR CVTSD2SI semantics.
@@ -33,8 +44,8 @@ def pressure_factor(*,effective_load,material_50,runtime_7c8,runtime_7cc,runtime
     if rounding_mode!='nearest_even':raise NotImplementedError('Only native default nearest-even MXCSR mode modeled')
     values=(effective_load,material_50,runtime_7c8,runtime_7cc,runtime_7d0)
     if not all(map(math.isfinite,values)):raise ValueError('Finite prepared pressure inputs required')
-    rows=tuple(tuple(f32(v) for v in row) for row in coefficients)
-    if len(rows)!=7 or any(len(row)!=4 or not all(map(math.isfinite,row)) for row in rows):raise ValueError('Seven finite float32 cubic rows required')
+    rows = (coefficients if isinstance(coefficients, PreparedPressureCoefficients)
+            else PreparedPressureCoefficients(coefficients))
     x=effective_load*2.*material_50;xf=f32(x)
     conversion=f32(runtime_7c8)*x
     if not math.isfinite(conversion) or not math.isfinite(xf):raise ValueError('Nonfinite pressure conversion domain')

@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-06",
+  "backend": "hybrid_c_pool",
+  "steps": 897,
+  "protocol": "Sequential before/after runs with identical programme and O3 DLL. Hash covers every carried header/pool/side digest and all transient result and hub-reaction vectors.",
+  "cases": [
+    {
+      "programme": {
+        "steps": 481
+      },
+      "seconds_cpu_before": 10.53125,
+      "seconds_cpu_after": 9.34375,
+      "seconds_solve_before": 9.595448400010355,
+      "seconds_solve_after": 8.399869600019883,
+      "geometry_calls_before": 73759,
+      "geometry_calls_after": 27383,
+      "matching_state_and_output_sha256": "edff3e1dafd37797705b0954fa269f342b756215f14df83594b1032459651de3"
+    },
+    {
+      "programme": {
+        "steps": 160,
+        "goal_load_n": 2000,
+        "lateral_velocity_m_s": -2,
+        "camber_deg": 3,
+        "slip_ratio": -0.25
+      },
+      "seconds_cpu_before": 4.140625,
+      "seconds_cpu_after": 3.671875,
+      "seconds_solve_before": 3.1676095000002533,
+      "seconds_solve_after": 2.6745205000042915,
+      "geometry_calls_before": 22923,
+      "geometry_calls_after": 8655,
+      "matching_state_and_output_sha256": "e885bc1286d9040fe5d071e5608f7968c3b957cc913d7826573d76ffb5af9057"
+    },
+    {
+      "programme": {
+        "steps": 256,
+        "gas_temperature_k": 353.15
+      },
+      "seconds_cpu_before": 6.65625,
+      "seconds_cpu_after": 5.328125,
+      "seconds_solve_before": 5.660967699950561,
+      "seconds_solve_after": 4.297128600010183,
+      "geometry_calls_before": 39874,
+      "geometry_calls_after": 14748,
+      "matching_state_and_output_sha256": "c23ba8154ce600e3c8649a0f8dcfe7d886c0fc5262bb013a5d0c6dd200ac03e0"
+    }
+  ]
+}

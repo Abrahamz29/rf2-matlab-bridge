@@ -19,10 +19,13 @@ enthält fünf gleich konfigurierte Fälle.
 | MATLAB R2025b `hybrid_c_contact`, Median aus fünf frischen Aufrufen | 19,761 s je Fall |
 | Davon gekoppelter Solver und Ergebnissammlung mit `hybrid_c_contact` | 18,315 s je Fall |
 | MATLAB R2025b `hybrid_c_collision`, fünf Aufrufe bei zwei parallelen QSA-Läufen | 22,326 s je Fall |
-| **MATLAB R2025b `hybrid_c_pool` mit O3, inklusive Nabenreaktionen** | **10,343 s je Fall** |
+| MATLAB R2025b `hybrid_c_pool` mit O3, inklusive Nabenreaktionen | 10,343 s je Fall |
 | Davon gekoppelter Solver und Ergebnissammlung mit `hybrid_c_pool` | 8,903 s je Fall |
+| MATLAB R2025b `hybrid_c_thermal` mit O3, bei parallelen QSA-Läufen | 12,146 s je Fall |
+| **MATLAB R2025b mit wiederverwendeter Kontaktgeometrie und vorbereiteten Reibtabellen** | **9,671 s je Fall** |
+| Davon gekoppelter Solver und Ergebnissammlung | 8,092 s je Fall |
 
-Der endgültige MATLAB-Vergleich benötigte etwa **132- bis 185-mal so
+Der schnellste MATLAB-Vergleich benötigte etwa **124- bis 173-mal so
 viel Zeit wie tTool**. Mit den zusätzlichen C-Kernen für Kontaktlast, Lookup,
 Ring und Gas sinkt die MATLAB-Zeit gegenüber `hybrid_c_bristle` um rund
 46 %. Die dritte Reihe verlagert auch Kontaktgeometrie, Dämpfungslast,
@@ -41,6 +44,20 @@ mit `hybrid_c_contact`. Der Endzustand war in allen sechs Läufen bitgleich.
 Die Materialtabellen wurden in der neuen Version siebenmal pro Fall
 bereitgestellt, gegenüber 1.792 Übertragungen im früheren Warmtest mit
 256 Schritten. [Alternierende C-Messung](../../references/rf2-reconstruction/r1-collision-paired-160-20261206.json)
+
+Der Wegfall doppelter Geometrieauswertungen senkte ihre Zahl im
+481-Schritte-Fall von 73.759 auf 27.383. Dazu kommt die einmalige Aufbereitung
+der Druck- und Log-Geschwindigkeitskoeffizienten. Über drei Vorher-nachher-
+Läufe mit zusammen 897 Schritten waren die fortgeschriebenen Zustandsprüfsummen
+und ausgegebenen Werte exakt gleich. Die anschließende MATLAB-Wandzeit sank
+gegenüber dem bisherigen `hybrid_c_pool`-Median von 10,343 auf 9,671 s.
+[Optimierte MATLAB-Messung](../../references/rf2-reconstruction/r1-fixed-hub-benchmark-reuse-20261206.json),
+[Zustands- und Aufrufvergleich](../../references/rf2-reconstruction/r1-contact-preparation-reuse-20261206.json)
+
+Die separate C-Wärmekern-Messreihe lieferte exakt dieselben mittleren
+Kräfte und Momente wie `hybrid_c_pool`. Der Median von 12,146 s wurde bei
+zwei parallelen Quell-QSA-Läufen gemessen.
+[Messung mit zusätzlichem C-Wärmekern](../../references/rf2-reconstruction/r1-fixed-hub-benchmark-thermal-20261206.json)
 
 MATLAB startet pro Aufruf einen Python-Prozess und speichert den kompletten
 Verlauf. tTool schreibt aggregierte Ergebnisse aus einem bereits gestarteten
@@ -115,6 +132,14 @@ misst Wandzeit inklusive Start und Ausgabe. Die abweichenden Schrittzahlen
 im Grundfall und Axialmoment zeigen, dass die beiden Strukturabläufe
 verschiedene Konvergenzpfade genommen haben.
 [Sport225-Messdaten](../../references/rf2-reconstruction/sport225-structure-native-comparison-20261206.json)
+
+Die residenten C-Solver des Mehrpunktmodus berechneten dieselben fünf
+Quelltests in **148,71 s** ab MATLAB. Alle Beobachtungen und die Prüfsumme
+des Endzustands waren identisch zum bisherigen 403,52-s-Lauf. Die
+Wiederaufnahme am nächsten Betriebspunkt konvergierte nach weiteren
+23.000 Schritten und reproduzierte dessen Ergebnis aus dem fortlaufenden
+Rasterlauf. Der native Wert von 41,68 s erfasst die internen Solverphasen.
+[Mehrpunktmessung](../../references/rf2-reconstruction/sport225-grid-structure-resident-20261206.md)
 
 tTool beendete darüber hinaus alle 115 automatischen Tests und schrieb
 elf Patch-Tabellen mit gültigen Prüfsummen. Der letzte Protokolleintrag

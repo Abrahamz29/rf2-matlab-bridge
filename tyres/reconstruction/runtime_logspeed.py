@@ -19,13 +19,24 @@ def f32(value):
     except OverflowError:raise ValueError('Float32 overflow outside admitted log-speed domain') from None
 
 
+class PreparedLogSpeedTable(tuple):
+    """Immutable, verified float32 coefficients for the sixteen cubics."""
+    __slots__ = ()
+
+    def __new__(cls, values):
+        table = tuple(values)
+        if len(table) != 64 or not all(math.isfinite(v) and f32(v) == v for v in table):
+            raise ValueError('64 exact finite float32 coefficients required')
+        return super().__new__(cls, table)
+
+
 def load_native_table(path=None):
     path=Path(path) if path is not None else Path(__file__).resolve().parents[2]/'references/rf2-reconstruction/runtime-logspeed-table.json'
     data=json.loads(path.read_text());words=tuple(int(word,16) for word in data['float32_words'])
     if len(words)!=64:raise ValueError('Native table requires64 float32 words')
     raw=struct.pack('<64I',*words)
     if hashlib.sha256(raw).hexdigest()!=TABLE_SHA256:raise ValueError('Native log-speed table identity mismatch')
-    return tuple(struct.unpack('<64f',raw))
+    return PreparedLogSpeedTable(struct.unpack('<64f',raw))
 
 
 @dataclass(frozen=True)
@@ -56,8 +67,10 @@ def log_speed_coordinate(velocity0,velocity1,*,contact_temperature,terrain_tempe
     """
     values=(velocity0,velocity1,contact_temperature,terrain_temperature,temperature_mix,reference_temperature,shift_numerator,shift_denominator)
     if not all(map(math.isfinite,values)):raise ValueError('Finite prepared inputs required')
-    table=load_native_table() if table is None else tuple(table)
-    if len(table)!=64 or not all(math.isfinite(v) and f32(v)==v for v in table):raise ValueError('64 exact finite float32 coefficients required')
+    if table is None:
+        table=load_native_table()
+    elif not isinstance(table,PreparedLogSpeedTable):
+        table=PreparedLogSpeedTable(table)
     squared=(velocity0*velocity0+1.1754943508222875e-38)+velocity1*velocity1
     quantized=f32(squared)
     if not math.isfinite(quantized) or quantized<=0:raise ValueError('Positive finite float32 speed-squared required')

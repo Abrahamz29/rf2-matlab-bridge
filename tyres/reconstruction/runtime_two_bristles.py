@@ -7,7 +7,8 @@ from .runtime_contact_removal import contact_removal_decision
 
 def replay_two_bristles(*,states,packed_states,active_index,dt,geometry_inputs,thermal_state,remaining_time_28,
                         wear_grip,thermal_enabled,wear_enabled,thermal_material,thermal_runtime,
-                        post_thermal_inputs,bristle_inputs,sector_prephase_applied,removal_prior_state1=None):
+                        post_thermal_inputs,bristle_inputs,sector_prephase_applied,removal_prior_state1=None,
+                        prepared_geometry=None):
     """Caller must establish no omitted sector98d510 update for this contact.
 
     ``sector_prephase_applied`` is an explicit evidence/admission flag, not a
@@ -18,7 +19,7 @@ def replay_two_bristles(*,states,packed_states,active_index,dt,geometry_inputs,t
         raise ValueError('Sector prephase must be applied or independently excluded for this contact')
     states=tuple(states)
     if len(states)!=2:raise ValueError('Two captured bristle states required')
-    geometry=prepare_contact_geometry(**geometry_inputs)
+    geometry=prepare_contact_geometry(**geometry_inputs) if prepared_geometry is None else prepared_geometry
     current=thermal_state;timer=remaining_time_28;grip=wear_grip;rows=[];final=[];removed=False
     totals=dict(normal_power_13d8=0.,damping_power_13e0=0.,sliding_power_13e8=0.,abrasion_rate_13f0=0.)
     for j,state in enumerate(states):

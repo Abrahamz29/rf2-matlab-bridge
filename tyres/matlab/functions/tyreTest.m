@@ -5,7 +5,8 @@ function [result, bericht] = tyreTest(model, programme, options)
 % model may alternatively be a struct with a sourceTgm field. A vector of
 % programme structs runs independent cases in one process, in input order.
 % options.pythonExecutable is an existing Python executable; otherwise the
-% executable configured through pyenv is used. backend defaults to
+% executable configured through pyenv is used. With nativeLibrary, backend
+% defaults to 'hybrid_c_pool'. Without the DLL it defaults to
 % 'python_reference'. The 'hybrid_c_bristle', 'hybrid_c_primitives',
 % 'hybrid_c_patch', 'hybrid_c_contact', 'hybrid_c_collision' and
 % 'hybrid_c_pool' backends as well as 'hybrid_c_thermal'
@@ -23,7 +24,8 @@ function [result, bericht] = tyreTest(model, programme, options)
 % 20 m/s, .325 m radius, .045 m UI deflection, .25 slip, 150000 Pa, 298.15 K.
 % Result includes contact forces and separate post-coupling hub reactions.
 % goal_load_n and free_rolling opt into experimental dynamic hub motion.
-% Only the pinned R1 TGM and dry flat ground at 2400 Hz are supported.
+% The admitted physics is the verified R1 TGM or a physically identical
+% re-encoding, on dry flat ground at 2400 Hz.
 % Outputs include native xyz force/torque histories and coupled state. This
 % interim implementation runs one Python process and supports C lookup,
 % ring, gas, contact load and bristle calculations.

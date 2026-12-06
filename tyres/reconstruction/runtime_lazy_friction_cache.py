@@ -14,7 +14,8 @@ from .runtime_contact_geometry import (prepare_contact_geometry,
 
 def replay_lazy_cache(runtime_contacts: dict, primitives: dict[int, dict], *,
                       material_base: int, default_rgba: int,
-                      permutation: tuple[int, ...], initial_allocation: bytes) -> dict:
+                      permutation: tuple[int, ...], initial_allocation: bytes,
+                      prepared_geometry_by_pool=None) -> dict:
     cache = runtime_contacts['friction_cache']
     capacity, count = cache['capacity'], cache['active_count']
     if (type(capacity) is not int or not 1 <= capacity <= 512 or
@@ -39,6 +40,8 @@ def replay_lazy_cache(runtime_contacts: dict, primitives: dict[int, dict], *,
             material_thickness_68=contact['material_thickness_68'],
             remaining_thickness_30=contact['remaining_thickness_30'])
         pool = contact['pool_index']
+        if prepared_geometry_by_pool is not None:
+            prepared_geometry_by_pool[pool] = geometry
         primitive = int(contact['primitive_pointer'], 16)
         stored = contact['cache_index_62']
         if (type(stored) is not int or not 0 <= stored < capacity or
