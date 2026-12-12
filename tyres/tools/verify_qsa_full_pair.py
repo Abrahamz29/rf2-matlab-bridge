@@ -602,8 +602,9 @@ def verify_build(path, report, model, conditions, library):
     if "shortPatchConfirmation" in cid:
         from tyres.tools.tyre_build_short_confirmation import SOURCE, encoder_identity, load_encoder
         short_encoder = load_encoder(library)
+        known_sources = (digest(patch.ROOT / SOURCE), *patch._BEFORE_TIMELINE[SOURCE])
         if (short_encoder is None or encoder_identity(short_encoder) != cid["shortPatchConfirmation"]
-                or cid["sources"].get(SOURCE) != digest(patch.ROOT / SOURCE)):
+                or cid["sources"].get(SOURCE) not in known_sources):
             raise ValueError("Short Patch archive requires its authenticated encoder and confirmation source")
     output = grid.render(CalculatedTgmEncoder(library, archived_source=model.source, short_encoder=short_encoder), cases)
     if (

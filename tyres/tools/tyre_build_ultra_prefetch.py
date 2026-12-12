@@ -13,9 +13,10 @@ import math
 import multiprocessing
 import os
 from pathlib import Path
-from time import monotonic
+from time import monotonic, monotonic_ns
 
 from tyres.tools import tyre_build_patch_equilibrium as eq
+from tyres.tools import tyre_build_timeline as trace
 from tyres.tools.tyre_build_patch_observation import TESTS_PER_CASE
 from tyres.reconstruction.qsa_patch_warm_start_v1 import positions_sha256
 
@@ -55,59 +56,76 @@ def _cases(session):
 
 
 def _solve_chain(session, case, seed, unloaded_hash, deadline, publish):
-    import numpy as np
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.linalg import splu
-    from tyres.tools.tyre_build_grid_patch_resident import PreparedContact
+    with trace.span("worker.solver_imports", case=case):
+        import numpy as np
+        from scipy.sparse import coo_matrix
+        from scipy.sparse.linalg import splu
+        from tyres.tools.tyre_build_grid_patch_resident import PreparedContact
 
     graph = graph_key = previous = latest = None
     for depth in range(TESTS_PER_CASE):
-        started = monotonic()
-        eq._check_deadline(deadline)
         ordinal = case*TESTS_PER_CASE+depth
-        prepared, settings, sweep = session._test_inputs(ordinal, session.source.base)
-        entry = PreparedContact(prepared, settings, sweep, prepared.state, session.source.history,
-                                {}, {}, prepared.plane_magnitudes, 0, 0, None)
-        stats = _statistics()
-        with ExitStack() as lifetime:
-            _, _, force = eq._bind_static(session, entry, np, stats,
-                                          min(started+20., deadline), lifetime)
-            c = force.config
-            if not any(c.loads[2:4]):
-                raise eq._Rejected("target has no prescribed tangential force")
-            incidence = np.ctypeslib.as_array(c.indices, shape=(8*c.cell_count,))
-            key = (c.S, c.L, c.N, force.radius, hashlib.sha256(incidence).digest())
-            if key != graph_key:
-                eq._MeshGraph.check_capacity(c.S, c.L, c.N)
-                eq._MeshGraph.verify_topology(np, c, incidence)
-                graph = eq._MeshGraph(np, *key[:4], force.deadline)
-                graph_key = key
-            if latest is None:
-                if eq._coefficient_digest(force, strip_tangential_load=True) != unloaded_hash:
-                    raise eq._Rejected("target unloaded equation differs from the accepted anchor")
-                stats["loadContinuation"] = {}
-                x, _, _ = eq._continue_tangential_load(force, graph, coo_matrix, splu, seed, stats)
-            else:
-                force.start = latest if previous is None else 2.*latest-previous
-                x, _, _ = eq._equilibrate(force, graph, coo_matrix, splu)
-            f = force(x)
-            if eq._merit(np, f) > c.threshold:
-                raise eq._Rejected("worker candidate failed the fresh full-load residual")
-            digest = eq._coefficient_digest(force)
-            publish(depth, x, digest, stats["forceCalls"], stats["factorizations"], monotonic()-started)
-            previous, latest = latest, x
+        with trace.test(ordinal, case, depth):
+            if depth:
+                trace.mark("candidate.release")
+            with trace.span("background.candidate", process_cpu=True):
+                started = monotonic()
+                eq._check_deadline(deadline)
+                prepared, settings, sweep = session._test_inputs(ordinal, session.source.base)
+                entry = PreparedContact(prepared, settings, sweep, prepared.state, session.source.history,
+                                        {}, {}, prepared.plane_magnitudes, 0, 0, None)
+                stats = _statistics()
+                with ExitStack() as lifetime:
+                    _, _, force = eq._bind_static(session, entry, np, stats,
+                                                  min(started+20., deadline), lifetime)
+                    c = force.config
+                    if not any(c.loads[2:4]):
+                        raise eq._Rejected("target has no prescribed tangential force")
+                    incidence = np.ctypeslib.as_array(c.indices, shape=(8*c.cell_count,))
+                    key = (c.S, c.L, c.N, force.radius, hashlib.sha256(incidence).digest())
+                    if key != graph_key:
+                        eq._MeshGraph.check_capacity(c.S, c.L, c.N)
+                        eq._MeshGraph.verify_topology(np, c, incidence)
+                        graph = eq._MeshGraph(np, *key[:4], force.deadline)
+                        graph_key = key
+                    if latest is None:
+                        if eq._coefficient_digest(force, strip_tangential_load=True) != unloaded_hash:
+                            raise eq._Rejected("target unloaded equation differs from the accepted anchor")
+                        stats["loadContinuation"] = {}
+                        x, _, _ = eq._continue_tangential_load(force, graph, coo_matrix, splu, seed, stats)
+                    else:
+                        force.start = latest if previous is None else 2.*latest-previous
+                        x, _, _ = eq._equilibrate(force, graph, coo_matrix, splu)
+                    f = force(x)
+                    if eq._merit(np, f) > c.threshold:
+                        raise eq._Rejected("worker candidate failed the fresh full-load residual")
+                    digest = eq._coefficient_digest(force)
+                    publish(depth, x, digest, stats["forceCalls"], stats["factorizations"], monotonic()-started)
+                    previous, latest = latest, x
+            trace.resources()
+        trace.flush()
 
 
 def _worker(structure, library, source_id, cases_slots, seed_bytes, unloaded_hash,
-            shared, nodes, deadline, output, short_confirmation):
+            shared, nodes, deadline, output, short_confirmation, trace_path):
+    with trace.capture(trace_path, "background"):
+        _run_worker(structure, library, source_id, cases_slots, seed_bytes, unloaded_hash,
+                    shared, nodes, deadline, output, short_confirmation)
+
+
+def _run_worker(structure, library, source_id, cases_slots, seed_bytes, unloaded_hash,
+                shared, nodes, deadline, output, short_confirmation):
     # Set before numerical imports in this spawned worker, never in the caller.
     for name in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS"):
         os.environ[name] = "1"
     try:
-        import numpy as np
-        from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
-        with ResidentGridPatch(structure, library, workers=1, start_policy="equilibrium",
-                               short_patch_confirmation=short_confirmation) as session:
+        with trace.span("worker.imports"):
+            import numpy as np
+            from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
+        with trace.span("worker.resident_session"):
+            resident = ResidentGridPatch(structure, library, workers=1, start_policy="equilibrium",
+                                         short_patch_confirmation=short_confirmation)
+        with resident as session:
             if _source_id(session) != source_id:
                 raise ValueError("worker admission differs from the foreground source")
             seed = np.frombuffer(seed_bytes, dtype="<f8")
@@ -120,6 +138,7 @@ def _worker(structure, library, source_id, cases_slots, seed_bytes, unloaded_has
                     # This row has exactly one writer and is never touched again
                     # after sending its completion notice over the private pipe.
                     rows[slot*TESTS_PER_CASE+depth] = x
+                    trace.mark("candidate.ready", force_calls=calls, factorizations=factors)
                     output.send(("ready", case*TESTS_PER_CASE+depth, digest, calls, factors, seconds))
 
                 try:
@@ -219,14 +238,17 @@ class UltraPatchPrefetch:
         self.started = True
         self.session.set_workers(self.workers-processes)
         source_id = _source_id(self.session)
+        for case in cases:
+            trace.mark("candidate.release", ordinal=case*TESTS_PER_CASE, case=case, depth=0)
         for lane in range(processes):
             pipe, output = ctx.Pipe(duplex=False)
             process = ctx.Process(target=_worker, daemon=True,
                 args=(self.structure, self.library, source_id, groups[lane::processes],
                       seed_bytes, unloaded_hash, self.shared, self.nodes, self.deadline, output,
-                      "shortPatchConfirmation" in self.session.source.identity))
+                      "shortPatchConfirmation" in self.session.source.identity, trace.directory()))
             try:
-                process.start()
+                with trace.span("worker.spawn", lane=lane):
+                    process.start()
             except BaseException:
                 pipe.close()
                 process.close()
@@ -245,6 +267,9 @@ class UltraPatchPrefetch:
                     msg = pipe.recv()
                     if msg[0] == "ready":
                         _, ordinal, digest, calls, factors, _ = msg
+                        case, depth = divmod(ordinal, TESTS_PER_CASE)
+                        trace.mark("candidate.collected", ordinal=ordinal, case=case, depth=depth,
+                                   worker_pid=process.pid)
                         self.ready[ordinal] = digest
                         self.counts["readyTests"] += 1
                         self.counts["workerForceCalls"] += calls
@@ -261,6 +286,7 @@ class UltraPatchPrefetch:
             active = sum(process.is_alive() for process, _ in self.tasks)
             if self.session.workers != self.workers-active:
                 self.session.set_workers(self.workers-active)
+            trace.resources(foreground_workers=self.session.workers, background_workers=active)
 
     def remember_terminal(self, session, path, report, report_sha):
         self.original.remember_terminal(session, path, report, report_sha)
@@ -304,6 +330,9 @@ class UltraPatchPrefetch:
         started = monotonic()
         ordinal = entry.provenance["ordinal"]
         case, depth = divmod(ordinal, TESTS_PER_CASE)
+        tracked = case in self.slots
+        if tracked:
+            trace.mark("candidate.request")
         if self.tasks:
             self._collect()
         digest = self.ready.pop(ordinal, None)
@@ -311,9 +340,13 @@ class UltraPatchPrefetch:
                 or self.tip != (ordinal-1, entry.provenance["previous"]) or entry.steps
                 or entry.resumed_manifest_sha256 is not None or max_steps < 100
                 or max_seconds <= 0 or monotonic() >= self.deadline):
-            if case in self.slots:
+            if tracked:
                 self.counts["unavailableTests"] += 1
+                reason = "unavailable_at_request" if digest is None else "ineligible_foreground"
+                with trace.span("candidate.fallback", process_cpu=True, reason=reason):
+                    return self._ordinary(session, entry, max_seconds, max_steps)
             return self._ordinary(session, entry, max_seconds, max_steps)
+        trace.mark("candidate.retrieve")
         diag = _statistics()
         try:
             import numpy as np
@@ -350,12 +383,14 @@ class UltraPatchPrefetch:
             diag.update(selected="equilibrium", candidateBasis="prefetched_independent_static",
                         reason="native C trial converged", elapsedSeconds=monotonic()-started)
             self.counts["acceptedTests"] += 1
+            trace.mark("candidate.accept", native_steps=diag["pilotSteps"])
             return eq.EquilibriumAttempt(proposal, progress, diag)
         except _OPTIONAL_FAILURES as error:
             self.counts["rejectedTests"] += 1
             spent = monotonic()-started
-            result = self._ordinary(session, entry, max(0., min(max_seconds-spent, self.deadline-monotonic())),
-                                    max(0, max_steps-diag["pilotSteps"]))
+            with trace.span("candidate.fallback", process_cpu=True, reason=str(error)):
+                result = self._ordinary(session, entry, max(0., min(max_seconds-spent, self.deadline-monotonic())),
+                                        max(0, max_steps-diag["pilotSteps"]))
             result.diagnostics.update(prefetchRejection=str(error), prefetchRejectedSeconds=spent)
             result.diagnostics["pilotSteps"] += diag["pilotSteps"]
             result.diagnostics["forceCalls"] += diag["forceCalls"]

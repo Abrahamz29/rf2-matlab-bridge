@@ -3,6 +3,7 @@ import ctypes as ct
 import math
 import sys
 
+from tyres.tools import tyre_build_timeline as trace
 from tyres.tools.tyre_build_native_sidecar import load_sidecar
 
 
@@ -71,28 +72,31 @@ def advance(trial, session, entry, force, diag, basis):
     expected_anchor = entry.provenance["ordinal"] % 10 if basis == "cross_condition_inverse" else 0
     if (type(anchor_ordinal) is not int or anchor_ordinal != expected_anchor or not _digest(anchor_sha)
             or not _digest(evidence["staticCoefficientsSha256"]) or not _number(evidence["initialResidualN"], 0., threshold)):
-        return trial.advance(100).completion, None
+        with trace.span("native.C100"):
+            return trial.advance(100).completion, None
     for boundary in (20, 40):
-        for _ in range(4):
-            trial.advance(5)
-            view = trial.view
-            if (view.status[0] != trial.steps or view.status[2]
-                    or int(view.history[0]) != ((entry.history.counter + trial.steps) & 0xffffffff)):
-                raise ValueError("Unexpected short-test native boundary or history counter")
-            metric = io.completion(ct.string_at(view.forces, 24 * count), total_mass, count)
-            if metric.threshold != threshold:
-                raise ValueError("Native and independent Patch force thresholds differ")
-            samples.append(dict(step=trial.steps, residualN=metric.combined_error, ramp=view.control[0]))
-        if _stable(samples[-4:], threshold):
-            # The static workspace owns separate writable force and rotation buffers.
-            point = force.np.ctypeslib.as_array(view.positions, shape=(3 * count,)).copy()
-            refreshed = io.completion(force(point).tobytes(order="C"), total_mass, count)
-            checks.append(dict(step=boundary, refreshedResidualN=refreshed.combined_error))
-            if refreshed.complete:
-                evidence["acceptedSteps"] = trial.steps
-                return metric, evidence
+        with trace.span(f"native.C{boundary}"):
+            for _ in range(4):
+                trial.advance(5)
+                view = trial.view
+                if (view.status[0] != trial.steps or view.status[2]
+                        or int(view.history[0]) != ((entry.history.counter + trial.steps) & 0xffffffff)):
+                    raise ValueError("Unexpected short-test native boundary or history counter")
+                metric = io.completion(ct.string_at(view.forces, 24 * count), total_mass, count)
+                if metric.threshold != threshold:
+                    raise ValueError("Native and independent Patch force thresholds differ")
+                samples.append(dict(step=trial.steps, residualN=metric.combined_error, ramp=view.control[0]))
+            if _stable(samples[-4:], threshold):
+                # The static workspace owns separate writable force and rotation buffers.
+                point = force.np.ctypeslib.as_array(view.positions, shape=(3 * count,)).copy()
+                refreshed = io.completion(force(point).tobytes(order="C"), total_mass, count)
+                checks.append(dict(step=boundary, refreshedResidualN=refreshed.combined_error))
+                if refreshed.complete:
+                    evidence["acceptedSteps"] = trial.steps
+                    return metric, evidence
     evidence["fallbackTo100"] = True
-    return trial.advance(100 - trial.steps).completion, evidence
+    with trace.span("native.C100", continued_from=trial.steps):
+        return trial.advance(100 - trial.steps).completion, evidence
 
 
 def validate_short_report(report):

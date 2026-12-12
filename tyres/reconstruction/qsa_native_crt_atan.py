@@ -9,10 +9,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 import math
+import os
 from pathlib import Path
 import struct
 
 EXE_SHA256 = "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460"
+# The capture in references/rf2-reconstruction/modmode-runtime-capture.json
+# replaces .text only. Both lookup tables belong to the unchanged .rdata.
+_ANALYSIS_PE_SHA256 = "f691415989272ff52276cfda631dd4cb81d723d6a6d6c3abac9768f8c95f55fa"
+_TABLE_BYTES_SHA256 = "bd7c7b7c75c022bf3f432ece973c525c780ec62b57fe583713b7adcdbf7cc674"
 IMAGE_BASE = 0x140000000
 TABLE_HIGH_VA = 0x140eef8c0
 TABLE_LOW_VA = 0x140ef0050
@@ -44,16 +49,34 @@ def _va_to_offset(data: bytes, va: int) -> int:
 
 def load_atan_table(pe_path: Path) -> AtanTable:
     data = Path(pe_path).read_bytes()
-    sha = hashlib.sha256(data).hexdigest()
-    if sha != EXE_SHA256:
+    if hashlib.sha256(data).hexdigest() != EXE_SHA256:
         raise ValueError("Installed ModMode PE hash differs from measured build")
+    return _decode_atan_table(data)
+
+
+def load_patch_atan_table(pe_path: Path) -> AtanTable:
+    """Use the verified installed PE or an explicitly selected read-only archive."""
+    archive = os.environ.get("RF2_QSA_ATAN_ARCHIVE")
+    if not archive:
+        return load_atan_table(pe_path)
+    data = Path(archive).read_bytes()
+    if hashlib.sha256(data).hexdigest() != _ANALYSIS_PE_SHA256:
+        raise ValueError("Archived ModMode PE hash differs from the verified capture")
+    return _decode_atan_table(data, archived=True)
+
+
+def _decode_atan_table(data: bytes, *, archived=False) -> AtanTable:
     starts = (_va_to_offset(data, TABLE_HIGH_VA), _va_to_offset(data, TABLE_LOW_VA))
+    if archived:
+        tables = b"".join(data[start:start+8*TABLE_COUNT] for start in starts)
+        if hashlib.sha256(tables).hexdigest() != _TABLE_BYTES_SHA256:
+            raise ValueError("Archived CRT atan table digest differs")
     high, low = (struct.unpack_from(f"<{TABLE_COUNT}d", data, start) for start in starts)
     if not (high[0] == 0.06241878867149353 and
             high[-1] == 0.785398006439209 and
             all(math.isfinite(v) for v in (*high, *low))):
         raise ValueError("CRT atan table shape differs")
-    return AtanTable(high, low, sha)
+    return AtanTable(high, low, EXE_SHA256)
 
 
 def _truncate_low_27_bits(value: float) -> float:

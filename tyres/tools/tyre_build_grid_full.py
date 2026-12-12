@@ -6,11 +6,12 @@ from pathlib import Path
 from time import monotonic, sleep
 
 from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS
+from tyres.tools import tyre_build_timeline as trace
 from tyres.tools.tyre_build_backend import admit_source_model, sha
 from tyres.tools.tyre_build_cli import live_grid_progress, write_report
 from tyres.tools.tyre_build_full import _read_reference, _reference
 from tyres.tools.tyre_build_grid import source_grid, run_grid
-from tyres.tools.tyre_build_grid_patch import STEPS_PER_TEST, TOTAL, export_grid_patch, run_grid_patch
+from tyres.tools.tyre_build_grid_patch import STEPS_PER_TEST, TESTS_PER_CASE, TOTAL, export_grid_patch, run_grid_patch
 from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
 
 
@@ -215,9 +216,10 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
         if structure and structure.get("checkpointDirectory"):
             options["resumeCheckpoint"] = structure["checkpointDirectory"]
         path = job / "structure.json"
-        structure = run_grid(options, checkpoint_dir=job / "structure.checkpoint",
-            progress=lambda report: notify_progress(path, report), accelerator=accelerator,
-            source_preparation=source_preparation)
+        with trace.span("structure", process_cpu=True, workers=structure_workers):
+            structure = run_grid(options, checkpoint_dir=job / "structure.checkpoint",
+                progress=lambda report: notify_progress(path, report), accelerator=accelerator,
+                source_preparation=source_preparation)
         structure_invocation_steps = structure["invocationSteps"]
         write_report(path, structure)
         structure_ref = _reference(path)
@@ -235,9 +237,10 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
     if completed < TOTAL and time_left() >= 1:
         patch_start = monotonic()
         with ExitStack() as stack:
-            session = stack.enter_context(ResidentGridPatch(structure_ref["path"], native_library,
-                                             workers=workers, start_policy=patch_policy,
-                                             short_patch_confirmation=short_requested and ultra_equilibrium))
+            with trace.span("patch.resident_session", process_cpu=True):
+                session = stack.enter_context(ResidentGridPatch(structure_ref["path"], native_library,
+                                                 workers=workers, start_policy=patch_policy,
+                                                 short_patch_confirmation=short_requested and ultra_equilibrium))
             if short_requested:
                 short_effective = "shortPatchConfirmation" in session.source.identity
                 short_reason = "" if short_effective else "short_confirmation_backend_unavailable"
@@ -269,10 +272,15 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
                         break
                     if scheduling is not None:
                         session.set_workers(scheduling.foreground_workers())
-                    patch = run_grid_patch(structural_result=structure_ref["path"], out=run_path,
-                        library=native_library, previous_report=complete_path, resume=partial_path,
-                        max_steps=STEPS_PER_TEST, max_seconds=max(1., min(7200., time_left())), session=session,
-                        checkpoint_writer=checkpoint_writer)
+                    case, depth = divmod(completed, TESTS_PER_CASE)
+                    with trace.test(completed, case, depth):
+                        trace.mark("patch.release")
+                        with trace.span("patch.test", process_cpu=True):
+                            patch = run_grid_patch(structural_result=structure_ref["path"], out=run_path,
+                                library=native_library, previous_report=complete_path, resume=partial_path,
+                                max_steps=STEPS_PER_TEST, max_seconds=max(1., min(7200., time_left())), session=session,
+                                checkpoint_writer=checkpoint_writer)
+                        trace.mark("patch.retrieve", status=patch["status"], native_steps=patch["invocationSteps"])
                 path = run_path / "result.json"
                 if patch["ordinal"] != completed:
                     raise ValueError("Patch solver returned an unexpected ordinal")
@@ -305,7 +313,10 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
                 if patch["status"] == "patch_test_unconverged":
                     unconverged = True
                     break
-                notify_progress(job / "full.json", result("patch_partial"))
+                with trace.span("patch.live_progress", ordinal=patch["ordinal"]):
+                    notify_progress(job / "full.json", result("patch_partial"))
+                trace.resources()
+                trace.flush()
                 segment += 1
     if unconverged:
         return result("patch_unconverged")

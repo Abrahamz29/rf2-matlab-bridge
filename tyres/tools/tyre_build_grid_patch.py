@@ -26,14 +26,14 @@ from tyres.reconstruction.qsa_fast_backend import FastQsaBackend
 from tyres.reconstruction.qsa_multipoint import (
     AXES, PLANE_NORMAL, CompletedPatchCase, MultipointQsaGrid, point_from_completed_tests,
 )
-from tyres.reconstruction.qsa_native_crt_atan import load_atan_table
+from tyres.reconstruction.qsa_native_crt_atan import load_patch_atan_table
 from tyres.reconstruction.qsa_native_crt_atan_small import atan2_observed
 from tyres.reconstruction.qsa_patch_case_producer import SolvedPatchTest
 from tyres.reconstruction.qsa_patch_resident import PatchWorkspaceLibrary
 from tyres.reconstruction.qsa_patch_source_setup import prepare_patch_source_test
 from tyres.reconstruction.qsa_patch_source_setup_v2 import prepare_fixed_force_patch_source_test
 from tyres.reconstruction.qsa_patch_warm_start_v1 import PatchPositionCache, positions_sha256, select_patch_start_positions
-from tyres.tools import tyre_build_grid
+from tyres.tools import tyre_build_grid, tyre_build_timeline as trace
 from tyres.tools.patch_contact_checkpoint_v6 import load, save
 from tyres.tools.tyre_build_backend import NATIVE, sha, source_controls, vectors_sha
 from tyres.tools.tyre_build_checkpoint import settings_digest
@@ -42,6 +42,7 @@ from tyres.tools.tyre_build_patch_observation import PATCH_CASES, PE, PE_SHA, TE
 from tyres.tools.tyre_build_patch_terminal import ConfirmedState, FastPatchIO
 
 
+sha = trace.traced("files.hash")(sha)
 TOTAL = PATCH_CASES * TESTS_PER_CASE
 STEPS_PER_TEST = 60000
 KIND = "qsa_grid_patch"
@@ -334,6 +335,7 @@ class GridSource:
     preparation: object = None
 
 
+@trace.traced("source.admission", process_cpu=True)
 def admit_structure(structural_result, library, *, start_policy="reference", short_patch_confirmation=False):
     if type(short_patch_confirmation) is not bool or (short_patch_confirmation and start_policy != "equilibrium"):
         raise ValueError("Short Patch confirmation requires the Ultra-Fast equilibrium policy")
@@ -404,7 +406,7 @@ def admit_structure(structural_result, library, *, start_policy="reference", sho
             tuple(condition[key] for key in tyre_build_grid.CONDITION_KEYS),
             rows, tuple(row["steps"] for row in rows)))
     grid = MultipointQsaGrid(model, points)
-    angles = load_atan_table(PE)
+    angles = load_patch_atan_table(PE)
     if angles.pe_sha256 != PE_SHA:
         raise ValueError("The verified atan table executable is required for Patch observations")
     files = ("tyres/tools/tyre_build_grid_patch.py", _RESIDENT_SOURCE,
@@ -468,6 +470,28 @@ def admit_structure(structural_result, library, *, start_policy="reference", sho
     return GridSource(grid, workspace, base, AdaptiveHistory(**controls["adaptiveHistory"]), identity, angles, preparation)
 
 
+# Exact release writer bytes on the two supported checkout newline conventions.
+_BEFORE_TIMELINE = {
+    "tyres/tools/tyre_build_grid_patch.py": (
+        "1525b787a0f67c6d5667621413aa47ed6e3cb4f2cbc731c3844d650d07829866",
+        "041e54799ab803955c4f4ff9a2f89d4d6aafba9294a778cb51138defb764e73d"),
+    _EQUILIBRIUM_SOURCE: (
+        "d87db8a77b17010eac377585742f6a16ba9c2dcf38316d2ea4405c0485964044",
+        "5d91454a6af1a0b2ba1e17d4d1fb012a660ff3f8a0c00429d9c8c0268e81ee85"),
+    _STATIC_PREFETCH_SOURCE: (
+        "a59cb0f014c22af86a7f3aa79722577e4852eb0371292d4308b9b040f8e400e8",
+        "377560e53c38914939e9b8855186ed5e46a7ce17f0dd27fccd78220be202cf89"),
+    _TANGENT_SOURCE: (
+        "d6b7b0c9cd214bfd66000939c65272d66c7cadabffa2a16cb7e5714edb0089ae",
+        "17c3cee6fafdfd41310c483dc47039438eae2bd8bc6f539354e0754ab25ee7f1"),
+    "tyres/tools/tyre_build_ultra_cli.py": (
+        "e715785ef95b5b014384adef0f2f942c0893ac3c07d73cf87f1fcece63513f73",
+        "537255fb1f2a2c93c0ab818274fa741b043ec09439f20cc428cd6878f6822b0a"),
+    "tyres/tools/tyre_build_short_confirmation.py": (
+        "b396b363c37c36f7676eb70f1000a698da51bd14996fef5379454b8c57f03a34",
+        "59e2bad6ed956067d5a300b961a329fbf6af29d94221958b155f94fae5cca758"),
+}
+
 # Complete writer inventories (LF and CRLF) immediately before the optional C20/C40 policy.
 _BEFORE_SHORT_CONFIRMATION = (
     {
@@ -494,7 +518,20 @@ _BEFORE_SHORT_CONFIRMATION = (
 def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     if identity == expected:
         return True
-    if not isinstance(identity, dict) or "shortPatchConfirmation" in identity or "shortPatchConfirmation" in expected:
+    if not isinstance(identity, dict):
+        return False
+    sources = identity.get("sources")
+    if isinstance(sources, dict):
+        release_sources = dict(expected["sources"])
+        for path, hashes in _BEFORE_TIMELINE.items():
+            if path in release_sources:
+                # Unknown values still have to match the current writer exactly.
+                value = sources.get(path)
+                if isinstance(value, str) and value in hashes:
+                    release_sources[path] = value
+        if identity == dict(expected, sources=release_sources):
+            return True
+    if "shortPatchConfirmation" in identity or "shortPatchConfirmation" in expected:
         return False
     if _matches_previous_grid(identity, expected, archived_equilibrium_export=archived_equilibrium_export):
         return True
@@ -720,6 +757,7 @@ def _checkpoint_state_file(folder, manifest):
     return folder / name
 
 
+@trace.traced("patch.authenticate")
 def _read_test(path, source, *, terminal, archived_equilibrium_export=False):
     path = Path(path).resolve(strict=True)
     report = _read(path)
@@ -901,41 +939,45 @@ def _run_resident_patch(session, out, previous_report, resume, max_steps, max_se
     out = Path(out).resolve()
     if out.exists():
         raise FileExistsError(out)
-    admitted = session.prepare(previous_report=previous_report, resume=resume)
+    with trace.span("patch.prepare"):
+        admitted = session.prepare(previous_report=previous_report, resume=resume)
     provenance = admitted.provenance
     position_selection = admitted.position_proof
     solver_start = monotonic()
-    progress = None
-    diagnostics = None
-    trial_seconds = 0.
-    reference_budget = max_seconds
-    if (session.equilibrium is not None and not admitted.steps
-            and max_steps >= 100 and max_seconds > 2.):
-        attempt = session.equilibrium.try_candidate(session, admitted,
-            max_seconds=max_seconds - 1., max_steps=max_steps)
-        diagnostics = attempt.diagnostics
-        trial_seconds = monotonic() - solver_start
-        reference_budget = max(1., max_seconds - trial_seconds)
-        if attempt.progress is not None:
-            progress = attempt.progress
-            seed_digest = positions_sha256(attempt.bundle.positions)
-            if progress.steps in (20, 40):
-                provenance = dict(provenance, shortGateEvidence=diagnostics["shortGate"])
-            provenance = dict(provenance, positionBranch="certified_patch_equilibrium",
-                              selectedPositionsSha256=seed_digest)
-            position_selection = dict(position_selection, branch="certified_patch_equilibrium",
-                                      selected_sha256=seed_digest)
-    accepted_candidate = progress is not None
-    if progress is None:
-        session.open_test(admitted)
-        solver_start = monotonic() - trial_seconds
-        try:
-            progress = session.advance(max_steps=max_steps, max_seconds=reference_budget, for_publication=True)
-            total_getters = session.total_getter_calls
-        finally:
-            session.close_test()
-    else:
-        total_getters = progress.getter_calls
+    with trace.span("patch.solver", process_cpu=True, workers=session.workers):
+        progress = None
+        diagnostics = None
+        trial_seconds = 0.
+        reference_budget = max_seconds
+        if (session.equilibrium is not None and not admitted.steps
+                and max_steps >= 100 and max_seconds > 2.):
+            attempt = session.equilibrium.try_candidate(session, admitted,
+                max_seconds=max_seconds - 1., max_steps=max_steps)
+            diagnostics = attempt.diagnostics
+            trial_seconds = monotonic() - solver_start
+            reference_budget = max(1., max_seconds - trial_seconds)
+            if attempt.progress is not None:
+                progress = attempt.progress
+                seed_digest = positions_sha256(attempt.bundle.positions)
+                if progress.steps in (20, 40):
+                    provenance = dict(provenance, shortGateEvidence=diagnostics["shortGate"])
+                provenance = dict(provenance, positionBranch="certified_patch_equilibrium",
+                                  selectedPositionsSha256=seed_digest)
+                position_selection = dict(position_selection, branch="certified_patch_equilibrium",
+                                          selected_sha256=seed_digest)
+        accepted_candidate = progress is not None
+        if progress is None:
+            with trace.span("native.fallback_binding"):
+                session.open_test(admitted)
+            solver_start = monotonic() - trial_seconds
+            try:
+                with trace.span("native.regular_solver"):
+                    progress = session.advance(max_steps=max_steps, max_seconds=reference_budget, for_publication=True)
+                total_getters = session.total_getter_calls
+            finally:
+                session.close_test()
+        else:
+            total_getters = progress.getter_calls
     solver_seconds = monotonic() - solver_start
     return _publish_progress(session, out, admitted, progress, total_getters=total_getters,
         setup_seconds=solver_start - started, solver_seconds=solver_seconds, provenance=provenance,
@@ -970,6 +1012,7 @@ def publish_resident_patch_progress(session, out, admitted, progress, *, total_g
         position_selection=admitted.position_proof, diagnostics=None, accepted_candidate=False)
 
 
+@trace.traced("patch.observation_write")
 def _write_observation(path, ordinal, manifest_sha, record, completion, *, confirmed_ultra):
     payload = dict(ordinal=ordinal, checkpointManifestSha256=manifest_sha)
     if (not confirmed_ultra or sys.implementation.name != "cpython" or sys.version_info < (3, 14)
@@ -1018,10 +1061,12 @@ def _publish_progress(session, out, admitted, progress, *, total_getters, setup_
             from tyres.tools.tyre_build_patch_binary_state import fits, save as save_binary
             if isinstance(progress.state, ConfirmedState) and fits(progress.state):
                 checkpoint_write = save_binary
-        receipt = _publish_completed(folder, progress, provenance, fast_io=fast_io,
-                                     checkpoint_write=checkpoint_write)
+        with trace.span("patch.checkpoint"):
+            receipt = _publish_completed(folder, progress, provenance, fast_io=fast_io,
+                                         checkpoint_write=checkpoint_write)
     else:
-        save(folder, progress, provenance=provenance)
+        with trace.span("patch.checkpoint"):
+            save(folder, progress, provenance=provenance)
     report = dict(kind=KIND, schemaVersion=1, sourceOnly=True, nativeSolvedInputUsed=False,
         ordinal=ordinal, case=case, test=test, complete=complete, stopped=progress.stopped,
         status="patch_test_complete" if complete else (
@@ -1044,13 +1089,14 @@ def _publish_progress(session, out, admitted, progress, *, total_getters, setup_
         report["nativeWorkSteps"] = pilot_steps + (0 if accepted_candidate else report["invocationSteps"])
     observation_start = monotonic()
     if complete:
-        angles = session.source.angles or load_atan_table(PE)
+        angles = session.source.angles or load_patch_atan_table(PE)
         actual = progress.state
-        record, completion = observe(session.source.grid.model, prepared, settings, sweep,
-            dict(positions=actual.positions, masses=actual.masses, patch_force=actual.patch_force,
-                 plane_offset=actual.plane_offset, target_x=settings["target_x"], target_z=settings["target_z"]),
-            dict(contact=progress.contact), report, atan2_fn=lambda y, x: atan2_observed(y, x, angles),
-            summary_fn=fast_io.summary if fast_io is not None else None)
+        with trace.span("patch.observation"):
+            record, completion = observe(session.source.grid.model, prepared, settings, sweep,
+                dict(positions=actual.positions, masses=actual.masses, patch_force=actual.patch_force,
+                     plane_offset=actual.plane_offset, target_x=settings["target_x"], target_z=settings["target_z"]),
+                dict(contact=progress.contact), report, atan2_fn=lambda y, x: atan2_observed(y, x, angles),
+                summary_fn=fast_io.summary if fast_io is not None else None)
         observed = out / "observation.json"
         report["observationSha256"] = _write_observation(observed, ordinal,
             report["checkpointManifestSha256"], record, completion,
@@ -1061,12 +1107,15 @@ def _publish_progress(session, out, admitted, progress, *, total_getters, setup_
     report["timing"] = dict(setupSeconds=setup_seconds, solverSeconds=solver_seconds,
         checkpointSeconds=observation_start - checkpoint_start, observationSeconds=finished - observation_start)
     path = out / "result.json"
-    report_sha = write_report(path, report, return_sha256=complete)
+    with trace.span("patch.report"):
+        report_sha = write_report(path, report, return_sha256=complete)
     if complete:
-        session.remember_published(receipt, path, report, report_sha)
+        with trace.span("patch.publication", process_cpu=True):
+            session.remember_published(receipt, path, report, report_sha)
     return report
 
 
+@trace.traced("patch.export", process_cpu=True)
 def export_grid_patch(*, structural_result, latest, out, library, start_policy="reference"):
     """Assemble LookupV2/PatchV1 only after all 110 checkpoints converge."""
     # The tip identifies the archived encoder. Admission rechecks its actual sources and hashes.
@@ -1106,11 +1155,13 @@ def export_grid_patch(*, structural_result, latest, out, library, start_policy="
         cases.append(CompletedPatchCase(case, tuple(r[0] for r in subset), tuple(r[1] for r in subset)))
     encoder = CalculatedTgmEncoder(library, archived_source=source.grid.model.source,
                                   short_encoder=getattr(source.workspace, "short_encoder", None))
-    result = source.grid.render(encoder, cases)
+    with trace.span("patch.render"):
+        result = source.grid.render(encoder, cases)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=False)
-    (out / "calculated.tgm").write_bytes(result.tgm)
-    (out / "runtime52.f32le").write_bytes(result.runtime52_f32le)
+    with trace.span("patch.export_files"):
+        (out / "calculated.tgm").write_bytes(result.tgm)
+        (out / "runtime52.f32le").write_bytes(result.runtime52_f32le)
     report = dict(kind="qsa_grid_calculated", sourceOnly=True, nativeSolvedInputUsed=False,
         axes=result.axes, midDeflectionStepM=result.deflection_step, completedPatchTests=TOTAL,
         structuralIdentity=source.identity, patchAncestry=[row[2] for row in observations],

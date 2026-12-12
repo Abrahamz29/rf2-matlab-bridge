@@ -18,6 +18,7 @@ import weakref
 
 from tyres.reconstruction.qsa_patch_resident import DP, ResidentPatch
 from tyres.reconstruction.qsa_patch_warm_start_v1 import positions_sha256
+from tyres.tools import tyre_build_timeline as trace
 from tyres.tools.tyre_build_backend import sha
 from tyres.tools.tyre_build_patch_observation import TESTS_PER_CASE
 from tyres.tools.tyre_build_patch_reuse import PublishedEquilibria
@@ -135,6 +136,7 @@ class _StaticForces:
             raise _Rejected("position-dependent global torque normalization")
         self.radius = 2 if config.loads[0] and config.loads[1] else 1
 
+    @trace.traced("static.force")
     def __call__(self, positions):
         _check_deadline(self.deadline)
         if self.diagnostics["forceCalls"] >= 768:
@@ -220,6 +222,7 @@ class _MeshGraph:
         if layers != 2 or sections < 6 or profile < 2 or storage_estimate > 512*1024**2:
             raise _Rejected("periodic two-layer mesh or sparse storage budget exceeded")
 
+    @trace.traced("static.symbolic_graph")
     def __init__(self, np, sections, layers, profile, radius, deadline):
         dof = 3 * sections * layers * profile
         self.check_capacity(sections, layers, profile)
@@ -303,6 +306,7 @@ class _MeshGraph:
         box = ids.transpose(0, 2, 1, 3)
         self.permutation = np.concatenate((order(box[radius:]), box[:radius].ravel()))
 
+    @trace.traced("static.tangent")
     def tangent(self, force, positions, residual, coo):
         np = force.np
         force.analytical_error = None
@@ -332,7 +336,8 @@ class _MeshGraph:
             values[cursor : cursor + rows.size] = change[rows] / step
             cursor += rows.size
         size = len(positions)
-        matrix = coo((values, (self.rows, self.cols)), shape=(size, size)).tocsc()
+        with trace.span("static.csc"):
+            matrix = coo((values, (self.rows, self.cols)), shape=(size, size)).tocsc()
         matrix.eliminate_zeros()
         return matrix
 
@@ -341,6 +346,7 @@ def _square_norm(np, values):
     return float(np.sum(values * values))
 
 
+@trace.traced("static.directional_check")
 def _directional_error(force, positions, matrix):
     np = force.np
     direction = np.random.default_rng(42).uniform(-1.0, 1.0, positions.size)
@@ -358,6 +364,7 @@ def _merit(np, force):
     return value
 
 
+@trace.traced("static.broyden")
 def _broyden(force, graph, factor, *, deadline, updates):
     """Apply a fixed sparse inverse plus bounded rank-one inverse secant updates."""
     np = force.np
@@ -366,7 +373,8 @@ def _broyden(force, graph, factor, *, deadline, updates):
 
     def apply(residual):
         direction = np.empty_like(residual)
-        direction[permutation] = factor.solve(residual[permutation])
+        with trace.span("static.triangular_solve"):
+            direction[permutation] = factor.solve(residual[permutation])
         for correction, weight in pairs:
             direction += correction * np.sum(weight * residual)
         return direction
@@ -413,6 +421,7 @@ def _broyden(force, graph, factor, *, deadline, updates):
     raise _Rejected("inverse secant iteration budget reached")
 
 
+@trace.traced("static.equation_hash")
 def _coefficient_digest(force, *, strip_tangential_load=False):
     """Hash the actual static arrays of this binding, including material records.
 
@@ -492,6 +501,7 @@ class _AcceptedFactor:
         )
 
 
+@trace.traced("static.newton")
 def _equilibrate(force, graph, coo, splu):
     np = force.np
     diag = force.diagnostics
@@ -529,12 +539,15 @@ def _equilibrate(force, graph, coo, splu):
             p = graph.permutation
             _check_deadline(force.deadline)
             try:
-                factor = splu(
-                    matrix[p, :][:, p].tocsc(),
-                    permc_spec="NATURAL",
-                    diag_pivot_thresh=0.0,
-                    options={"SymmetricMode": True},
-                )
+                with trace.span("static.permute_csc"):
+                    ordered = matrix[p, :][:, p].tocsc()
+                with trace.span("static.sparse_lu"):
+                    factor = splu(
+                        ordered,
+                        permc_spec="NATURAL",
+                        diag_pivot_thresh=0.0,
+                        options={"SymmetricMode": True},
+                    )
             except RuntimeError as err:
                 raise _Rejected("sparse tangent factorization failed") from err
             diag["factorizations"] += 1
@@ -561,7 +574,8 @@ def _equilibrate(force, graph, coo, splu):
         _check_deadline(force.deadline)
         direction = np.empty_like(x)
         p = graph.permutation
-        direction[p] = factor.solve(-residual[p])
+        with trace.span("static.triangular_solve"):
+            direction[p] = factor.solve(-residual[p])
         max_component = float(np.max(np.abs(direction)))
         if not math.isfinite(max_component) or max_component == 0.0:
             raise _Rejected("unusable Newton direction")
@@ -583,6 +597,7 @@ def _vectors(values):
     return tuple(map(tuple, values.reshape(-1, 3).tolist()))
 
 
+@trace.traced("static.load_continuation")
 def _continue_tangential_load(force, graph, coo, splu, unloaded_positions, diag):
     """Solve eight bounded static loads using one force/factor/deadline budget."""
     c, np = force.config, force.np
@@ -607,31 +622,32 @@ def _continue_tangential_load(force, graph, coo, splu, unloaded_positions, diag)
             )
             stage = dict(loadFraction=weight, targetN=c.threshold, reused=False)
             stages.append(stage)
-            try:
-                if factor is not None:
-                    try:
-                        x, residual, updates = _broyden(
-                            force,
-                            graph,
-                            factor,
-                            deadline=min(force.deadline, start + 1.35),
-                            updates=36,
-                        )
-                        stage.update(reused=True, secantIterations=updates)
-                    except _Rejected as err:
-                        stage["reuseRejected"] = str(err)
-                if not stage["reused"]:
-                    x, residual, rebuilt = _equilibrate(force, graph, coo, splu)
-                    if rebuilt is not None:
-                        factor = rebuilt
-                stage["freshResidualN"] = _merit(np, residual)
-                previous, current = current, x
-            finally:
-                stage.update(
-                    forceCalls=diag["forceCalls"] - calls,
-                    factorizations=diag["factorizations"] - facts,
-                    seconds=monotonic() - start,
-                )
+            with trace.span("static.load_stage", fraction=weight):
+                try:
+                    if factor is not None:
+                        try:
+                            x, residual, updates = _broyden(
+                                force,
+                                graph,
+                                factor,
+                                deadline=min(force.deadline, start + 1.35),
+                                updates=36,
+                            )
+                            stage.update(reused=True, secantIterations=updates)
+                        except _Rejected as err:
+                            stage["reuseRejected"] = str(err)
+                    if not stage["reused"]:
+                        x, residual, rebuilt = _equilibrate(force, graph, coo, splu)
+                        if rebuilt is not None:
+                            factor = rebuilt
+                    stage["freshResidualN"] = _merit(np, residual)
+                    previous, current = current, x
+                finally:
+                    stage.update(
+                        forceCalls=diag["forceCalls"] - calls,
+                        factorizations=diag["factorizations"] - facts,
+                        seconds=monotonic() - start,
+                    )
     finally:
         c.loads[2], c.loads[3] = target_x, target_z
         c.threshold, force.start = target_threshold, original_positions
@@ -645,8 +661,10 @@ def _continue_tangential_load(force, graph, coo, splu, unloaded_positions, diag)
     return current, residual, factor
 
 
+@trace.traced("static.workspace")
 def _bind_static(session, entry, np, diagnostics, deadline, resources):
-    bulk, arguments = session.native_arguments(entry)
+    with trace.span("native.binding"):
+        bulk, arguments = session.native_arguments(entry)
     core = session.source.workspace
     static = static_library(core)
     workspace = resources.enter_context(ResidentPatch(static or core, **arguments))
@@ -672,6 +690,7 @@ def _proposal_vectors(force, x, f):
     return vectors, tuple(iter_unpack("=3d", positions)), tuple(iter_unpack("=3d", forces))
 
 
+@trace.traced("native.confirmation")
 def _confirm(session, entry, bulk, arguments, force, x, f, diag, *, basis=None):
     packed = _proposal_vectors(force, x, f) if session.start_policy == "equilibrium" else None
     proposed = EquilibriumBundle(
@@ -696,9 +715,11 @@ def _confirm(session, entry, bulk, arguments, force, x, f, diag, *, basis=None):
     try:
         bulk.records = type(template).from_buffer(force.records)
         if packed is None:
-            trial = ResidentPatch(session.source.workspace, **trial_args)
+            with trace.span("native.confirmation_workspace"):
+                trial = ResidentPatch(session.source.workspace, **trial_args)
         else:
-            trial = ResidentPatch._from_candidate_vectors(session.source.workspace, packed[0], **trial_args)
+            with trace.span("native.confirmation_workspace"):
+                trial = ResidentPatch._from_candidate_vectors(session.source.workspace, packed[0], **trial_args)
     finally:
         bulk.records = template
     with trial:
@@ -715,7 +736,8 @@ def _confirm(session, entry, bulk, arguments, force, x, f, diag, *, basis=None):
             if trial.steps in (20, 40):
                 short_metric = metric
         else:
-            metric = trial.advance(100).completion
+            with trace.span("native.C100"):
+                metric = trial.advance(100).completion
         diag["pilotSteps"] += trial.steps
         if (trial.steps != 100 and short_metric is None) or metric is None:
             raise _Rejected("ordinary 100-step native completion metric unavailable")
@@ -731,17 +753,19 @@ def _confirm(session, entry, bulk, arguments, force, x, f, diag, *, basis=None):
         # objects after a refresh. Also publish valid rotations if a native
         # implementation reports no refresh during its completion block.
         from tyres.tools.tyre_build_patch_terminal import confirmed_progress
-        finished = confirmed_progress(trial, short_metric=short_metric)
-        if finished is None:
-            if not trial.refreshes:
-                ct.memmove(template, trial.view.records, ct.sizeof(template))
-                groups = force.fast._groups(state.bulk_groups, True)
-                trial.state = replace(trial.state, bulk_groups=groups)
-            finished = trial.materialize(stopped="converged_block")
+        with trace.span("native.materialization"):
+            finished = confirmed_progress(trial, short_metric=short_metric)
+            if finished is None:
+                if not trial.refreshes:
+                    ct.memmove(template, trial.view.records, ct.sizeof(template))
+                    groups = force.fast._groups(state.bulk_groups, True)
+                    trial.state = replace(trial.state, bulk_groups=groups)
+                finished = trial.materialize(stopped="converged_block")
         _check_deadline(force.deadline)
         return proposed, finished
 
 
+@trace.traced("normal.prediction", process_cpu=True)
 def _predict_normal_conditions(session, entry, force, graph, factor, positions, diagnostics):
     """Apply one available factor to the other normal equations at this depth."""
     from tyres.tools.tyre_build_patch_normal_parallel import try_predictions

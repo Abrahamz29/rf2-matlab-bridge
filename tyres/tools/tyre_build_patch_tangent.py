@@ -4,6 +4,7 @@ import ctypes as ct
 import os
 
 from tyres.reconstruction.qsa_patch_resident import Config, DP
+from tyres.tools import tyre_build_timeline as trace
 from tyres.tools.tyre_build_native_sidecar import load_sidecar
 
 
@@ -67,16 +68,18 @@ def analytical_tangent(sidecar, force, positions, residual):
     try:
         indices = np.empty(blocks, dtype=np.int32)
         data = np.empty((blocks, 3, 3), dtype=np.float64)
-        code = sidecar.dll.rf2_patch_tangent_v1(
-            ct.byref(config), ct.sizeof(config), positions.ctypes.data_as(DP), positions.size,
-            records.ctypes.data_as(DP), records.size, indices.ctypes.data_as(_IP), indices.size,
-            data.ctypes.data_as(DP), data.size)
+        with trace.span("static.native_tangent"):
+            code = sidecar.dll.rf2_patch_tangent_v1(
+                ct.byref(config), ct.sizeof(config), positions.ctypes.data_as(DP), positions.size,
+                records.ctypes.data_as(DP), records.size, indices.ctypes.data_as(_IP), indices.size,
+                data.ctypes.data_as(DP), data.size)
         if code:
             return None
         indptr = np.arange(nodes + 1, dtype=np.int32) * width
-        matrix = bsr_matrix((data, indices, indptr), shape=(3 * nodes, 3 * nodes)).tocsc()
-        matrix.sum_duplicates()
-        matrix.eliminate_zeros()
+        with trace.span("static.csc"):
+            matrix = bsr_matrix((data, indices, indptr), shape=(3 * nodes, 3 * nodes)).tocsc()
+            matrix.sum_duplicates()
+            matrix.eliminate_zeros()
         return matrix
     except (MemoryError, OverflowError, ValueError):
         return None
