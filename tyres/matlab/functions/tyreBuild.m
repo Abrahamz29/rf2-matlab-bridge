@@ -18,6 +18,7 @@ function [model, bericht] = tyreBuild(tgm, lastfaelle, options)
 % It defaults to false. An unavailable short-test encoder leaves the 100-step check in use.
 % options.patchCaseParallel=true lets reference and fast run concurrent C Patch cases.
 % Ultra-Fast uses this option to prepare static candidates on spare C-worker lanes.
+% options.patchPrefetchWorkers sets the Ultra-Fast background lane count (1..4).
 % The actual predecessor state must confirm a parallel result before publication.
 % For qsa_full, options.solveMode accepts 'reference' (default), 'fast',
 % or 'ultra_fast'.
@@ -49,7 +50,8 @@ fullBuild = kind == "qsa_full";
 gridStructure = kind == "qsa_grid_structure";
 if fullBuild
     allowed = [setdiff(allowed,{'resumeCheckpoint'}), ...
-        {'nativeLibrary','resumeFull','patchWorkers','structureWorkers','solveMode','patchCaseParallel','shortPatchConfirmation'}];
+        {'nativeLibrary','resumeFull','patchWorkers','structureWorkers','solveMode', ...
+        'patchCaseParallel','patchPrefetchWorkers','shortPatchConfirmation'}];
 elseif gridStructure
     allowed = {'maxSteps','maxSeconds','pythonExecutable','outputDirectory', ...
         'resumeCheckpoint','nativeLibrary','structureWorkers'};
@@ -133,6 +135,16 @@ if fullBuild
     if isfield(options,'patchCaseParallel')
         validateattributes(options.patchCaseParallel,{'logical'},{'scalar'});
         request.patchCaseParallel = options.patchCaseParallel;
+    end
+    if isfield(options,'patchPrefetchWorkers')
+        validateattributes(options.patchPrefetchWorkers,{'numeric'},{'scalar','integer','>=',1,'<=',4});
+        if ~isfield(request,'solveMode') || ~strcmp(request.solveMode,'ultra_fast') || ...
+                ~isfield(request,'patchCaseParallel') || ~request.patchCaseParallel || ...
+                options.patchPrefetchWorkers >= getOption(options,'patchWorkers',4)
+            error('tyreBuild:UnsupportedPrefetchWorkers', ...
+                'patchPrefetchWorkers requires parallel Ultra-Fast and at least one foreground worker.');
+        end
+        request.patchPrefetchWorkers = uint32(options.patchPrefetchWorkers);
     end
     if isfield(options,'resumeFull')
         request.resumeFull = existingFile(options.resumeFull,'resumeFull');

@@ -51,6 +51,7 @@ def _build(request_path, output_path):
         from tyres.tools.tyre_build_full import build_full
 
         short = request.pop("shortPatchConfirmation", False)
+        request.pop("patchPrefetchWorkers", None)
         del request["solveMode"]
         report = build_full(request, job=output_path.parent)
         report.update(solveModeRequested="ultra_fast", solveModeEffective="reference",

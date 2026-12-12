@@ -470,23 +470,31 @@ def admit_structure(structural_result, library, *, start_policy="reference", sho
     return GridSource(grid, workspace, base, AdaptiveHistory(**controls["adaptiveHistory"]), identity, angles, preparation)
 
 
-# Exact release writer bytes on the two supported checkout newline conventions.
-_BEFORE_TIMELINE = {
+# Exact release and trace-only writer bytes on the two checkout newline conventions.
+_ARCHIVE_WRITER_SOURCES = {
     "tyres/tools/tyre_build_grid_patch.py": (
         "1525b787a0f67c6d5667621413aa47ed6e3cb4f2cbc731c3844d650d07829866",
-        "041e54799ab803955c4f4ff9a2f89d4d6aafba9294a778cb51138defb764e73d"),
+        "041e54799ab803955c4f4ff9a2f89d4d6aafba9294a778cb51138defb764e73d",
+        "7507d5e407d4b63a043d6cbab3a813697f76faf4532fd4051e95fa937427b000",
+        "5e95a51083c923cdde011eff295ba117f9e40f3cfc921380ecce4eed5bc55a17"),
     _EQUILIBRIUM_SOURCE: (
         "d87db8a77b17010eac377585742f6a16ba9c2dcf38316d2ea4405c0485964044",
-        "5d91454a6af1a0b2ba1e17d4d1fb012a660ff3f8a0c00429d9c8c0268e81ee85"),
+        "5d91454a6af1a0b2ba1e17d4d1fb012a660ff3f8a0c00429d9c8c0268e81ee85",
+        "a6e5742df02054813bd251edc6519ec485405fdc005c0781b4e7e0f0279cce55",
+        "4202c2563405ea89fda08a00ab32583c4a63390e27ed503ce22b363eba30752a"),
     _STATIC_PREFETCH_SOURCE: (
         "a59cb0f014c22af86a7f3aa79722577e4852eb0371292d4308b9b040f8e400e8",
-        "377560e53c38914939e9b8855186ed5e46a7ce17f0dd27fccd78220be202cf89"),
+        "377560e53c38914939e9b8855186ed5e46a7ce17f0dd27fccd78220be202cf89",
+        "bbb140db03b0754739524be6a780316d89089511f826b72e9faf64f125915329",
+        "ec6dba0fa2e7dc26e0cc89ff38b5c6023f60b3bd0532ccf75542f4022883330e"),
     _TANGENT_SOURCE: (
         "d6b7b0c9cd214bfd66000939c65272d66c7cadabffa2a16cb7e5714edb0089ae",
         "17c3cee6fafdfd41310c483dc47039438eae2bd8bc6f539354e0754ab25ee7f1"),
     "tyres/tools/tyre_build_ultra_cli.py": (
         "e715785ef95b5b014384adef0f2f942c0893ac3c07d73cf87f1fcece63513f73",
-        "537255fb1f2a2c93c0ab818274fa741b043ec09439f20cc428cd6878f6822b0a"),
+        "537255fb1f2a2c93c0ab818274fa741b043ec09439f20cc428cd6878f6822b0a",
+        "a08ec25a8e1f76287cb5570394b65e8d174a831a8c2f257cf9359b8e8c262495",
+        "ae976e993a5a73f96deb9f9fdefbeb89eeba8139b4ebfa5be3a016db4b7df1dd"),
     "tyres/tools/tyre_build_short_confirmation.py": (
         "b396b363c37c36f7676eb70f1000a698da51bd14996fef5379454b8c57f03a34",
         "59e2bad6ed956067d5a300b961a329fbf6af29d94221958b155f94fae5cca758"),
@@ -523,7 +531,7 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     sources = identity.get("sources")
     if isinstance(sources, dict):
         release_sources = dict(expected["sources"])
-        for path, hashes in _BEFORE_TIMELINE.items():
+        for path, hashes in _ARCHIVE_WRITER_SOURCES.items():
             if path in release_sources:
                 # Unknown values still have to match the current writer exactly.
                 value = sources.get(path)

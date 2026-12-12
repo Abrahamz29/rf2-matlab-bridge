@@ -233,13 +233,25 @@ R1 inputs, an earlier equilibrium experiment changed coupling term C30 by
 55.88% relative to the regular controller.
 [Ultra-Fast experiment and result comparison](../../references/rf2-reconstruction/qsa-ultra-fast-20261206.md)
 
-With `ultra_fast`, `opts.patchCaseParallel = true` uses available worker
-lanes to prepare independent static tangential candidates after the first
-confirmed Patch endpoint. The foreground checks the target equation and
-performs the usual C confirmation in the original Patch sequence.
-`report.patchCaseScheduling` records available, confirmed and rejected
-proposals. The optional analytical tangent DLL is built separately.
-[Analytical tangent and static prefetch](../../references/rf2-reconstruction/qsa-ultra-analytic-tangent-20261206.md)
+With `ultra_fast`, `opts.patchCaseParallel = true` starts private
+processes during structural preparation. They take the next independent
+tangential load row in foreground order once the structure and first
+Patch endpoint are authenticated. The foreground checks the target
+equation and performs the usual C confirmation in the original sequence.
+Specify `opts.patchPrefetchWorkers` to reserve one to four lanes from the
+`opts.patchWorkers` budget. An eight-lane build with short confirmation
+defaults to three background lanes. Other builds default to up to two,
+with at least one lane reserved for the foreground. Late proposals use a
+bounded wait or the regular solver. `report.patchCaseScheduling` records
+proposal availability, waits, rejections and accepted proposals.
+[Worker comparisons and critical path](../../references/rf2-reconstruction/qsa-ultra-critical-path-20261212.md)
+
+Set `RF2_ULTRA_TIMELINE=1` before starting MATLAB to generate
+`timeline/chrome-trace.json` and `timeline/critical-path.json` next
+to the final build report. To use the historical CRT atan tables after
+the Steam update, set `RF2_QSA_ATAN_ARCHIVE` to the verified read-only
+`modmode.analysis.pe` capture.
+[Captured binary and provenance](../../references/rf2-reconstruction/modmode-runtime-capture.json)
 
 On Windows x64, Ultra-Fast can load an optional source-mass library during
 structural preparation. It accumulates the same tetrahedral contributions in

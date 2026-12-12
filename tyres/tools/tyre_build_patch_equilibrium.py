@@ -130,6 +130,7 @@ class _StaticForces:
             diagnostics["staticForceBackend"] = "prepared_workspace"
         self.diagnostics = diagnostics
         self.deadline = deadline
+        self.obsolete = None
         # The load-normalizing mass sums are constant as positions change.
         # Nonzero torque would also use geometric inertia sums from all nodes.
         if any(config.loads[7:10]):
@@ -139,6 +140,8 @@ class _StaticForces:
     @trace.traced("static.force")
     def __call__(self, positions):
         _check_deadline(self.deadline)
+        if self.obsolete is not None and self.obsolete():
+            raise _Rejected("speculative row has no remaining foreground requests")
         if self.diagnostics["forceCalls"] >= 768:
             raise _Rejected("force evaluation budget reached")
         self.diagnostics["forceCalls"] += 1

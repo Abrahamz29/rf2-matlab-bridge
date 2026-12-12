@@ -40,9 +40,15 @@ def _ultra_live_progress(path, report):
 
 
 def build_grid_full(request, *, job, experimental_continuation=False, experimental_structure=False):
+    with ExitStack() as lifetime:
+        return _build_grid_full(request, job, lifetime, experimental_continuation, experimental_structure)
+
+
+def _build_grid_full(request, job, lifetime, experimental_continuation, experimental_structure):
     started = monotonic()
     extra = set(request) - {"kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds",
-                            "resumeFull", "patchWorkers", "structureWorkers", "solveMode", "patchCaseParallel", "shortPatchConfirmation"}
+                            "resumeFull", "patchWorkers", "structureWorkers", "solveMode",
+                            "patchCaseParallel", "patchPrefetchWorkers", "shortPatchConfirmation"}
     if extra or request.get("kind") != "qsa_full":
         raise ValueError(f"Unknown grid full-build options: {sorted(extra)}")
     model, conditions = source_grid(request["tgm"])
@@ -94,6 +100,13 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
     for name, count in (("patchWorkers", workers), ("structureWorkers", structure_workers)):
         if type(count) is not int or not 1 <= count <= MAX_WORKERS:
             raise ValueError(f"Full tyreBuild {name} must be an integer in 1..{MAX_WORKERS}")
+    default_prefetch_workers = 3 if short_requested and workers == MAX_WORKERS else 2
+    prefetch_workers = request.get("patchPrefetchWorkers", min(default_prefetch_workers, workers - 1))
+    if "patchPrefetchWorkers" in request and (
+        not ultra_requested or not parallel_requested or type(prefetch_workers) is not int
+        or not 1 <= prefetch_workers <= min(4, workers - 1)
+    ):
+        raise ValueError("patchPrefetchWorkers requires parallel Ultra-Fast and 1..4 spare Patch workers")
     job = Path(job).resolve()
     structure_ref = previous_ref = partial_ref = None
     structure = None
@@ -170,6 +183,14 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
         raise ValueError("Ultra-Fast resume requires equilibrium Patch checkpoints")
     initial_completed = complete_test["ordinal"] + 1 if complete_test else 0
     initial_partial = partial_ref
+    pool = None
+    if ultra_equilibrium and parallel_requested and prefetch_workers and resumed_patch is None:
+        from tyres.tools.tyre_build_ultra_prefetch import WarmPatchWorkers
+
+        try:
+            pool = lifetime.enter_context(WarmPatchWorkers(native_library, prefetch_workers, started + total_budget))
+        except (OSError, ValueError, RuntimeError) as error:
+            trace.mark("worker.prewarm_failed", reason=str(error)[:200])
 
     def result(status, output=None):
         elapsed = monotonic() - started
@@ -253,7 +274,7 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
                 from tyres.tools.tyre_build_ultra_prefetch import UltraPatchPrefetch
 
                 equilibrium_prefetch = stack.enter_context(UltraPatchPrefetch(
-                    session, structure_ref["path"], native_library, workers=workers,
+                    session, structure_ref["path"], pool, workers=workers,
                     deadline=started + total_budget))
             if ultra_equilibrium and workers >= 4 and session.source.workspace.fast_io is not None:
                 from tyres.tools.tyre_build_patch_ultra_v6 import UltraV6Writer
