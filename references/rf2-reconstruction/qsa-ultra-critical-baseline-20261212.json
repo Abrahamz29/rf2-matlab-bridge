@@ -1,0 +1,864 @@
+{
+  "configuration": {
+    "commit": "2f3fec66c9d760922b9219b631a8026cb71e3141",
+    "checkout": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\ultra-critical-baseline-20261212\\source",
+    "processor": "AMD Ryzen 7 5800X 8-Core Processor",
+    "logicalProcessors": 16,
+    "python": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]",
+    "pythonExecutable": "C:\\Users\\Victor\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "matlab": "C:\\Program Files\\MATLAB\\R2025b\\bin\\matlab.exe",
+    "fixture": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\ultra-fast-short-release-eight\\benchmark-source.tgm",
+    "fixtureSha256": "d474f14cef1b501d7abe5d2c7b40e082fbbeeec0a6531dc8c9e9101744685bb1",
+    "package": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\ultra-fast-short-release-eight\\core",
+    "packageSha256": {
+      "libwinpthread-1.dll": "6cf948bd3866d14c1e26545d3f66676f6332a71e7eae5f52b95818a7f8fa2f1f",
+      "manifest.json": "4f19edd19c0c9fe33e838f3bc4997e589db580ad135fd840d06664bfe3dbe958",
+      "rf2_native_core.dll": "7c06462b5ad5f1dcdecc77caf5fb74831feb08fe0d5ad4b374d40f0c81ea9f05",
+      "rf2_qsa_fast_io.build.json": "e39265082936bcd2782f1aa042b1dd94d9c0128dc0e3b1efa8479223d8a1e1fd",
+      "rf2_qsa_fast_io.dll": "6a9c198a47088d0cc3e0d60f31157beb1216c201d8820246895db582dea1313f",
+      "rf2_qsa_patch_static.build.json": "a2266b5caeb4c0676ebba9f33415b5c35c6f13a72b0d3d353e5ae0224b3d962f",
+      "rf2_qsa_patch_static.dll": "8fb503836fdffb4a1394003b4081e471600eeb99684c0c5eeb708ba53af67c21",
+      "rf2_qsa_patch_static_pool.build.json": "2bbdbe5654a9dabf360c7e99aa5e7d5df9b6568211c6f2a2c02bd97bc465ec91",
+      "rf2_qsa_patch_static_pool.dll": "620cb29ea89881e1f80fca90c854890935a754fc3b5f68817339ba41ba19fcea",
+      "rf2_qsa_short_encoder.build.json": "c4a9e8d56fb5ac03ca43531be2ba9766e384e19cf5d82ac7e6ec1955dd3a601e",
+      "rf2_qsa_short_encoder.dll": "a6d7371779e03672879d1bf7bfe805ef05d0483b2bdd7e825c89626cbbd16146",
+      "rf2_qsa_source_mass.build.json": "b9ac78a6b3a673d0e136796050590d6dc0fd87ecc498976c84d611c0cd3a6cf3",
+      "rf2_qsa_source_mass.dll": "87bd3c432c04a8abcdd5d5e101297a9020f92df7e948520940838ac7f98d477c",
+      "rf2_qsa_structure_mesh.build.json": "a2a2e87a414a24c7ddaa0f77687a5b241da2a1b7015249c35b2c25e410365c96",
+      "rf2_qsa_structure_mesh.dll": "269bcf72d0f7f1926d023245085c2851ed57c46c9ca84312ffe85cb0eabca54f"
+    },
+    "standaloneNativeSha256": {
+      "rf2_bulk.build.json": "23a8425556f8a2b9b4afd2499ac2333595bf4583ae72b20b3b5e1ef742b886cb",
+      "rf2_bulk.dll": "e30efc2d7c13b7b7fe9a18b6babc0c6b50b013cdeda9d134006b4870d341956e",
+      "rf2_bulk_batch.build.json": "0b525024080108496dd8b89edb0e1b60ecd6720d1993a596f73a7622a853aa1c",
+      "rf2_bulk_batch.dll": "1306e27d54b5a74cc36d84e4f8fb9ef312fe1197b5539dee5e88feedb52786c9",
+      "rf2_qsa_axisymmetric.dll": "b34bab629486a25061adefe021cab2c71e9901282a01343aef99e8e76f4d9576",
+      "rf2_qsa_axisymmetric_verified_78314f6c95de49f2a9c4209e4bc28ca7.build.json": "4f1560918fb05f1f2898f56b3beac40e0de6307d13195f1074d20ab69b72f92e",
+      "rf2_qsa_axisymmetric_verified_78314f6c95de49f2a9c4209e4bc28ca7.dll": "d13a21beafaab77e21ee4bb44e03d72975bea430d89b5ae0b97d7e1469f37414",
+      "rf2_qsa_fast.build.json": "4534e311e80a56d929c763ee13c0102233a4653f47c4419137a88d627dd071b6",
+      "rf2_qsa_fast.dll": "0a584d81b69f845743e19abf7cf128ae50786ee215c8f164630c1245eceef3e7",
+      "rf2_qsa_fast_block_v3.build.json": "3b5ea99f11c9348da17b8e2d29826eab622cfffcc39a46a34b1409037b4c85b6",
+      "rf2_qsa_fast_block_v3.dll": "7884cfac6df4aaa7234486151f096d5b40ce95aca030cee5e6e26a8d8f369954",
+      "rf2_qsa_fast_block_v3_checked.build.json": "bf3fa2b06a762519e8f79375efb452da75fc839e74050f470fb79c11fd6f7d7b",
+      "rf2_qsa_fast_block_v3_checked.dll": "2ba8bcbdcccf5441ee82117a2c8b6dada488007f7a97730403c6b5be1c0ea944",
+      "rf2_qsa_fast_block_v4.build.json": "83ac45a390c8005904c4447448bb0c396337e485d4a657fed1dadaeaece81dbc",
+      "rf2_qsa_fast_block_v4.dll": "1cfb987feb1564d45438ccd2977b71502ded7f64ab204c8d0cb2bf894fb8833c",
+      "rf2_qsa_patch_workspace_v1.build.json": "ff239dd38785570c30b8c0cc9d6798f58d92f1547597deee96341e8c888b0959",
+      "rf2_qsa_patch_workspace_v1.dll": "adeb5bb3302eb51dfe0afa36cc50ca93f507d813a903f83a2fbcfc25ec678214",
+      "rf2_qsa_stages.build.json": "0e64b5d6b57d78b8571e77cf08f5509f9148775c7e24c3fb9d75844990941748",
+      "rf2_qsa_stages.dll": "ce53f1532291d8fe10578f5356b4b577cacd39ccad2471ba4c17052806cb6e20",
+      "rf2_rcpss.build.json": "e2fc7e46fb9ad4bf90e9db46bd670ad4d4b5fa68cc03c74556c8c487a60e03b1",
+      "rf2_rcpss.dll": "6319807d84b5967184ef386fe0939ae17317c4927d9317879f55e5a9a0101e22",
+      "rf2_rsqrtss.build.json": "80a6d8c65f4593bf1c4375e9a71822b9719a80230f22496d0a1e1424f5a25940",
+      "rf2_rsqrtss.dll": "b99ad6890698e51bb649714e3b6bac19dcf2782563dd60b30efd9836b979b39d",
+      "rf2_sse.build.json": "5559a15dea62c04dd36cdcd04200070f82ef787ead3fbf36abe8e96abafbc6d1",
+      "rf2_sse.dll": "a6abe0b8f8095dcf112af7bfb0cab1ff940478746e327d58042fdda416933402",
+      "rf2_tgm_codec.dll": "8c836b26b2fec0bf1a08109c52654e52827c432c726902966c21d6fe8cd935d9"
+    },
+    "blasEnvironment": {
+      "OPENBLAS_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null,
+      "OMP_NUM_THREADS": null
+    },
+    "crtSource": {
+      "source": "authenticated-historical-PE-rdata-via-isolated-sitecustomize",
+      "archive": "C:\\Users\\Victor\\Documents\\PYTHON\\rf2-tyre\\tyres\\output\\reconstruction\\modmode-runtime\\modmode.analysis.pe",
+      "archiveSha256": "f691415989272ff52276cfda631dd4cb81d723d6a6d6c3abac9768f8c95f55fa",
+      "adapterSha256": "1d134c8020933c47362e4c5789d5484741ad1a6f514b88045594c15804480f0d",
+      "originalPeSha256": "0a4ef600332836a269c0ccdb2a293f018bc3d9ed3d3e48ac07584edb4e938460",
+      "tableSha256": "bd7c7b7c75c022bf3f432ece973c525c780ec62b57fe583713b7adcdbf7cc674"
+    },
+    "structureWorkers": 8,
+    "patchWorkers": 8,
+    "patchCaseParallel": true,
+    "maxSteps": 1000000,
+    "maxSeconds": 5400,
+    "solveMode": "ultra_fast"
+  },
+  "historicalRelease": {
+    "c100": {
+      "fullSeconds": 69.1535799,
+      "patchTiming": {
+        "admissionSeconds": 0.9448854000074789,
+        "setupSeconds": 3.208825099922251,
+        "solverSeconds": 40.72165930015035,
+        "checkpointSeconds": 4.06739380012732,
+        "observationSeconds": 1.2152651997166686,
+        "reductionSeconds": 2.6603675999795087
+      },
+      "schedule": {
+        "requested": true,
+        "enabled": true,
+        "fallbackReason": "",
+        "workersPerProcess": 1,
+        "rejectedCases": {},
+        "backgroundProcesses": 2,
+        "workerForceCalls": 5323,
+        "workerFactorizations": 46,
+        "readyTests": 40,
+        "acceptedTests": 40,
+        "rejectedTests": 0,
+        "unavailableTests": 0
+      },
+      "releaseCoreSha256": "7c06462b5ad5f1dcdecc77caf5fb74831feb08fe0d5ad4b374d40f0c81ea9f05",
+      "calculatedTgmSha256": "7a94f47e1113a2b950e6c750b94febed2af5587ee4b9c1de1a000b979a659936",
+      "runtime52Sha256": "d2bf54d58b8720d6ff48694739d89a49feb2aa67d723970e93b030f145927ee9"
+    },
+    "short": {
+      "fullSeconds": 68.9047896,
+      "patchTiming": {
+        "admissionSeconds": 1.0175245000282302,
+        "setupSeconds": 3.2889099998865277,
+        "solverSeconds": 39.946489900001325,
+        "checkpointSeconds": 3.9652705004555173,
+        "observationSeconds": 1.2379300000611693,
+        "reductionSeconds": 2.752633100026287
+      },
+      "schedule": {
+        "requested": true,
+        "enabled": true,
+        "fallbackReason": "",
+        "workersPerProcess": 1,
+        "rejectedCases": {},
+        "backgroundProcesses": 2,
+        "workerForceCalls": 5323,
+        "workerFactorizations": 46,
+        "readyTests": 40,
+        "acceptedTests": 36,
+        "rejectedTests": 0,
+        "unavailableTests": 4
+      },
+      "releaseCoreSha256": "7c06462b5ad5f1dcdecc77caf5fb74831feb08fe0d5ad4b374d40f0c81ea9f05",
+      "calculatedTgmSha256": "aca943d80a4172a75d7578721db9f6aeabc3326f6b41721709822546da3e0ce7",
+      "runtime52Sha256": "2b1044533ad7390146d176ec08e391752c0627002206115d08d1b4c0cafdba13"
+    }
+  },
+  "historicalMisses": [
+    {
+      "ordinal": 96,
+      "case": 9,
+      "depth": 6,
+      "c100Prefetched": {
+        "steps": 100,
+        "solverWallSeconds": 0.2115398999885656,
+        "newtonWallSeconds": 0.05349049996584654,
+        "nativeGateWallSeconds": 0.1444768999936059,
+        "forceCalls": 1,
+        "factorizations": 0,
+        "basis": "prefetched_independent_static"
+      },
+      "c20C100ForegroundFallback": {
+        "steps": 100,
+        "solverWallSeconds": 1.222227299993392,
+        "newtonWallSeconds": 1.059137300006114,
+        "nativeGateWallSeconds": 0.095176899980288,
+        "forceCalls": 111,
+        "factorizations": 1,
+        "basis": "fresh"
+      }
+    },
+    {
+      "ordinal": 97,
+      "case": 9,
+      "depth": 7,
+      "c100Prefetched": {
+        "steps": 100,
+        "solverWallSeconds": 0.1876248000189662,
+        "newtonWallSeconds": 0.05589339998550713,
+        "nativeGateWallSeconds": 0.11887010000646114,
+        "forceCalls": 1,
+        "factorizations": 0,
+        "basis": "prefetched_independent_static"
+      },
+      "c20C100ForegroundFallback": {
+        "steps": 100,
+        "solverWallSeconds": 1.2828385999891907,
+        "newtonWallSeconds": 1.1203375000040978,
+        "nativeGateWallSeconds": 0.09844999999040738,
+        "forceCalls": 111,
+        "factorizations": 1,
+        "basis": "fresh"
+      }
+    },
+    {
+      "ordinal": 98,
+      "case": 9,
+      "depth": 8,
+      "c100Prefetched": {
+        "steps": 100,
+        "solverWallSeconds": 0.1798875000094995,
+        "newtonWallSeconds": 0.06173870002385229,
+        "nativeGateWallSeconds": 0.10445109999272972,
+        "forceCalls": 1,
+        "factorizations": 0,
+        "basis": "prefetched_independent_static"
+      },
+      "c20C100ForegroundFallback": {
+        "steps": 100,
+        "solverWallSeconds": 1.1911744000390172,
+        "newtonWallSeconds": 1.0189846999710426,
+        "nativeGateWallSeconds": 0.1093686000094749,
+        "forceCalls": 110,
+        "factorizations": 1,
+        "basis": "fresh"
+      }
+    },
+    {
+      "ordinal": 99,
+      "case": 9,
+      "depth": 9,
+      "c100Prefetched": {
+        "steps": 100,
+        "solverWallSeconds": 0.1467244999948889,
+        "newtonWallSeconds": 0.05369010003050789,
+        "nativeGateWallSeconds": 0.08118999999715015,
+        "forceCalls": 1,
+        "factorizations": 0,
+        "basis": "prefetched_independent_static"
+      },
+      "c20C100ForegroundFallback": {
+        "steps": 100,
+        "solverWallSeconds": 1.201844900031574,
+        "newtonWallSeconds": 1.0221405000193045,
+        "nativeGateWallSeconds": 0.10155999998096377,
+        "forceCalls": 111,
+        "factorizations": 1,
+        "basis": "fresh"
+      }
+    }
+  ],
+  "historicalMatchedForegroundDifferenceC20C100MinusC100": {
+    "solverWallSeconds": 4.172308500041254,
+    "forceCalls": 439,
+    "factorizations": 4
+  },
+  "historicalMissLimit": "Worker aggregate counts include all 40 completions in each run, but no per-ordinal worker wall or CPU timing was recorded.",
+  "statistics": {
+    "c100": {
+      "samples": 5,
+      "matlabInvocationSeconds": {
+        "median": 68.9453601,
+        "min": 66.6889947,
+        "max": 69.822986,
+        "populationStddev": 1.1697483563060167,
+        "p90Linear": 69.7216504
+      },
+      "launcherSeconds": {
+        "median": 73.49196879999363,
+        "min": 71.25747660000343,
+        "max": 74.62858640000923,
+        "populationStddev": 1.239340972450832,
+        "p90Linear": 74.58253196000587
+      },
+      "patchSolverSeconds": {
+        "median": 40.538968200125964,
+        "min": 38.65852789998462,
+        "max": 40.573665299947606,
+        "populationStddev": 0.7519859151717878,
+        "p90Linear": 40.567124779935696
+      },
+      "outsidePatchSolverSecondsBySubtraction": {
+        "median": 28.406391899874038,
+        "min": 28.030466800015375,
+        "max": 29.249320700052394,
+        "populationStddev": 0.4866470726580801,
+        "p90Linear": 29.154525620064305
+      },
+      "medianPhasesSeconds": {
+        "structureTimingSeconds": {
+          "checkpointSeconds": 0.06854160000511911,
+          "observationSeconds": 0.30775890000222716,
+          "setupSeconds": 1.413317200014717,
+          "solverSeconds": 5.549029199974029
+        },
+        "patchTimingSeconds": {
+          "admissionSeconds": 0.9364477000053739,
+          "checkpointSeconds": 3.873490700032562,
+          "observationSeconds": 1.149146199983079,
+          "reductionSeconds": 2.6578647999995155,
+          "setupSeconds": 3.2321745000808733,
+          "solverSeconds": 40.538968200125964
+        }
+      },
+      "hostOccupancyPercent": {
+        "hostBusyBeforePercent": {
+          "median": 4.832347140039451,
+          "min": 1.8830525272547027,
+          "max": 24.609375,
+          "populationStddev": 8.288754389627064,
+          "p90Linear": 17.740184686888455
+        },
+        "hostTotalBusyDuringPercent": {
+          "median": 33.033257331551226,
+          "min": 27.984762739966296,
+          "max": 33.27837102177554,
+          "populationStddev": 2.1243957459294007,
+          "p90Linear": 33.260843211071965
+        },
+        "hostBusyAfterPercent": {
+          "median": 4.265873015873012,
+          "min": 2.5691699604743046,
+          "max": 17.502458210422812,
+          "populationStddev": 6.310486863319731,
+          "p90Linear": 16.595224926253685
+        }
+      },
+      "patchNativeSteps": [
+        11000,
+        11000,
+        11000,
+        11000,
+        11000
+      ],
+      "acceptedTangentialCandidates": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "historicalExportShaMatches": 5
+    },
+    "c20-c100": {
+      "samples": 5,
+      "matlabInvocationSeconds": {
+        "median": 68.3970257,
+        "min": 65.3732497,
+        "max": 82.7347179,
+        "populationStddev": 6.321311516393486,
+        "p90Linear": 77.2696449
+      },
+      "launcherSeconds": {
+        "median": 72.99808750000375,
+        "min": 70.32452779999585,
+        "max": 87.45263179999893,
+        "populationStddev": 6.362503910894373,
+        "p90Linear": 81.98795084000449
+      },
+      "patchSolverSeconds": {
+        "median": 37.51152360001288,
+        "min": 37.06568539995351,
+        "max": 44.566752199898474,
+        "populationStddev": 2.800062961165213,
+        "p90Linear": 42.29486027997918
+      },
+      "outsidePatchSolverSecondsBySubtraction": {
+        "median": 29.51000329989975,
+        "min": 27.861726099987123,
+        "max": 38.16796570010153,
+        "populationStddev": 3.7078928852762694,
+        "p90Linear": 35.70331942007952
+      },
+      "medianPhasesSeconds": {
+        "structureTimingSeconds": {
+          "checkpointSeconds": 0.06860920001054183,
+          "observationSeconds": 0.3140921000012895,
+          "setupSeconds": 1.4649161999259377,
+          "solverSeconds": 5.749825800085091
+        },
+        "patchTimingSeconds": {
+          "admissionSeconds": 0.9332087000075262,
+          "checkpointSeconds": 4.130206099915085,
+          "observationSeconds": 1.2498436999158002,
+          "reductionSeconds": 2.6107459000049857,
+          "setupSeconds": 3.2243049000098836,
+          "solverSeconds": 37.51152360001288
+        }
+      },
+      "hostOccupancyPercent": {
+        "hostBusyBeforePercent": {
+          "median": 5.2114060963618485,
+          "min": 3.80859375,
+          "max": 7.51953125,
+          "populationStddev": 1.452235507786385,
+          "p90Linear": 7.219649117504834
+        },
+        "hostTotalBusyDuringPercent": {
+          "median": 29.695109040863855,
+          "min": 27.49111308598089,
+          "max": 34.057185672808046,
+          "populationStddev": 2.138208472614465,
+          "p90Linear": 32.405952111550626
+        },
+        "hostBusyAfterPercent": {
+          "median": 7.684729064039408,
+          "min": 3.3663366336633693,
+          "max": 29.313725490196074,
+          "populationStddev": 9.624842824700323,
+          "p90Linear": 23.213235294117645
+        }
+      },
+      "patchNativeSteps": [
+        3320,
+        3240,
+        3320,
+        3240,
+        3240
+      ],
+      "acceptedTangentialCandidates": [
+        36,
+        37,
+        36,
+        37,
+        37
+      ],
+      "historicalExportShaMatches": 2
+    }
+  },
+  "measuredArchivedTableCompatibilityRuns": [
+    {
+      "mode": "c100",
+      "replicate": 1,
+      "startUtc": "2026-12-12T19:18:05.651519+00:00",
+      "matlabInvocationSeconds": 67.7997271,
+      "launcherSeconds": 72.80859479999344,
+      "hostBusyBeforePercent": 3.4347399411187474,
+      "hostTotalBusyDuringPercent": 30.197435484736303,
+      "hostBusyAfterPercent": 2.5691699604743046,
+      "patchNativeWorkSteps": 11000,
+      "patchCaseScheduling": {
+        "requested": true,
+        "enabled": true,
+        "fallbackReason": "",
+        "workersPerProcess": 1,
+        "rejectedCases": {},
+        "backgroundProcesses": 2,
+        "workerForceCalls": 5323,
+        "workerFactorizations": 46,
+        "readyTests": 40,
+        "acceptedTests": 40,
+        "rejectedTests": 0,
+        "unavailableTests": 0
+      },
+      "structureTimingSeconds": {
+        "setupSeconds": 1.4192992000171216,
+        "solverSeconds": 5.549029199974029,
+        "observationSeconds": 0.2987095000426052,
+        "checkpointSeconds": 0.06854160000511911
+      },
+      "patchTimingSeconds": {
+        "admissionSeconds": 0.9749780999991344,
+        "setupSeconds": 3.2029883000213886,
+        "solverSeconds": 39.68736700002046,
+        "checkpointSeconds": 3.873490700032562,
+        "observationSeconds": 1.1155028000066523,
+        "reductionSeconds": 2.591343099993537
+      },
+      "calculatedTgmSha256": "7a94f47e1113a2b950e6c750b94febed2af5587ee4b9c1de1a000b979a659936",
+      "runtime52Sha256": "d2bf54d58b8720d6ff48694739d89a49feb2aa67d723970e93b030f145927ee9",
+      "tangentialOrdinalsUsingForegroundFallback": [],
+      "reportRelativeToWorkspace": "tyres/output/ultra-critical-baseline-20261212/paired-archive-crt-02/c100-01/jobs/tp9fc07db6_1d99_4239_a22b_9e3d37b6a358/result.json"
+    },
+    {
+      "mode": "c20-c100",
+      "replicate": 1,
+      "startUtc": "2026-12-12T19:20:15.638983+00:00",
+      "matlabInvocationSeconds": 65.3732497,
+      "launcherSeconds": 70.32452779999585,
+      "hostBusyBeforePercent": 3.80859375,
+      "hostTotalBusyDuringPercent": 27.49111308598089,
+      "hostBusyAfterPercent": 3.3663366336633693,
+      "patchNativeWorkSteps": 3320,
+      "patchCaseScheduling": {
+        "requested": true,
+        "enabled": true,
+        "fallbackReason": "",
+        "workersPerProcess": 1,
+        "rejectedCases": {},
+        "backgroundProcesses": 2,
+        "workerForceCalls": 5323,
+        "workerFactorizations": 46,
+        "readyTests": 40,
+        "acceptedTests": 36,
+        "rejectedTests": 0,
+        "unavailableTests": 4
+      },
+      "structureTimingSeconds": {
+        "setupSeconds": 1.4068298999773106,
+        "solverSeconds": 5.516525599989109,
+        "observationSeconds": 0.3088522999896668,
+        "checkpointSeconds": 0.06949759999406524
+      },
+      "patchTimingSeconds": {
+        "admissionSeconds": 0.9250868000090122,
+        "setupSeconds": 3.1703140999452444,
+        "solverSeconds": 37.51152360001288,
+        "checkpointSeconds": 3.9381923000037204,
+        "observationSeconds": 1.0961948000185657,
+        "reductionSeconds": 2.605012899992289
+      },
+      "calculatedTgmSha256": "aca943d80a4172a75d7578721db9f6aeabc3326f6b41721709822546da3e0ce7",
+      "runtime52Sha256": "2b1044533ad7390146d176ec08e391752c0627002206115d08d1b4c0cafdba13",
+      "tangentialOrdinalsUsingForegroundFallback": [
+        96,
+        97,
+        98,
+        99
+      ],
+      "reportRelativeToWorkspace": "tyres/output/ultra-critical-baseline-20261212/paired-archive-crt-02/c20-c100-01/jobs/tpf1ef8894_a37a_4734_8c5a_046ffc99f4df/result.json"
+    },
+    {
+      "mode": "c100",
+      "replicate": 2,
+      "startUtc": "2026-12-12T19:21:27.969770+00:00",
+      "matlabInvocationSeconds": 66.6889947,
+      "launcherSeconds": 71.25747660000343,
+      "hostBusyBeforePercent": 1.8830525272547027,
+      "hostTotalBusyDuringPercent": 27.984762739966296,
+      "hostBusyAfterPercent": 4.043392504930965,
+      "patchNativeWorkSteps": 11000,
+      "patchCaseScheduling": {
+        "requested": true,
+        "enabled": true,
+        "fallbackReason": "",
+        "workersPerProcess": 1,
+        "rejectedCases": {},
+        "backgroundProcesses": 2,
+        "workerForceCalls": 5323,
+        "workerFactorizations": 46,
+        "readyTests": 40,
+        "acceptedTests": 40,
+        "rejectedTests": 0,
+        "unavailableTests": 0
+      },
+      "structureTimingSeconds": {
+        "setupSeconds": 1.413317200014717,
+        "solverSeconds": 5.398115800009691,
+        "observationSeconds": 0.30775890000222716,
+        "checkpointSeconds": 0.06830719999561552
+      },
+      "patchTimingSeconds": {
+        "admissionSeconds": 0.9224898999964353,
+        "setupSeconds": 3.1158057000138797,
+        "solverSeconds": 38.65852789998462,
+        "checkpointSeconds": 4.241701700128033,
+        "observationSeconds": 1.1202774998964742,
+        "reductionSeconds": 2.5788547999982256
+      },
+      "calculatedTgmSha256": "7a94f47e1113a2b950e6c750b94febed2af5587ee4b9c1de1a000b979a659936",
+      "runtime52Sha256": "d2bf54d58b8720d6ff48694739d89a49feb2aa67d723970e93b030f145927ee9",
+      "tangentialOrdinalsUsingForegroundFallback": [],
+      "reportRelativeToWorkspace": "tyres/output/ultra-critical-baseline-20261212/paired-archive-crt-02/c100-02/jobs/tp17e5b6e8_69b0_42a6_b03a_c8aab3a33ada/result.json"
+    },
+    {
+      "mode": "c20-c100",
+      "replicate": 2,
+      "startUtc": "2026-12-12T19:22:41.233438+00:00",
+      "matlabInvocationSeconds": 66.3247151,
+      "launcherSeconds": 70.52658780000638,
+      "hostBusyBeforePercent": 5.2114060963618485,
+      "hostTotalBusyDuringPercent": 29.631578218671685,
+      "hostBusyAfterPercent": 3.8385826771653586,
+      "patchNativeWorkSteps": 3240,
+      "patchCaseScheduling": {
+        "requested": true,
+        "enabled": true,
+        "fallbackReason": "",
+        "workersPerProcess": 1,
+        "rejectedCases": {},
+        "backgroundProcesses": 2,
+        "workerForceCalls": 5323,
+        "workerFactorizations": 46,
+        "readyTests": 40,
+        "acceptedTests": 37,
+        "rejectedTests": 0,
+        "unavailableTests": 3
+      },
+      "structureTimingSeconds": {
+        "setupSeconds": 1.4649161999259377,
+        "solverSeconds": 5.749825800085091,
+        "observationSeconds": 0.3149895999376895,
+        "checkpointSeconds": 0.06860920001054183
+      },
+      "patchTimingSeconds": {
+        "admissionSeconds": 0.9520393999991938,
+        "setupSeconds": 3.2243049000098836,
+        "solverSeconds": 37.484642600029474,
+        "checkpointSeconds": 4.07532689992513,
+        "observationSeconds": 1.116802399905282,
+        "reductionSeconds": 2.6045543999935035
+      },
+      "calculatedTgmSha256": "665b6e0169bc7db57f6e973f24b8c0d9249eb43fa50a0c7df4b09a1b63edbb8b",
+      "runtime52Sha256": "2b1044533ad7390146d176ec08e391752c0627002206115d08d1b4c0cafdba13",
+      "tangentialOrdinalsUsingForegroundFallback": [
+        97,
+        98,
+        99
+      ],
+      "reportRelativeToWorkspace": "tyres/output/ultra-critical-baseline-20261212/paired-archive-crt-02/c20-c100-02/jobs/tpca6dd06a_c007_46a2_9e34_18f55cd010c1/result.json"
+    },
+    {
+      "mode": "c100",
+      "replicate": 3,
+      "startUtc": "2026-12-12T19:23:53.766101+00:00",
+      "matlabInvocationSeconds": 68.9453601,
+      "launcherSeconds": 73.49196879999363,
+      "hostBusyBeforePercent": 7.436399217221135,
+      "hostTotalBusyDuringPercent": 33.2345514950166,
+      "hostBusyAfterPercent": 4.265873015873012,
+      "patchNativeWorkSteps": 11000,
+      "patchCaseScheduling": {
+        "requested": true,
+        "enabled": true,
+        "fallbackReason": "",
+        "workersPerProcess": 1,
+        "rejectedCases": {},
+        "backgroundProcesses": 2,
+        "workerForceCalls": 5323,
+        "workerFactorizations": 46,
+        "readyTests": 40,
+        "acceptedTests": 40,
+        "rejectedTests": 0,
+        "unavailableTests": 0
+      },
+      "structureTimingSeconds": {
+        "setupSeconds": 1.410702700013644,
+        "solverSeconds": 5.592269299988402,
+        "observationSeconds": 0.3079132999991998,
+        "checkpointSeconds": 0.06694030000653584
+      },
+      "patchTimingSeconds": {
+        "admissionSeconds": 0.9261594999989029,
+        "setupSeconds": 3.2555050998780644,
+        "solverSeconds": 40.538968200125964,
+        "checkpointSeconds": 3.85164410006837,
+        "observationSeconds": 1.149146199983079,
+        "reductionSeconds": 2.729714700006298
+      },
+      "calculatedTgmSha256": "7a94f47e1113a2b950e6c750b94febed2af5587ee4b9c1de1a000b979a659936",
+      "runtime52Sha256": "d2bf54d58b8720d6ff48694739d89a49feb2aa67d723970e93b030f145927ee9",
+      "tangentialOrdinalsUsingForegroundFallback": [],
+      "reportRelativeToWorkspace": "tyres/output/ultra-critical-baseline-20261212/paired-archive-crt-02/c100-03/jobs/tpee0cc7ac_6568_49a4_a044_bd0d245a5d9f/result.json"
+    },
+    {
+      "mode": "c20-c100",
+      "replicate": 3,
+      "startUtc": "2026-12-12T19:25:09.263446+00:00",
+      "matlabInvocationSeconds": 82.7347179,
+      "launcherSeconds": 87.45263179999893,
+      "hostBusyBeforePercent": 4.117647058823525,
+      "hostTotalBusyDuringPercent": 29.92910176966449,
+      "hostBusyAfterPercent": 29.313725490196074,
+      "patchNativeWorkSteps": 3320,
+      "patchCaseScheduling": {
+        "requested": true,
+        "enabled": true,
+        "fallbackReason": "",
+        "workersPerProcess": 1,
+        "rejectedCases": {},
+        "backgroundProcesses": 2,
+        "workerForceCalls": 5323,
+        "workerFactorizations": 46,
+        "readyTests": 40,
+        "acceptedTests": 36,
+        "rejectedTests": 0,
+        "unavailableTests": 4
+      },
+      "structureTimingSeconds": {
+        "setupSeconds": 1.4232969999720808,
+        "solverSeconds": 5.610701300000073,
+        "observationSeconds": 0.3083479000342777,
+        "checkpointSeconds": 0.06677180000406224
+      },
+      "patchTimingSeconds": {
+        "admissionSeconds": 0.92881350000971,
+        "setupSeconds": 3.615875000061351,
+        "solverSeconds": 44.566752199898474,
+        "checkpointSeconds": 4.130206099915085,
+        "observationSeconds": 1.5547905001294566,
+        "reductionSeconds": 10.660709199990379
+      },
+      "calculatedTgmSha256": "aca943d80a4172a75d7578721db9f6aeabc3326f6b41721709822546da3e0ce7",
+      "runtime52Sha256": "2b1044533ad7390146d176ec08e391752c0627002206115d08d1b4c0cafdba13",
+      "tangentialOrdinalsUsingForegroundFallback": [
+        96,
+        97,
+        98,
+        99
+      ],
+      "reportRelativeToWorkspace": "tyres/output/ultra-critical-baseline-20261212/paired-archive-crt-02/c20-c100-03/jobs/tpbd875898_1790_43ae_a4e9_1f8440f2394e/result.json"
+    },
+    {
+      "mode": "c100",
+      "replicate": 4,
+      "startUtc": "2026-12-12T19:26:38.721825+00:00",
+      "matlabInvocationSeconds": 69.822986,
+      "launcherSeconds": 74.62858640000923,
+      "hostBusyBeforePercent": 24.609375,
+      "hostTotalBusyDuringPercent": 33.27837102177554,
+      "hostBusyAfterPercent": 17.502458210422812,
+      "patchNativeWorkSteps": 11000,
+      "patchCaseScheduling": {
+        "requested": true,
+        "enabled": true,
+        "fallbackReason": "",
+        "workersPerProcess": 1,
+        "rejectedCases": {},
+        "backgroundProcesses": 2,
+        "workerForceCalls": 5323,
+        "workerFactorizations": 46,
+        "readyTests": 40,
+        "acceptedTests": 40,
+        "rejectedTests": 0,
+        "unavailableTests": 0
+      },
+      "structureTimingSeconds": {
+        "setupSeconds": 1.4594396000320558,
+        "solverSeconds": 6.015820200002054,
+        "observationSeconds": 0.315761800025939,
+        "checkpointSeconds": 0.06903359999705572
+      },
+      "patchTimingSeconds": {
+        "admissionSeconds": 0.9776753000041936,
+        "setupSeconds": 3.2321745000808733,
+        "solverSeconds": 40.573665299947606,
+        "checkpointSeconds": 3.836559399991529,
+        "observationSeconds": 1.22631790000014,
+        "reductionSeconds": 2.6578647999995155
+      },
+      "calculatedTgmSha256": "7a94f47e1113a2b950e6c750b94febed2af5587ee4b9c1de1a000b979a659936",
+      "runtime52Sha256": "d2bf54d58b8720d6ff48694739d89a49feb2aa67d723970e93b030f145927ee9",
+      "tangentialOrdinalsUsingForegroundFallback": [],
+      "reportRelativeToWorkspace": "tyres/output/ultra-critical-baseline-20261212/paired-archive-crt-02/c100-04/jobs/tp14432819_071f_4bc2_bd9f_8f553bb46af0/result.json"
+    },
+    {
+      "mode": "c20-c100",
+      "replicate": 4,
+      "startUtc": "2026-12-12T19:27:55.356569+00:00",
+      "matlabInvocationSeconds": 69.0720354,
+      "launcherSeconds": 73.79092940001283,
+      "hostBusyBeforePercent": 7.51953125,
+      "hostTotalBusyDuringPercent": 29.695109040863855,
+      "hostBusyAfterPercent": 7.684729064039408,
+      "patchNativeWorkSteps": 3240,
+      "patchCaseScheduling": {
+        "requested": true,
+        "enabled": true,
+        "fallbackReason": "",
+        "workersPerProcess": 1,
+        "rejectedCases": {},
+        "backgroundProcesses": 2,
+        "workerForceCalls": 5323,
+        "workerFactorizations": 46,
+        "readyTests": 40,
+        "acceptedTests": 37,
+        "rejectedTests": 0,
+        "unavailableTests": 3
+      },
+      "structureTimingSeconds": {
+        "setupSeconds": 1.4678817999374587,
+        "solverSeconds": 5.888828999988618,
+        "observationSeconds": 0.3140921000012895,
+        "checkpointSeconds": 0.06928760001028422
+      },
+      "patchTimingSeconds": {
+        "admissionSeconds": 0.9387589000107255,
+        "setupSeconds": 3.199088499939535,
+        "solverSeconds": 37.06568539995351,
+        "checkpointSeconds": 6.928412800101796,
+        "observationSeconds": 1.2498436999158002,
+        "reductionSeconds": 2.7818603000050643
+      },
+      "calculatedTgmSha256": "665b6e0169bc7db57f6e973f24b8c0d9249eb43fa50a0c7df4b09a1b63edbb8b",
+      "runtime52Sha256": "2b1044533ad7390146d176ec08e391752c0627002206115d08d1b4c0cafdba13",
+      "tangentialOrdinalsUsingForegroundFallback": [
+        97,
+        98,
+        99
+      ],
+      "reportRelativeToWorkspace": "tyres/output/ultra-critical-baseline-20261212/paired-archive-crt-02/c20-c100-04/jobs/tpd76f45b5_33d1_4cd0_866b_811911979261/result.json"
+    },
+    {
+      "mode": "c100",
+      "replicate": 5,
+      "startUtc": "2026-12-12T19:29:11.153489+00:00",
+      "matlabInvocationSeconds": 69.569647,
+      "launcherSeconds": 74.51345030000084,
+      "hostBusyBeforePercent": 4.832347140039451,
+      "hostTotalBusyDuringPercent": 33.033257331551226,
+      "hostBusyAfterPercent": 15.234375,
+      "patchNativeWorkSteps": 11000,
+      "patchCaseScheduling": {
+        "requested": true,
+        "enabled": true,
+        "fallbackReason": "",
+        "workersPerProcess": 1,
+        "rejectedCases": {},
+        "backgroundProcesses": 2,
+        "workerForceCalls": 5323,
+        "workerFactorizations": 46,
+        "readyTests": 40,
+        "acceptedTests": 40,
+        "rejectedTests": 0,
+        "unavailableTests": 0
+      },
+      "structureTimingSeconds": {
+        "setupSeconds": 1.4059586000657873,
+        "solverSeconds": 5.529649599920958,
+        "observationSeconds": 0.30731610000657383,
+        "checkpointSeconds": 0.10567560000345111
+      },
+      "patchTimingSeconds": {
+        "admissionSeconds": 0.9364477000053739,
+        "setupSeconds": 3.2922345999686513,
+        "solverSeconds": 40.557313999917824,
+        "checkpointSeconds": 3.99493460013764,
+        "observationSeconds": 1.2939334998955019,
+        "reductionSeconds": 2.716306000002078
+      },
+      "calculatedTgmSha256": "7a94f47e1113a2b950e6c750b94febed2af5587ee4b9c1de1a000b979a659936",
+      "runtime52Sha256": "d2bf54d58b8720d6ff48694739d89a49feb2aa67d723970e93b030f145927ee9",
+      "tangentialOrdinalsUsingForegroundFallback": [],
+      "reportRelativeToWorkspace": "tyres/output/ultra-critical-baseline-20261212/paired-archive-crt-02/c100-05/jobs/tp5288d6dd_afec_4f31_8b82_d13bb5e752f1/result.json"
+    },
+    {
+      "mode": "c20-c100",
+      "replicate": 5,
+      "startUtc": "2026-12-12T19:30:27.672328+00:00",
+      "matlabInvocationSeconds": 68.3970257,
+      "launcherSeconds": 72.99808750000375,
+      "hostBusyBeforePercent": 6.769825918762084,
+      "hostTotalBusyDuringPercent": 34.057185672808046,
+      "hostBusyAfterPercent": 14.0625,
+      "patchNativeWorkSteps": 3240,
+      "patchCaseScheduling": {
+        "requested": true,
+        "enabled": true,
+        "fallbackReason": "",
+        "workersPerProcess": 1,
+        "rejectedCases": {},
+        "backgroundProcesses": 2,
+        "workerForceCalls": 5323,
+        "workerFactorizations": 46,
+        "readyTests": 40,
+        "acceptedTests": 37,
+        "rejectedTests": 0,
+        "unavailableTests": 3
+      },
+      "structureTimingSeconds": {
+        "setupSeconds": 1.4858346999099012,
+        "solverSeconds": 6.066519500076538,
+        "observationSeconds": 0.32193150000239257,
+        "checkpointSeconds": 0.06796960000065155
+      },
+      "patchTimingSeconds": {
+        "admissionSeconds": 0.9332087000075262,
+        "setupSeconds": 3.272543299885001,
+        "solverSeconds": 38.88702240010025,
+        "checkpointSeconds": 4.248835999838775,
+        "observationSeconds": 1.2516394001577282,
+        "reductionSeconds": 2.6107459000049857
+      },
+      "calculatedTgmSha256": "665b6e0169bc7db57f6e973f24b8c0d9249eb43fa50a0c7df4b09a1b63edbb8b",
+      "runtime52Sha256": "2b1044533ad7390146d176ec08e391752c0627002206115d08d1b4c0cafdba13",
+      "tangentialOrdinalsUsingForegroundFallback": [
+        97,
+        98,
+        99
+      ],
+      "reportRelativeToWorkspace": "tyres/output/ultra-critical-baseline-20261212/paired-archive-crt-02/c20-c100-05/jobs/tpc6d15075_cfc7_45d8_99e1_9249ac4e5fc2/result.json"
+    }
+  ]
+}

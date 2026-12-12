@@ -6,7 +6,7 @@ from tyres.tools import tyre_build_timeline as trace
 def test_candidate_slack_and_overlap_use_the_shared_wall_clock(tmp_path):
     with trace.capture(tmp_path, "foreground"):
         with trace.test(72, 7, 2):
-            trace.mark("candidate.release", at=1_000_000_000)
+            trace.mark("candidate.release", at=1_000_000_000, ordinal=72, case=7, depth=2)
             trace.mark("candidate.request", at=1_200_000_000)
             trace._append("candidate.fallback", "X", 1_200_000_000,
                           dict(reason="unavailable_at_request", thread_cpu_ns=45_000_000), 130_000_000)

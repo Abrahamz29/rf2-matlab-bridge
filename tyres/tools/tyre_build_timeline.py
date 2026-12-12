@@ -45,7 +45,7 @@ def _append(name, phase, stamp, args, duration=None):
     scope = _patch.get()
     if scope is not None:
         ordinal, case, depth = scope
-        args = dict(ordinal=ordinal, case=case, depth=depth, **args)
+        args = {"ordinal": ordinal, "case": case, "depth": depth, **args}
     row = dict(name=name, cat=_session[2], ph=phase, pid=os.getpid(), tid=get_native_id(),
                monotonic_ns=stamp, args=args)
     if duration is not None:
@@ -109,7 +109,7 @@ def flush():
     if _session is not None:
         journal, events, _ = _session
         batch = events.copy()
-        events.clear()
+        del events[:len(batch)]
         journal.writelines(json.dumps(row, separators=(",", ":"), allow_nan=False) + "\n" for row in batch)
         journal.flush()
 
