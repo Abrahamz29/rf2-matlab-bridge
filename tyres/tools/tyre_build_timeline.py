@@ -180,6 +180,7 @@ def summarize(events):
     """Report observed wall intervals and CPU counters with distinct denominators."""
     spans = {}
     candidates = {}
+    normal_jobs = {}
     process_samples = {}
     lane_samples = []
     for row in events:
@@ -195,6 +196,8 @@ def summarize(events):
         ordinal = args.get("ordinal")
         if ordinal is not None and (name.startswith("candidate.") or name == "background.candidate"):
             candidates.setdefault(ordinal, {}).setdefault(name, []).append(row)
+        if ordinal is not None and name in ("normal.release", "normal.worker", "normal.ready", "normal.retrieve"):
+            normal_jobs.setdefault(ordinal, {}).setdefault(name, []).append(row)
 
     def first(rows, name):
         return min((r["monotonic_ns"] for r in rows.get(name, [])), default=None)
@@ -232,6 +235,17 @@ def summarize(events):
             fallback_wall_seconds=_seconds(_duration(map(_interval, fallbacks))),
             foreground_fallback_overlap_seconds=_seconds(_overlap(list(map(_interval, fallbacks)), _interval(ran)))
                 if ran else None))
+    normal = []
+    for ordinal, rows in sorted(normal_jobs.items()):
+        work = next(iter(rows.get("normal.worker", ())), None)
+        normal.append(dict(ordinal=ordinal, release_ns=first(rows, "normal.release"),
+            start_ns=first(rows, "normal.worker"), ready_ns=first(rows, "normal.ready"),
+            retrieved_ns=first(rows, "normal.retrieve"), lanes=details(rows, "normal.release").get("lanes"),
+            wall_seconds=_seconds(work["duration_ns"] if work else None),
+            thread_cpu_seconds=_seconds(work["args"]["thread_cpu_ns"] if work else None),
+            worker_tid=work["tid"] if work else None,
+            force_calls=details(rows, "normal.ready").get("force_calls"),
+            rejection=work["args"].get("error") if work else None))
     processes = []
     for (pid, role), samples in sorted(process_samples.items()):
         elapsed = max(r["monotonic_ns"] for r in samples) - min(r["monotonic_ns"] for r in samples)
@@ -242,7 +256,8 @@ def summarize(events):
     foreground = [_interval(r) for r in spans.get("patch.solver", [])]
     background = [_interval(r) for r in spans.get("background.candidate", [])]
     return dict(schema_version=1, clock="monotonic_ns", seconds_are_wall_unless_labeled_cpu=True,
-        phase_totals_are_nonadditive=True, phases=phase_totals, candidates=output, processes=processes,
+        phase_totals_are_nonadditive=True, phases=phase_totals, candidates=output,
+        normal_jobs=normal, processes=processes,
         allocated_lanes=sorted(lane_samples, key=lambda row: row["monotonic_ns"]),
         foreground_solver_wall_seconds=_seconds(_duration(foreground)),
         background_candidate_wall_seconds=_seconds(_duration(background)),

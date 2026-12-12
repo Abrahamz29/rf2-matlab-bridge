@@ -26,3 +26,19 @@ def test_candidate_slack_and_overlap_use_the_shared_wall_clock(tmp_path):
     assert summary["background_candidate_wall_seconds"] == 0.140
     assert summary["foreground_solver_background_overlap_seconds"] == 0.060
     assert all("ts" in event for event in json.loads((tmp_path / "chrome-trace.json").read_text())["traceEvents"])
+
+
+def test_normal_job_trace_keeps_the_target_ordinal(tmp_path):
+    with trace.capture(tmp_path, "foreground"):
+        with trace.test(2, 0, 2):
+            trace.mark("normal.release", ordinal=12, case=1, depth=2, lanes=2)
+            with trace.test(12, 1, 2), trace.span("normal.worker"):
+                trace.mark("normal.ready", force_calls=3)
+            trace.mark("normal.retrieve", ordinal=12, case=1, depth=2)
+    trace.export(tmp_path)
+    summary = json.loads((tmp_path / "critical-path.json").read_text())
+    job, = summary["normal_jobs"]
+    assert job["ordinal"] == 12
+    assert job["release_ns"] <= job["start_ns"] <= job["ready_ns"] <= job["retrieved_ns"]
+    assert job["lanes"] == 2
+    assert job["force_calls"] == 3

@@ -146,6 +146,17 @@ die Startgeometrie einer späteren Tiefe liefern.
 [Kandidaten-Slack und Phasen](../../tyres/output/ultra-critical-baseline-20261212/trace-before-fixed-c20-c100/jobs/tp12214a6f_aed3_4bc2_8d3f_91fef52bd148/timeline/critical-path.json) ·
 [Chrome-Trace](../../tyres/output/ultra-critical-baseline-20261212/trace-before-fixed-c20-c100/jobs/tp12214a6f_aed3_4bc2_8d3f_91fef52bd148/timeline/chrome-trace.json)
 
+Zwei weitere Vorher-Profile benötigten 64,337 und 66,229 s. In beiden
+waren erneut die Ordinale 97–99 verspätet. Über alle drei Profile
+lag der gemessene Slack von Ordinal 96 zwischen +0,385 und +0,558 s.
+Seine Hintergrundrechnung dauerte 1,717 bis 2,146 s bei jeweils 112
+Kraftauswertungen und einer Faktorisierung. Der historische
+Vordergrund-Rückfall desselben Ordinals ist separat mit 1,222 s
+gemessen. Für diesen älteren Lauf fehlt die Zeitbasis zur Zuordnung
+der Doppelrechnung an Ordinal 96.
+[Zweites Profil](../../tyres/output/ultra-critical-baseline-20261212/trace-before-profile-2/run.json) ·
+[Drittes Profil](../../tyres/output/ultra-critical-baseline-20261212/trace-before-profile-3/run.json)
+
 ## Persistente Vorberechnung mit acht Lanes
 
 Die Hintergrundprozesse starten während der Strukturphase und
@@ -261,3 +272,81 @@ gemessenen Gesamtersparnis. Beide Varianten blieben im Labor.
 [Adaptive Tangentialstufen](../../tyres/output/ultra-critical-baseline-20261212/p1-adaptive-f64/run.json) ·
 [Einpasspublikation und JSON](../../tyres/output/ultra-critical-baseline-20261212/p2-io-bg3/run.json) ·
 [Native Massenberechnung](../../tyres/output/ultra-critical-baseline-20261212/p2-native-mass-bg3/run.json)
+
+Die begrenzte parallele Float64-Normalvorhersage mit einer privaten
+Patch-Sitzung benötigte mit analytischer Tangente 69,927 s insgesamt
+und 41,561 s im Patch-Solver. Sie übernahm 53 von 60 Normalvorschlägen.
+Sieben Normaltests liefen regulär über 100 Schritte. Trotz 40
+übernommenen Tangentialvorschlägen stieg die Gesamtzahl auf 3.560
+Schritte. Die Variante blieb im Labor.
+[Float64-Normalvorhersage](../../tyres/output/ultra-critical-baseline-20261212/p1-normal-f64/run.json)
+
+Im Vorher-Trace umfasste die CSC-Konvertierung 1,909 s in der
+Vereinigung aller Prozessspuren. Die zweite Konvertierung mit
+Permutation umfasste 0,870 s. Beide Werte schließen überlappte
+Hintergrundphasen ein. Die vorhandene Implementierung hält den
+symbolischen Graphen an seiner Netzsignatur und benutzt die
+vorbereiteten Quellfelder und privaten Normalfall-Workspaces erneut.
+Die Zeit für statische Workspace-Bindungen und -Erzeugung lag im
+Vordergrund bei 4,379 s. Für eine weitergehende symbolische oder
+numerische Wiederverwendung ist die beobachtete CSC-Zeit allein
+kein Nachweis eines End-to-End-Gewinns.
+
+## Archiv, Wiederaufnahme und größere Netze
+
+Das eingefrorene Kurzbestätigungsarchiv erzeugte mit der neuesten
+Zulassung beide Exportdateien bytegleich. Der von 20 auf 40 Schritte
+fortgesetzte Sport225-Zustand und seine Reglerdaten waren mit der
+direkten 40-Schritte-Rechnung bytegleich. Eine geänderte Kopie der
+Kontrolldatei wurde bei der Zulassung zurückgewiesen.
+
+Der S7H-Ausschnitt hatte 40 authentifizierte Strukturtests. Bei
+fehlendem bestätigten Patch-0-Anker wechselte er zum regulären
+Solver und beendete fünf Patchtests. Die drei Tests mit archivierter
+Referenz lieferten nach 14.200, 13.300 und 14.700 Schritten dieselben
+physikalischen Zustandsbytes und Kontrolldaten. Der R1-Strukturausschnitt
+reproduzierte drei abgeschlossene Achsfälle und den vollständigen
+Zustand nach weiteren 200 Schritten im ersten regulären Vollnetzfall.
+Diese Prüfungen beziehen sich auf die dokumentierten Ausschnitte.
+[Archiv-, Resume-, Manipulations- und Rückfallprüfung](../../tyres/output/ultra-critical-baseline-20261212/integrity-regression/normalized-summary.json)
+
+## Zehn Kaltläufe des geprüften P0-Stands
+
+Commit `56bafd49223f43c180648c09a4a06b55a78530fd` lief zehnmal in
+frischen MATLAB-Sitzungen mit dem unveränderten Release-Paket und der
+C20/C100-Voreinstellung von 5/3 Patchlanes. Die Timeline war aus.
+Jeder Lauf bestätigte alle 40 Strukturtests, alle 110 Patchtests und
+40 von 40 Tangentialvorschlägen bei insgesamt 3.000 Patchschritten.
+Die TGM- und Runtime52-Hashes waren in allen Läufen gleich und
+entsprechen dem unabhängig fahrvalidierten P0-Lauf.
+
+| Kennzahl | Ergebnis |
+|---|---:|
+| Median | **62,423 s** |
+| P90 | 62,489 s |
+| Minimum | 62,050 s |
+| Maximum | 62,558 s |
+| Populations-Standardabweichung | 0,146 s |
+| Median der Patch-Solverphase | 35,789 s |
+| Median der je Lauf berechneten Restzeit außerhalb des Patch-Solvers | 26,464 s |
+
+Die zehn Einzelzeiten in Laufreihenfolge sind 62,449, 62,422, 62,446,
+62,050, 62,408, 62,558, 62,171, 62,481, 62,424 und 62,301 s.
+Vor den Aufrufen lag die gemessene Hostauslastung bei 1,18 bis 6,18 %.
+Die Differenz zum Median der fünf C20/C100-Baselines beträgt 5,974 s
+oder 8,73 %. Gegenüber dem geforderten Median fehlen 19,201 s.
+Die Zielwerte für Patch-Solver und übrigen Ablauf werden um 12,567
+und 6,464 s überschritten. Diese beiden Differenzen basieren auf
+separaten Medianen.
+[Zehn Einzelmessungen, Phasen und Prüfsummen](qsa-ultra-critical-final-p0-20261212.json)
+
+Der nachgelagerte vollständige Diagnoseaufbau mit erweiterter Timeline
+enthält 60 Normalaufträge und 40 Tangentialvorschläge einschließlich
+Freigabe, Start, Fertigstellung und Abruf. Der kleinste Tangential-Slack
+betrug 5,012 s. Der Diagnoseaufbau dauerte 67,180 s und erzeugte die
+gleichen Exporte wie die Zehnerserie. Die separate Archivprüfung wies
+gemischte Quellinventare zurück und erzeugte die jeweiligen Exporte
+für die eingefrorene Release-Version und die P0-Zehnerserie bytegleich.
+[Vollständiger Diagnose-Trace](../../tyres/output/ultra-critical-baseline-20261212/trace-final-complete/jobs/tp69f39f73_7116_4b58_bc83_2b603695bf38/timeline/chrome-trace.json) ·
+[Maschinenlesbarer kritischer Pfad](../../tyres/output/ultra-critical-baseline-20261212/trace-final-complete/jobs/tp69f39f73_7116_4b58_bc83_2b603695bf38/timeline/critical-path.json) ·
+[Archiv-Wiederexporte](../../tyres/output/ultra-critical-baseline-20261212/archive-generations-verification/summary.json)

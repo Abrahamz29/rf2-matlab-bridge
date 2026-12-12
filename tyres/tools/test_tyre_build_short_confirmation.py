@@ -4,6 +4,17 @@ import unittest
 from unittest.mock import patch
 
 from tyres.tools import tyre_build_short_confirmation as gate
+from tyres.tools.tyre_build_grid_patch import _ARCHIVE_WRITER_GENERATIONS, _matches_grid
+
+
+def test_archive_requires_one_complete_writer_generation():
+    release, traced, _ = _ARCHIVE_WRITER_GENERATIONS
+    expected = dict(sources={source: "a" * 64 for source in release},
+                    shortPatchConfirmation={"method": gate.METHOD})
+    stored = dict(expected, sources={source: hashes[0] for source, hashes in release.items()})
+    assert _matches_grid(stored, expected, archived_equilibrium_export=True)
+    mixed = dict(stored, sources={**stored["sources"], gate.SOURCE: traced[gate.SOURCE][0]})
+    assert not _matches_grid(mixed, expected, archived_equilibrium_export=True)
 
 
 def report(steps=20):

@@ -2,6 +2,8 @@
 from concurrent.futures import ThreadPoolExecutor, wait
 from time import monotonic
 
+from tyres.tools import tyre_build_timeline as trace
+from tyres.tools.tyre_build_patch_observation import TESTS_PER_CASE
 from tyres.tools.tyre_build_patch_normal_runtime import job_owns_runtime, qualified_runtime, single_threaded_blas
 from tyres.tools.tyre_build_patch_static_pool import normal_group_fits
 
@@ -11,6 +13,7 @@ _BIND_ERRORS = (ValueError, TypeError, AttributeError, OSError, MemoryError)
 _TEAM_ERRORS = (*_BIND_ERRORS, RuntimeError)
 
 
+@trace.traced("normal.bind_group")
 def _bind_group(session, pool, ordinals, target_at, source_force, deadline, numerical_errors):
     bound = []
     try:
@@ -42,11 +45,15 @@ def _bind_group(session, pool, ordinals, target_at, source_force, deadline, nume
 def _solve_group(pool, bound, workers, point, graph, factor, deadline, broyden, coefficient_digest,
                  numerical_errors):
     def solve(ordinal, residual):
-        residual.start = point
-        x, _, _ = broyden(residual, graph, factor, deadline=min(deadline, monotonic() + _CASE_SECONDS),
-                          updates=24)
-        x.flags.writeable = False
-        return ordinal, (coefficient_digest(residual), x)
+        case, depth = divmod(ordinal, TESTS_PER_CASE)
+        with trace.test(ordinal, case, depth), trace.span("normal.worker"):
+            residual.start = point
+            x, _, _ = broyden(residual, graph, factor, deadline=min(deadline, monotonic() + _CASE_SECONDS),
+                              updates=24)
+            x.flags.writeable = False
+            digest = coefficient_digest(residual)
+            trace.mark("normal.ready", force_calls=getattr(residual, "diagnostics", {}).get("forceCalls"))
+            return ordinal, (digest, x)
 
     lanes = min(4, workers // 2, len(bound))
     predictions = {}
@@ -62,11 +69,15 @@ def _solve_group(pool, bound, workers, point, graph, factor, deadline, broyden, 
                     residual.static.set_worker_count(team_size)
                 for ordinal, residual in wave:
                     if monotonic() < deadline:
+                        case, depth = divmod(ordinal, TESTS_PER_CASE)
+                        trace.mark("normal.release", ordinal=ordinal, case=case, depth=depth, lanes=team_size)
                         futures.append(executor.submit(solve, ordinal, residual))
                 for future in futures:
                     try:
                         ordinal, prediction = future.result()
                         predictions[ordinal] = prediction
+                        case, depth = divmod(ordinal, TESTS_PER_CASE)
+                        trace.mark("normal.retrieve", ordinal=ordinal, case=case, depth=depth)
                     except numerical_errors:
                         continue
             finally:

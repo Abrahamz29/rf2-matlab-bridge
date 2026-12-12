@@ -470,35 +470,78 @@ def admit_structure(structural_result, library, *, start_policy="reference", sho
     return GridSource(grid, workspace, base, AdaptiveHistory(**controls["adaptiveHistory"]), identity, angles, preparation)
 
 
-# Exact release and trace-only writer bytes on the two checkout newline conventions.
-_ARCHIVE_WRITER_SOURCES = {
-    "tyres/tools/tyre_build_grid_patch.py": (
-        "1525b787a0f67c6d5667621413aa47ed6e3cb4f2cbc731c3844d650d07829866",
-        "041e54799ab803955c4f4ff9a2f89d4d6aafba9294a778cb51138defb764e73d",
-        "7507d5e407d4b63a043d6cbab3a813697f76faf4532fd4051e95fa937427b000",
-        "5e95a51083c923cdde011eff295ba117f9e40f3cfc921380ecce4eed5bc55a17"),
-    _EQUILIBRIUM_SOURCE: (
-        "d87db8a77b17010eac377585742f6a16ba9c2dcf38316d2ea4405c0485964044",
-        "5d91454a6af1a0b2ba1e17d4d1fb012a660ff3f8a0c00429d9c8c0268e81ee85",
-        "a6e5742df02054813bd251edc6519ec485405fdc005c0781b4e7e0f0279cce55",
-        "4202c2563405ea89fda08a00ab32583c4a63390e27ed503ce22b363eba30752a"),
-    _STATIC_PREFETCH_SOURCE: (
-        "a59cb0f014c22af86a7f3aa79722577e4852eb0371292d4308b9b040f8e400e8",
-        "377560e53c38914939e9b8855186ed5e46a7ce17f0dd27fccd78220be202cf89",
-        "bbb140db03b0754739524be6a780316d89089511f826b72e9faf64f125915329",
-        "ec6dba0fa2e7dc26e0cc89ff38b5c6023f60b3bd0532ccf75542f4022883330e"),
-    _TANGENT_SOURCE: (
-        "d6b7b0c9cd214bfd66000939c65272d66c7cadabffa2a16cb7e5714edb0089ae",
-        "17c3cee6fafdfd41310c483dc47039438eae2bd8bc6f539354e0754ab25ee7f1"),
-    "tyres/tools/tyre_build_ultra_cli.py": (
-        "e715785ef95b5b014384adef0f2f942c0893ac3c07d73cf87f1fcece63513f73",
-        "537255fb1f2a2c93c0ab818274fa741b043ec09439f20cc428cd6878f6822b0a",
-        "a08ec25a8e1f76287cb5570394b65e8d174a831a8c2f257cf9359b8e8c262495",
-        "ae976e993a5a73f96deb9f9fdefbeb89eeba8139b4ebfa5be3a016db4b7df1dd"),
-    "tyres/tools/tyre_build_short_confirmation.py": (
-        "b396b363c37c36f7676eb70f1000a698da51bd14996fef5379454b8c57f03a34",
-        "59e2bad6ed956067d5a300b961a329fbf6af29d94221958b155f94fae5cca758"),
-}
+# Accept exact writer generations (with independent LF/CRLF checkout variants).
+_ARCHIVE_WRITER_GENERATIONS = (
+    {  # Release C20/C100 (2f3fec6)
+        "tyres/tools/tyre_build_grid_patch.py": (
+            "1525b787a0f67c6d5667621413aa47ed6e3cb4f2cbc731c3844d650d07829866",
+            "041e54799ab803955c4f4ff9a2f89d4d6aafba9294a778cb51138defb764e73d"),
+        "tyres/tools/tyre_build_patch_equilibrium.py": (
+            "d87db8a77b17010eac377585742f6a16ba9c2dcf38316d2ea4405c0485964044",
+            "5d91454a6af1a0b2ba1e17d4d1fb012a660ff3f8a0c00429d9c8c0268e81ee85"),
+        "tyres/tools/tyre_build_ultra_prefetch.py": (
+            "a59cb0f014c22af86a7f3aa79722577e4852eb0371292d4308b9b040f8e400e8",
+            "377560e53c38914939e9b8855186ed5e46a7ce17f0dd27fccd78220be202cf89"),
+        "tyres/tools/tyre_build_ultra_cli.py": (
+            "e715785ef95b5b014384adef0f2f942c0893ac3c07d73cf87f1fcece63513f73",
+            "537255fb1f2a2c93c0ab818274fa741b043ec09439f20cc428cd6878f6822b0a"),
+        "tyres/tools/tyre_build_short_confirmation.py": (
+            "b396b363c37c36f7676eb70f1000a698da51bd14996fef5379454b8c57f03a34",
+            "59e2bad6ed956067d5a300b961a329fbf6af29d94221958b155f94fae5cca758"),
+        "tyres/tools/tyre_build_patch_tangent.py": (
+            "d6b7b0c9cd214bfd66000939c65272d66c7cadabffa2a16cb7e5714edb0089ae",
+            "17c3cee6fafdfd41310c483dc47039438eae2bd8bc6f539354e0754ab25ee7f1"),
+        "tyres/tools/tyre_build_patch_normal_parallel.py": (
+            "0b7f530b82ee2078b9dba201e7e21c779a6b721c120034b452e0c9cfecb8f6b7",
+            "eb4dedd4974bd8597a5b666e8f5aed62e5eab9e2b27a63b33e8d6a4dcb451cbc"),
+    },
+    {  # Trace-only writer (fbc55cf)
+        "tyres/tools/tyre_build_grid_patch.py": (
+            "7507d5e407d4b63a043d6cbab3a813697f76faf4532fd4051e95fa937427b000",
+            "5e95a51083c923cdde011eff295ba117f9e40f3cfc921380ecce4eed5bc55a17"),
+        "tyres/tools/tyre_build_patch_equilibrium.py": (
+            "a6e5742df02054813bd251edc6519ec485405fdc005c0781b4e7e0f0279cce55",
+            "4202c2563405ea89fda08a00ab32583c4a63390e27ed503ce22b363eba30752a"),
+        "tyres/tools/tyre_build_ultra_prefetch.py": (
+            "bbb140db03b0754739524be6a780316d89089511f826b72e9faf64f125915329",
+            "ec6dba0fa2e7dc26e0cc89ff38b5c6023f60b3bd0532ccf75542f4022883330e"),
+        "tyres/tools/tyre_build_ultra_cli.py": (
+            "a08ec25a8e1f76287cb5570394b65e8d174a831a8c2f257cf9359b8e8c262495",
+            "ae976e993a5a73f96deb9f9fdefbeb89eeba8139b4ebfa5be3a016db4b7df1dd"),
+        "tyres/tools/tyre_build_short_confirmation.py": (
+            "14ea4c37773df9ebdb3941d66b174575d304815536b5fd6629f576fffa3bc9c0",
+            "6170ec34ab6f12666e782ce2457d0c88433622c0bd0c4cd7d6ac72d0f5f5fbad"),
+        "tyres/tools/tyre_build_patch_tangent.py": (
+            "53d2c4cb2639c0c4735b45bd14a0f5ab6c69bd91d65159421d27b51c46bddd52",
+            "2d53e47f61e08a6d5402bebc4dc891c1052b5b960a06d8cd3ccd84911c73a1a2"),
+        "tyres/tools/tyre_build_patch_normal_parallel.py": (
+            "0b7f530b82ee2078b9dba201e7e21c779a6b721c120034b452e0c9cfecb8f6b7",
+            "eb4dedd4974bd8597a5b666e8f5aed62e5eab9e2b27a63b33e8d6a4dcb451cbc"),
+    },
+    {  # Persistent prefetch writer (56bafd4)
+        "tyres/tools/tyre_build_grid_patch.py": (
+            "ca56e3452382a180a636587e953d2a57ed2f0f861bbd5337dc0cfb66925f021e",
+            "d8cd9af7c8a99766168b9b846ade78146083b0009a94ddd98144a1661864525e"),
+        "tyres/tools/tyre_build_patch_equilibrium.py": (
+            "7dc08918da9501862b97bfc00c7d835b3336174a9892a1d792d5ccb767def1b3",
+            "4065fa5b4f4f083b02e633a6e6364e4cf10151ca3099420ceae35e88e77232f7"),
+        "tyres/tools/tyre_build_ultra_prefetch.py": (
+            "ef0533837651f23f495bb52b202d80f495a274703611a5208d89bd67791b7329",
+            "af1b362a4583a03807c70b32858eac4de7fcdea646645e936bb761cc6fa47002"),
+        "tyres/tools/tyre_build_ultra_cli.py": (
+            "ed32c91d8744b4065df505dffdad220349b0a13d6a4c62927f85979b9cf1b4e6",
+            "53a47861c409fd7dc234d7a6ee521a3536211d393bb2c648dcdb4ae0c09aebee"),
+        "tyres/tools/tyre_build_short_confirmation.py": (
+            "14ea4c37773df9ebdb3941d66b174575d304815536b5fd6629f576fffa3bc9c0",
+            "6170ec34ab6f12666e782ce2457d0c88433622c0bd0c4cd7d6ac72d0f5f5fbad"),
+        "tyres/tools/tyre_build_patch_tangent.py": (
+            "53d2c4cb2639c0c4735b45bd14a0f5ab6c69bd91d65159421d27b51c46bddd52",
+            "2d53e47f61e08a6d5402bebc4dc891c1052b5b960a06d8cd3ccd84911c73a1a2"),
+        "tyres/tools/tyre_build_patch_normal_parallel.py": (
+            "0b7f530b82ee2078b9dba201e7e21c779a6b721c120034b452e0c9cfecb8f6b7",
+            "eb4dedd4974bd8597a5b666e8f5aed62e5eab9e2b27a63b33e8d6a4dcb451cbc"),
+    },
+)
 
 # Complete writer inventories (LF and CRLF) immediately before the optional C20/C40 policy.
 _BEFORE_SHORT_CONFIRMATION = (
@@ -530,15 +573,17 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
         return False
     sources = identity.get("sources")
     if isinstance(sources, dict):
-        release_sources = dict(expected["sources"])
-        for path, hashes in _ARCHIVE_WRITER_SOURCES.items():
-            if path in release_sources:
-                # Unknown values still have to match the current writer exactly.
-                value = sources.get(path)
-                if isinstance(value, str) and value in hashes:
-                    release_sources[path] = value
-        if identity == dict(expected, sources=release_sources):
-            return True
+        for generation in _ARCHIVE_WRITER_GENERATIONS:
+            archived = dict(expected["sources"])
+            for path, hashes in generation.items():
+                if path in archived:
+                    value = sources.get(path)
+                    if not isinstance(value, str) or value not in hashes:
+                        break
+                    archived[path] = value
+            else:
+                if identity == dict(expected, sources=archived):
+                    return True
     if "shortPatchConfirmation" in identity or "shortPatchConfirmation" in expected:
         return False
     if _matches_previous_grid(identity, expected, archived_equilibrium_export=archived_equilibrium_export):
