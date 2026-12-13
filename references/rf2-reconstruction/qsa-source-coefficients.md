@@ -56,6 +56,16 @@ temperature range, rather than clamping to its endpoints. FLT_MAX is
 3.4028234663852886e38. A generic clamped MaterialTable must explicitly receive
 these native options in source-to-QSA preparation.
 
+On 2026-12-13, the archived ModMode TGM reader `0x1409a6550.c` was checked
+for negative compression multipliers. Each of the BulkMaterial, TreadMaterial
+and PlyMaterial readers sets a negative fifth field to `1.0` before adding the
+row to its material table. The archived tTool default `model_full.tgm` uses
+this default. The project initializer read the negative tokens literally and
+rejected the resulting negative ply coefficients. `normalize_tgm_material_defaults`
+applies the reader rule to a fresh cold-build copy. The normalized default
+source retains its mesh and axes and reconstructs the saved total mass of
+9.85065440655145 kg bit for bit. The source has no Realtime section.
+
 The first calibration trial alone recomputes forces before the two steps,
 using `1409a44c0(...,recalculate=1)`. Therefore its first step saves a nonzero
 previous force; later trials start with preparation's zero forces. Residual
