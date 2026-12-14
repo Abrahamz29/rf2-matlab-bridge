@@ -599,6 +599,14 @@ _PRE_SCALING_SOURCES = {
         "6164c120f5adcb4d1743d08e55258424b821f8bc09391630b33e28970e6896d2",
     ),
 }
+_SCALING_WRITERS = (
+    "0a857dfd3e31d8440d4b36032c3d5e6f361e616c5467c9a6742946a7766bbdf1",
+    "7f7aec79c6aa6967754ac780653f7bd529fb061e17a2d799ad8d788e07b4ab3b",
+)
+_SCALING_INVENTORIES = (
+    "45b5f27168775af1745ce38f0ef42b36e7bcb657a69cb5a3f65e8395e8e60ec2",
+    "e1f9c981bc5521dd31984ac5680d9bbbe78fa328743e774d61a8637af8b47d8f",
+)
 
 
 def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
@@ -611,6 +619,14 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
         # Older generations were bound to the previous native inventory.
         # Require that pair before reconstructing their exact source sets.
         writer = "tyres/tools/tyre_build_grid_patch.py"
+        if sources.get(writer) in _SCALING_WRITERS:
+            archived = {**expected["sources"], writer: sources[writer]}
+            if _INVENTORY_SOURCE in archived:
+                inventory = sources.get(_INVENTORY_SOURCE)
+                if inventory not in _SCALING_INVENTORIES:
+                    return False
+                archived[_INVENTORY_SOURCE] = inventory
+            return identity == dict(expected, sources=archived)
         if sources.get(writer) != expected["sources"].get(writer):
             archived = dict(expected["sources"])
             paths = [path for path in _PRE_SCALING_SOURCES if path in archived]

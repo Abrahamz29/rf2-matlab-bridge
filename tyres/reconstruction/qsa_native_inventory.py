@@ -40,6 +40,7 @@ _BEFORE_PARALLEL_RELAX = {
     "rf2_qsa_fast.c": "558a59d63ff1157a13e3205178a1110a9680b839d97a76ec64005f4b5de68a3d",
     "rf2_bulk_windows_workers.h": "29702b72fb187dcb5d1efe5ab6c5b1fff4772b915d062ca53705010d327dd613",
     "rf2_qsa_patch_workspace.c": "cc52b992c42741d7c54ffba6c4b152edab8343da1acc9fca60eeec988805fb20",
+    "rf2_qsa_patch_static_pool.c": "2747d0929c3c1055ba4e58515c8d6a3f539300cfd2f7b68b91af8aafbf3ff92d",
 }
 
 
@@ -48,7 +49,6 @@ _BEFORE_WORKER_SCALING = {
     "rf2_qsa_fast.c": "acba9c779e8d26683d6cbfd2386b3f38fd8a31c59a398c22c4b485226d911f40",
     "rf2_qsa_patch_workspace.c": "d1e96ea36399cef9a58bf38654bcb8ce1efd4b7f448c94c2caeb7fd1a50eb170",
     "rf2_bulk_windows_workers.h": "aadee99759f3ac913fd5a28f975f97cb2e1bb9c29e7ccf3af003f54d271f49f0",
-    "rf2_qsa_patch_static_pool.c": "2747d0929c3c1055ba4e58515c8d6a3f539300cfd2f7b68b91af8aafbf3ff92d",
 }
 
 
