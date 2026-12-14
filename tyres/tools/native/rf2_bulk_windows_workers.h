@@ -8,12 +8,21 @@
 #include <windows.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdatomic.h>
+
+/* Each lane has one producer and one consumer. A short wait can finish
+   entirely in user space. A thread commits to an event wait with a CAS;
+   its peer signals exactly once if it observes that committed state. */
+enum { RF2_IDLE, RF2_PARKED, RF2_READY, RF2_JOINING };
+#define RF2_SPINS 512
 
 typedef struct {
     HANDLE wake, done, thread;
     rf2_bulk_workers *owner;
     uint32_t begin, end;
     int status;
+    atomic_uint phase;
+    unsigned char padding[64];
 } rf2_bulk_lane;
 
 struct rf2_bulk_workers {
@@ -144,16 +153,41 @@ static int rf2_worker_range(rf2_bulk_workers *team, uint32_t begin, uint32_t end
     return rf2_bulk_range(&team->job, begin, end);
 }
 
+static int rf2_lane_start(rf2_bulk_lane *worker)
+{
+    unsigned prior = atomic_exchange(&worker->phase, RF2_READY);
+    return prior != RF2_PARKED || SetEvent(worker->wake);
+}
+
+static int rf2_lane_join(rf2_bulk_lane *worker)
+{
+    for (unsigned i = 0; i < RF2_SPINS; ++i) {
+        if (atomic_load(&worker->phase) != RF2_READY) return 1;
+        YieldProcessor();
+    }
+    unsigned expected = RF2_READY;
+    if (!atomic_compare_exchange_strong(&worker->phase, &expected, RF2_JOINING)) return 1;
+    HANDLE finished[] = {worker->done, worker->thread};
+    return WaitForMultipleObjects(2, finished, FALSE, INFINITE) == WAIT_OBJECT_0;
+}
+
 static DWORD WINAPI rf2_bulk_worker_main(LPVOID context)
 {
     rf2_bulk_lane *worker = context;
     rf2_bulk_workers *team = worker->owner;
     for (;;) {
-        if (WaitForSingleObject(worker->wake, INFINITE) != WAIT_OBJECT_0) return 1;
+        for (unsigned i = 0; i < RF2_SPINS; ++i) {
+            if (atomic_load(&worker->phase) != RF2_IDLE) break;
+            YieldProcessor();
+        }
+        unsigned expected = RF2_IDLE;
+        if (atomic_compare_exchange_strong(&worker->phase, &expected, RF2_PARKED) &&
+            WaitForSingleObject(worker->wake, INFINITE) != WAIT_OBJECT_0) return 1;
         if (team->stopping) return 0;
         _mm_setcsr(team->mxcsr);
         worker->status = rf2_worker_range(team, worker->begin, worker->end);
-        if (!SetEvent(worker->done)) return 1;
+        if (atomic_exchange(&worker->phase, RF2_IDLE) == RF2_JOINING &&
+            !SetEvent(worker->done)) return 1;
     }
 }
 
@@ -163,7 +197,10 @@ static void rf2_bulk_workers_destroy(rf2_bulk_workers *team)
     team->stopping = 1;
     for (unsigned lane = 0; lane + 1 < team->lanes; ++lane) {
         rf2_bulk_lane *worker = &team->workers[lane];
-        if (worker->thread) SetEvent(worker->wake);
+        if (worker->thread) {
+            atomic_store(&worker->phase, RF2_READY);
+            SetEvent(worker->wake);
+        }
     }
     for (unsigned lane = 0; lane + 1 < team->lanes; ++lane) {
         rf2_bulk_lane *worker = &team->workers[lane];
@@ -221,6 +258,7 @@ static int rf2_bulk_workers_create(unsigned lanes, uint32_t capacity,
     for (unsigned lane = 0; lane + 1 < lanes; ++lane) {
         rf2_bulk_lane *worker = &team->workers[lane];
         worker->owner = team;
+        atomic_init(&worker->phase, RF2_IDLE);
         worker->wake = CreateEventW(NULL, FALSE, FALSE, NULL);
         worker->done = CreateEventW(NULL, FALSE, FALSE, NULL);
         if (worker->wake && worker->done) {
@@ -243,17 +281,13 @@ static int rf2_worker_dispatch(rf2_bulk_workers *team, uint32_t begin, uint32_t 
         rf2_bulk_lane *worker = &team->workers[lane - 1];
         worker->begin = begin + (uint32_t)(((uint64_t)count * lane) / lanes);
         worker->end = begin + (uint32_t)(((uint64_t)count * (lane + 1)) / lanes);
-        if (!SetEvent(worker->wake)) break;
+        if (!rf2_lane_start(worker)) break;
         ++sent;
     }
     int status = rf2_worker_range(team, begin, begin + count / lanes);
     if (sent != lanes - 1) team->unusable = 1;
     for (unsigned lane = 0; lane < sent; ++lane) {
-        const rf2_bulk_lane *worker = &team->workers[lane];
-        HANDLE finished[] = {worker->done, worker->thread};
-        if (WaitForMultipleObjects(2, finished, FALSE, INFINITE) != WAIT_OBJECT_0) {
-            team->unusable = 1;
-        }
+        if (!rf2_lane_join(&team->workers[lane])) team->unusable = 1;
     }
     if (team->unusable) return -307;
     if (status) return status;

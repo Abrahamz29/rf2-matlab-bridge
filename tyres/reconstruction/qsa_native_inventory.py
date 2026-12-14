@@ -33,6 +33,16 @@ _BEFORE_FORCE_SECTORS = {
 }
 
 
+# The last sector-worker release before parallel node integration. Keep
+# the entire source set together when verifying its DLLs and archives.
+_BEFORE_PARALLEL_RELAX = {
+    **_BEFORE_FORCE_SECTORS,
+    "rf2_qsa_fast.c": "558a59d63ff1157a13e3205178a1110a9680b839d97a76ec64005f4b5de68a3d",
+    "rf2_bulk_windows_workers.h": "29702b72fb187dcb5d1efe5ab6c5b1fff4772b915d062ca53705010d327dd613",
+    "rf2_qsa_patch_workspace.c": "cc52b992c42741d7c54ffba6c4b152edab8343da1acc9fca60eeec988805fb20",
+}
+
+
 def matches_native_sources(recorded, source_dir, names):
     """Caller still verifies the actual DLL hash and any manifest key-set contract."""
     if not isinstance(recorded, dict):
@@ -43,5 +53,5 @@ def matches_native_sources(recorded, source_dir, names):
         return True
     return bool(actual) and any(
         all(name in inventory and value == inventory[name] for name, value in actual.items())
-        for inventory in (_BEFORE_FORCE_SECTORS, _PREVIOUS)
+        for inventory in (_BEFORE_PARALLEL_RELAX, _BEFORE_FORCE_SECTORS, _PREVIOUS)
     )

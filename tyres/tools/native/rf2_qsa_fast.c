@@ -212,20 +212,31 @@ __declspec(dllexport) int rf2_qsa_fast_force(int N,int L,int S,
     inner_pressure,outer_pressure,refresh,f,contact,reciprocals,0,NULL);
 }
 
-__declspec(dllexport) int rf2_qsa_fast_relax(int count,const double*p,const double*v,
- const double*old,const double*f,const double*m,double step_factor,double time_scale,
- double ramp,double damping,int automatic,double*out_p,double*out_v,double*controls){
+static inline double rf2_length_squared(const double *v){
+ return (v[0]*v[0]+v[1]*v[1])+v[2]*v[2];
+}
+
+static double rf2_max_speed_squared(const double *v,int count){
+ double maximum=0.;
+ for(int i=0;i<count;i++){
+  double square=rf2_length_squared(v+3*i);
+  if(maximum<square)maximum=square;
+ }
+ return maximum;
+}
+
+static void rf2_relax_controls(double step_factor,double time_scale,double ramp,
+ double damping,int automatic,double maximum_squared,double *controls){
  double updated_ramp=ramp+0.0002;if(updated_ramp>1.)updated_ramp=1.;
  if(automatic){
-  double maximum_squared=0.;
-  for(int i=0;i<count;i++){
-   int j=3*i;double square=(v[j]*v[j]+v[j+1]*v[j+1])+v[j+2]*v[j+2];
-   if(maximum_squared<square)maximum_squared=square;
-  }
   damping=.9994-sqrt(maximum_squared)*.001;if(damping<.99)damping=.99;
  }
- double dt=(step_factor*time_scale)*updated_ramp;
- for(int i=0;i<count;i++){
+ controls[0]=updated_ramp;controls[1]=(step_factor*time_scale)*updated_ramp;controls[2]=damping;
+}
+
+static inline int rf2_relax_range(int begin,int end,const double*p,const double*v,
+ const double*old,const double*f,const double*m,double dt,double damping,double*out_p,double*out_v){
+ for(int i=begin;i<end;i++){
   if(!isfinite(m[i])||m[i]<=0.)return -110;
   double factor=(1./m[i])*dt;
   for(int c=0;c<3;c++){
@@ -235,5 +246,16 @@ __declspec(dllexport) int rf2_qsa_fast_relax(int count,const double*p,const doub
    if(!isfinite(out_p[j])||!isfinite(out_v[j]))return -111;
   }
  }
- controls[0]=updated_ramp;controls[1]=dt;controls[2]=damping;return 0;
+ return 0;
+}
+
+__declspec(dllexport) int rf2_qsa_fast_relax(int count,const double*p,const double*v,
+ const double*old,const double*f,const double*m,double step_factor,double time_scale,
+ double ramp,double damping,int automatic,double*out_p,double*out_v,double*controls){
+ double result[3];
+ rf2_relax_controls(step_factor,time_scale,ramp,damping,automatic,
+                    automatic?rf2_max_speed_squared(v,count):0.,result);
+ int code=rf2_relax_range(0,count,p,v,old,f,m,result[1],result[2],out_p,out_v);
+ if(!code)for(int i=0;i<3;i++)controls[i]=result[i];
+ return code;
 }

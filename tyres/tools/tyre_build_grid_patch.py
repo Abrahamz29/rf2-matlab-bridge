@@ -566,6 +566,16 @@ _BEFORE_SHORT_CONFIRMATION = (
 )
 
 
+_PRE_RELAX_WRITERS = (
+    "4243d861a678ae0520a7f58afb06f526e60833484b5092585a3d7884876d62ca",
+    "306439e870090ea43eb54a001a5344e6de7982859e2b153c26fc4d4b2a76b595",
+)
+_PRE_RELAX_INVENTORIES = (
+    "35080053c4748574c343f2bb06886cb211696ec62f9ce298022e62a9f9054c07",
+    "4375b864ae9fa183b21830be118b1c536f0c02f387f163a1e3bfd873601e4ee1",
+)
+
+
 def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     if identity == expected:
         return True
@@ -573,6 +583,21 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
         return False
     sources = identity.get("sources")
     if isinstance(sources, dict):
+        # Older generations were bound to the previous native inventory.
+        # Require that pair before reconstructing their exact source sets.
+        writer = "tyres/tools/tyre_build_grid_patch.py"
+        if sources.get(writer) != expected["sources"].get(writer):
+            archived = dict(expected["sources"])
+            if _INVENTORY_SOURCE in archived:
+                inventory = sources.get(_INVENTORY_SOURCE)
+                if inventory in _PRE_RELAX_INVENTORIES:
+                    archived[_INVENTORY_SOURCE] = inventory
+                elif inventory == archived[_INVENTORY_SOURCE]:
+                    return False
+            if sources.get(writer) in _PRE_RELAX_WRITERS:
+                archived[writer] = sources[writer]
+                return identity == dict(expected, sources=archived)
+            expected = dict(expected, sources=archived)
         for generation in _ARCHIVE_WRITER_GENERATIONS:
             archived = dict(expected["sources"])
             for path, hashes in generation.items():

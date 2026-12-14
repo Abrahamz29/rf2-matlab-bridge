@@ -1,6 +1,8 @@
 """Compare complete regular CPU Patch states, including native refreshes and a V6 disk resume."""
 import argparse
+from copy import copy
 import ctypes as ct
+from dataclasses import replace
 import hashlib
 import json
 from pathlib import Path
@@ -63,6 +65,44 @@ def verify_standalone_getter(solver):
     return True
 
 
+def verify_controller_offsets(original, candidate, args, workers):
+    """Local 100-step observations need not coincide with a history sample."""
+    witnesses = {}
+    for offset in (1, 2, 3, 0xffffffff):
+        trial = dict(args, history=replace(args["history"], counter=offset))
+        with ResidentPatch(original, **trial) as before, ResidentPatch(candidate, **trial) as after:
+            before.set_worker_count(workers)
+            after.set_worker_count(workers)
+            witnesses[offset] = compare_steps(before, after, (31, 1, 35, 32, 1, 1))
+    return witnesses
+
+
+def verify_overflow(original, candidate, args, workers):
+    """A finite force can overflow the norm even on an unsampled step."""
+    fast = copy(args["fast"])
+    fast.targets = (ct.c_double * (3 * fast.count))(*([1e160] * (3 * fast.count)))
+    fast.anchor_array = (ct.c_double * fast.N)(*([1.] * fast.N))
+    evidence = {}
+    for counter, factor, expected in ((0, 0., -203), (3, 0., -203), (0, 1e308, -111)):
+        trial = dict(args, fast=fast, history=replace(args["history"], counter=counter),
+                     time_scale_s=1., step_factor=factor)
+        states = []
+        for library in (original, candidate):
+            with ResidentPatch(library, **trial) as solver:
+                solver.set_worker_count(workers)
+                dll = library.dll
+                code = dll.rf2_patch_advance(solver.handle, 1)
+                if (code != expected or dll.rf2_patch_get_view(solver.handle, ct.byref(solver.view))
+                        or solver.view.error != code or solver.view.status[0] != int(code == -203)
+                        or solver.view.history[0] != counter):
+                    raise AssertionError(f"Incorrect overflow or controller state: {code}, expected {expected}")
+                states.append(state_digest(solver.view))
+        if states[0] != states[1]:
+            raise AssertionError(f"Native state changed on error {expected}")
+        evidence[f"{expected}/{counter}"] = states[0]
+    return evidence
+
+
 def verify(baseline, candidate, tgm, case, test, worker_counts):
     original, new = PatchWorkspaceLibrary(baseline), PatchWorkspaceLibrary(candidate)
     model, prepared, _, _, args = source_case_arguments(tgm, case, test)
@@ -74,6 +114,8 @@ def verify(baseline, candidate, tgm, case, test, worker_counts):
             workers[count] = compare_steps(before, after, (1, 30, 1, 1, 66, 1, 1, 29, 30, 40))
             standalone[count] = verify_standalone_getter(after)
 
+    offsets = verify_controller_offsets(original, new, args, worker_counts[-1])
+    overflow = verify_overflow(original, new, args, worker_counts[-1])
     provenance = dict(tgm_sha256=model.sha256, case=case, test=test, scope="regular_patch_v6_resume_check")
     with TemporaryDirectory() as temporary, ResidentPatch(original, **args) as before:
         before.set_worker_count(worker_counts[-1])
@@ -94,6 +136,7 @@ def verify(baseline, candidate, tgm, case, test, worker_counts):
     return dict(tgm=str(tgm), sourceSha256=model.sha256, case=case, test=test,
                 baselineSha256=original.binary_sha256, candidateSha256=new.binary_sha256,
                 byWorkerCount=workers, standaloneGetterBitEqual=standalone,
+                controllerOffsets=offsets, overflow=overflow,
                 standaloneFastSha256=args["fast"].build_report["output_sha256"],
                 diskResumeSteps=67, resumedAtWorkerCount=worker_counts[-1], resume=resume)
 

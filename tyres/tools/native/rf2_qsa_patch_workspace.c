@@ -10,6 +10,9 @@
 #endif
 #include <limits.h>
 
+/* Six xyz buffers, contact loads and per-node norms for ordered reduction. */
+#define PATCH_WORDS_PER_NODE 20u
+
 struct rf2_patch_workspace {
  rf2_patch_config config;
  rf2_patch_initial current;
@@ -42,7 +45,7 @@ static int patch_validate(const rf2_patch_config *c,
  if(!c||!s||c->N<2||c->L<2||c->S<4||(c->S&1)||
     c->N>INT_MAX/c->L||c->N*c->L>INT_MAX/c->S)return -301;
  int count=c->N*c->L*c->S;
- if(count>INT_MAX/3||(size_t)count>SIZE_MAX/(19*sizeof(double))||
+ if(count>INT_MAX/3||(size_t)count>SIZE_MAX/(PATCH_WORDS_PER_NODE*sizeof(double))||
     !c->cell_count||(size_t)c->cell_count>SIZE_MAX/(230*sizeof(double))||
     (size_t)c->cell_count>SIZE_MAX/(RF2_HEX_PREPARED_CELL*sizeof(double))||
     c->stagnant_limit<0||(c->getters_per_block!=0&&c->getters_per_block!=2)||
@@ -102,7 +105,7 @@ RF2_PATCH_API int rf2_patch_create(const rf2_patch_config *c,
  size_t cells=c->cell_count;
  rf2_patch_workspace *w=(rf2_patch_workspace*)calloc(1,sizeof(*w));
  if(!w)return -302;
- w->storage=(double*)malloc((size_t)count*19*sizeof(double));
+ w->storage=(double*)malloc((size_t)count*PATCH_WORDS_PER_NODE*sizeof(double));
  w->records=(double*)malloc(cells*230*sizeof(double));
  w->prepared=(double*)malloc(cells*RF2_HEX_PREPARED_CELL*sizeof(double));
  if(!w->storage||!w->records||!w->prepared){rf2_patch_destroy(w);return -302;}
@@ -117,7 +120,7 @@ static int patch_overlap(const void *p,size_t bytes,const void *base,size_t exte
 }
 
 static int patch_owned(const rf2_patch_workspace *w,const void *p,size_t bytes){
- return patch_overlap(p,bytes,w->storage,(size_t)w->capacity_count*19*sizeof(double))||
+ return patch_overlap(p,bytes,w->storage,(size_t)w->capacity_count*PATCH_WORDS_PER_NODE*sizeof(double))||
         patch_overlap(p,bytes,w->records,(size_t)w->capacity_cells*230*sizeof(double))||
         patch_overlap(p,bytes,w->prepared,(size_t)w->capacity_cells*RF2_HEX_PREPARED_CELL*sizeof(double));
 }
@@ -175,6 +178,44 @@ RF2_PATCH_API int rf2_patch_reset(rf2_patch_workspace *w,const rf2_patch_config 
  return 0;
 }
 
+#ifdef _WIN32
+typedef struct {
+ double speed_squared;
+ int norm_error;
+} patch_lane_result;
+
+typedef struct {
+ const double *p,*v,*old,*force,*mass;
+ double *next_p,*next_v,*norms;
+ double dt,damping;
+ int count,sample;
+ unsigned lanes;
+ patch_lane_result *results;
+} patch_relax_job;
+
+static int patch_relax_lanes(const void *opaque,uint32_t first,uint32_t last){
+ const patch_relax_job *job=opaque;
+ for(uint32_t lane=first;lane<last;lane++){
+  int begin=(int)((uint64_t)job->count*lane/job->lanes);
+  int end=(int)((uint64_t)job->count*(lane+1)/job->lanes);
+  int code=rf2_relax_range(begin,end,job->p,job->v,job->old,job->force,job->mass,
+                           job->dt,job->damping,job->next_p,job->next_v);
+  if(code)return code;
+  /* The next damping calculation sees exactly these velocities. Getters
+     only replace forces. Maxima compose exactly; sums do not. */
+  double speed=rf2_max_speed_squared(job->next_v+3*begin,end-begin);
+  int error=0;
+  for(int i=begin;i<end;i++){
+   double square=rf2_length_squared(job->force+3*i);
+   if(!isfinite(square)){error=-203;break;}
+   if(job->sample)job->norms[i]=sqrt(square);
+  }
+  job->results[lane]=(patch_lane_result){speed,error};
+ }
+ return 0;
+}
+#endif
+
 RF2_PATCH_API int rf2_patch_advance(rf2_patch_workspace *w,int max_steps){
  if(!w||max_steps<1||max_steps>100||w->current.steps>INT_MAX-max_steps)return -303;
  if(w->error)return w->error;
@@ -202,6 +243,10 @@ RF2_PATCH_API int rf2_patch_advance(rf2_patch_workspace *w,int max_steps){
  double boundary_error=0.,boundary_progress=0.;
  int complete=0,metric_valid=0,getters=0,refreshes=0,code=0;
  uint32_t step_counter=w->current.step_counter;
+#ifdef _WIN32
+ rf2_bulk_workers *team=w->workers;
+ double speed=team?rf2_max_speed_squared(v,count):0.;
+#endif
  for(int iteration=0;iteration<max_steps;iteration++){
   step_counter=(step_counter+1)&0xffffffffu;
   int refresh=(step_counter&31u)==0u;
@@ -211,25 +256,54 @@ RF2_PATCH_API int rf2_patch_advance(rf2_patch_workspace *w,int max_steps){
        inner_pressure,outer_pressure,refresh,next_f,contact,reciprocals,w->prepared,w->workers);
   if(code)break;
   refreshes+=refresh;
-  code=rf2_qsa_fast_relax(count,p,v,old,next_f,m,step_factor,time_scale,
-       ramp,damping,1,next_p,next_v,controls);
-  if(code)break;
+  int sample=((history_counter+1u)&3u)==0u||(steps+1)%100==0;
+  double *norms=NULL;
+#ifdef _WIN32
+  if(team){
+   patch_lane_result results[RF2_PATCH_MAX_WORKER_LANES];
+   rf2_relax_controls(step_factor,time_scale,ramp,damping,1,speed,controls);
+   norms=contact+count;
+   patch_relax_job job={p,v,old,next_f,m,next_p,next_v,norms,
+                        controls[1],controls[2],count,sample,team->lanes,results};
+   team->mxcsr=_mm_getcsr();
+   team->section_job=&job;
+   team->section_range=patch_relax_lanes;
+   code=rf2_worker_dispatch(team,0,team->lanes);
+   team->section_range=NULL;
+   team->section_job=NULL;
+   if(code)break;
+   speed=0.;
+   for(unsigned lane=0;lane<team->lanes;lane++){
+    if(speed<results[lane].speed_squared)speed=results[lane].speed_squared;
+    if(results[lane].norm_error)code=-203;
+   }
+  }else
+#endif
+  {
+   code=rf2_qsa_fast_relax(count,p,v,old,next_f,m,step_factor,time_scale,
+        ramp,damping,1,next_p,next_v,controls);
+   if(code)break;
+  }
   ramp=controls[0];damping=controls[2];
   double *swap=p;p=next_p;next_p=swap;
   swap=v;v=next_v;next_v=swap;
   swap=old;old=next_f;next_f=swap;
   steps++;
-  summed=0.;maximum=0.;
-  for(int i=0;i<count;i++){
-   int j=3*i;double x=old[j],y=old[j+1],z=old[j+2];
-   double norm=sqrt((x*x+y*y)+z*z);
-   if(!isfinite(norm)){code=-203;break;}
-   if(maximum<=norm)maximum=norm;
-   summed=summed+norm;
-  }
+  /* Overflow in the norm is reported after integration and before history
+     advances, even on steps without an observation or controller sample. */
   if(code)break;
-  mean=summed/(double)count;
-  error=maximum+mean;
+  if(sample||!norms){
+   summed=0.;maximum=0.;
+   for(int i=0;i<count;i++){
+    double norm=norms?norms[i]:sqrt(rf2_length_squared(old+3*i));
+    if(!isfinite(norm)){code=-203;break;}
+    if(maximum<=norm)maximum=norm;
+    summed=summed+norm;
+   }
+   if(code)break;
+   mean=summed/(double)count;
+   error=maximum+mean;
+  }
   history_counter=(history_counter+1)&0xffffffffu;
   if((history_counter&3u)==0u){
    int reset=mean>1000.&&previous_mean<mean&&

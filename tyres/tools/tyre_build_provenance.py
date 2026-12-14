@@ -40,6 +40,8 @@ _PREVIOUS_PHYSICS_SOURCES = {
         '5766908ec919bcc00eb6827984f521019cb398c95eae601e3e211acefbc68cb3',
     },
     'tyres/tools/native/rf2_qsa_fast.c': {
+        '558a59d63ff1157a13e3205178a1110a9680b839d97a76ec64005f4b5de68a3d',
+        'f583d389e13855cda3381a6a30ae14fc1a8ddc081af026226170ef5f38f98737',
         '02a8eaa0cfaceb74fa7bdc21543ab38c13bae4c76f5a5e40bcd71bb2dd3e42f4',
         'b7d5124705e703875672fe239d557bcee1d7e901b96c0217e60de6c36935631b',
         'e7b47de58bd3b73ed7bf4a70e691bca78a45a897629b30ba677f686629b9b1fc',
