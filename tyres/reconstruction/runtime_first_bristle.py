@@ -36,6 +36,10 @@ def replay_first_bristle(*,state,packed_states,dt,geometry_inputs,patch_inputs,v
         return dict(status='whole_contact_gate_noop',stages=stages,dispatch=None)
     patch=patch_half_load(depth=geometry.depths[bristle_index],state_code=state.code,tangent1=geometry.tangent1,
                           angular_direction=geometry.directions[bristle_index],**patch_inputs)
+    if geometry.bristle_velocity_offsets is not None:
+        offset=geometry.bristle_velocity_offsets[bristle_index]
+        velocity_inputs={**velocity_inputs,'linear_velocity':tuple(
+            v+dv for v,dv in zip(velocity_inputs['linear_velocity'],offset,strict=True))}
     normal=normal_contact_load(projected_point=geometry.projected_points[bristle_index],ring_center=geometry_inputs['ring_center'],
         tangent0=geometry.tangent0,normal=geometry.normal,tangent1=geometry.tangent1,
         patch_half_load=patch['half_load'],state_code=state.code,**velocity_inputs)

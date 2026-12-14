@@ -23,6 +23,7 @@ class ContactGeometry:
     normal: tuple
     tangent1: tuple
     tangent_norm: float
+    bristle_velocity_offsets: tuple | None = None
 
     @property
     def bristle_points(self):

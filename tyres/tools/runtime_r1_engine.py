@@ -412,10 +412,13 @@ def _sector(scene: Scene, header: bytearray, pool: bytes,
 
 
 def advance(scene: Scene, state: State, prescribed_hub_motion: CoupledBody,
-            dt: float, *, kernels=None):
+            dt: float, *, kernels=None, contact_geometry_transform=None):
     """Advance one complete tyre step; no capture file access."""
     if dt != scene.force.dt:
         raise ValueError('This bounded engine requires its initialized timestep')
+    force_phase = getattr(kernels, 'force_phase', None)
+    if contact_geometry_transform is not None and force_phase is not None:
+        raise ValueError('A contact geometry transform requires the Python force phase')
     header = bytearray(state.header)
     mean = struct.unpack_from('<d', header, 0x450)[0]
     for i in range(1, 8):
@@ -452,10 +455,10 @@ def advance(scene: Scene, state: State, prescribed_hub_motion: CoupledBody,
                         permutation=state.cache['permutation'], cache_allocation=state.cache['allocation'],
                         # The removal scratch is local to this force invocation.
                         initial_removal_state1=0)
-    force_phase = getattr(kernels, 'force_phase', None)
     written_logs = set(state.written_log_indices)
     if force_phase is None:
         force = force_advance(scene.force, rsqrtss=scene.rsqrtss, log_speed_table=scene.log_speed_table,
+                              contact_geometry_transform=contact_geometry_transform,
                               **force_inputs)
         for row in force['replay']['contacts']:
             if any('log_speed' in bristle['replay'].get('stages', {})

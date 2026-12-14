@@ -132,7 +132,7 @@ def _decode_contacts(scene: StaticForceScene, header, pool,
 def advance(scene: StaticForceScene, *, header: bytes, pool: bytes,
             active: tuple[int, ...], permutation: tuple[int, ...],
             cache_allocation: bytes, initial_removal_state1=None,
-            rsqrtss=None, log_speed_table=None) -> dict:
+            rsqrtss=None, log_speed_table=None, contact_geometry_transform=None) -> dict:
     """Advance one force phase using current source state only."""
     if len(cache_allocation) != len(permutation) * 0x60:
         raise ValueError('Cache allocation/permutation capacity mismatch')
@@ -144,6 +144,9 @@ def advance(scene: StaticForceScene, *, header: bytes, pool: bytes,
                               permutation=permutation,
                               initial_allocation=cache_allocation,
                               prepared_geometry_by_pool=geometry_by_pool)
+    if contact_geometry_transform is not None:
+        geometry_by_pool = {index: contact_geometry_transform(geometry)
+                            for index, geometry in geometry_by_pool.items()}
     patched_header = bytearray(header)
     struct.pack_into('<H', patched_header, 0xdd2, cache['active_count'])
     patched_pool = bytearray(pool)
