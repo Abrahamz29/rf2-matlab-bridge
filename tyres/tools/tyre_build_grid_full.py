@@ -5,10 +5,11 @@ import math
 from pathlib import Path
 from time import monotonic, sleep
 
-from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS
+from tyres.reconstruction.qsa_patch_resident import LEGACY_MAX_WORKERS, MAX_WORKERS, PatchWorkspaceLibrary
 from tyres.tools import tyre_build_timeline as trace
 from tyres.tools.tyre_build_backend import admit_source_model, sha
 from tyres.tools.tyre_build_cli import live_grid_progress, write_report
+from tyres.tools.tyre_build_cpu import physical_core_budget
 from tyres.tools.tyre_build_full import _read_reference, _reference
 from tyres.tools.tyre_build_grid import axis_limit, source_grid, run_grid
 from tyres.tools.tyre_build_grid_patch import STEPS_PER_TEST, TESTS_PER_CASE, TOTAL, export_grid_patch, run_grid_patch
@@ -47,7 +48,7 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
 def _build_grid_full(request, job, lifetime, experimental_continuation, experimental_structure):
     started = monotonic()
     extra = set(request) - {"kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds",
-                            "axisymmetricStepLimit",
+                            "axisymmetricStepLimit", "physicalCores",
                             "resumeFull", "patchWorkers", "structureWorkers", "solveMode",
                             "patchCaseParallel", "patchPrefetchWorkers", "shortPatchConfirmation"}
     if extra or request.get("kind") != "qsa_full":
@@ -99,10 +100,18 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
         raise ValueError("Full tyreBuild maxSeconds must be in 1..86400")
     workers = request.get("patchWorkers", 4)
     structure_workers = request.get("structureWorkers", 4)
+    limit = LEGACY_MAX_WORKERS if ultra_requested else MAX_WORKERS
     for name, count in (("patchWorkers", workers), ("structureWorkers", structure_workers)):
-        if type(count) is not int or not 1 <= count <= MAX_WORKERS:
-            raise ValueError(f"Full tyreBuild {name} must be an integer in 1..{MAX_WORKERS}")
-    default_prefetch_workers = 3 if short_requested and workers == MAX_WORKERS else 2
+        if type(count) is not int or not 1 <= count <= limit:
+            raise ValueError(f"Full tyreBuild {name} must be an integer in 1..{limit}")
+    worker_count = max(workers, structure_workers)
+    if worker_count > LEGACY_MAX_WORKERS:
+        native_limit = PatchWorkspaceLibrary(native_library).max_workers
+        if worker_count > native_limit:
+            raise ValueError(f"Requested workers exceed this native library's limit of {native_limit}")
+    cpu_budget = (lifetime.enter_context(physical_core_budget(request["physicalCores"], worker_count))
+                  if "physicalCores" in request else None)
+    default_prefetch_workers = 3 if short_requested and workers == LEGACY_MAX_WORKERS else 2
     prefetch_workers = request.get("patchPrefetchWorkers", min(default_prefetch_workers, workers - 1))
     if "patchPrefetchWorkers" in request and (
         not ultra_requested or not parallel_requested or type(prefetch_workers) is not int
@@ -210,6 +219,8 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
             patchProgress=dict(completed=previous_ref, partial=partial_ref),
             limitations=["The full build uses the TGM source mesh, materials and declared QSA axes.",
                          "The coupled tyreTest engine currently admits its verified R1 construction."])
+        if cpu_budget is not None:
+            value["cpuBudget"] = dict(cpu_budget, patchWorkers=workers, structureWorkers=structure_workers)
         if short_requested:
             value.update(shortPatchConfirmationRequested=True, shortPatchConfirmationEffective=short_effective,
                          shortPatchConfirmationFallbackReason=short_reason if ultra_equilibrium else mode_fallback)

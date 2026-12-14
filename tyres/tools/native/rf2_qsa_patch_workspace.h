@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 typedef struct rf2_patch_workspace rf2_patch_workspace;
-#define RF2_PATCH_MAX_WORKER_LANES 8u
+#define RF2_PATCH_MAX_WORKER_LANES 64u
 
 /* All pointer arrays are borrowed, read-only and must remain alive and
    unchanged until a successful reset or destroy. Sizes: m=N*L*S, g/anchor_k/plane_k=N,
@@ -63,7 +63,9 @@ typedef struct {
 RF2_PATCH_API int rf2_patch_create(const rf2_patch_config*,
  const rf2_patch_initial*,const double *p,const double *v,const double *f,
  const double *contact,const double *records,rf2_patch_workspace **out);
-/* Select 1 (the default, serial) to 4 execution lanes including the caller.
+/* The maximum worker count supported by this binary. */
+RF2_PATCH_API unsigned rf2_patch_max_worker_count(void);
+/* Select execution lanes including the caller (default 1, serial).
    The caller must own an idle workspace. Windows supports worker lanes.
    A nonserial configuration requires disjoint vertex writes within each color.
    -308 invalid/unsupported lanes or topology, -302 worker initialization

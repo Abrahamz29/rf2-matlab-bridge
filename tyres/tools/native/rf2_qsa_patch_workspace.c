@@ -125,8 +125,16 @@ static int patch_owned(const rf2_patch_workspace *w,const void *p,size_t bytes){
         patch_overlap(p,bytes,w->prepared,(size_t)w->capacity_cells*RF2_HEX_PREPARED_CELL*sizeof(double));
 }
 
+RF2_PATCH_API unsigned rf2_patch_max_worker_count(void){
+#ifdef _WIN32
+ return RF2_PATCH_MAX_WORKER_LANES;
+#else
+ return 1u;
+#endif
+}
+
 RF2_PATCH_API int rf2_patch_set_worker_count(rf2_patch_workspace *w,unsigned lanes){
- if(!w||lanes<1||lanes>RF2_PATCH_MAX_WORKER_LANES)return -308;
+ if(!w||lanes<1||lanes>rf2_patch_max_worker_count())return -308;
 #ifdef _WIN32
  if(w->workers&&w->workers->lanes==lanes&&!w->workers->unusable)return 0;
  rf2_bulk_workers *next=NULL;

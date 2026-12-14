@@ -147,10 +147,12 @@ test. The geometry and material tables remain resident. Within a native
 colour group, separate cells write separate vertices. Workers assemble those
 cells in parallel and synchronize before the next group. Finite grids use
 four workers by default in the non-axisymmetric structural cases and the
-Patch solver. Set `options.structureWorkers` or `options.patchWorkers` to an
-integer from one to eight to tune each phase. A single worker executes the
-same cells in order. Worker counts can change when continuing a checkpoint
-with the same verified solver build.
+Patch solver. Set `options.structureWorkers` and `options.patchWorkers` to
+tune each phase independently. A single worker executes the same cells in
+order. Worker counts can change when continuing a checkpoint with the same
+verified solver build. On Windows x64, the current regular native library
+supports up to 64 workers per phase. Previous libraries report or retain
+their original limits. Ultra-Fast accepts up to eight workers.
 The MinGW x64 worker kernel selects AVX2 when the processor and Windows
 support it. The SSE2 path remains available on older Intel and AMD systems.
 The measured RTX 3060 prototype took longer than the six-worker CPU solver
@@ -197,6 +199,32 @@ in 1,091.472 seconds with six workers per phase. It matched the regular
 reference in the exports, the Patch endpoints and all 21 driving
 programmes.
 [Frozen fast baseline](../../references/rf2-reconstruction/qsa-fast-baseline-20261206.md)
+
+For a full Windows build, set `options.physicalCores` to constrain the
+solver process to the available logical processors of that many physical
+cores. One logical processor per core is selected first, then SMT
+siblings if a phase needs them. MATLAB's interactive process keeps its
+original affinity. For six cores and twelve threads on the Ryzen 7 5800X,
+use the following options with a current native library.
+
+```matlab
+opts = struct('nativeLibrary', nativeDll, 'solveMode', 'fast', ...
+              'physicalCores', 6, 'structureWorkers', 12, 'patchWorkers', 12);
+[model, report] = tyreBuild(sourceTgm, struct('kind', 'qsa_full'), opts);
+```
+
+The report includes the logical processor mask and both worker budgets.
+The [Windows cold benchmark](../../tyres/tools/benchmark_qsa_fast.py)
+accepts `--physical-cores`, `--workers` and an optional
+`--structure-workers` override. It launches MATLAB and the solver with
+the same affinity and reduced priority.
+
+On a finite grid, `options.maxSteps` accepts up to 10,000,000 additional
+structure steps. If a symmetric structural test needs more than 60,000
+steps, set `options.axisymmetricStepLimit` up to 300,000. The default is
+60,000, and a resumed build must use the original limit. The setting
+changes the allowed work. The native convergence thresholds and check
+cadence remain in effect.
 
 For a finite grid in `reference` or `fast`, setting
 `opts.patchCaseParallel = true` allows two Patch cases from the same tyre

@@ -43,6 +43,15 @@ _BEFORE_PARALLEL_RELAX = {
 }
 
 
+_BEFORE_WORKER_SCALING = {
+    **_BEFORE_PARALLEL_RELAX,
+    "rf2_qsa_fast.c": "acba9c779e8d26683d6cbfd2386b3f38fd8a31c59a398c22c4b485226d911f40",
+    "rf2_qsa_patch_workspace.c": "d1e96ea36399cef9a58bf38654bcb8ce1efd4b7f448c94c2caeb7fd1a50eb170",
+    "rf2_bulk_windows_workers.h": "aadee99759f3ac913fd5a28f975f97cb2e1bb9c29e7ccf3af003f54d271f49f0",
+    "rf2_qsa_patch_static_pool.c": "2747d0929c3c1055ba4e58515c8d6a3f539300cfd2f7b68b91af8aafbf3ff92d",
+}
+
+
 def matches_native_sources(recorded, source_dir, names):
     """Caller still verifies the actual DLL hash and any manifest key-set contract."""
     if not isinstance(recorded, dict):
@@ -53,5 +62,5 @@ def matches_native_sources(recorded, source_dir, names):
         return True
     return bool(actual) and any(
         all(name in inventory and value == inventory[name] for name, value in actual.items())
-        for inventory in (_BEFORE_PARALLEL_RELAX, _BEFORE_FORCE_SECTORS, _PREVIOUS)
+        for inventory in (_BEFORE_WORKER_SCALING, _BEFORE_PARALLEL_RELAX, _BEFORE_FORCE_SECTORS, _PREVIOUS)
     )

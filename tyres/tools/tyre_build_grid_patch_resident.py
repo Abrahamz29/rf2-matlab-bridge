@@ -148,6 +148,8 @@ class ResidentGridPatch:
             raise ValueError(f"Patch workers must be an integer in 1..{MAX_WORKERS}")
         self.source = legacy.admit_structure(structural_result, library, start_policy=start_policy,
                                              short_patch_confirmation=short_patch_confirmation)
+        if workers > self.source.workspace.max_workers:
+            raise ValueError(f"Patch worker count exceeds this native library's limit of {self.source.workspace.max_workers}")
         self.start_policy = start_policy
         self.equilibrium = None
         self._fast_binding = None
@@ -192,9 +194,10 @@ class ResidentGridPatch:
 
     def set_workers(self, workers):
         """Adjust the native lane count between tests."""
+        limit = self.source.workspace.max_workers
         if (self._resident is not None or type(workers) is not int or
-                not 1 <= workers <= MAX_WORKERS):
-            raise ValueError("An idle Patch session and 1..8 workers are required")
+                not 1 <= workers <= limit):
+            raise ValueError(f"An idle Patch session and 1..{limit} workers are required")
         if workers != self._workers and self._parked is not None:
             self._parked.set_worker_count(workers)
         self._workers = workers

@@ -57,6 +57,8 @@ _PREVIOUS_GRID_ADAPTERS = {
         "c3c3bb59edcfb65989f03870d74194421571ceeb753d5a6253790639c6374112",
     },
     "residentAdapterSha256": {
+        "21dab60edd1ab355b59e4626066ac54f4dc0113b5f84d8a39e1d20021b651b24",
+        "6164c120f5adcb4d1743d08e55258424b821f8bc09391630b33e28970e6896d2",
         "da22796f8fdb61c9cd868e7bcc4ed027b83e2fd0ffa783e74bcbbd79c0132ab7",
         "ed49f8f379bbd8c9e79c988c9b9e31d40b4938902aa05aee770e6003e18c47fb",
         "aabeefd38438c8cd099e3fd66fc95001cdd593ee6fcad6922c80595f21d5b83f",
@@ -73,6 +75,11 @@ _BEFORE_SOURCE_MASS = frozenset(_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"])
 _PREVIOUS_GRID_ADAPTERS["gridBackendSha256"].update({
     "4d3ff15b4f4db10862d9eeff7585d386ae81c2c5ebd7bad86ff4a1ac6f04c5b6",
     "4c69412087977526e8046fde4b638e8332fe0b62e02cb7c760541b1178a08f63",
+})
+_BEFORE_EXTENDED_AXIS = frozenset(_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"])
+_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"].update({
+    "809b40306d0610343a503a7dc5aa322ce7eb76ee27b0beb7775a78621b2c5a96",
+    "a369808f06baee7f044354c6a1003cc35fa03a6397c1103e78375e508aad7175",
 })
 _PRE_GENERIC_EQUILIBRIUM = frozenset({
     "e64d2e3983c8d233f96ab8690400b64ca3b6e80523a67ee2ffd6f1db3fcc2773",
@@ -213,7 +220,7 @@ def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False):
     history = controls["adaptiveHistory"]
     axis_steps = axis_limit(controls)
     if axis_limit(actual) != axis_steps or (axis_steps != CASE_LIMIT and
-            actual["gridBackendSha256"] in _PREVIOUS_GRID_ADAPTERS["gridBackendSha256"]):
+            actual["gridBackendSha256"] in _BEFORE_EXTENDED_AXIS):
         raise ValueError("Grid checkpoint axisymmetricStepLimit differs from solver identity")
     retained_limit = _case_limit(current if initialized else current - 1, axis_steps)
     if (type(initialized) is not bool or not 1 <= current + int(initialized) <= total_cases or
@@ -272,6 +279,8 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
     model, conditions = source_grid(request["tgm"])
     library = Path(request["nativeLibrary"]).resolve(strict=True)
     workspace = PatchWorkspaceLibrary(library)
+    if workers > workspace.max_workers:
+        raise ValueError(f"structureWorkers exceeds this native library's limit of {workspace.max_workers}")
     schedule = NativeStructuralSchedule(library)
     if accelerator is not None and source_preparation is not None:
         raise ValueError("An equilibrium experiment owns its source preparation")

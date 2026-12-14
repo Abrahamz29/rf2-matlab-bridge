@@ -16,7 +16,10 @@ function [model, bericht] = tyreBuild(tgm, lastfaelle, options)
 % budget is six hours, including structure and the Patch stages. A finite
 % grid can start Patch from a complete qsa_grid_structure result.
 % Finite grids default to four workers in each non-axisymmetric phase.
-% options.structureWorkers and options.patchWorkers accept 1..8.
+% options.structureWorkers and options.patchWorkers accept 1..64 for Fast,
+% subject to the native library and CPU limits. Ultra-Fast accepts 1..8.
+% For a full Windows build, options.physicalCores limits the solver process
+% to these physical cores. Worker counts above it select SMT siblings.
 % options.shortPatchConfirmation=true enables verified 20/40-step checks for Ultra-Fast predictions.
 % It defaults to false. An unavailable short-test encoder leaves the 100-step check in use.
 % options.patchCaseParallel=true lets reference and fast run concurrent C Patch cases.
@@ -54,7 +57,7 @@ gridStructure = kind == "qsa_grid_structure";
 if fullBuild
     allowed = [setdiff(allowed,{'resumeCheckpoint'}), ...
         {'nativeLibrary','resumeFull','patchWorkers','structureWorkers','solveMode', ...
-        'patchCaseParallel','patchPrefetchWorkers','shortPatchConfirmation','axisymmetricStepLimit'}];
+        'patchCaseParallel','patchPrefetchWorkers','shortPatchConfirmation','axisymmetricStepLimit','physicalCores'}];
 elseif gridStructure
     allowed = {'maxSteps','maxSeconds','pythonExecutable','outputDirectory', ...
         'resumeCheckpoint','nativeLibrary','structureWorkers','axisymmetricStepLimit'};
@@ -117,7 +120,7 @@ if fullBuild || gridStructure
         request.axisymmetricStepLimit = uint32(options.axisymmetricStepLimit);
     end
     if isfield(options,'structureWorkers')
-        validateattributes(options.structureWorkers,{'numeric'},{'scalar','integer','>=',1,'<=',8});
+        validateattributes(options.structureWorkers,{'numeric'},{'scalar','integer','>=',1,'<=',64});
         request.structureWorkers = uint32(options.structureWorkers);
     end
 end
@@ -131,8 +134,12 @@ if fullBuild
         request.solveMode = char(mode);
     end
     if isfield(options,'patchWorkers')
-        validateattributes(options.patchWorkers,{'numeric'},{'scalar','integer','>=',1,'<=',8});
+        validateattributes(options.patchWorkers,{'numeric'},{'scalar','integer','>=',1,'<=',64});
         request.patchWorkers = uint32(options.patchWorkers);
+    end
+    if isfield(options,'physicalCores')
+        validateattributes(options.physicalCores,{'numeric'},{'scalar','integer','>=',1,'<=',64});
+        request.physicalCores = uint32(options.physicalCores);
     end
     if isfield(options,'shortPatchConfirmation')
         validateattributes(options.shortPatchConfirmation,{'logical'},{'scalar'});
@@ -208,7 +215,7 @@ end
 if isfield(model,'structuralController')
     bericht.structuralController = model.structuralController;
 end
-for diagnostic = {'structuralTiming','structuralPreparationCache','structureWorkers','axisymmetricStepLimit', ...
+for diagnostic = {'structuralTiming','structuralPreparationCache','structureWorkers','axisymmetricStepLimit','cpuBudget', ...
         'patchTiming','patchWorkspace','patchInvocationSteps','patchCaseScheduling', ...
         'solveModeRequested','solveModeEffective','solveModeFallbackReason', ...
         'shortPatchConfirmationRequested','shortPatchConfirmationEffective', ...

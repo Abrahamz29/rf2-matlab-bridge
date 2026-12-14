@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import sys
 from .qsa_native_inventory import matches_native_sources
 from time import monotonic
 
@@ -21,7 +22,8 @@ from .qsa_patch_contact_solver import PatchContactProgress
 
 DP = ct.POINTER(ct.c_double)
 UP = ct.POINTER(ct.c_uint32)
-MAX_WORKERS = 8
+LEGACY_MAX_WORKERS = 8
+MAX_WORKERS = 64
 NATIVE_SOURCES = (
     "rf2_qsa_patch_workspace.c", "rf2_qsa_patch_workspace.h",
     "rf2_qsa_fast_block_v4.c", "rf2_qsa_fast_block_v3.c", "rf2_qsa_fast.c",
@@ -95,6 +97,14 @@ class PatchWorkspaceLibrary:
         self.binary_sha256 = output_hash
         self.manifest_sha256 = _sha(stamp)
         self.dll = ct.CDLL(str(path))
+        maximum = getattr(self.dll, "rf2_patch_max_worker_count", None)
+        self.max_workers = LEGACY_MAX_WORKERS if sys.platform == "win32" else 1
+        if maximum is not None:
+            maximum.argtypes = []
+            maximum.restype = ct.c_uint
+            self.max_workers = maximum()
+            if not 1 <= self.max_workers <= MAX_WORKERS:
+                raise ValueError("Resident Patch library advertised an invalid worker limit")
         handle = ct.c_void_p
         bindings = (
             ("rf2_patch_create", ct.c_int,
@@ -241,8 +251,8 @@ class ResidentPatch:
             self.handle = ct.c_void_p()
 
     def set_worker_count(self, workers):
-        if type(workers) is not int or not 1 <= workers <= MAX_WORKERS or not self.handle.value:
-            raise ValueError(f"An open Patch workspace and 1..{MAX_WORKERS} workers are required")
+        if type(workers) is not int or not 1 <= workers <= self.library.max_workers or not self.handle.value:
+            raise ValueError(f"An open Patch workspace and 1..{self.library.max_workers} workers are required")
         self._check(self.library.dll.rf2_patch_set_worker_count(self.handle, workers), "set worker count")
 
     def advance(self, max_steps):

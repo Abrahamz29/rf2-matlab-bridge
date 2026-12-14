@@ -579,6 +579,28 @@ _PRE_RELAX_INVENTORIES = (
 )
 
 
+_PRE_SCALING_WRITERS = {
+    "b20bb7e6d6783fa0e1243f947feb5a0c0a0e865e2b6ffce4e218ce5c76624459",
+    "54765894737e7757d9e4abb1f5a47c22592837d51e63bfb8c85c2ce5b53490dd",
+    "b55be2384f049962e167ea83926bceb472a58c8a036364bc4b04060f8d2bb7dd",
+    "f282d3662dd711bad2a3f82208c41d8125be19737656482d9d7b530c651d548e",
+}
+_PRE_SCALING_SOURCES = {
+    _INVENTORY_SOURCE: (
+        "d55080c5267e6c9bd59889653e01f628fce381d37f8230377f6a860c28b1870e",
+        "4c272d2df64c796d4a500ca52ab10922a7a9a8bf95f0bf07b282e0a048f57eb4",
+    ),
+    _RESIDENT_SOURCE: (
+        "5a556a27fe93ce4131534e94f672f485948a9a7e56beb54ab086d2aa8f2743bd",
+        "cd83cb26bce3dfe5db85b532b4cc2e39847e6ee0d29f3b8ab8b1c258229fff06",
+    ),
+    _CANDIDATE_HANDOFF_SOURCE: (
+        "21dab60edd1ab355b59e4626066ac54f4dc0113b5f84d8a39e1d20021b651b24",
+        "6164c120f5adcb4d1743d08e55258424b821f8bc09391630b33e28970e6896d2",
+    ),
+}
+
+
 def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     if identity == expected:
         return True
@@ -589,18 +611,21 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
         # Older generations were bound to the previous native inventory.
         # Require that pair before reconstructing their exact source sets.
         writer = "tyres/tools/tyre_build_grid_patch.py"
-        if sources.get(writer) in (
-            "b20bb7e6d6783fa0e1243f947feb5a0c0a0e865e2b6ffce4e218ce5c76624459",
-            "54765894737e7757d9e4abb1f5a47c22592837d51e63bfb8c85c2ce5b53490dd",
-        ):
-            return identity == dict(expected, sources={**expected["sources"], writer: sources[writer]})
+        if sources.get(writer) != expected["sources"].get(writer):
+            archived = dict(expected["sources"])
+            paths = [path for path in _PRE_SCALING_SOURCES if path in archived]
+            verified = {path: sources[path] for path in paths if sources.get(path) in _PRE_SCALING_SOURCES[path]}
+            if isinstance(sources.get(writer), str) and sources[writer] in _PRE_SCALING_WRITERS:
+                return (len(verified) == len(paths) and
+                        identity == dict(expected, sources={**archived, **verified, writer: sources[writer]}))
+            expected = dict(expected, sources={**archived, **verified})
         if sources.get(writer) != expected["sources"].get(writer):
             archived = dict(expected["sources"])
             if _INVENTORY_SOURCE in archived:
                 inventory = sources.get(_INVENTORY_SOURCE)
                 if inventory in _PRE_RELAX_INVENTORIES:
                     archived[_INVENTORY_SOURCE] = inventory
-                elif inventory == archived[_INVENTORY_SOURCE]:
+                elif inventory == archived[_INVENTORY_SOURCE] and inventory not in _PRE_SCALING_SOURCES[_INVENTORY_SOURCE]:
                     return False
             if sources.get(writer) in _PRE_RELAX_WRITERS:
                 archived[writer] = sources[writer]
