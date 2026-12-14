@@ -371,6 +371,9 @@ def admit_structure(structural_result, library, *, start_policy="reference", sho
     else:
         expected = tyre_build_grid.grid_solver_identity(model, workspace)
     count = 5 * len(conditions)
+    limit = tyre_build_grid.axis_limit(report)
+    if limit != tyre_build_grid.CASE_LIMIT:
+        expected["axisymmetricStepLimit"] = limit
     if (not tyre_build_grid.matches_solver_identity(provenance, expected) or report["sourceSha256"] != model.sha256
             or report["pointCount"] != len(conditions) or report["currentTestIndex"] != count
             or report["conditions"] != list(conditions)
@@ -586,6 +589,11 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
         # Older generations were bound to the previous native inventory.
         # Require that pair before reconstructing their exact source sets.
         writer = "tyres/tools/tyre_build_grid_patch.py"
+        if sources.get(writer) in (
+            "b20bb7e6d6783fa0e1243f947feb5a0c0a0e865e2b6ffce4e218ce5c76624459",
+            "54765894737e7757d9e4abb1f5a47c22592837d51e63bfb8c85c2ce5b53490dd",
+        ):
+            return identity == dict(expected, sources={**expected["sources"], writer: sources[writer]})
         if sources.get(writer) != expected["sources"].get(writer):
             archived = dict(expected["sources"])
             if _INVENTORY_SOURCE in archived:

@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from time import monotonic
 from .qsa_native_inventory import matches_native_sources
 
 from .native_axisymmetric import DOUBLE_PTR, History, Mesh, Metric, Settings, State
@@ -17,6 +18,8 @@ from .qsa_patch_resident import NATIVE_SOURCES as WORKSPACE_SOURCES
 NATIVE_SOURCES = tuple(dict.fromkeys((*WORKSPACE_SOURCES, "rf2_qsa_axisymmetric.c", "rf2_qsa_axisymmetric.h",
                                     "rf2_qsa_structural_schedule.c", "rf2_qsa_structural_schedule.h")))
 STOPS = ("step_limit", "wall_time_limit", "converged_block")
+CASE_LIMIT = 60000
+MAX_AXIS_STEPS = 300000
 U = ct.c_uint32
 D = ct.c_double
 
@@ -58,8 +61,8 @@ def _sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _limits(steps, max_steps, max_seconds):
-    if (type(max_steps) is not int or not 1 <= max_steps <= 60000 - steps or
+def _limits(steps, max_steps, max_seconds, limit=CASE_LIMIT):
+    if (type(max_steps) is not int or not 1 <= max_steps <= limit - steps or
             type(max_seconds) not in (int, float) or not math.isfinite(max_seconds) or max_seconds < 0):
         raise ValueError("Invalid native structural scheduling budget")
 
@@ -90,14 +93,21 @@ class NativeStructuralSchedule:
         self._workspace.restype = ct.c_int
 
     def axis(self, solver, history, *, step_factor, time_scale, total_mass,
-             display_counter, max_steps, max_seconds=0.):
-        _limits((solver._state.counter + 1) & 0xffffffff, max_steps, max_seconds)
+             display_counter, max_steps, max_seconds=0., case_limit=CASE_LIMIT):
+        steps = (solver._state.counter + 1) & 0xffffffff
+        if type(case_limit) is not int or not CASE_LIMIT <= case_limit <= MAX_AXIS_STEPS:
+            raise ValueError("Invalid axisymmetric case limit")
+        _limits(steps, max_steps, max_seconds, case_limit)
         if (getattr(solver, "_structural_schedule_complete", False)
                 or type(display_counter) is not int or not 0 <= display_counter <= 0xffffffff
                 or not all(math.isfinite(x) and x >= 0. for x in (step_factor, time_scale, total_mass))
                 or any(type(n) is not int or not 0 <= n <= 0xffffffff
                        for n in (history.counter, history.stagnant_samples))):
             raise ValueError("Invalid axisymmetric schedule state or pending terminal display")
+        if steps + max_steps > CASE_LIMIT:
+            return self._extended_axis(solver, history, steps, steps + max_steps, display_counter,
+                                       max_seconds, step_factor=step_factor, time_scale=time_scale,
+                                       total_mass=total_mass)
         solver._settings.step_factor, solver._settings.time_scale = step_factor, time_scale
         c_history = History(history.counter, history.stagnant_samples, history.previous_mean,
                             history.previous_previous_mean, history.reference_mean)
@@ -115,6 +125,46 @@ class NativeStructuralSchedule:
                            CompletionMetric(metric.active_sum, metric.scaled_sum, metric.maximum, metric.mean,
                                metric.error, metric.threshold, metric.progress, metric.error <= metric.threshold,
                                solver.count, True))
+        return self._record_axis(solver, result)
+
+    def _extended_axis(self, solver, history, steps, limit, display_counter, max_seconds, **settings):
+        """Continue the same native state beyond the released scheduler's 60k ceiling."""
+        deadline = monotonic() + max_seconds if max_seconds else None
+        boundaries = expansions = 0
+        if steps < CASE_LIMIT:
+            stage = self.axis(solver, history, **settings, display_counter=display_counter,
+                              max_steps=CASE_LIMIT - steps, max_seconds=max_seconds)
+            if stage.stopped != "step_limit":
+                return stage
+            steps, history, display_counter = stage.steps, stage.history, stage.display_counter
+            boundaries, expansions = stage.boundaries, stage.display_expansions
+
+        # The block kernel has no scheduler ceiling. Keep absolute counters,
+        # including a resume inside a block, and observe before terminal display.
+        stop, pending = "step_limit", False
+        while steps < limit:
+            chunk = min(limit - steps, 1000 - steps % 1000)
+            history, metric = solver.advance(history, chunk, **settings)
+            steps += chunk
+            if solver.completion_checked:
+                boundaries += 1
+                if metric.complete:
+                    display_counter = (display_counter + 1) & 0xffffffff
+                    pending = display_counter % 8 == 0
+                    stop = "converged_block"
+                    break
+                display_counter, expanded = solver.apply_display(display_counter)
+                expansions += int(expanded)
+                solver.refresh()
+                solver.refresh()
+            if deadline is not None and monotonic() >= deadline:
+                stop = "wall_time_limit"
+                break
+        return self._record_axis(solver, AxisStage(steps, boundaries, display_counter,
+                                 expansions, pending, stop, history, metric))
+
+    @staticmethod
+    def _record_axis(solver, result):
         solver._structural_schedule_complete = result.stopped == "converged_block"
         if result.terminal_display_pending:
             solver._terminal_display_pending = result

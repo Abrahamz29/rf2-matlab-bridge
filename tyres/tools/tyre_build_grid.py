@@ -10,7 +10,7 @@ from time import monotonic
 from tyres.reconstruction.native_axisymmetric import NativeAxisymmetric
 from tyres.reconstruction.native_bulk import NativeHexForce
 from tyres.reconstruction.native_bulk_batch import NativeBulkBatch
-from tyres.reconstruction.native_structural_schedule import NativeStructuralSchedule
+from tyres.reconstruction.native_structural_schedule import CASE_LIMIT, MAX_AXIS_STEPS, NativeStructuralSchedule
 from tyres.reconstruction import native_structural_schedule, qsa_patch_resident, qsa_structural_preparation_cache
 from tyres.reconstruction.qsa_source_init import source_mass_scope
 from tyres.reconstruction.qsa_automated import AdaptiveHistory
@@ -27,7 +27,7 @@ from tyres.tools.tyre_build_checkpoint import finite_tree, restore, settings_dig
 from tyres.tools.tyre_build_provenance import matches_source_preparation, matches_structure_provenance
 
 
-CASE_LIMIT = 60000
+MAX_GRID_STEPS = 10_000_000
 CONDITION_KEYS = ("gauge_pressure", "temperature", "rotation_squared")
 _PREVIOUS_GRID_ADAPTERS = {
     "gridBackendSha256": {
@@ -63,10 +63,17 @@ _PREVIOUS_GRID_ADAPTERS = {
         "f39565ca5a3dea6d1219ba5c1a78b8302b10a4e2b3d42f1f52e29b7ed05609df",
     },
     "scheduleAdapterSha256": {
+        "d65dc4ef4dd4e2ec804d0fe2f1feb0b4cf71bc72a26fce5131c4d72958926451",
+        "276bd9d0a1d81a451b0855d541f1acca9363813a9799d7bf74adde5338c9beb3",
         "a0d7c79cf42222ca674b70f42adbd56b1c96413faba5a66895c0bcacf630184d",
         "2f7f8d306f7ea5abad144bb7958442ea2fcb6e46b97e49f9bfc3353e319a1e9c",
     },
 }
+_BEFORE_SOURCE_MASS = frozenset(_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"])
+_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"].update({
+    "4d3ff15b4f4db10862d9eeff7585d386ae81c2c5ebd7bad86ff4a1ac6f04c5b6",
+    "4c69412087977526e8046fde4b638e8332fe0b62e02cb7c760541b1178a08f63",
+})
 _PRE_GENERIC_EQUILIBRIUM = frozenset({
     "e64d2e3983c8d233f96ab8690400b64ca3b6e80523a67ee2ffd6f1db3fcc2773",
     "f6d8d0a1f48ed44b775b7f56af0e06d4d415511e42710b23c09abf2ee65f6107",
@@ -131,7 +138,7 @@ def matches_solver_identity(actual, expected):
         return False
     previous = dict(expected, provenance=provenance)
     if ("structuralSourceMass" not in actual
-            and actual.get("gridBackendSha256") in _PREVIOUS_GRID_ADAPTERS["gridBackendSha256"]):
+            and actual.get("gridBackendSha256") in _BEFORE_SOURCE_MASS):
         previous.pop("structuralSourceMass", None)
     for key, revisions in _PREVIOUS_GRID_ADAPTERS.items():
         value = actual.get(key)
@@ -169,6 +176,17 @@ def source_grid(path):
     return model, tuple(dict(zip(CONDITION_KEYS, condition)) for condition in product(*axes))
 
 
+def axis_limit(options):
+    value = options.get("axisymmetricStepLimit", CASE_LIMIT)
+    if type(value) is not int or not CASE_LIMIT <= value <= MAX_AXIS_STEPS:
+        raise ValueError(f"axisymmetricStepLimit must be an integer in {CASE_LIMIT}..{MAX_AXIS_STEPS}")
+    return value
+
+
+def _case_limit(index, axis_steps):
+    return axis_steps if index % 5 < 3 else CASE_LIMIT
+
+
 def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False):
     folder = Path(folder).resolve(strict=True)
     manifest_path = folder / "manifest.json"
@@ -193,14 +211,19 @@ def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False):
     total = controls["structuralSteps"]
     case_steps = controls["currentTestSteps"]
     history = controls["adaptiveHistory"]
+    axis_steps = axis_limit(controls)
+    if axis_limit(actual) != axis_steps or (axis_steps != CASE_LIMIT and
+            actual["gridBackendSha256"] in _PREVIOUS_GRID_ADAPTERS["gridBackendSha256"]):
+        raise ValueError("Grid checkpoint axisymmetricStepLimit differs from solver identity")
+    retained_limit = _case_limit(current if initialized else current - 1, axis_steps)
     if (type(initialized) is not bool or not 1 <= current + int(initialized) <= total_cases or
-            type(total) is not int or type(case_steps) is not int or not 1 <= case_steps <= min(total, CASE_LIMIT) or
+            type(total) is not int or type(case_steps) is not int or not 1 <= case_steps <= min(total, retained_limit) or
             type(controls["displayCounter"]) is not int or not 0 <= controls["displayCounter"] <= 0xffffffff or
             type(history["counter"]) is not int or history["counter"] != total & 0xffffffff or
             type(history["stagnant_samples"]) is not int or not 0 <= history["stagnant_samples"] <= 0xffffffff or
             any(entry["autoTest"] != i or entry["pointIndex"] != i // 5 or
                 entry["test_index"] != i % 5 or entry["completion"]["complete"] is not True or
-                type(entry["steps"]) is not int or not 0 < entry["steps"] <= CASE_LIMIT or
+                type(entry["steps"]) is not int or not 0 < entry["steps"] <= _case_limit(i, axis_steps) or
                 entry["steps"] % (1000 if i % 5 < 3 else 100)
                 for i, entry in enumerate(entries)) or
             sum(entry["steps"] for entry in entries) + (case_steps if initialized else 0) != total or
@@ -210,7 +233,7 @@ def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False):
 
 
 def _save_checkpoint(folder, *, identity, base, pipeline, calibration, completed, steps, case_steps,
-                     writer=write_checkpoint):
+                     writer=write_checkpoint, axis_steps=CASE_LIMIT):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=False)
     digest = settings_digest(base)
@@ -221,6 +244,8 @@ def _save_checkpoint(folder, *, identity, base, pipeline, calibration, completed
         currentTestSteps=case_steps, initialized=pipeline.initialized, structuralSteps=steps,
         adaptiveHistory=asdict(pipeline.history), displayCounter=pipeline.display_counter,
         contact=pipeline.contact, gridTests=completed, calibration=calibration)
+    if axis_steps != CASE_LIMIT:
+        controls["axisymmetricStepLimit"] = axis_steps
     (folder / "control.json").write_text(json.dumps(controls, allow_nan=False) + "\n", encoding="utf-8")
     files = {name: sha(folder / name) for name in ("control.json", "state.json.gz")}
     (folder / "manifest.json").write_text(
@@ -231,17 +256,19 @@ def _save_checkpoint(folder, *, identity, base, pipeline, calibration, completed
 def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source_preparation=None):
     started = monotonic()
     if request.get("kind") != "qsa_grid_structure" or set(request) - {
-            "kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds", "resumeCheckpoint", "structureWorkers"}:
+            "kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds", "resumeCheckpoint", "structureWorkers",
+            "axisymmetricStepLimit"}:
         raise ValueError("Unsupported grid-structure request")
     workers = request.get("structureWorkers", 4)
     if type(workers) is not int or not 1 <= workers <= MAX_WORKERS:
         raise ValueError(f"structureWorkers must be an integer in 1..{MAX_WORKERS}")
     max_steps = request.get("maxSteps", 1000000)
     max_seconds = request.get("maxSeconds", 21600)
-    if (type(max_steps) is not int or not 1 <= max_steps <= 1000000 or
+    axis_steps = axis_limit(request)
+    if (type(max_steps) is not int or not 1 <= max_steps <= MAX_GRID_STEPS or
             type(max_seconds) not in (int, float) or not math.isfinite(max_seconds) or
             not 1 <= max_seconds <= 86400):
-        raise ValueError("Require integer maxSteps=1..1000000 and maxSeconds=1..86400")
+        raise ValueError(f"Require integer maxSteps=1..{MAX_GRID_STEPS} and maxSeconds=1..86400")
     model, conditions = source_grid(request["tgm"])
     library = Path(request["nativeLibrary"]).resolve(strict=True)
     workspace = PatchWorkspaceLibrary(library)
@@ -249,6 +276,8 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
     if accelerator is not None and source_preparation is not None:
         raise ValueError("An equilibrium experiment owns its source preparation")
     identity = grid_solver_identity(model, workspace, accelerator, source_preparation=source_preparation)
+    if axis_steps != CASE_LIMIT:
+        identity["axisymmetricStepLimit"] = axis_steps
     constructor = accelerator.source_mass if "structuralSourceMass" in identity else None
     with source_mass_scope(model, constructor):
         base, mass = source_controls(model)
@@ -305,7 +334,7 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
                 adaptiveHistory=asdict(pipeline.history), displayCounter=pipeline.display_counter))
         settings = pipeline.current_settings
         initial_case_steps = case_steps
-        limit = min(CASE_LIMIT, case_steps + max_steps - (steps - initial_steps))
+        limit = min(_case_limit(auto_test, axis_steps), case_steps + max_steps - (steps - initial_steps))
         if limit == case_steps:
             break
         gate_steps = 1000 if pipeline.symmetric else 100
@@ -331,6 +360,7 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
                 if can_try:
                     solver = NativeAxisymmetric(library, pipeline.prepared, pipeline.state, pipeline.contact)
                 stage = schedule.axis(solver, pipeline.history, **options, max_steps=limit-case_steps,
+                    case_limit=axis_steps,
                     max_seconds=max(1e-9, max_seconds - ((monotonic() if can_try else solve_started) - started)))
             observe_started = monotonic()
             solver_seconds += observe_started - solve_started
@@ -387,11 +417,12 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
                 structuralSteps=steps, elapsedSeconds=monotonic() - started,
                 sourceSha256=model.sha256, completedTests=completed,
                 trace=trace, displayCounter=pipeline.display_counter, currentTestSteps=case_steps))
-        if pipeline.initialized and case_steps == CASE_LIMIT:
+        if pipeline.initialized and case_steps == _case_limit(auto_test, axis_steps):
             break
 
     status = "grid_structure_complete" if len(completed) == total_cases else (
-        "structure_unconverged" if pipeline.initialized and case_steps == CASE_LIMIT else "bounded_partial")
+        "structure_unconverged" if pipeline.initialized and
+        case_steps == _case_limit(len(completed), axis_steps) else "bounded_partial")
     state = pipeline.state
     report = dict(schemaVersion=1, kind=request["kind"], status=status, runtimeReady=False,
         engine=("native_case_scheduler_resident_c_structure" if accelerator is None else
@@ -411,6 +442,8 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
         structureWorkers=workers,
         structuralPreparationCache=dict(hits=preparation.hits, misses=preparation.misses))
     report["computeSeconds"] = monotonic() - started
+    if axis_steps != CASE_LIMIT:
+        report["axisymmetricStepLimit"] = axis_steps
     if accelerator is not None:
         accepted = sum(row["structuralEquilibrium"]["status"] == "accepted" for row in completed)
         report["structuralEquilibrium"] = dict(identity=accelerator.identity, accepted=accepted,
@@ -419,7 +452,7 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
         checkpoint_started = monotonic()
         report["checkpointDirectory"] = _save_checkpoint(checkpoint_dir, identity=identity, base=base,
             pipeline=pipeline, calibration=calibration, completed=completed, steps=steps, case_steps=case_steps,
-            writer=getattr(accelerator, "write_checkpoint", write_checkpoint))
+            writer=getattr(accelerator, "write_checkpoint", write_checkpoint), axis_steps=axis_steps)
         checkpoint_seconds = monotonic() - checkpoint_started
     else:
         checkpoint_seconds = 0.

@@ -5,6 +5,9 @@ function [model, bericht] = tyreBuild(tgm, lastfaelle, options)
 % [model, bericht] also returns diagnostics and artifact/source references.
 % options.resumeCheckpoint continues a verified fresh-source checkpoint;
 % maxSteps is an additional per-call budget, structuralSteps is cumulative.
+% For finite grids maxSteps can reach 10000000. axisymmetricStepLimit
+% controls only symmetric structure tests (60000..300000, default 60000).
+% Use the same axisymmetricStepLimit when resuming an extended grid.
 % kind='qsa_grid_structure' computes all five structural cases for each
 % TGM grid point using options.nativeLibrary and supports the same resume.
 % kind='qsa_full' also runs all Patch tests and attempts calculated TGM export.
@@ -51,10 +54,10 @@ gridStructure = kind == "qsa_grid_structure";
 if fullBuild
     allowed = [setdiff(allowed,{'resumeCheckpoint'}), ...
         {'nativeLibrary','resumeFull','patchWorkers','structureWorkers','solveMode', ...
-        'patchCaseParallel','patchPrefetchWorkers','shortPatchConfirmation'}];
+        'patchCaseParallel','patchPrefetchWorkers','shortPatchConfirmation','axisymmetricStepLimit'}];
 elseif gridStructure
     allowed = {'maxSteps','maxSeconds','pythonExecutable','outputDirectory', ...
-        'resumeCheckpoint','nativeLibrary','structureWorkers'};
+        'resumeCheckpoint','nativeLibrary','structureWorkers','axisymmetricStepLimit'};
 end
 if (fullBuild || gridStructure) && ~isfield(options,'nativeLibrary')
     error('tyreBuild:MissingLibrary','%s requires options.nativeLibrary.',kind);
@@ -70,15 +73,17 @@ end
 [ok, info] = fileattrib(tgm);
 if ~ok, error('tyreBuild:MissingTgm','Cannot resolve TGM path.'); end
 defaultSteps = 100;
+stepCeiling = 1000000;
 defaultSeconds = 120;
 if fullBuild || gridStructure
     defaultSteps = 1000000;
+    stepCeiling = 10000000;
     defaultSeconds = 21600;
 end
 request = struct('tgm',info.Name,'kind',char(kind), ...
     'maxSteps',getOption(options,'maxSteps',defaultSteps), ...
     'maxSeconds',getOption(options,'maxSeconds',defaultSeconds));
-validateattributes(request.maxSteps, {'numeric'}, {'scalar','integer','>=',1,'<=',1000000});
+validateattributes(request.maxSteps, {'numeric'}, {'scalar','integer','>=',1,'<=',stepCeiling});
 validateattributes(request.maxSeconds, {'numeric'}, {'scalar','finite','>=',1,'<=',86400});
 % Keep the step budget an integer in JSON, including the default 1000000.
 request.maxSteps = uint32(request.maxSteps);
@@ -107,6 +112,10 @@ if isfield(options,'axisymmetricLibrary')
 end
 if fullBuild || gridStructure
     request.nativeLibrary = existingFile(options.nativeLibrary,'nativeLibrary');
+    if isfield(options,'axisymmetricStepLimit')
+        validateattributes(options.axisymmetricStepLimit,{'numeric'},{'scalar','integer','>=',60000,'<=',300000});
+        request.axisymmetricStepLimit = uint32(options.axisymmetricStepLimit);
+    end
     if isfield(options,'structureWorkers')
         validateattributes(options.structureWorkers,{'numeric'},{'scalar','integer','>=',1,'<=',8});
         request.structureWorkers = uint32(options.structureWorkers);
@@ -199,7 +208,7 @@ end
 if isfield(model,'structuralController')
     bericht.structuralController = model.structuralController;
 end
-for diagnostic = {'structuralTiming','structuralPreparationCache','structureWorkers', ...
+for diagnostic = {'structuralTiming','structuralPreparationCache','structureWorkers','axisymmetricStepLimit', ...
         'patchTiming','patchWorkspace','patchInvocationSteps','patchCaseScheduling', ...
         'solveModeRequested','solveModeEffective','solveModeFallbackReason', ...
         'shortPatchConfirmationRequested','shortPatchConfirmationEffective', ...

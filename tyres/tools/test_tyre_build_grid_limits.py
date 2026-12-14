@@ -1,0 +1,102 @@
+"""Axis-only budgets keep native gates and authenticate retained counters."""
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from tyres.reconstruction.native_structural_schedule import NativeStructuralSchedule
+from tyres.tools import tyre_build_grid as grid
+
+
+class AxisBlocks:
+    """Observe the scheduler without replacing a real solver in a build."""
+
+    def __init__(self, steps, terminal):
+        self._state = SimpleNamespace(counter=steps - 1)
+        self.terminal = terminal
+        self.events = []
+
+    def advance(self, history, chunk, **settings):
+        self._state.counter += chunk
+        steps = self._state.counter + 1
+        self.completion_checked = steps % 1000 == 0
+        self.events.append(("advance", chunk))
+        # A low residual between boundaries must never certify completion.
+        return history, SimpleNamespace(complete=not self.completion_checked or steps == self.terminal)
+
+    def apply_display(self, counter):
+        counter = (counter + 1) & 0xffffffff
+        self.events.append(("display", counter))
+        return counter, counter % 8 == 0
+
+    def refresh(self):
+        self.events.append("getter")
+
+
+def schedule_blocks(solver, **options):
+    schedule = object.__new__(NativeStructuralSchedule)
+    history = SimpleNamespace(counter=solver._state.counter + 1, stagnant_samples=0)
+    return schedule.axis(solver, history, step_factor=1., time_scale=1e-6,
+                         total_mass=1., display_counter=6, **options)
+
+
+def test_extended_axis_keeps_absolute_gates_and_late_display():
+    solver = AxisBlocks(60137, 62000)
+    stage = schedule_blocks(solver, max_steps=3000, case_limit=300000)
+    assert stage.steps == 62000 and stage.stopped == "converged_block"
+    assert stage.display_counter == 8 and stage.terminal_display_pending
+    assert solver._terminal_display_pending is stage
+    assert solver.events == [("advance", 863), ("display", 7), "getter", "getter", ("advance", 1000)]
+    with pytest.raises(ValueError):
+        schedule_blocks(solver, max_steps=1, case_limit=300000)
+
+
+def test_midblock_residual_and_deadline():
+    solver = AxisBlocks(60000, 61000)
+    with pytest.raises(ValueError):
+        schedule_blocks(solver, max_steps=1)
+    stage = schedule_blocks(solver, max_steps=137, case_limit=61000)
+    assert stage.stopped == "step_limit" and not stage.boundaries
+    assert solver.events == [("advance", 137)]
+    solver = AxisBlocks(60000, 62000)
+    stage = schedule_blocks(solver, max_steps=2000, case_limit=62000, max_seconds=1e-12)
+    assert stage.stopped == "wall_time_limit" and stage.steps == 61000
+    assert solver.events[-2:] == ["getter", "getter"]
+
+
+@pytest.mark.parametrize("value", [True, 59999, 300001, 60000., "60000", None])
+def test_limit_type_and_range(value):
+    with pytest.raises(ValueError):
+        grid.axis_limit(dict(axisymmetricStepLimit=value))
+
+
+def checkpoint(tmp_path, steps, initialized, limit=300000):
+    base = {"time_scale_s": 1e-6}
+    identity = dict(gridBackendSha256=grid.sha(grid.__file__), axisymmetricStepLimit=limit)
+    entries = [dict(steps=n, autoTest=i, test_index=i % 5, pointIndex=i // 5,
+                    completion={"complete": True})
+               for i, n in enumerate(steps[:-1] if initialized else steps)]
+    controls = dict(settingsSha256=grid.settings_digest(base),
+                    calibration=dict(timeScaleSeconds=1e-6, trials=[0]*13),
+                    gridTests=entries, displayCounter=0, initialized=initialized,
+                    structuralSteps=sum(steps), currentTestSteps=steps[-1],
+                    adaptiveHistory=dict(counter=sum(steps), stagnant_samples=0),
+                    axisymmetricStepLimit=limit)
+    (tmp_path / "control.json").write_text(json.dumps(controls))
+    (tmp_path / "state.json.gz").write_bytes(b"fixture")
+    files = {f: grid.sha(tmp_path / f) for f in ("control.json", "state.json.gz")}
+    (tmp_path / "manifest.json").write_text(json.dumps(dict(identity=identity, files=files)))
+    return dict(identity=identity, base={}, total_cases=10)
+
+
+@pytest.mark.parametrize("initialized", [False, True])
+def test_completed_and_active_cases_have_different_limits(tmp_path, initialized):
+    valid = checkpoint(tmp_path, [1000, 129000], initialized)
+    assert grid._read_resume(tmp_path, **valid)[0]["currentTestSteps"] == 129000
+    (tmp_path / "control.json").write_text("{}")
+    with pytest.raises(ValueError, match="hash differs"):
+        grid._read_resume(tmp_path, **valid)
+    for steps in ([1000, 1000, 1000, 60100], [1000, 1000, 1000, 100, 60100], [301000]):
+        with pytest.raises(ValueError, match="integration counters"):
+            grid._read_resume(tmp_path, **checkpoint(tmp_path, steps, initialized))

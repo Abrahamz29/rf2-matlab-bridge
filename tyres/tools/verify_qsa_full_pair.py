@@ -523,6 +523,8 @@ def verify_build(path, report, model, conditions, library):
     )
     if (
         manifest_sha != cid["structuralManifestSha256"]
+        or structure.axis_limit(controls) != structure.axis_limit(st)
+        or structure.axis_limit(report) != structure.axis_limit(st)
         or controls["initialized"]
         or controls["gridTests"] != st["completedTests"]
         or any(

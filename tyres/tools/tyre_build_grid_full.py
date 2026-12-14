@@ -10,7 +10,7 @@ from tyres.tools import tyre_build_timeline as trace
 from tyres.tools.tyre_build_backend import admit_source_model, sha
 from tyres.tools.tyre_build_cli import live_grid_progress, write_report
 from tyres.tools.tyre_build_full import _read_reference, _reference
-from tyres.tools.tyre_build_grid import source_grid, run_grid
+from tyres.tools.tyre_build_grid import axis_limit, source_grid, run_grid
 from tyres.tools.tyre_build_grid_patch import STEPS_PER_TEST, TESTS_PER_CASE, TOTAL, export_grid_patch, run_grid_patch
 from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
 
@@ -47,6 +47,7 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
 def _build_grid_full(request, job, lifetime, experimental_continuation, experimental_structure):
     started = monotonic()
     extra = set(request) - {"kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds",
+                            "axisymmetricStepLimit",
                             "resumeFull", "patchWorkers", "structureWorkers", "solveMode",
                             "patchCaseParallel", "patchPrefetchWorkers", "shortPatchConfirmation"}
     if extra or request.get("kind") != "qsa_full":
@@ -61,6 +62,7 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
     if requested_mode not in ("reference", "fast", "ultra_fast"):
         raise ValueError("solveMode must be reference, fast or ultra_fast")
     ultra_requested = requested_mode == "ultra_fast"
+    axis_steps = axis_limit(request)
     short_requested = request.get("shortPatchConfirmation", False)
     if type(short_requested) is not bool or ("shortPatchConfirmation" in request and not ultra_requested):
         raise ValueError("shortPatchConfirmation requires a boolean and solveMode=ultra_fast")
@@ -160,6 +162,8 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
             raise ValueError("Expected a bounded full grid build or a verified grid structure report")
 
         provenance = structure["provenance"]
+        if axis_limit(structure) != axis_steps:
+            raise ValueError("Resume requires the original axisymmetricStepLimit")
         if ("structuralEquilibrium" in provenance) != (accelerator is not None):
             raise ValueError("Resume requires the same regular or experimental structural solver")
         if "structuralSourcePreparation" in provenance and source_preparation is None:
@@ -233,7 +237,7 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
     if structure is None or structure["status"] != "grid_structure_complete":
         options = dict(kind="qsa_grid_structure", tgm=model.source, nativeLibrary=str(native_library),
                        maxSeconds=max(1., time_left()), maxSteps=request.get("maxSteps", 1000000),
-                       structureWorkers=structure_workers)
+                       structureWorkers=structure_workers, axisymmetricStepLimit=axis_steps)
         if structure and structure.get("checkpointDirectory"):
             options["resumeCheckpoint"] = structure["checkpointDirectory"]
         path = job / "structure.json"
