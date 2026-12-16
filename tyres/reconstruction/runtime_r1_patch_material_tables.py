@@ -95,13 +95,16 @@ def arc_contributions(points, crossings):
 
 
 def load_multiplier(model):
-    values = [strict_numbers(a.raw_value, 1)[0]
+    values = [a.raw_value
               for section in model.sections if section.name == 'Realtime'
               for a in section.assignments
               if a.key == 'LoadVsDeflectionMultiplier']
     if len(values) > 1:
         raise ValueError('Duplicate LoadVsDeflectionMultiplier')
-    return values[0] if values else 1.0  # 0b2580.c param_1[0x11]
+    if not values:
+        return 1.0  # 0b2580.c param_1[0x11]
+    raw = values[0].strip()
+    return strict_numbers(raw, 1 if raw.startswith('(') else None)[0]
 
 
 def material_tables(model, tgm_path, *, load_vs_deflection_multiplier=None, patch_cases=None):
