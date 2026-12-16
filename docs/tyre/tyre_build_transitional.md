@@ -236,13 +236,17 @@ test starts with the calibrated timestep. Both retries use the original
 convergence threshold and 100-step check cadence.
 
 A regular Fast `resumeFull` can set `options.structureResumeTimeScaleFactor`
-in `(0.25, 1]` for an active Fy or Fz test at a verified 100-step gate from
-step 120,000 up to step 299,900. The factor applies from that checkpoint
+in `(0.25, 1]` for an active Fy or My test at a verified 100-step gate from
+step 120,000 onwards. The factor applies from that checkpoint
 through the rest of the active test. The next test starts its usual timestep
 schedule. The structural report and checkpoint identity record the test,
 starting step, and factor under `structuralTimeScaleOverrides`. Omit the
-option on later resumes to inherit the recorded choice. The test retains the
-300,000-step limit and the same convergence threshold.
+option on later resumes to inherit the recorded choice. The test uses the same
+convergence threshold and ordinarily allows 300,000 steps. When setting the
+factor, `options.structureResumeStepLimit` can extend the active test to a
+multiple of 100 between 300,100 and 10,000,000 steps. The checkpoint must
+precede the chosen limit. The override records that limit for the active test
+and subsequent resumes of that test.
 
 A resumed build inherits the recorded recovery policy and axis limit.
 The report records `structuralRecovery` and the `structuralTimeScaleFactor`

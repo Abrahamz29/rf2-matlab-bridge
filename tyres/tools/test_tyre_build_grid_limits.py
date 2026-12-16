@@ -139,12 +139,29 @@ def test_nominal_resume_override_is_bound_to_the_active_fy_test(tmp_path):
     with pytest.raises(ValueError, match="source or solver differs"):
         grid._read_resume(tmp_path, **without_override)
 
-    next_fz = [*prior, 284_900, 188_900]
-    ordinary = checkpoint(tmp_path, next_fz, False, recovery=True, factor=0.25, override=override)
+    next_my = [*prior, 284_900, 188_900]
+    ordinary = checkpoint(tmp_path, next_my, False, recovery=True, factor=0.25, override=override)
     assert grid._read_resume(tmp_path, **ordinary)[0]["gridTests"][-1]["structuralTimeScaleFactor"] == 0.25
-    leaked = checkpoint(tmp_path, next_fz, False, recovery=True, override=override)
+    leaked = checkpoint(tmp_path, next_my, False, recovery=True, override=override)
     with pytest.raises(ValueError, match="integration counters"):
         grid._read_resume(tmp_path, **leaked)
+
+
+def test_extended_full_mesh_limit_belongs_to_one_override(tmp_path):
+    override = dict(autoTest=4, fromStep=288_600, factor=1.0, stepLimit=340_000)
+    prior = [1_000, 100_000, 1_000, 50_000]
+    active = checkpoint(tmp_path, [*prior, 309_900], True, recovery=True, override=override)
+    assert grid._read_resume(tmp_path, **active)[0]["currentTestSteps"] == 309_900
+    terminal = checkpoint(tmp_path, [*prior, 340_000], False, recovery=True, override=override)
+    assert grid._read_resume(tmp_path, **terminal)[0]["currentTestSteps"] == 340_000
+
+    somewhere_else = [*prior, 340_000, 1_000, 1_000, 1_000, 300_100]
+    leaked = checkpoint(tmp_path, somewhere_else, False, recovery=True, factor=0.25, override=override)
+    with pytest.raises(ValueError, match="integration counters"):
+        grid._read_resume(tmp_path, **leaked)
+    exceeded = checkpoint(tmp_path, [*prior, 340_100], True, recovery=True, override=override)
+    with pytest.raises(ValueError, match="integration counters"):
+        grid._read_resume(tmp_path, **exceeded)
 
 
 @pytest.mark.parametrize("recovery", [False, True])

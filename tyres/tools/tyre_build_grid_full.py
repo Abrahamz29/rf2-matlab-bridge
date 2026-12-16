@@ -13,7 +13,7 @@ from tyres.tools.tyre_build_cpu import physical_core_budget
 from tyres.tools.tyre_build_full import _read_reference, _reference
 from tyres.tools.tyre_build_grid import (
     FAST_FULL_MESH_LIMIT, axis_limit, run_grid, source_grid, structural_recovery,
-    validate_structure_resume_time_scale,
+    validate_structure_resume_step_limit, validate_structure_resume_time_scale,
 )
 from tyres.tools.tyre_build_grid_patch import (
     TESTS_PER_CASE, TOTAL, export_grid_patch, patch_step_limit, patch_time_scale_override,
@@ -55,7 +55,8 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
     started = monotonic()
     extra = set(request) - {"kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds",
                             "axisymmetricStepLimit", "physicalCores", "patchTimeScaleFactor",
-                            "resumeFull", "patchWorkers", "structureWorkers", "structureResumeTimeScaleFactor", "solveMode",
+                            "resumeFull", "patchWorkers", "structureWorkers", "solveMode",
+                            "structureResumeTimeScaleFactor", "structureResumeStepLimit",
                             "patchCaseParallel", "patchPrefetchWorkers", "shortPatchConfirmation"}
     if extra or request.get("kind") != "qsa_full":
         raise ValueError(f"Unknown grid full-build options: {sorted(extra)}")
@@ -150,6 +151,10 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
                                   if "patchTimeScaleFactor" in request else None)
     resume_time_scale = (validate_structure_resume_time_scale(request["structureResumeTimeScaleFactor"])
                          if "structureResumeTimeScaleFactor" in request else None)
+    resume_step_limit = (validate_structure_resume_step_limit(request["structureResumeStepLimit"])
+                         if "structureResumeStepLimit" in request else None)
+    if resume_step_limit is not None and resume_time_scale is None:
+        raise ValueError("structureResumeStepLimit requires structureResumeTimeScaleFactor")
     if resume_time_scale is not None and (not recovery or not request.get("resumeFull")):
         raise ValueError("structureResumeTimeScaleFactor requires a regular Fast resumeFull")
     if recovery and "axisymmetricStepLimit" not in request:
@@ -201,7 +206,7 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
                                                   or structure["status"] == "grid_structure_complete"):
             raise ValueError("Only a regular Fast structure in progress can extend its axisymmetricStepLimit")
         if structure["status"] == "structure_unconverged":
-            within_limit = (structure["currentTestSteps"] < FAST_FULL_MESH_LIMIT
+            within_limit = (structure["currentTestSteps"] < (resume_step_limit or FAST_FULL_MESH_LIMIT)
                             if structure["currentTestIndex"] % 5 >= 3
                             else axis_steps > previous_axis_steps)
             if not recovery or not within_limit:
@@ -312,7 +317,8 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
             structure = run_grid(options, checkpoint_dir=job / "structure.checkpoint",
                 progress=lambda report: notify_progress(path, report), accelerator=accelerator,
                 source_preparation=source_preparation, convergence_recovery=recovery,
-                prior_time_scale_overrides=prior_time_scales, resume_time_scale=resume_time_scale)
+                prior_time_scale_overrides=prior_time_scales, resume_time_scale=resume_time_scale,
+                resume_step_limit=resume_step_limit)
         structure_invocation_steps = structure["invocationSteps"]
         write_report(path, structure)
         structure_ref = _reference(path)

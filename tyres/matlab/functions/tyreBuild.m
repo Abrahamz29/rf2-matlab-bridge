@@ -16,7 +16,8 @@ function [model, bericht] = tyreBuild(tgm, lastfaelle, options)
 % budget is six hours, including structure and the Patch stages. A finite
 % grid can start Patch from a complete qsa_grid_structure result.
 % A regular Fast resume can set structureResumeTimeScaleFactor for its
-% active Fy/Fz test after 120000 steps, using a factor in (0.25,1].
+% active Fy/My test after 120000 steps, using a factor in (0.25,1].
+% structureResumeStepLimit can also raise the limit for that test.
 % Finite grids default to four workers in each non-axisymmetric phase.
 % options.structureWorkers and options.patchWorkers accept 1..64 for Fast,
 % subject to the native library and CPU limits. Ultra-Fast accepts 1..8.
@@ -60,7 +61,7 @@ if fullBuild
     allowed = [setdiff(allowed,{'resumeCheckpoint'}), ...
         {'nativeLibrary','resumeFull','patchWorkers','structureWorkers','solveMode', ...
         'patchCaseParallel','patchPrefetchWorkers','shortPatchConfirmation','axisymmetricStepLimit','physicalCores', ...
-        'patchTimeScaleFactor','structureResumeTimeScaleFactor'}];
+        'patchTimeScaleFactor','structureResumeTimeScaleFactor','structureResumeStepLimit'}];
 elseif gridStructure
     allowed = {'maxSteps','maxSeconds','pythonExecutable','outputDirectory', ...
         'resumeCheckpoint','nativeLibrary','structureWorkers','axisymmetricStepLimit'};
@@ -154,6 +155,14 @@ if fullBuild
                 'structureResumeTimeScaleFactor requires a regular Fast resumeFull.');
         end
         request.structureResumeTimeScaleFactor = double(options.structureResumeTimeScaleFactor);
+    end
+    if isfield(options,'structureResumeStepLimit')
+        validateattributes(options.structureResumeStepLimit,{'numeric'},{'scalar','integer','>=',300100,'<=',10000000});
+        if ~isfield(request,'structureResumeTimeScaleFactor') || mod(options.structureResumeStepLimit,100) ~= 0
+            error('tyreBuild:UnsupportedStructureStepLimit', ...
+                'structureResumeStepLimit must be a multiple of 100 and requires structureResumeTimeScaleFactor.');
+        end
+        request.structureResumeStepLimit = uint32(options.structureResumeStepLimit);
     end
     if isfield(options,'physicalCores')
         validateattributes(options.physicalCores,{'numeric'},{'scalar','integer','>=',1,'<=',64});

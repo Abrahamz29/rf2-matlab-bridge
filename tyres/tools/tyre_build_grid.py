@@ -111,6 +111,11 @@ _PREVIOUS_GRID_ADAPTERS["gridBackendSha256"].update({
     "f4c6079fa200cc3dba04840b1129ad5fc89beeb36c54311ba078eb57529925f3",
 })
 _BEFORE_STRUCTURAL_TIME_SCALE_OVERRIDES = frozenset(_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"])
+_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"].update({
+    "51cf8e4c750d27784f748955e0dc9a074e29e9e457fbb976d58ea8281de0cf2e",
+    "319ad1c7e79df4a4a906fd826db43748ab3e01aeb6bccadd5b4ebb4412bb55cb",
+})
+_BEFORE_EXPLICIT_FULL_MESH_LIMIT = frozenset(_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"])
 _PREVIOUS_GRID_ADAPTERS["scheduleAdapterSha256"].update({
     "4dea1b425f3d3261bdf50238364733a2d6d91033a585955b34cd7c9d39e",
     "964e68b80de8d52086092482c2a340b98fc820fbbc47e8e76fe11dfc26253ecd",
@@ -226,9 +231,11 @@ def axis_limit(options):
     return value
 
 
-def _case_limit(index, axis_steps, recovery=False, full_mesh_limit=FAST_FULL_MESH_LIMIT):
+def _case_limit(index, axis_steps, recovery=False, full_mesh_limit=FAST_FULL_MESH_LIMIT, *, override=None):
     if index % 5 < 3:
         return axis_steps
+    if recovery and override is not None:
+        return override.get("stepLimit", full_mesh_limit)
     return full_mesh_limit if recovery else CASE_LIMIT
 
 
@@ -246,6 +253,13 @@ def validate_structure_resume_time_scale(factor):
     return float(factor)
 
 
+def validate_structure_resume_step_limit(value):
+    if type(value) is not int or not FAST_FULL_MESH_LIMIT < value <= MAX_GRID_STEPS or value % 100:
+        raise ValueError(f"structureResumeStepLimit must be a multiple of 100 in "
+                         f"{FAST_FULL_MESH_LIMIT + 100}..{MAX_GRID_STEPS}")
+    return value
+
+
 def structural_time_scale_overrides(identity):
     if "structuralTimeScaleOverrides" not in identity:
         return {}
@@ -255,13 +269,20 @@ def structural_time_scale_overrides(identity):
         raise ValueError("Structural time-scale overrides require regular Fast provenance")
     overrides = {}
     previous = -1
+    required = {"autoTest", "fromStep", "factor"}
+    allowed = required | {"stepLimit"}
     for event in events:
-        if type(event) is not dict or set(event) != {"autoTest", "fromStep", "factor"}:
+        if type(event) is not dict or not required <= event.keys() <= allowed:
             raise ValueError("Invalid structural time-scale override")
+        limit = FAST_FULL_MESH_LIMIT
+        if "stepLimit" in event:
+            if identity["gridBackendSha256"] in _BEFORE_EXPLICIT_FULL_MESH_LIMIT:
+                raise ValueError("The archived structural solver does not support a per-test step limit")
+            limit = validate_structure_resume_step_limit(event["stepLimit"])
         index, step = event["autoTest"], event["fromStep"]
         if (type(index) is not int or index <= previous or index % 5 < 3 or
-                type(step) is not int or not 2 * CASE_LIMIT <= step < FAST_FULL_MESH_LIMIT or step % 100):
-            raise ValueError("Structural time-scale overrides must identify ordered late Fy/Fz test gates")
+                type(step) is not int or not 2 * CASE_LIMIT <= step < limit or step % 100):
+            raise ValueError("Structural time-scale overrides must identify ordered late Fy/My test gates")
         validate_structure_resume_time_scale(event["factor"])
         overrides[index] = event
         previous = index
@@ -322,7 +343,9 @@ def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False, ext
         raise ValueError("Grid checkpoint structuralRecovery differs from solver identity")
     full_mesh_limit = (MAX_FULL_STEPS if actual["gridBackendSha256"] in _BEFORE_EXTENDED_FULL_MESH
                        else FAST_FULL_MESH_LIMIT)
-    retained_limit = _case_limit(current if initialized else current - 1, axis_steps, recovery, full_mesh_limit)
+    retained_index = current if initialized else current - 1
+    retained_limit = _case_limit(retained_index, axis_steps, recovery, full_mesh_limit,
+                                 override=overrides.get(retained_index))
     if (type(initialized) is not bool or not 1 <= current + int(initialized) <= total_cases or
             type(total) is not int or type(case_steps) is not int or not 1 <= case_steps <= min(total, retained_limit) or
             type(controls["displayCounter"]) is not int or not 0 <= controls["displayCounter"] <= 0xffffffff or
@@ -331,7 +354,8 @@ def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False, ext
             any(entry["autoTest"] != i or entry["pointIndex"] != i // 5 or
                 entry["test_index"] != i % 5 or entry["completion"]["complete"] is not True or
                 type(entry["steps"]) is not int
-                or not 0 < entry["steps"] <= _case_limit(i, axis_steps, recovery, full_mesh_limit) or
+                or not 0 < entry["steps"] <= _case_limit(i, axis_steps, recovery, full_mesh_limit,
+                                                         override=overrides.get(i)) or
                 entry["steps"] % (1000 if i % 5 < 3 else 100) or
                 not completed_time_scale_matches(entry, recovery, overrides.get(i))
                 for i, entry in enumerate(entries)) or
@@ -369,13 +393,18 @@ def _save_checkpoint(folder, *, identity, base, pipeline, calibration, completed
 
 
 class FullMeshStructuralWorkspace(StructuralResidentPatch):
-    """Regular Fast structural workspace with a longer final quarter-step stage."""
+    """Regular Fast structural workspace with a case-specific step budget."""
 
     step_limit = FAST_FULL_MESH_LIMIT
 
+    def __init__(self, library, *, step_limit=FAST_FULL_MESH_LIMIT, **binding):
+        self.step_limit = step_limit
+        super().__init__(library, **binding)
+
 
 def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source_preparation=None,
-             convergence_recovery=False, prior_time_scale_overrides=None, resume_time_scale=None):
+             convergence_recovery=False, prior_time_scale_overrides=None, resume_time_scale=None,
+             resume_step_limit=None):
     started = monotonic()
     if request.get("kind") != "qsa_grid_structure" or set(request) - {
             "kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds", "resumeCheckpoint", "structureWorkers",
@@ -416,6 +445,8 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
     controls, parent = _read_resume(resume, identity=identity, base=base, total_cases=total_cases,
         allow_legacy=True, extend_axis_limit=convergence_recovery) if resume else (None, None)
     overrides = structural_time_scale_overrides(identity)
+    if resume_step_limit is not None and resume_time_scale is None:
+        raise ValueError("structureResumeStepLimit requires structureResumeTimeScaleFactor")
     if resume_time_scale is not None:
         factor = validate_structure_resume_time_scale(resume_time_scale)
         if not convergence_recovery or not controls or not controls["initialized"]:
@@ -424,6 +455,8 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
         if index in overrides:
             raise ValueError("The active structural test already has a time-scale override")
         event = dict(autoTest=index, fromStep=step, factor=factor)
+        if resume_step_limit is not None:
+            event["stepLimit"] = resume_step_limit
         identity["structuralTimeScaleOverrides"] = [*overrides.values(), event]
         overrides = structural_time_scale_overrides(identity)
     native_preparation = source_preparation or accelerator
@@ -475,7 +508,8 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
                 adaptiveHistory=asdict(pipeline.history), displayCounter=pipeline.display_counter))
         settings = pipeline.current_settings
         initial_case_steps = case_steps
-        case_limit = _case_limit(auto_test, axis_steps, convergence_recovery)
+        override = overrides.get(auto_test)
+        case_limit = _case_limit(auto_test, axis_steps, convergence_recovery, override=override)
         limit = min(case_limit, case_steps + max_steps - (steps - initial_steps))
         if limit == case_steps:
             break
@@ -523,19 +557,21 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
                 pipeline.state, pipeline.contact = solver.get_state()
         else:
             workspace_type = ResidentPatch
+            workspace_options = {}
             if convergence_recovery:
                 # The case-local count defines the retry stage even after a checkpoint resume.
                 stage_index = min(2, case_steps // CASE_LIMIT)
-                time_scale_factor = full_mesh_time_scale(case_steps, overrides.get(auto_test))
+                time_scale_factor = full_mesh_time_scale(case_steps, override)
                 if stage_index < 2:
                     limit = min(limit, (stage_index + 1) * CASE_LIMIT)
                 workspace_type = FullMeshStructuralWorkspace
+                workspace_options["step_limit"] = case_limit
             _, fast = bind_structure(pipeline, bulk)
             binding = dict(fast=fast, state=pipeline.state, contact=pipeline.contact,
                     history=pipeline.history, steps=case_steps, gas=pipeline.prepared.gas,
                     step_factor=settings["step_factor"], time_scale_s=settings["time_scale_s"] * time_scale_factor,
                     goal_load_n=settings["goal_load_n"], getters_per_block=2)
-            with workspace_type(workspace, **binding) as solver:
+            with workspace_type(workspace, **binding, **workspace_options) as solver:
                 solver.set_worker_count(workers)
                 solve_started = monotonic()
                 preparation_seconds += solve_started - prepare_started
@@ -575,7 +611,8 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
 
     status = "grid_structure_complete" if len(completed) == total_cases else (
         "structure_unconverged" if pipeline.initialized and
-        case_steps == _case_limit(len(completed), axis_steps, convergence_recovery) else "bounded_partial")
+        case_steps == _case_limit(len(completed), axis_steps, convergence_recovery,
+                                  override=overrides.get(len(completed))) else "bounded_partial")
     state = pipeline.state
     report = dict(schemaVersion=1, kind=request["kind"], status=status, runtimeReady=False,
         engine=("native_case_scheduler_resident_c_structure" if accelerator is None else
