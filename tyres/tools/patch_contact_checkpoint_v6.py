@@ -1,4 +1,4 @@
-"""Hash-bound, resumable PatchV1 checkpoint with 60k V6 step ceiling.
+"""Hash-bound, resumable PatchV1 checkpoint with a bound step ceiling.
 
 Old V5 checkpoints remain owned by patch_contact_checkpoint.py and are
 loaded only by the explicit V5-to-V6 migration.
@@ -12,6 +12,7 @@ import math
 from pathlib import Path
 
 from tyres.reconstruction.qsa_automated import AdaptiveHistory
+from tyres.reconstruction.qsa_patch_resident import MAX_FULL_STEPS
 from tyres.tools.run_qsa_relaxation import read_checkpoint, write_checkpoint
 
 
@@ -24,9 +25,10 @@ def _settings_sha(provenance: dict) -> str:
                            allow_nan=False).encode())
 
 
-def _control(contact, history, steps, count):
+def _control(contact, history, steps, count, *, step_limit=60000):
     if (type(history) is not AdaptiveHistory or type(steps) is not int or
-            not 1 <= steps <= 60000 or len(contact) != count or
+            type(step_limit) is not int or step_limit not in (60000, MAX_FULL_STEPS) or
+            not 1 <= steps <= step_limit or len(contact) != count or
             any(type(value) not in (int, float) or not math.isfinite(value)
                 for value in contact)):
         raise ValueError("Invalid Patch contact checkpoint control")
@@ -39,7 +41,7 @@ def save(folder: Path, progress, *, provenance: dict) -> None:
     if folder.exists():
         raise FileExistsError("Fresh Patch contact checkpoint folder required")
     control = _control(progress.contact, progress.history, progress.steps,
-                       len(progress.state.positions))
+                       len(progress.state.positions), step_limit=provenance.get("patchStepLimit", 60000))
     if progress.state.step_counter != (progress.steps - 1) & 0xffffffff:
         raise ValueError("Patch contact step counter mismatch")
     folder.mkdir(parents=True)
@@ -78,7 +80,8 @@ def load(folder: Path, template, *, expected_provenance: dict):
     history = AdaptiveHistory(**raw_history)
     contact = tuple(control["contact"])
     steps = control["steps"]
-    _control(contact, history, steps, len(template.positions))
+    _control(contact, history, steps, len(template.positions),
+             step_limit=expected_provenance.get("patchStepLimit", 60000))
     state, iteration = read_checkpoint(
         state_path, template, source_sha256=expected_provenance["tgm_sha256"],
         settings_sha256=_settings_sha(expected_provenance),

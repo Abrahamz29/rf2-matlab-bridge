@@ -31,7 +31,7 @@ from tyres.tools import tyre_build_grid_patch as legacy
 from tyres.tools.tyre_build_grid_patch_packing import CachedPatchBulkBatch
 from tyres.tools.tyre_build_patch_terminal import converged_progress
 from tyres.reconstruction.qsa_patch_preparation_cache import PatchPreparationCache
-from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS, ResidentPatch
+from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS, ResidentPatch, StructuralResidentPatch
 from tyres.reconstruction.qsa_patch_warm_start_v1 import _positions, PatchWarmStart, patch_auto_id
 
 
@@ -143,11 +143,13 @@ class ResidentGridPatch:
     A fresh process verifies and decodes the checkpoint from disk.
     """
 
-    def __init__(self, structural_result, library, *, workers=1, start_policy="reference", short_patch_confirmation=False):
+    def __init__(self, structural_result, library, *, workers=1, start_policy="reference",
+                 short_patch_confirmation=False, use_structural_time_scale=False):
         if type(workers) is not int or not 1 <= workers <= MAX_WORKERS:
             raise ValueError(f"Patch workers must be an integer in 1..{MAX_WORKERS}")
         self.source = legacy.admit_structure(structural_result, library, start_policy=start_policy,
-                                             short_patch_confirmation=short_patch_confirmation)
+                                             short_patch_confirmation=short_patch_confirmation,
+                                             use_structural_time_scale=use_structural_time_scale)
         if workers > self.source.workspace.max_workers:
             raise ValueError(f"Patch worker count exceeds this native library's limit of {self.source.workspace.max_workers}")
         self.start_policy = start_policy
@@ -391,21 +393,30 @@ class ResidentGridPatch:
             settingsSha256=legacy.settings_digest(settings),
             selectedPositionsSha256=selected.proof["selected_sha256"], positionBranch=selected.branch,
             initializedAdaptiveCounter=history.counter)
+        limit = self.step_limit(ordinal)
+        if limit != legacy.STEPS_PER_TEST:
+            provenance["patchStepLimit"] = limit
         state = replace(prepared.state, positions=selected.positions)
         contact, steps, previous_getters, resumed_sha = prepared.plane_magnitudes, 0, 0, None
         entry = PreparedContact(prepared, settings, sweep, state, history, provenance,
                                 selected.proof, contact, steps, previous_getters, resumed_sha)
         if retained:
-            checkpoint_provenance = dict(entry.provenance, grid=retained[1]["provenance"]["grid"])
+            retained_provenance = retained[1]["provenance"]
+            checkpoint_provenance = dict(entry.provenance, grid=retained_provenance["grid"])
+            if "patchStepLimit" not in retained_provenance:
+                checkpoint_provenance.pop("patchStepLimit", None)
             state, contact, history, steps = legacy.load(retained[2], prepared.state,
                                                        expected_provenance=checkpoint_provenance)
-            if steps >= legacy.STEPS_PER_TEST:
+            if steps >= limit:
                 raise ValueError("The unconverged Patch test reached its step limit")
             entry = replace(entry, state=state, contact=contact, history=history, steps=steps,
                             previous_getters=retained[1]["totalGetterCalls"],
                             resumed_manifest_sha256=retained[1]["checkpointManifestSha256"])
         self._prepared = entry
         return self._prepared
+
+    def step_limit(self, ordinal):
+        return legacy.patch_step_limit(self.source.identity, ordinal)
 
     def native_arguments(self, prepared):
         # Repacking the previous fast.packed would invalidate its borrowed
@@ -436,9 +447,13 @@ class ResidentGridPatch:
         if prepared is not self._prepared or self._resident is not None:
             raise ValueError("Only the current admitted preparation can open a test")
         self._check_source()
+        ordinal = prepared.position_proof["requested_auto_id"] - self.source.identity["structuralTests"]
+        solver = StructuralResidentPatch if self.step_limit(ordinal) > legacy.STEPS_PER_TEST else ResidentPatch
+        if self._parked is not None and type(self._parked) is not solver:
+            self.close_test(release=True)
         bulk, arguments = self.native_arguments(prepared)
         if self._parked is None:
-            self._resident = ResidentPatch(self.source.workspace, **arguments)
+            self._resident = solver(self.source.workspace, **arguments)
             self._resident.set_worker_count(self._workers)
             self.stats["native_creates"] += 1
         else:
@@ -457,14 +472,14 @@ class ResidentGridPatch:
         resident = self._resident
         if resident is None:
             raise ValueError("Open an admitted test first")
-        if (type(max_steps) is not int or not 1 <= max_steps <= 60000 or
+        if (type(max_steps) is not int or not 1 <= max_steps <= resident.step_limit or
                 type(max_seconds) not in (int, float) or not math.isfinite(max_seconds) or
                 not 1 <= max_seconds <= 7200):
             raise ValueError("Bounded resident Patch step and time limits required")
-        if resident.steps >= 60000 or (resident.recent_completion and resident.recent_completion.complete):
+        if resident.steps >= resident.step_limit or (resident.recent_completion and resident.recent_completion.complete):
             raise ValueError("The current test is terminal and cannot advance")
         first, getters, started = resident.steps, resident.getter_calls, monotonic()
-        limit, stopped = min(60000, first + max_steps), "step_limit"
+        limit, stopped = min(resident.step_limit, first + max_steps), "step_limit"
         if self._schedule is not None:
             stage = self._schedule.workspace(resident, max_steps=limit-first, max_seconds=max_seconds)
             stopped = stage.stopped

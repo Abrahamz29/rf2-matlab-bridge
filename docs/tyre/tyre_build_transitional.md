@@ -231,9 +231,20 @@ convergence threshold and 100-step check cadence.
 
 A resumed build inherits the recorded recovery policy and axis limit.
 The report records `structuralRecovery` and the `structuralTimeScaleFactor`
-for each full-mesh test completed during a retry. The default reference
-mode uses 60,000 steps per case. Its axisymmetric limit can also be raised
-explicitly. Patch tests retain their separate 60,000-step limit.
+for each full-mesh test completed during a retry. A new Fast Patch phase
+uses the smallest timestep factor accepted on the completed structural
+grid and records a reduced factor as `patchTimeScaleFactor`. A resumed Patch
+phase uses the factor bound to its checkpoints. Fast allows 180,000 steps
+for the four fixed tangential load cases NFX, PFX, NFZ and PFZ. These tests
+record their limit as `patchStepLimit` in the checkpoint provenance. The
+other seven cases have a limit of 60,000 steps. Every case uses the
+original convergence threshold.
+
+An unconverged Fast Patch run can resume from its full report if its
+checkpoint has steps remaining under the current limit.
+
+The default reference mode uses 60,000 steps per case. Its axisymmetric
+limit can also be raised explicitly.
 
 For a finite grid in `reference` or `fast`, setting
 `opts.patchCaseParallel = true` allows two Patch cases from the same tyre

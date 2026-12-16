@@ -12,7 +12,9 @@ from tyres.tools.tyre_build_cli import live_grid_progress, write_report
 from tyres.tools.tyre_build_cpu import physical_core_budget
 from tyres.tools.tyre_build_full import _read_reference, _reference
 from tyres.tools.tyre_build_grid import MAX_AXIS_STEPS, axis_limit, run_grid, source_grid, structural_recovery
-from tyres.tools.tyre_build_grid_patch import STEPS_PER_TEST, TESTS_PER_CASE, TOTAL, export_grid_patch, run_grid_patch
+from tyres.tools.tyre_build_grid_patch import (
+    TESTS_PER_CASE, TOTAL, export_grid_patch, patch_step_limit, run_grid_patch, structural_patch_time_scale,
+)
 from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
 
 
@@ -146,6 +148,7 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
     def time_left():
         return total_budget - (monotonic() - started)
 
+    resume_unconverged_patch = False
     if request.get("resumeFull"):
         previous_path = Path(request["resumeFull"]).resolve(strict=True)
         prior = json.loads(previous_path.read_text(encoding="utf-8"))
@@ -157,7 +160,7 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
                 raise ValueError("Resume report library differs")
             structure_ref, structure = _reference(previous_path), prior
         elif (prior.get("kind") == "qsa_full" and prior.get("gridWorkflow") is True
-                and prior.get("status") in ("structural_partial", "patch_partial")
+                and prior.get("status") in ("structural_partial", "patch_partial", "patch_unconverged")
                 and prior.get("nativeLibrarySha256") == library_sha):
             if prior.get("solveModeEffective", "reference") != mode:
                 raise ValueError("Resume the full build with the same effective solve mode")
@@ -170,6 +173,7 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
             _, structure = _read_reference(structure_ref["path"], structure_ref["sha256"])
             previous_ref = prior["patchProgress"]["completed"]
             partial_ref = prior["patchProgress"]["partial"]
+            resume_unconverged_patch = prior["status"] == "patch_unconverged"
         else:
             raise ValueError("Expected a bounded full grid build or a verified grid structure report")
 
@@ -193,7 +197,14 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
 
     complete_path, complete_test = last_patch(previous_ref)
     partial_path, partial_test = last_patch(partial_ref)
+    if resume_unconverged_patch and (not recovery or not partial_test
+            or partial_test["patchSteps"] >= patch_step_limit(
+                partial_test["provenance"]["grid"], partial_test["ordinal"])):
+        raise ValueError("The unconverged Patch test has no remaining steps under the current policy")
     resumed_patch = partial_test or complete_test
+    use_structural_time_scale = recovery and (
+        resumed_patch is None or "patchTimeScaleFactor" in resumed_patch["provenance"]["grid"])
+    patch_time_scale_factor = 1.
     if short_requested and resumed_patch is not None:
         short_effective = "shortPatchConfirmation" in resumed_patch["provenance"]["grid"]
         short_reason = "" if short_effective else "short_confirmation_backend_unavailable"
@@ -232,6 +243,8 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
         if short_requested:
             value.update(shortPatchConfirmationRequested=True, shortPatchConfirmationEffective=short_effective,
                          shortPatchConfirmationFallbackReason=short_reason if ultra_equilibrium else mode_fallback)
+        if patch_time_scale_factor < 1.:
+            value["patchTimeScaleFactor"] = patch_time_scale_factor
         if patch_policy != "reference":
             value.update(patchStartPolicy=patch_policy, patchNativeWorkSteps=patch_native_work_steps,
                          patchInitialCompletedTestCount=initial_completed, patchInitialPartial=initial_partial)
@@ -272,6 +285,8 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
                       else "structural_partial")
     if len(structure["completedTests"]) != 5 * len(conditions):
         raise ValueError("Structural result does not cover the complete grid")
+    if use_structural_time_scale:
+        patch_time_scale_factor = structural_patch_time_scale(structure["completedTests"])
 
     completed = initial_completed
     if not 0 <= completed <= TOTAL or (partial_test and partial_test["ordinal"] != completed):
@@ -284,7 +299,8 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
             with trace.span("patch.resident_session", process_cpu=True):
                 session = stack.enter_context(ResidentGridPatch(structure_ref["path"], native_library,
                                                  workers=workers, start_policy=patch_policy,
-                                                 short_patch_confirmation=short_requested and ultra_equilibrium))
+                                                 short_patch_confirmation=short_requested and ultra_equilibrium,
+                                                 use_structural_time_scale=use_structural_time_scale))
             if short_requested:
                 short_effective = "shortPatchConfirmation" in session.source.identity
                 short_reason = "" if short_effective else "short_confirmation_backend_unavailable"
@@ -322,7 +338,8 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
                         with trace.span("patch.test", process_cpu=True):
                             patch = run_grid_patch(structural_result=structure_ref["path"], out=run_path,
                                 library=native_library, previous_report=complete_path, resume=partial_path,
-                                max_steps=STEPS_PER_TEST, max_seconds=max(1., min(7200., time_left())), session=session,
+                                max_steps=session.step_limit(completed),
+                                max_seconds=max(1., min(7200., time_left())), session=session,
                                 checkpoint_writer=checkpoint_writer)
                         trace.mark("patch.retrieve", status=patch["status"], native_steps=patch["invocationSteps"])
                 path = run_path / "result.json"

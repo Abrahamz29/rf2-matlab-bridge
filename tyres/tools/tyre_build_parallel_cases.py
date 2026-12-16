@@ -11,7 +11,7 @@ from time import monotonic
 
 from tyres.tools.tyre_build_backend import sha
 from tyres.tools.tyre_build_grid_patch import (
-    PATCH_CASES, STEPS_PER_TEST, TESTS_PER_CASE, publish_resident_patch_progress,
+    PATCH_CASES, TESTS_PER_CASE, publish_resident_patch_progress,
 )
 from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
 from tyres.tools.tyre_build_patch_terminal import converged_progress
@@ -160,7 +160,8 @@ class ParallelPatchCases:
             if sha(self.structure) != existing.source.identity["structuralResultSha256"]:
                 raise ValueError("The structural result changed between speculative Patch cases")
             return existing
-        workspace = ResidentGridPatch(self.structure, self.library, workers=self.workers)
+        workspace = ResidentGridPatch(self.structure, self.library, workers=self.workers,
+            use_structural_time_scale="patchTimeScaleFactor" in self.session.source.identity)
         if workspace.source.identity != self.session.source.identity:
             raise ValueError("A speculative workspace must use the same admitted sources")
         self._worker_state.workspace = workspace
@@ -198,9 +199,9 @@ class ParallelPatchCases:
                     if test == 0:
                         self._count("speculativeSteps", resident.advance(_CASE_GATE_STEPS).steps)
                     signature = _native_signature(resident)
-                    while resident.steps < STEPS_PER_TEST and self._continue(work):
+                    while resident.steps < resident.step_limit and self._continue(work):
                         before = resident.steps
-                        status = resident.advance(min(100 - before % 100, STEPS_PER_TEST - before))
+                        status = resident.advance(min(100 - before % 100, resident.step_limit - before))
                         self._count("speculativeSteps", status.steps - before)
                         if status.completion and status.completion.complete:
                             break

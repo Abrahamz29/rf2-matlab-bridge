@@ -263,7 +263,8 @@ class FastPatchIO:
         state = progress.state
         if state.step_counter != progress.steps - 1:
             raise ValueError("Confirmed Patch counter differs")
-        ctrl = v6._control(progress.contact, progress.history, progress.steps, len(state.positions))
+        ctrl = v6._control(progress.contact, progress.history, progress.steps, len(state.positions),
+                           step_limit=provenance.get("patchStepLimit", 60000))
         folder = Path(folder)
         folder.mkdir(parents=True, exist_ok=False)
         state_path = folder / "state.json.gz"

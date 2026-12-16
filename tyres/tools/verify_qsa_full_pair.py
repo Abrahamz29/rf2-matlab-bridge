@@ -526,6 +526,11 @@ def verify_build(path, report, model, conditions, library):
         st["checkpointDirectory"], identity=st["provenance"], base=base, total_cases=ntests
     )
     recovery = patch.structural_recovery(st, controls)
+    if "patchTimeScaleFactor" in report or "patchTimeScaleFactor" in cid:
+        factor = patch.structural_patch_time_scale(controls["gridTests"])
+        if (not recovery or factor >= 1. or report.get("patchTimeScaleFactor") != factor
+                or cid.get("patchTimeScaleFactor") != factor):
+            raise ValueError("Patch time scale differs from the accepted structural time scale")
     if (
         manifest_sha != cid["structuralManifestSha256"]
         or structure.axis_limit(controls) != structure.axis_limit(st)
@@ -586,11 +591,11 @@ def verify_build(path, report, model, conditions, library):
             )
         ):
             raise ValueError(f"Patch observation, ordinal or predecessor differs at {ordinal}")
+        if policy or "patchTimeScaleFactor" in cid:
+            # Reproduce the convergence gate from the saved native forces.
+            patch._terminal_positions(row, source)
         if policy:
             selected, count, actual = _continuation_steps(entry, accepted, policy=policy)
-            # Independently reproduce the native completion from the forces in
-            # each experimental V6, including ordinary integration fallbacks.
-            patch._terminal_positions(row, source)
             if selected == "equilibrium":
                 accepted[ordinal] = link["reportSha256"]
             terminals[p] = entry, count, actual
@@ -655,6 +660,8 @@ def verify_build(path, report, model, conditions, library):
     if recovery:
         identity.update(structuralRecovery=True, axisymmetricStepLimit=structure.axis_limit(st),
                         structurallyRecoveredTests=sum("structuralTimeScaleFactor" in row for row in st["completedTests"]))
+    if "patchTimeScaleFactor" in cid:
+        identity["patchTimeScaleFactor"] = cid["patchTimeScaleFactor"]
     if policy:
         local_structure = structure_path == path.parent / "structure.json"
         structure_work = st["invocationSteps"] if local_structure else 0

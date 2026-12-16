@@ -29,7 +29,7 @@ from tyres.reconstruction.qsa_multipoint import (
 from tyres.reconstruction.qsa_native_crt_atan import load_patch_atan_table
 from tyres.reconstruction.qsa_native_crt_atan_small import atan2_observed
 from tyres.reconstruction.qsa_patch_case_producer import SolvedPatchTest
-from tyres.reconstruction.qsa_patch_resident import PatchWorkspaceLibrary
+from tyres.reconstruction.qsa_patch_resident import MAX_FULL_STEPS, PatchWorkspaceLibrary
 from tyres.reconstruction.qsa_patch_source_setup import prepare_patch_source_test
 from tyres.reconstruction.qsa_patch_source_setup_v2 import prepare_fixed_force_patch_source_test
 from tyres.reconstruction.qsa_patch_warm_start_v1 import PatchPositionCache, positions_sha256, select_patch_start_positions
@@ -45,6 +45,7 @@ from tyres.tools.tyre_build_patch_terminal import ConfirmedState, FastPatchIO
 sha = trace.traced("files.hash")(sha)
 TOTAL = PATCH_CASES * TESTS_PER_CASE
 STEPS_PER_TEST = 60000
+FIRST_TANGENTIAL_CASE = 7
 KIND = "qsa_grid_patch"
 PATCH_START_POLICIES = ("reference", "equilibrium", "continuation")
 PACKING_SOURCE = "tyres/tools/tyre_build_grid_patch_packing.py"
@@ -332,6 +333,17 @@ def structural_recovery(*records):
     return enabled
 
 
+def structural_patch_time_scale(entries):
+    """Carry the smallest accepted full-mesh step into contact integration."""
+    return min((entry.get("structuralTimeScaleFactor", 1.) for entry in entries), default=1.)
+
+
+def patch_step_limit(identity, ordinal):
+    if structural_recovery(identity) and ordinal // TESTS_PER_CASE >= FIRST_TANGENTIAL_CASE:
+        return MAX_FULL_STEPS
+    return STEPS_PER_TEST
+
+
 @dataclass(frozen=True)
 class GridSource:
     grid: MultipointQsaGrid
@@ -344,7 +356,8 @@ class GridSource:
 
 
 @trace.traced("source.admission", process_cpu=True)
-def admit_structure(structural_result, library, *, start_policy="reference", short_patch_confirmation=False):
+def admit_structure(structural_result, library, *, start_policy="reference", short_patch_confirmation=False,
+                    use_structural_time_scale=False):
     if type(short_patch_confirmation) is not bool or (short_patch_confirmation and start_policy != "equilibrium"):
         raise ValueError("Short Patch confirmation requires the Ultra-Fast equilibrium policy")
     if start_policy not in PATCH_START_POLICIES:
@@ -360,6 +373,10 @@ def admit_structure(structural_result, library, *, start_policy="reference", sho
     recovery = structural_recovery(report, provenance)
     if recovery and ("structuralEquilibrium" in provenance or start_policy != "reference"):
         raise ValueError("Structural recovery requires the regular structural and Patch solvers")
+    if use_structural_time_scale is None:
+        use_structural_time_scale = recovery
+    if use_structural_time_scale and not recovery:
+        raise ValueError("A structural Patch time scale requires the regular Fast recovery policy")
     preparation = None
     if "structuralEquilibrium" in provenance:
         if start_policy == "reference":
@@ -440,6 +457,9 @@ def admit_structure(structural_result, library, *, start_policy="reference", sho
         sources={path: sha(ROOT / path) for path in files})
     if recovery:
         identity["structuralRecovery"] = True
+    time_scale_factor = structural_patch_time_scale(entries) if use_structural_time_scale else 1.
+    if time_scale_factor < 1.:
+        identity["patchTimeScaleFactor"] = time_scale_factor
     if preparation is not None:
         identity["patchSourcePreparation"] = dict(preparation.identity)
         if "structuralEquilibrium" in provenance:
@@ -485,7 +505,8 @@ def admit_structure(structural_result, library, *, start_policy="reference", sho
                 identity["sources"][_ULTRA_V6_SOURCE] = sha(ROOT / _ULTRA_V6_SOURCE)
         if start_policy == "continuation":
             identity["sources"][_CONTINUATION_SOURCE] = sha(ROOT / _CONTINUATION_SOURCE)
-    base.update(time_scale_s=controls["calibration"]["timeScaleSeconds"], ramp=final["ramp"], damping=final["damping"])
+    base.update(time_scale_s=controls["calibration"]["timeScaleSeconds"] * time_scale_factor,
+                ramp=final["ramp"], damping=final["damping"])
     return GridSource(grid, workspace, base, AdaptiveHistory(**controls["adaptiveHistory"]), identity, angles, preparation)
 
 
@@ -631,6 +652,32 @@ _PRE_RECOVERY_HANDOFFS = (
     "025c8ecb2c6ed5a2f22d481f1c6195057260cbabd5e02374743e1ddb174d3a38",
     "f29cda4d9a18851ed814da9c1685fa3e24b16b3bd52a062aa9922364d0324237",
 )
+_PRE_PATCH_TIME_SCALE_WRITERS = (
+    "bf174de915e5c75178463a0cd19d3ac1262402cb8522eda5d336bccf39bc9f5d",
+    "390ab45c25d3ae10125e9dbb1b88fe0245d06a4e9bc74d6b98f92203cbba837e",
+)
+_PRE_PATCH_TIME_SCALE_RESIDENTS = (
+    "9a4ddf6e9d868baf1d20f3dcac19860a466232c481ca8638f326ce0d2170ffe0",
+    "96907f72c4361ebeb5532d4293e0f636d7cff63e35d435a7bf6180e0f725df4d",
+)
+_INITIAL_PATCH_TIME_SCALE_WRITERS = (
+    "298c101066275e844df076bc7c7ec3a446a38af7d1497b521a98d29e6a81beb5",
+    "062a79e017184dbca11ca1e36a6f2cd36a48424b83b908962200d355cddd032e",
+)
+_INITIAL_PATCH_TIME_SCALE_RESIDENTS = (
+    "809aeeaeb9872a01c4f62bd7b94a1098500819ff276ea126e5f1a9b25ce3fd6c",
+    "d673581d1ef280faea6b7ab64d0f6133d7c6fce58fb230993414a62a463d59ca",
+)
+_PRE_EXTENDED_PATCH_CHECKPOINTS = {
+    "tyres/tools/patch_contact_checkpoint_v6.py": (
+        "5a71f7e00b8263aa933b70d7da97ac18a19c718793ee57fe939e4ea7fd11f8f7",
+        "a8bc156a213fadfdf67a985ce8a9daaa287d6cb793d755ab8d24ca5b7ed2a618",
+    ),
+    "tyres/tools/tyre_build_patch_terminal.py": (
+        "a24dd05b276f260235e436ce039732523128033caa49fcdc4ecf1a74c0907fa5",
+        "82c4eea7be990453ead18f41824e0e30504c2b6daa03ffe69157a70cc2a231f3",
+    ),
+}
 
 
 def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
@@ -641,6 +688,19 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     sources = identity.get("sources")
     if isinstance(sources, dict):
         writer = "tyres/tools/tyre_build_grid_patch.py"
+        resident = sources.get(_RESIDENT_SOURCE)
+        if sources.get(writer) != expected["sources"].get(writer):
+            archived = {path: sources[path] for path, hashes in _PRE_EXTENDED_PATCH_CHECKPOINTS.items()
+                        if path in expected["sources"] and sources.get(path) in hashes}
+            expected = dict(expected, sources={**expected["sources"], **archived})
+        if sources.get(writer) in _INITIAL_PATCH_TIME_SCALE_WRITERS and resident in _INITIAL_PATCH_TIME_SCALE_RESIDENTS:
+            return identity == dict(expected, sources={**expected["sources"], writer: sources[writer],
+                                                       _RESIDENT_SOURCE: resident})
+        if ("patchTimeScaleFactor" not in expected and sources.get(writer) != expected["sources"].get(writer)
+                and resident in _PRE_PATCH_TIME_SCALE_RESIDENTS):
+            expected = dict(expected, sources={**expected["sources"], _RESIDENT_SOURCE: resident})
+            if sources.get(writer) in _PRE_PATCH_TIME_SCALE_WRITERS:
+                return identity == dict(expected, sources={**expected["sources"], writer: sources[writer]})
         handoff = sources.get(_CANDIDATE_HANDOFF_SOURCE)
         if (sources.get(writer) != expected["sources"].get(writer) and _CANDIDATE_HANDOFF_SOURCE in expected["sources"]
                 and handoff in _PRE_RECOVERY_HANDOFFS and "structuralRecovery" not in expected):
@@ -957,7 +1017,11 @@ def _read_test(path, source, *, terminal, archived_equilibrium_export=False):
         raise ValueError("Patch checkpoint files or provenance differ")
     controls = _read(folder / "control.json")
     steps = controls["steps"]
-    if (type(steps) is not int or not 0 < steps <= STEPS_PER_TEST
+    step_limit = provenance.get("patchStepLimit", STEPS_PER_TEST)
+    if ("patchStepLimit" in provenance and (type(step_limit) is not int or step_limit != MAX_FULL_STEPS
+            or step_limit != patch_step_limit(provenance["grid"], ordinal))):
+        raise ValueError("Invalid extended Patch limit")
+    if (type(steps) is not int or not 0 < steps <= step_limit
             or steps != report["patchSteps"] or controls["adaptive_history"] != report["adaptiveHistory"]
             or (terminal and ((steps % 100 and not short) or not report["completion"]["complete"]))):
         raise ValueError("Patch readiness or step history differs")
@@ -1082,8 +1146,15 @@ def run_grid_patch(*, structural_result, out, library, previous_report=None, res
     started = monotonic()
     if session is None:
         from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
+        prior = Path(resume or previous_report) if resume or previous_report else None
+        use_structural_time_scale = None
+        if prior is not None and prior.is_dir():
+            prior = prior.parent / "result.json"
+        if prior is not None:
+            use_structural_time_scale = "patchTimeScaleFactor" in _read(prior)["provenance"]["grid"]
         with ResidentGridPatch(structural_result, library, workers=workers,
-                               start_policy="reference" if start_policy is None else start_policy) as session:
+                               start_policy="reference" if start_policy is None else start_policy,
+                               use_structural_time_scale=use_structural_time_scale) as session:
             return _run_resident_patch(session, out, previous_report, resume, max_steps, max_seconds,
                                        started, checkpoint_writer)
     if (start_policy is not None and start_policy != session.start_policy) or (
@@ -1155,7 +1226,8 @@ def publish_resident_patch_progress(session, out, admitted, progress, *, total_g
     if session.start_policy != "reference" or admitted is not session._prepared:
         raise ValueError("Publishing regular progress requires the session's current canonical preparation")
     session._check_source()
-    if (type(progress.steps) is not int or not admitted.steps < progress.steps <= STEPS_PER_TEST
+    limit = admitted.provenance.get("patchStepLimit", STEPS_PER_TEST)
+    if (type(progress.steps) is not int or not admitted.steps < progress.steps <= limit
             or progress.state.step_counter != progress.steps - 1
             or type(progress.getter_calls) is not int or progress.getter_calls < 0
             or type(total_getters) is not int or total_getters != admitted.previous_getters + progress.getter_calls
@@ -1230,7 +1302,8 @@ def _publish_progress(session, out, admitted, progress, *, total_getters, setup_
     report = dict(kind=KIND, schemaVersion=1, sourceOnly=True, nativeSolvedInputUsed=False,
         ordinal=ordinal, case=case, test=test, complete=complete, stopped=progress.stopped,
         status="patch_test_complete" if complete else (
-            "patch_test_unconverged" if progress.steps == STEPS_PER_TEST else "bounded_partial"),
+            "patch_test_unconverged" if progress.steps == provenance.get("patchStepLimit", STEPS_PER_TEST)
+            else "bounded_partial"),
         patchSteps=progress.steps, invocationSteps=progress.steps - admitted.steps,
         completion=asdict(progress.completion) if progress.completion is not None else None,
         adaptiveHistory=asdict(progress.history), getterCalls=progress.getter_calls,
@@ -1279,9 +1352,10 @@ def _publish_progress(session, out, admitted, progress, *, total_getters, setup_
 def export_grid_patch(*, structural_result, latest, out, library, start_policy="reference"):
     """Assemble LookupV2/PatchV1 only after all 110 checkpoints converge."""
     # The tip identifies the archived encoder. Admission rechecks its actual sources and hashes.
-    short_requested = "shortPatchConfirmation" in _read(Path(latest))["provenance"]["grid"]
+    tip_identity = _read(Path(latest))["provenance"]["grid"]
     source = admit_structure(structural_result, library, start_policy=start_policy,
-                             short_patch_confirmation=short_requested)
+                             short_patch_confirmation="shortPatchConfirmation" in tip_identity,
+                             use_structural_time_scale="patchTimeScaleFactor" in tip_identity)
     row = _read_test(latest, source, terminal=True, archived_equilibrium_export=True)
     # The export records the final writer's authenticated identity. Earlier
     # terminals must belong to that same chain or one of its exact predecessors.
