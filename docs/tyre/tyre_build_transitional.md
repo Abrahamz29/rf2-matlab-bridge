@@ -229,7 +229,9 @@ sets an explicit limit from 60,000 to 4,800,000. A regular Fast structure
 checkpoint can resume with an explicitly increased limit. For a full-mesh structural
 test that reaches 60,000 steps above tolerance, Fast continues from the
 current state with half the calibrated timestep. At 120,000 steps it can
-continue with a quarter of that timestep through step 180,000. Each new
+continue with a quarter of that timestep through step 300,000. A Fast
+structure capped by the previous 180,000-step limit can resume at the
+quarter timestep. Each new
 test starts with the calibrated timestep. Both retries use the original
 convergence threshold and 100-step check cadence.
 

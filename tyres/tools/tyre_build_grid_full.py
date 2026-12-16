@@ -11,7 +11,7 @@ from tyres.tools.tyre_build_backend import admit_source_model, sha
 from tyres.tools.tyre_build_cli import live_grid_progress, write_report
 from tyres.tools.tyre_build_cpu import physical_core_budget
 from tyres.tools.tyre_build_full import _read_reference, _reference
-from tyres.tools.tyre_build_grid import axis_limit, run_grid, source_grid, structural_recovery
+from tyres.tools.tyre_build_grid import FAST_FULL_MESH_LIMIT, axis_limit, run_grid, source_grid, structural_recovery
 from tyres.tools.tyre_build_grid_patch import (
     TESTS_PER_CASE, TOTAL, export_grid_patch, patch_step_limit, run_grid_patch, structural_patch_time_scale,
 )
@@ -188,9 +188,12 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
         if axis_steps != previous_axis_steps and (not recovery or axis_steps < previous_axis_steps
                                                   or structure["status"] == "grid_structure_complete"):
             raise ValueError("Only a regular Fast structure in progress can extend its axisymmetricStepLimit")
-        if structure["status"] == "structure_unconverged" and (
-                axis_steps <= previous_axis_steps or structure["currentTestIndex"] % 5 >= 3):
-            raise ValueError("Resume of a capped structural test requires a higher axisymmetricStepLimit")
+        if structure["status"] == "structure_unconverged":
+            within_limit = (structure["currentTestSteps"] < FAST_FULL_MESH_LIMIT
+                            if structure["currentTestIndex"] % 5 >= 3
+                            else axis_steps > previous_axis_steps)
+            if not recovery or not within_limit:
+                raise ValueError("The unconverged structural test has no remaining steps under the current policy")
         if ("structuralEquilibrium" in provenance) != (accelerator is not None):
             raise ValueError("Resume requires the same regular or experimental structural solver")
         if "structuralSourcePreparation" in provenance and source_preparation is None:

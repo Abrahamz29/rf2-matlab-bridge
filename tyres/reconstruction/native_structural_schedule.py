@@ -183,7 +183,7 @@ class NativeStructuralSchedule:
         return True
 
     def workspace(self, solver, *, max_steps, max_seconds=0.):
-        case_limit = MAX_FULL_STEPS if isinstance(solver, StructuralResidentPatch) else CASE_LIMIT
+        case_limit = solver.step_limit if isinstance(solver, StructuralResidentPatch) else CASE_LIMIT
         _limits(solver.steps, max_steps, max_seconds, case_limit)
         if (solver.library.path != self.path or not solver.handle.value or solver._error
                 or (solver.recent_completion is not None and solver.recent_completion.complete)):

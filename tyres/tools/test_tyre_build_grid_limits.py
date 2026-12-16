@@ -116,6 +116,12 @@ def test_recovery_checkpoint_requires_the_recorded_retry_stage(tmp_path):
             grid._read_resume(tmp_path, **invalid)
     mid_retry = checkpoint(tmp_path, [1_000, 1_000, 1_000, 127_137], True, recovery=True)
     assert grid._read_resume(tmp_path, **mid_retry)[0]["currentTestSteps"] == 127_137
+    extended = [1_000, 1_000, 1_000, 188_900]
+    same_stage = checkpoint(tmp_path, extended, False, recovery=True, factor=0.25)
+    assert grid._read_resume(tmp_path, **same_stage)[0]["currentTestSteps"] == 188_900
+    smaller_step = checkpoint(tmp_path, extended, False, recovery=True, factor=0.125)
+    with pytest.raises(ValueError, match="integration counters"):
+        grid._read_resume(tmp_path, **smaller_step)
 
 
 @pytest.mark.parametrize("recovery", [False, True])

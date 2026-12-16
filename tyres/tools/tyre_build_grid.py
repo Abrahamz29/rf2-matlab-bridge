@@ -32,6 +32,7 @@ from tyres.tools.tyre_build_provenance import matches_source_preparation, matche
 
 
 MAX_GRID_STEPS = 10_000_000
+FAST_FULL_MESH_LIMIT = 300_000
 CONDITION_KEYS = ("gauge_pressure", "temperature", "rotation_squared")
 _PREVIOUS_GRID_ADAPTERS = {
     "gridBackendSha256": {
@@ -99,6 +100,15 @@ _PREVIOUS_GRID_ADAPTERS["gridBackendSha256"].update({
 _PREVIOUS_GRID_ADAPTERS["scheduleAdapterSha256"].update({
     "b8c08f417593bd6c13172a1ec8dae265636761f160b39e41e1ddc9628eddbb99",
     "54ebb9e981d3a7bf7ec3919db99729af88c76ae15d8a7072352f8a326d0380d4",
+})
+_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"].update({
+    "576391caf581aafe8a4c8cf06bda4126ced3a2c60c638ee8cc3d62492b98d23c",
+    "692404e093a9c801db3d82334afe27430fa29bea8f394845d26aa5f2900de19d",
+})
+_BEFORE_EXTENDED_FULL_MESH = frozenset(_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"])
+_PREVIOUS_GRID_ADAPTERS["scheduleAdapterSha256"].update({
+    "4dea1b425f3d3261bdf50238364733a2d6d91033a585955b34cd7c9d39e",
+    "964e68b80de8d52086092482c2a340b98fc820fbbc47e8e76fe11dfc26253ecd",
 })
 _PRE_GENERIC_EQUILIBRIUM = frozenset({
     "e64d2e3983c8d233f96ab8690400b64ca3b6e80523a67ee2ffd6f1db3fcc2773",
@@ -211,10 +221,10 @@ def axis_limit(options):
     return value
 
 
-def _case_limit(index, axis_steps, recovery=False):
+def _case_limit(index, axis_steps, recovery=False, full_mesh_limit=FAST_FULL_MESH_LIMIT):
     if index % 5 < 3:
         return axis_steps
-    return MAX_FULL_STEPS if recovery else CASE_LIMIT
+    return full_mesh_limit if recovery else CASE_LIMIT
 
 
 def structural_recovery(record):
@@ -227,7 +237,7 @@ def structural_recovery(record):
 
 def completed_time_scale_matches(entry, recovery):
     if recovery and entry["test_index"] >= 3 and entry["steps"] > CASE_LIMIT:
-        return entry.get("structuralTimeScaleFactor") == 0.5 ** ((entry["steps"] - 1) // CASE_LIMIT)
+        return entry.get("structuralTimeScaleFactor") == 0.5 ** min(2, (entry["steps"] - 1) // CASE_LIMIT)
     return "structuralTimeScaleFactor" not in entry
 
 
@@ -268,7 +278,9 @@ def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False, ext
     if (recovery != structural_recovery(actual) or
             (recovery and actual["gridBackendSha256"] in _BEFORE_STRUCTURAL_RECOVERY)):
         raise ValueError("Grid checkpoint structuralRecovery differs from solver identity")
-    retained_limit = _case_limit(current if initialized else current - 1, axis_steps, recovery)
+    full_mesh_limit = (MAX_FULL_STEPS if actual["gridBackendSha256"] in _BEFORE_EXTENDED_FULL_MESH
+                       else FAST_FULL_MESH_LIMIT)
+    retained_limit = _case_limit(current if initialized else current - 1, axis_steps, recovery, full_mesh_limit)
     if (type(initialized) is not bool or not 1 <= current + int(initialized) <= total_cases or
             type(total) is not int or type(case_steps) is not int or not 1 <= case_steps <= min(total, retained_limit) or
             type(controls["displayCounter"]) is not int or not 0 <= controls["displayCounter"] <= 0xffffffff or
@@ -276,7 +288,8 @@ def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False, ext
             type(history["stagnant_samples"]) is not int or not 0 <= history["stagnant_samples"] <= 0xffffffff or
             any(entry["autoTest"] != i or entry["pointIndex"] != i // 5 or
                 entry["test_index"] != i % 5 or entry["completion"]["complete"] is not True or
-                type(entry["steps"]) is not int or not 0 < entry["steps"] <= _case_limit(i, axis_steps, recovery) or
+                type(entry["steps"]) is not int
+                or not 0 < entry["steps"] <= _case_limit(i, axis_steps, recovery, full_mesh_limit) or
                 entry["steps"] % (1000 if i % 5 < 3 else 100) or not completed_time_scale_matches(entry, recovery)
                 for i, entry in enumerate(entries)) or
             sum(entry["steps"] for entry in entries) + (case_steps if initialized else 0) != total or
@@ -306,6 +319,12 @@ def _save_checkpoint(folder, *, identity, base, pipeline, calibration, completed
     (folder / "manifest.json").write_text(
         json.dumps(dict(identity=identity, files=files), indent=2) + "\n", encoding="utf-8")
     return str(folder.resolve())
+
+
+class FullMeshStructuralWorkspace(StructuralResidentPatch):
+    """Regular Fast structural workspace with a longer final quarter-step stage."""
+
+    step_limit = FAST_FULL_MESH_LIMIT
 
 
 def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source_preparation=None,
@@ -446,10 +465,11 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
             workspace_type = ResidentPatch
             if convergence_recovery:
                 # The case-local count defines the retry stage even after a checkpoint resume.
-                stage_index = case_steps // CASE_LIMIT
+                stage_index = min(2, case_steps // CASE_LIMIT)
                 time_scale_factor = 0.5 ** stage_index
-                limit = min(limit, (stage_index + 1) * CASE_LIMIT)
-                workspace_type = StructuralResidentPatch
+                if stage_index < 2:
+                    limit = min(limit, (stage_index + 1) * CASE_LIMIT)
+                workspace_type = FullMeshStructuralWorkspace
             _, fast = bind_structure(pipeline, bulk)
             binding = dict(fast=fast, state=pipeline.state, contact=pipeline.contact,
                     history=pipeline.history, steps=case_steps, gas=pipeline.prepared.gas,
