@@ -16,6 +16,9 @@ from tyres.reconstruction.qsa_patch_resident import MAX_FULL_STEPS
 from tyres.tools.run_qsa_relaxation import read_checkpoint, write_checkpoint
 
 
+TANGENTIAL_STEP_LIMIT = 300_000
+
+
 def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -27,7 +30,7 @@ def _settings_sha(provenance: dict) -> str:
 
 def _control(contact, history, steps, count, *, step_limit=60000):
     if (type(history) is not AdaptiveHistory or type(steps) is not int or
-            type(step_limit) is not int or step_limit not in (60000, MAX_FULL_STEPS) or
+            type(step_limit) is not int or step_limit not in (60000, MAX_FULL_STEPS, TANGENTIAL_STEP_LIMIT) or
             not 1 <= steps <= step_limit or len(contact) != count or
             any(type(value) not in (int, float) or not math.isfinite(value)
                 for value in contact)):

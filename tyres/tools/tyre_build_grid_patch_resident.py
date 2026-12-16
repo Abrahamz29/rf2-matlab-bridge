@@ -133,6 +133,10 @@ class PreparedContact:
     resumed_manifest_sha256: str | None
 
 
+class TangentialPatchWorkspace(StructuralResidentPatch):
+    step_limit = legacy.TANGENTIAL_STEP_LIMIT
+
+
 class ResidentGridPatch:
     """Single-threaded owner of one admitted grid and at most one live test.
 
@@ -404,7 +408,9 @@ class ResidentGridPatch:
         if retained:
             retained_provenance = retained[1]["provenance"]
             checkpoint_provenance = dict(entry.provenance, grid=retained_provenance["grid"])
-            if "patchStepLimit" not in retained_provenance:
+            if "patchStepLimit" in retained_provenance:
+                checkpoint_provenance["patchStepLimit"] = retained_provenance["patchStepLimit"]
+            else:
                 checkpoint_provenance.pop("patchStepLimit", None)
             state, contact, history, steps = legacy.load(retained[2], prepared.state,
                                                        expected_provenance=checkpoint_provenance)
@@ -449,7 +455,7 @@ class ResidentGridPatch:
             raise ValueError("Only the current admitted preparation can open a test")
         self._check_source()
         ordinal = prepared.position_proof["requested_auto_id"] - self.source.identity["structuralTests"]
-        solver = StructuralResidentPatch if self.step_limit(ordinal) > legacy.STEPS_PER_TEST else ResidentPatch
+        solver = TangentialPatchWorkspace if self.step_limit(ordinal) > legacy.STEPS_PER_TEST else ResidentPatch
         if self._parked is not None and type(self._parked) is not solver:
             self.close_test(release=True)
         bulk, arguments = self.native_arguments(prepared)

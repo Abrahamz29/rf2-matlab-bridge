@@ -243,7 +243,7 @@ grid and records a reduced factor as `patchTimeScaleFactor`. A resumed Patch
 phase uses the factor bound to its checkpoints. For a new Fast Patch phase,
 `options.patchTimeScaleFactor` can set an independently tested factor in
 `(0, 1]`. The checkpoint records that choice as `patchTimeScaleOverride`.
-Fast allows 180,000 steps
+Fast allows 300,000 steps
 for the four fixed tangential load cases NFX, PFX, NFZ and PFZ. These tests
 record their limit as `patchStepLimit` in the checkpoint provenance. The
 other seven cases have a limit of 60,000 steps. Every case uses the

@@ -34,7 +34,7 @@ from tyres.reconstruction.qsa_patch_source_setup import prepare_patch_source_tes
 from tyres.reconstruction.qsa_patch_source_setup_v2 import prepare_fixed_force_patch_source_test
 from tyres.reconstruction.qsa_patch_warm_start_v1 import PatchPositionCache, positions_sha256, select_patch_start_positions
 from tyres.tools import tyre_build_grid, tyre_build_timeline as trace
-from tyres.tools.patch_contact_checkpoint_v6 import load, save
+from tyres.tools.patch_contact_checkpoint_v6 import TANGENTIAL_STEP_LIMIT, load, save
 from tyres.tools.tyre_build_backend import NATIVE, sha, source_controls, vectors_sha
 from tyres.tools.tyre_build_checkpoint import settings_digest
 from tyres.tools.tyre_build_cli import write_report
@@ -354,7 +354,7 @@ def patch_time_scale_override(identity):
 
 def patch_step_limit(identity, ordinal):
     if structural_recovery(identity) and ordinal // TESTS_PER_CASE >= FIRST_TANGENTIAL_CASE:
-        return MAX_FULL_STEPS
+        return TANGENTIAL_STEP_LIMIT
     return STEPS_PER_TEST
 
 
@@ -690,6 +690,8 @@ _PRE_EXTENDED_PATCH_CHECKPOINTS = {
     "tyres/tools/patch_contact_checkpoint_v6.py": (
         "5a71f7e00b8263aa933b70d7da97ac18a19c718793ee57fe939e4ea7fd11f8f7",
         "a8bc156a213fadfdf67a985ce8a9daaa287d6cb793d755ab8d24ca5b7ed2a618",
+        "26eaf6d809b76ddbbddb1b0cda9d2129683d731b7a561e1a549903a3ffa2d8f9",
+        "0bec186fb9aefd686a23b7182f6c2f16772c9102ced952efbd9ea200bba8d970",
     ),
     "tyres/tools/tyre_build_patch_terminal.py": (
         "a24dd05b276f260235e436ce039732523128033caa49fcdc4ecf1a74c0907fa5",
@@ -706,6 +708,16 @@ _PRE_EXPLICIT_PATCH_SCALE = {
         "67a489d4577dcff58b64e06c58bb915b694e988150b00c325a6d2c2fa7fcc096",
     ),
 }
+_PRE_LONGER_TANGENTIAL_PATCH = {
+    "tyres/tools/tyre_build_grid_patch.py": (
+        "ba83006f3d39aff75ca0caac0e8321559000ccdccc7c9d6384b242b3ef3536a1",
+        "118b11c58c57de21e2ce75254555d5ff21affc8b2566a25dfb5ab3e8b359daf3",
+    ),
+    _RESIDENT_SOURCE: (
+        "f83dce2a214432fe6561f5dda072364417389901a3ca9705ceabfe4e6e52c986",
+        "39d9ee7fad5bb700dadcfbdd9d197be1e2e46693a0e42342d2b17395f59eb408",
+    ),
+}
 
 
 def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
@@ -717,14 +729,15 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     if isinstance(sources, dict):
         writer = "tyres/tools/tyre_build_grid_patch.py"
         resident = sources.get(_RESIDENT_SOURCE)
-        if ("patchTimeScaleOverride" not in expected
-                and all(sources.get(path) in hashes for path, hashes in _PRE_EXPLICIT_PATCH_SCALE.items())):
-            return identity == dict(expected, sources={**expected["sources"], writer: sources[writer],
-                                                       _RESIDENT_SOURCE: resident})
         if sources.get(writer) != expected["sources"].get(writer):
             archived = {path: sources[path] for path, hashes in _PRE_EXTENDED_PATCH_CHECKPOINTS.items()
                         if path in expected["sources"] and sources.get(path) in hashes}
             expected = dict(expected, sources={**expected["sources"], **archived})
+        if (all(sources.get(path) in hashes for path, hashes in _PRE_LONGER_TANGENTIAL_PATCH.items())
+                or ("patchTimeScaleOverride" not in expected
+                    and all(sources.get(path) in hashes for path, hashes in _PRE_EXPLICIT_PATCH_SCALE.items()))):
+            return identity == dict(expected, sources={**expected["sources"], writer: sources[writer],
+                                                       _RESIDENT_SOURCE: resident})
         if sources.get(writer) in _INITIAL_PATCH_TIME_SCALE_WRITERS and resident in _INITIAL_PATCH_TIME_SCALE_RESIDENTS:
             return identity == dict(expected, sources={**expected["sources"], writer: sources[writer],
                                                        _RESIDENT_SOURCE: resident})
@@ -1050,8 +1063,9 @@ def _read_test(path, source, *, terminal, archived_equilibrium_export=False):
     controls = _read(folder / "control.json")
     steps = controls["steps"]
     step_limit = provenance.get("patchStepLimit", STEPS_PER_TEST)
-    if ("patchStepLimit" in provenance and (type(step_limit) is not int or step_limit != MAX_FULL_STEPS
-            or step_limit != patch_step_limit(provenance["grid"], ordinal))):
+    if ("patchStepLimit" in provenance and (
+            type(step_limit) is not int or step_limit not in (MAX_FULL_STEPS, TANGENTIAL_STEP_LIMIT)
+            or step_limit > patch_step_limit(provenance["grid"], ordinal))):
         raise ValueError("Invalid extended Patch limit")
     if (type(steps) is not int or not 0 < steps <= step_limit
             or steps != report["patchSteps"] or controls["adaptive_history"] != report["adaptiveHistory"]
