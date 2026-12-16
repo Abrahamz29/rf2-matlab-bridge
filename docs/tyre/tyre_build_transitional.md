@@ -167,6 +167,9 @@ when the source TGM, numerical backend and native library match.
 The final C reducer needs all 110 converged observations to write the
 calculated TGM and Runtime52 table. A finite lookup reports
 `lookupReady=true`. Coupled transient support is tracked by `runtimeReady`.
+For a QSA-only source without a `[Realtime]` section, Runtime52 conversion
+uses the native neutral size and inertia scales in memory. The exported TGM
+retains its QSA-only declarations.
 
 A four-worker, 12,300-step Patch test measured 0.788 s for checkpoint writing
 and observation with the ordinary writer and 0.107 s with the native writer.
@@ -222,7 +225,8 @@ the same affinity and reduced priority.
 On a finite grid, `options.maxSteps` accepts up to 10,000,000 additional
 structure steps. A new regular Fast build allows up to 1,200,000 steps per
 axisymmetric structural test by default. `options.axisymmetricStepLimit`
-sets an explicit limit from 60,000 to 1,200,000. For a full-mesh structural
+sets an explicit limit from 60,000 to 4,800,000. A regular Fast structure
+checkpoint can resume with an explicitly increased limit. For a full-mesh structural
 test that reaches 60,000 steps above tolerance, Fast continues from the
 current state with half the calibrated timestep. At 120,000 steps it can
 continue with a quarter of that timestep through step 180,000. Each new

@@ -92,6 +92,14 @@ _PREVIOUS_GRID_ADAPTERS["gridBackendSha256"].update({
     "fb31944172f992a6206087c038974e49db9b948e2fa31467c7e57f396e14e1da",
 })
 _BEFORE_STRUCTURAL_RECOVERY = frozenset(_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"])
+_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"].update({
+    "0412358cac31022831cfdde2bb16bf56cfd03a849b19175fb8949dd14f05a0df",
+    "4fdb803e925fe2a9bf729cd9fe19c21c145267569a08545bf7fedbfd3d298c33",
+})
+_PREVIOUS_GRID_ADAPTERS["scheduleAdapterSha256"].update({
+    "b8c08f417593bd6c13172a1ec8dae265636761f160b39e41e1ddc9628eddbb99",
+    "54ebb9e981d3a7bf7ec3919db99729af88c76ae15d8a7072352f8a326d0380d4",
+})
 _PRE_GENERIC_EQUILIBRIUM = frozenset({
     "e64d2e3983c8d233f96ab8690400b64ca3b6e80523a67ee2ffd6f1db3fcc2773",
     "f6d8d0a1f48ed44b775b7f56af0e06d4d415511e42710b23c09abf2ee65f6107",
@@ -223,11 +231,16 @@ def completed_time_scale_matches(entry, recovery):
     return "structuralTimeScaleFactor" not in entry
 
 
-def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False):
+def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False, extend_axis_limit=False):
     folder = Path(folder).resolve(strict=True)
     manifest_path = folder / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     actual = manifest["identity"]
+    if extend_axis_limit and structural_recovery(identity) and axis_limit(actual) < axis_limit(identity):
+        identity = dict(identity)
+        identity.pop("axisymmetricStepLimit", None)
+        if "axisymmetricStepLimit" in actual:
+            identity["axisymmetricStepLimit"] = actual["axisymmetricStepLimit"]
     if actual != identity and not (allow_legacy and matches_solver_identity(actual, identity)):
         raise ValueError("Grid checkpoint source or solver differs")
     for name in ("control.json", "state.json.gz"):
@@ -333,7 +346,7 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
     resume = request.get("resumeCheckpoint")
     total_cases = 5 * len(conditions)
     controls, parent = _read_resume(resume, identity=identity, base=base, total_cases=total_cases,
-                                    allow_legacy=True) if resume else (None, None)
+        allow_legacy=True, extend_axis_limit=convergence_recovery) if resume else (None, None)
     native_preparation = source_preparation or accelerator
     calibrate_source = native_preparation.calibrate if native_preparation is not None else source_calibration
     with source_mass_scope(model, constructor):

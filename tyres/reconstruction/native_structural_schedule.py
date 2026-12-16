@@ -19,7 +19,7 @@ NATIVE_SOURCES = tuple(dict.fromkeys((*WORKSPACE_SOURCES, "rf2_qsa_axisymmetric.
                                     "rf2_qsa_structural_schedule.c", "rf2_qsa_structural_schedule.h")))
 STOPS = ("step_limit", "wall_time_limit", "converged_block")
 CASE_LIMIT = 60000
-MAX_AXIS_STEPS = 1_200_000
+MAX_AXIS_STEPS = 4_800_000
 U = ct.c_uint32
 D = ct.c_double
 

@@ -6,8 +6,8 @@ function [model, bericht] = tyreBuild(tgm, lastfaelle, options)
 % options.resumeCheckpoint continues a verified fresh-source checkpoint;
 % maxSteps is an additional per-call budget, structuralSteps is cumulative.
 % For finite grids maxSteps can reach 10000000. axisymmetricStepLimit
-% controls only symmetric structure tests (60000..1200000).
-% Fast defaults to 1200000. A resumed grid uses its recorded limit.
+% controls only symmetric structure tests (60000..4800000).
+% Fast defaults to 1200000. A regular Fast structure can resume with an explicit higher limit.
 % kind='qsa_grid_structure' computes all five structural cases for each
 % TGM grid point using options.nativeLibrary and supports the same resume.
 % kind='qsa_full' also runs all Patch tests and attempts calculated TGM export.
@@ -116,7 +116,7 @@ end
 if fullBuild || gridStructure
     request.nativeLibrary = existingFile(options.nativeLibrary,'nativeLibrary');
     if isfield(options,'axisymmetricStepLimit')
-        validateattributes(options.axisymmetricStepLimit,{'numeric'},{'scalar','integer','>=',60000,'<=',1200000});
+        validateattributes(options.axisymmetricStepLimit,{'numeric'},{'scalar','integer','>=',60000,'<=',4800000});
         request.axisymmetricStepLimit = uint32(options.axisymmetricStepLimit);
     end
     if isfield(options,'structureWorkers')

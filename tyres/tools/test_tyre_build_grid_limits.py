@@ -65,7 +65,7 @@ def test_midblock_residual_and_deadline():
     assert solver.events[-2:] == ["getter", "getter"]
 
 
-@pytest.mark.parametrize("value", [True, 59999, 1_200_001, 60000., "60000", None])
+@pytest.mark.parametrize("value", [True, 59999, grid.MAX_AXIS_STEPS + 1, 60000., "60000", None])
 def test_limit_type_and_range(value):
     with pytest.raises(ValueError):
         grid.axis_limit(dict(axisymmetricStepLimit=value))
@@ -116,3 +116,20 @@ def test_recovery_checkpoint_requires_the_recorded_retry_stage(tmp_path):
             grid._read_resume(tmp_path, **invalid)
     mid_retry = checkpoint(tmp_path, [1_000, 1_000, 1_000, 127_137], True, recovery=True)
     assert grid._read_resume(tmp_path, **mid_retry)[0]["currentTestSteps"] == 127_137
+
+
+@pytest.mark.parametrize("recovery", [False, True])
+def test_only_fast_can_extend_the_bound_axis_limit(tmp_path, recovery):
+    stored = checkpoint(tmp_path, [1000, 1_200_000], True, 1_200_000, recovery=recovery)
+    raised = dict(stored, identity=dict(stored["identity"], axisymmetricStepLimit=2_400_000))
+    with pytest.raises(ValueError, match="source or solver differs"):
+        grid._read_resume(tmp_path, **raised)
+    if recovery:
+        controls, _ = grid._read_resume(tmp_path, **raised, extend_axis_limit=True)
+        assert controls["currentTestSteps"] == controls["axisymmetricStepLimit"] == 1_200_000
+    else:
+        with pytest.raises(ValueError, match="source or solver differs"):
+            grid._read_resume(tmp_path, **raised, extend_axis_limit=True)
+    raised["identity"]["axisymmetricStepLimit"] = 600_000
+    with pytest.raises(ValueError, match="source or solver differs"):
+        grid._read_resume(tmp_path, **raised, extend_axis_limit=True)

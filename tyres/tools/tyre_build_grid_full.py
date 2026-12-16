@@ -11,7 +11,7 @@ from tyres.tools.tyre_build_backend import admit_source_model, sha
 from tyres.tools.tyre_build_cli import live_grid_progress, write_report
 from tyres.tools.tyre_build_cpu import physical_core_budget
 from tyres.tools.tyre_build_full import _read_reference, _reference
-from tyres.tools.tyre_build_grid import MAX_AXIS_STEPS, axis_limit, run_grid, source_grid, structural_recovery
+from tyres.tools.tyre_build_grid import axis_limit, run_grid, source_grid, structural_recovery
 from tyres.tools.tyre_build_grid_patch import (
     TESTS_PER_CASE, TOTAL, export_grid_patch, patch_step_limit, run_grid_patch, structural_patch_time_scale,
 )
@@ -143,7 +143,7 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
         requested_mode = mode = "experimental_continuation"
     recovery = requested_mode == mode == "fast"
     if recovery and "axisymmetricStepLimit" not in request:
-        axis_steps = MAX_AXIS_STEPS
+        axis_steps = 1_200_000
 
     def time_left():
         return total_budget - (monotonic() - started)
@@ -155,12 +155,13 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
         if prior.get("sourceSha256") != model.sha256:
             raise ValueError("Resume report source TGM differs")
         if prior.get("kind") == "qsa_grid_structure" and prior.get("status") in (
-                "grid_structure_complete", "bounded_partial"):
+                "grid_structure_complete", "bounded_partial", "structure_unconverged"):
             if prior["provenance"]["nativeLibrarySha256"] != library_sha:
                 raise ValueError("Resume report library differs")
             structure_ref, structure = _reference(previous_path), prior
         elif (prior.get("kind") == "qsa_full" and prior.get("gridWorkflow") is True
-                and prior.get("status") in ("structural_partial", "patch_partial", "patch_unconverged")
+                and prior.get("status") in ("structural_partial", "structure_unconverged",
+                                            "patch_partial", "patch_unconverged")
                 and prior.get("nativeLibrarySha256") == library_sha):
             if prior.get("solveModeEffective", "reference") != mode:
                 raise ValueError("Resume the full build with the same effective solve mode")
@@ -181,10 +182,15 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
         recovery = structural_recovery(structure)
         if recovery != structural_recovery(provenance) or (recovery and requested_mode != "fast"):
             raise ValueError("Resume requires the original Fast structural recovery policy")
+        previous_axis_steps = axis_limit(structure)
         if "axisymmetricStepLimit" not in request:
-            axis_steps = axis_limit(structure)
-        if axis_limit(structure) != axis_steps:
-            raise ValueError("Resume requires the original axisymmetricStepLimit")
+            axis_steps = previous_axis_steps
+        if axis_steps != previous_axis_steps and (not recovery or axis_steps < previous_axis_steps
+                                                  or structure["status"] == "grid_structure_complete"):
+            raise ValueError("Only a regular Fast structure in progress can extend its axisymmetricStepLimit")
+        if structure["status"] == "structure_unconverged" and (
+                axis_steps <= previous_axis_steps or structure["currentTestIndex"] % 5 >= 3):
+            raise ValueError("Resume of a capped structural test requires a higher axisymmetricStepLimit")
         if ("structuralEquilibrium" in provenance) != (accelerator is not None):
             raise ValueError("Resume requires the same regular or experimental structural solver")
         if "structuralSourcePreparation" in provenance and source_preparation is None:

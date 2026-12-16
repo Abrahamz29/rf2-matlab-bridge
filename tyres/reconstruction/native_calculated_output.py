@@ -210,7 +210,12 @@ class CalculatedTgmEncoder:
         samples = (Sample * 7)()
         self._check(self.dll.rf2_tgm_read_profile(text, len(text), payload.layout.nodes,
                     geometry, ct.byref(camber)), "TGM runtime profile admission")
-        self._check(self.dll.rf2_tgm_read_lookup_scales(text, len(text), ct.byref(scales)), "TGM lookup scales")
+        scale_text = text
+        if not re.search(rb"(?m)^[ \t\r\v\f]*\[Realtime\]", text.removeprefix(b"\xef\xbb\xbf")):
+            # The native constructor initializes these six scale words to one.
+            scale_text += b"\r\n[Realtime]\r\nSizeMultiplier=(1,1)\r\nMassInertiaMultiplier=(1,1,1,1)\r\n"
+        self._check(self.dll.rf2_tgm_read_lookup_scales(scale_text, len(scale_text), ct.byref(scales)),
+                    "TGM lookup scales")
         self._check(self.dll.rf2_lookup_profile_samples(geometry, payload.layout.nodes, camber.value, samples),
                     "TGM runtime profile samples")
         cast_scales = LookupScales(scales.coordinate_scales, scales.inertia_multipliers,
