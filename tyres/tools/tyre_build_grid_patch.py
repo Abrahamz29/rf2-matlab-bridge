@@ -338,6 +338,20 @@ def structural_patch_time_scale(entries):
     return min((entry.get("structuralTimeScaleFactor", 1.) for entry in entries), default=1.)
 
 
+def validate_patch_time_scale(value):
+    if type(value) not in (int, float) or not 0. < value <= 1.:
+        raise ValueError("patchTimeScaleFactor must be in (0, 1]")
+    return float(value)
+
+
+def patch_time_scale_override(identity):
+    if "patchTimeScaleOverride" not in identity:
+        return None
+    if identity["patchTimeScaleOverride"] is not True:
+        raise ValueError("Invalid explicit Patch time scale policy")
+    return validate_patch_time_scale(identity.get("patchTimeScaleFactor"))
+
+
 def patch_step_limit(identity, ordinal):
     if structural_recovery(identity) and ordinal // TESTS_PER_CASE >= FIRST_TANGENTIAL_CASE:
         return MAX_FULL_STEPS
@@ -357,7 +371,7 @@ class GridSource:
 
 @trace.traced("source.admission", process_cpu=True)
 def admit_structure(structural_result, library, *, start_policy="reference", short_patch_confirmation=False,
-                    use_structural_time_scale=False):
+                    use_structural_time_scale=False, time_scale_override=None):
     if type(short_patch_confirmation) is not bool or (short_patch_confirmation and start_policy != "equilibrium"):
         raise ValueError("Short Patch confirmation requires the Ultra-Fast equilibrium policy")
     if start_policy not in PATCH_START_POLICIES:
@@ -375,7 +389,7 @@ def admit_structure(structural_result, library, *, start_policy="reference", sho
         raise ValueError("Structural recovery requires the regular structural and Patch solvers")
     if use_structural_time_scale is None:
         use_structural_time_scale = recovery
-    if use_structural_time_scale and not recovery:
+    if (use_structural_time_scale or time_scale_override is not None) and not recovery:
         raise ValueError("A structural Patch time scale requires the regular Fast recovery policy")
     preparation = None
     if "structuralEquilibrium" in provenance:
@@ -457,8 +471,12 @@ def admit_structure(structural_result, library, *, start_policy="reference", sho
         sources={path: sha(ROOT / path) for path in files})
     if recovery:
         identity["structuralRecovery"] = True
-    time_scale_factor = structural_patch_time_scale(entries) if use_structural_time_scale else 1.
-    if time_scale_factor < 1.:
+    if time_scale_override is not None:
+        time_scale_factor = validate_patch_time_scale(time_scale_override)
+        identity["patchTimeScaleOverride"] = True
+    else:
+        time_scale_factor = structural_patch_time_scale(entries) if use_structural_time_scale else 1.
+    if time_scale_factor < 1. or time_scale_override is not None:
         identity["patchTimeScaleFactor"] = time_scale_factor
     if preparation is not None:
         identity["patchSourcePreparation"] = dict(preparation.identity)
@@ -678,6 +696,16 @@ _PRE_EXTENDED_PATCH_CHECKPOINTS = {
         "82c4eea7be990453ead18f41824e0e30504c2b6daa03ffe69157a70cc2a231f3",
     ),
 }
+_PRE_EXPLICIT_PATCH_SCALE = {
+    "tyres/tools/tyre_build_grid_patch.py": (
+        "3078cece3d73d9f4c4e532524f2572ca2f799a7f04cd309259bc425936bc9038",
+        "f9dc45c72d36920061537bd623ec0bae60ed2dc99c77c4dc26f1db4ac118b2ea",
+    ),
+    _RESIDENT_SOURCE: (
+        "c42a25201145f3e670451fd0a48b8efe653d74ca1d51bccefe0b8af6bae2eb30",
+        "67a489d4577dcff58b64e06c58bb915b694e988150b00c325a6d2c2fa7fcc096",
+    ),
+}
 
 
 def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
@@ -689,6 +717,10 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
     if isinstance(sources, dict):
         writer = "tyres/tools/tyre_build_grid_patch.py"
         resident = sources.get(_RESIDENT_SOURCE)
+        if ("patchTimeScaleOverride" not in expected
+                and all(sources.get(path) in hashes for path, hashes in _PRE_EXPLICIT_PATCH_SCALE.items())):
+            return identity == dict(expected, sources={**expected["sources"], writer: sources[writer],
+                                                       _RESIDENT_SOURCE: resident})
         if sources.get(writer) != expected["sources"].get(writer):
             archived = {path: sources[path] for path, hashes in _PRE_EXTENDED_PATCH_CHECKPOINTS.items()
                         if path in expected["sources"] and sources.get(path) in hashes}
@@ -1148,13 +1180,17 @@ def run_grid_patch(*, structural_result, out, library, previous_report=None, res
         from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
         prior = Path(resume or previous_report) if resume or previous_report else None
         use_structural_time_scale = None
+        time_scale_override = None
         if prior is not None and prior.is_dir():
             prior = prior.parent / "result.json"
         if prior is not None:
-            use_structural_time_scale = "patchTimeScaleFactor" in _read(prior)["provenance"]["grid"]
+            identity = _read(prior)["provenance"]["grid"]
+            use_structural_time_scale = "patchTimeScaleFactor" in identity
+            time_scale_override = patch_time_scale_override(identity)
         with ResidentGridPatch(structural_result, library, workers=workers,
                                start_policy="reference" if start_policy is None else start_policy,
-                               use_structural_time_scale=use_structural_time_scale) as session:
+                               use_structural_time_scale=use_structural_time_scale,
+                               time_scale_override=time_scale_override) as session:
             return _run_resident_patch(session, out, previous_report, resume, max_steps, max_seconds,
                                        started, checkpoint_writer)
     if (start_policy is not None and start_policy != session.start_policy) or (
@@ -1355,7 +1391,8 @@ def export_grid_patch(*, structural_result, latest, out, library, start_policy="
     tip_identity = _read(Path(latest))["provenance"]["grid"]
     source = admit_structure(structural_result, library, start_policy=start_policy,
                              short_patch_confirmation="shortPatchConfirmation" in tip_identity,
-                             use_structural_time_scale="patchTimeScaleFactor" in tip_identity)
+                             use_structural_time_scale="patchTimeScaleFactor" in tip_identity,
+                             time_scale_override=patch_time_scale_override(tip_identity))
     row = _read_test(latest, source, terminal=True, archived_equilibrium_export=True)
     # The export records the final writer's authenticated identity. Earlier
     # terminals must belong to that same chain or one of its exact predecessors.

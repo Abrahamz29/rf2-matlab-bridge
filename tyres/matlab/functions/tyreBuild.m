@@ -57,7 +57,8 @@ gridStructure = kind == "qsa_grid_structure";
 if fullBuild
     allowed = [setdiff(allowed,{'resumeCheckpoint'}), ...
         {'nativeLibrary','resumeFull','patchWorkers','structureWorkers','solveMode', ...
-        'patchCaseParallel','patchPrefetchWorkers','shortPatchConfirmation','axisymmetricStepLimit','physicalCores'}];
+        'patchCaseParallel','patchPrefetchWorkers','shortPatchConfirmation','axisymmetricStepLimit','physicalCores', ...
+        'patchTimeScaleFactor'}];
 elseif gridStructure
     allowed = {'maxSteps','maxSeconds','pythonExecutable','outputDirectory', ...
         'resumeCheckpoint','nativeLibrary','structureWorkers','axisymmetricStepLimit'};
@@ -136,6 +137,13 @@ if fullBuild
     if isfield(options,'patchWorkers')
         validateattributes(options.patchWorkers,{'numeric'},{'scalar','integer','>=',1,'<=',64});
         request.patchWorkers = uint32(options.patchWorkers);
+    end
+    if isfield(options,'patchTimeScaleFactor')
+        validateattributes(options.patchTimeScaleFactor,{'numeric'},{'scalar','finite','>',0,'<=',1});
+        if ~isfield(request,'solveMode') || ~strcmp(request.solveMode,'fast')
+            error('tyreBuild:UnsupportedPatchTimeScale','patchTimeScaleFactor requires solveMode=fast.');
+        end
+        request.patchTimeScaleFactor = double(options.patchTimeScaleFactor);
     end
     if isfield(options,'physicalCores')
         validateattributes(options.physicalCores,{'numeric'},{'scalar','integer','>=',1,'<=',64});
@@ -219,7 +227,8 @@ for diagnostic = {'structuralTiming','structuralPreparationCache','structureWork
         'patchTiming','patchWorkspace','patchInvocationSteps','patchCaseScheduling', ...
         'solveModeRequested','solveModeEffective','solveModeFallbackReason', ...
         'shortPatchConfirmationRequested','shortPatchConfirmationEffective', ...
-        'shortPatchConfirmationFallbackReason','patchStartPolicy','experimental','patchNativeWorkSteps','patchEquilibriumSelections', ...
+        'shortPatchConfirmationFallbackReason','patchStartPolicy','patchTimeScaleFactor','patchTimeScaleOverride', ...
+        'experimental','patchNativeWorkSteps','patchEquilibriumSelections', ...
         'structuralEquilibrium'}
     field = diagnostic{1};
     if isfield(model,field), bericht.(field) = model.(field); end

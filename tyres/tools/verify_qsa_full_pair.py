@@ -526,7 +526,10 @@ def verify_build(path, report, model, conditions, library):
         st["checkpointDirectory"], identity=st["provenance"], base=base, total_cases=ntests
     )
     recovery = patch.structural_recovery(st, controls)
-    if "patchTimeScaleFactor" in report or "patchTimeScaleFactor" in cid:
+    override = patch.patch_time_scale_override(cid)
+    if patch.patch_time_scale_override(report) != override or (override is not None and not recovery):
+        raise ValueError("Explicit Patch time scale differs across the bound artifacts")
+    if override is None and ("patchTimeScaleFactor" in report or "patchTimeScaleFactor" in cid):
         factor = patch.structural_patch_time_scale(controls["gridTests"])
         if (not recovery or factor >= 1. or report.get("patchTimeScaleFactor") != factor
                 or cid.get("patchTimeScaleFactor") != factor):
@@ -662,6 +665,8 @@ def verify_build(path, report, model, conditions, library):
                         structurallyRecoveredTests=sum("structuralTimeScaleFactor" in row for row in st["completedTests"]))
     if "patchTimeScaleFactor" in cid:
         identity["patchTimeScaleFactor"] = cid["patchTimeScaleFactor"]
+    if override is not None:
+        identity["patchTimeScaleOverride"] = True
     if policy:
         local_structure = structure_path == path.parent / "structure.json"
         structure_work = st["invocationSteps"] if local_structure else 0

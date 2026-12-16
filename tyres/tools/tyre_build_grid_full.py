@@ -13,7 +13,8 @@ from tyres.tools.tyre_build_cpu import physical_core_budget
 from tyres.tools.tyre_build_full import _read_reference, _reference
 from tyres.tools.tyre_build_grid import FAST_FULL_MESH_LIMIT, axis_limit, run_grid, source_grid, structural_recovery
 from tyres.tools.tyre_build_grid_patch import (
-    TESTS_PER_CASE, TOTAL, export_grid_patch, patch_step_limit, run_grid_patch, structural_patch_time_scale,
+    TESTS_PER_CASE, TOTAL, export_grid_patch, patch_step_limit, patch_time_scale_override,
+    run_grid_patch, structural_patch_time_scale, validate_patch_time_scale,
 )
 from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
 
@@ -50,7 +51,7 @@ def build_grid_full(request, *, job, experimental_continuation=False, experiment
 def _build_grid_full(request, job, lifetime, experimental_continuation, experimental_structure):
     started = monotonic()
     extra = set(request) - {"kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds",
-                            "axisymmetricStepLimit", "physicalCores",
+                            "axisymmetricStepLimit", "physicalCores", "patchTimeScaleFactor",
                             "resumeFull", "patchWorkers", "structureWorkers", "solveMode",
                             "patchCaseParallel", "patchPrefetchWorkers", "shortPatchConfirmation"}
     if extra or request.get("kind") != "qsa_full":
@@ -142,6 +143,8 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
     if experimental_continuation:
         requested_mode = mode = "experimental_continuation"
     recovery = requested_mode == mode == "fast"
+    requested_patch_time_scale = (validate_patch_time_scale(request["patchTimeScaleFactor"])
+                                  if "patchTimeScaleFactor" in request else None)
     if recovery and "axisymmetricStepLimit" not in request:
         axis_steps = 1_200_000
 
@@ -149,6 +152,7 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
         return total_budget - (monotonic() - started)
 
     resume_unconverged_patch = False
+    retained_patch_time_scale = None
     if request.get("resumeFull"):
         previous_path = Path(request["resumeFull"]).resolve(strict=True)
         prior = json.loads(previous_path.read_text(encoding="utf-8"))
@@ -175,6 +179,7 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
             previous_ref = prior["patchProgress"]["completed"]
             partial_ref = prior["patchProgress"]["partial"]
             resume_unconverged_patch = prior["status"] == "patch_unconverged"
+            retained_patch_time_scale = patch_time_scale_override(prior)
         else:
             raise ValueError("Expected a bounded full grid build or a verified grid structure report")
 
@@ -211,9 +216,18 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
                 partial_test["provenance"]["grid"], partial_test["ordinal"])):
         raise ValueError("The unconverged Patch test has no remaining steps under the current policy")
     resumed_patch = partial_test or complete_test
+    time_scale_override = (requested_patch_time_scale if requested_patch_time_scale is not None
+                           else retained_patch_time_scale)
+    if resumed_patch is not None:
+        retained = patch_time_scale_override(resumed_patch["provenance"]["grid"])
+        if time_scale_override != retained and time_scale_override is not None:
+            raise ValueError("Resume requires the original explicit Patch time scale")
+        time_scale_override = retained
+    if time_scale_override is not None and not recovery:
+        raise ValueError("patchTimeScaleFactor requires the regular Fast solve mode")
     use_structural_time_scale = recovery and (
         resumed_patch is None or "patchTimeScaleFactor" in resumed_patch["provenance"]["grid"])
-    patch_time_scale_factor = 1.
+    patch_time_scale_factor = time_scale_override if time_scale_override is not None else 1.
     if short_requested and resumed_patch is not None:
         short_effective = "shortPatchConfirmation" in resumed_patch["provenance"]["grid"]
         short_reason = "" if short_effective else "short_confirmation_backend_unavailable"
@@ -252,8 +266,10 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
         if short_requested:
             value.update(shortPatchConfirmationRequested=True, shortPatchConfirmationEffective=short_effective,
                          shortPatchConfirmationFallbackReason=short_reason if ultra_equilibrium else mode_fallback)
-        if patch_time_scale_factor < 1.:
+        if patch_time_scale_factor < 1. or time_scale_override is not None:
             value["patchTimeScaleFactor"] = patch_time_scale_factor
+        if time_scale_override is not None:
+            value["patchTimeScaleOverride"] = True
         if patch_policy != "reference":
             value.update(patchStartPolicy=patch_policy, patchNativeWorkSteps=patch_native_work_steps,
                          patchInitialCompletedTestCount=initial_completed, patchInitialPartial=initial_partial)
@@ -294,7 +310,7 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
                       else "structural_partial")
     if len(structure["completedTests"]) != 5 * len(conditions):
         raise ValueError("Structural result does not cover the complete grid")
-    if use_structural_time_scale:
+    if use_structural_time_scale and time_scale_override is None:
         patch_time_scale_factor = structural_patch_time_scale(structure["completedTests"])
 
     completed = initial_completed
@@ -309,7 +325,8 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
                 session = stack.enter_context(ResidentGridPatch(structure_ref["path"], native_library,
                                                  workers=workers, start_policy=patch_policy,
                                                  short_patch_confirmation=short_requested and ultra_equilibrium,
-                                                 use_structural_time_scale=use_structural_time_scale))
+                                                 use_structural_time_scale=use_structural_time_scale,
+                                                 time_scale_override=time_scale_override))
             if short_requested:
                 short_effective = "shortPatchConfirmation" in session.source.identity
                 short_reason = "" if short_effective else "short_confirmation_backend_unavailable"

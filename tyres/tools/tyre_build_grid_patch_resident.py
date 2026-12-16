@@ -144,12 +144,13 @@ class ResidentGridPatch:
     """
 
     def __init__(self, structural_result, library, *, workers=1, start_policy="reference",
-                 short_patch_confirmation=False, use_structural_time_scale=False):
+                 short_patch_confirmation=False, use_structural_time_scale=False, time_scale_override=None):
         if type(workers) is not int or not 1 <= workers <= MAX_WORKERS:
             raise ValueError(f"Patch workers must be an integer in 1..{MAX_WORKERS}")
         self.source = legacy.admit_structure(structural_result, library, start_policy=start_policy,
                                              short_patch_confirmation=short_patch_confirmation,
-                                             use_structural_time_scale=use_structural_time_scale)
+                                             use_structural_time_scale=use_structural_time_scale,
+                                             time_scale_override=time_scale_override)
         if workers > self.source.workspace.max_workers:
             raise ValueError(f"Patch worker count exceeds this native library's limit of {self.source.workspace.max_workers}")
         self.start_policy = start_policy
