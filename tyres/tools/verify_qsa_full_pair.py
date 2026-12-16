@@ -106,6 +106,7 @@ def _continuation_policy(report, identity):
 
 
 def _experimental_policy(report, identity, st):
+    recovery = patch.structural_recovery(report, identity, st, st["provenance"])
     continuation = _continuation_policy(report, identity)
     if "shortPatchConfirmation" in identity:
         if (report.get("shortPatchConfirmationRequested") is not True
@@ -121,6 +122,9 @@ def _experimental_policy(report, identity, st):
     elif any(key in report for key in ("shortPatchConfirmationEffective", "shortPatchConfirmationFallbackReason")):
         raise ValueError("Unrequested short Patch confirmation diagnostics")
     requested, effective = report.get("solveModeRequested"), report.get("solveModeEffective")
+    if recovery and (requested != "fast" or effective != "fast" or identity.get("patchStartPolicy") is not None
+                     or "structuralEquilibrium" in st or "structuralEquilibrium" in st["provenance"]):
+        raise ValueError("Structural recovery requires the regular Fast solve mode")
     if requested == "ultra_fast" and effective in ("fast", "reference"):
         experimental_fields = ("experimental", "patchStartPolicy", "patchEquilibriumSelections", "patchNativeWorkSteps",
                                "patchInitialCompletedTestCount", "patchInitialPartial", "structuralEquilibrium")
@@ -521,6 +525,7 @@ def verify_build(path, report, model, conditions, library):
     controls, manifest_sha = structure._read_resume(
         st["checkpointDirectory"], identity=st["provenance"], base=base, total_cases=ntests
     )
+    recovery = patch.structural_recovery(st, controls)
     if (
         manifest_sha != cid["structuralManifestSha256"]
         or structure.axis_limit(controls) != structure.axis_limit(st)
@@ -647,6 +652,9 @@ def verify_build(path, report, model, conditions, library):
         structuralSteps=st["structuralSteps"],
         patchSteps=sum(c.steps for row in cases for c in row.completion),
     )
+    if recovery:
+        identity.update(structuralRecovery=True, axisymmetricStepLimit=structure.axis_limit(st),
+                        structurallyRecoveredTests=sum("structuralTimeScaleFactor" in row for row in st["completedTests"]))
     if policy:
         local_structure = structure_path == path.parent / "structure.json"
         structure_work = st["invocationSteps"] if local_structure else 0

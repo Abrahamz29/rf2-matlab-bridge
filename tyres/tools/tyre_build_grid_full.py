@@ -11,7 +11,7 @@ from tyres.tools.tyre_build_backend import admit_source_model, sha
 from tyres.tools.tyre_build_cli import live_grid_progress, write_report
 from tyres.tools.tyre_build_cpu import physical_core_budget
 from tyres.tools.tyre_build_full import _read_reference, _reference
-from tyres.tools.tyre_build_grid import axis_limit, source_grid, run_grid
+from tyres.tools.tyre_build_grid import MAX_AXIS_STEPS, axis_limit, run_grid, source_grid, structural_recovery
 from tyres.tools.tyre_build_grid_patch import STEPS_PER_TEST, TESTS_PER_CASE, TOTAL, export_grid_patch, run_grid_patch
 from tyres.tools.tyre_build_grid_patch_resident import ResidentGridPatch
 
@@ -139,6 +139,9 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
         mode = "ultra_fast"
     if experimental_continuation:
         requested_mode = mode = "experimental_continuation"
+    recovery = requested_mode == mode == "fast"
+    if recovery and "axisymmetricStepLimit" not in request:
+        axis_steps = MAX_AXIS_STEPS
 
     def time_left():
         return total_budget - (monotonic() - started)
@@ -171,6 +174,11 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
             raise ValueError("Expected a bounded full grid build or a verified grid structure report")
 
         provenance = structure["provenance"]
+        recovery = structural_recovery(structure)
+        if recovery != structural_recovery(provenance) or (recovery and requested_mode != "fast"):
+            raise ValueError("Resume requires the original Fast structural recovery policy")
+        if "axisymmetricStepLimit" not in request:
+            axis_steps = axis_limit(structure)
         if axis_limit(structure) != axis_steps:
             raise ValueError("Resume requires the original axisymmetricStepLimit")
         if ("structuralEquilibrium" in provenance) != (accelerator is not None):
@@ -255,7 +263,7 @@ def _build_grid_full(request, job, lifetime, experimental_continuation, experime
         with trace.span("structure", process_cpu=True, workers=structure_workers):
             structure = run_grid(options, checkpoint_dir=job / "structure.checkpoint",
                 progress=lambda report: notify_progress(path, report), accelerator=accelerator,
-                source_preparation=source_preparation)
+                source_preparation=source_preparation, convergence_recovery=recovery)
         structure_invocation_steps = structure["invocationSteps"]
         write_report(path, structure)
         structure_ref = _reference(path)

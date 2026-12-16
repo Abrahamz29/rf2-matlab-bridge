@@ -182,8 +182,8 @@ the serial force path. Patch parity tests cover refresh and getter boundaries,
 disk resume, and SSE2 and AVX2 builds.
 
 For `qsa_full`, `options.solveMode='fast'` uses the optional native source
-mesh and calibration library. It runs the same C integration and checks as
-the default `reference` mode. Both can use the native checkpoint and
+mesh and calibration library. It starts with the same C integration and
+checks as the default `reference` mode. Both can use the native checkpoint and
 observation writer when it is available. NumPy is needed for the fast
 preparation path. Source geometry or material parameters outside the native
 preparation's capabilities use the ordinary preparation.
@@ -220,11 +220,20 @@ accepts `--physical-cores`, `--workers` and an optional
 the same affinity and reduced priority.
 
 On a finite grid, `options.maxSteps` accepts up to 10,000,000 additional
-structure steps. If a symmetric structural test needs more than 60,000
-steps, set `options.axisymmetricStepLimit` up to 300,000. The default is
-60,000, and a resumed build must use the original limit. The setting
-changes the allowed work. The native convergence thresholds and check
-cadence remain in effect.
+structure steps. A new regular Fast build allows up to 1,200,000 steps per
+axisymmetric structural test by default. `options.axisymmetricStepLimit`
+sets an explicit limit from 60,000 to 1,200,000. For a full-mesh structural
+test that reaches 60,000 steps above tolerance, Fast continues from the
+current state with half the calibrated timestep. At 120,000 steps it can
+continue with a quarter of that timestep through step 180,000. Each new
+test starts with the calibrated timestep. Both retries use the original
+convergence threshold and 100-step check cadence.
+
+A resumed build inherits the recorded recovery policy and axis limit.
+The report records `structuralRecovery` and the `structuralTimeScaleFactor`
+for each full-mesh test completed during a retry. The default reference
+mode uses 60,000 steps per case. Its axisymmetric limit can also be raised
+explicitly. Patch tests retain their separate 60,000-step limit.
 
 For a finite grid in `reference` or `fast`, setting
 `opts.patchCaseParallel = true` allows two Patch cases from the same tyre

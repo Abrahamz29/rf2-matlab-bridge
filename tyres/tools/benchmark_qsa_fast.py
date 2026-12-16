@@ -66,7 +66,7 @@ def main():
     parser.add_argument("--structure-workers", type=int, help="Override the structure phase worker count")
     parser.add_argument("--physical-cores", type=int, default=6)
     parser.add_argument("--parallel-cases", action="store_true")
-    parser.add_argument("--axis-limit", type=int, default=60000)
+    parser.add_argument("--axis-limit", type=int, help="Override the Fast axisymmetric step limit")
     parser.add_argument("--max-steps", type=int, default=1000000)
     parser.add_argument("--max-seconds", type=int, default=21600)
     args = parser.parse_args()
@@ -90,7 +90,7 @@ def main():
                    structureWorkers=structure_workers, patchCaseParallel=args.parallel_cases,
                    physicalCores=min(args.physical_cores, affinity.bit_count()),
                    maxSteps=args.max_steps, maxSeconds=args.max_seconds)
-    if args.axis_limit != 60000:
+    if args.axis_limit is not None:
         options["axisymmetricStepLimit"] = args.axis_limit
     save(output / "options.json", options)
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()

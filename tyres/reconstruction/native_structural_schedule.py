@@ -12,14 +12,14 @@ from .qsa_native_inventory import matches_native_sources
 from .native_axisymmetric import DOUBLE_PTR, History, Mesh, Metric, Settings, State
 from .qsa_automated import AdaptiveHistory
 from .qsa_convergence import CompletionMetric
-from .qsa_patch_resident import NATIVE_SOURCES as WORKSPACE_SOURCES
+from .qsa_patch_resident import MAX_FULL_STEPS, NATIVE_SOURCES as WORKSPACE_SOURCES, StructuralResidentPatch
 
 
 NATIVE_SOURCES = tuple(dict.fromkeys((*WORKSPACE_SOURCES, "rf2_qsa_axisymmetric.c", "rf2_qsa_axisymmetric.h",
                                     "rf2_qsa_structural_schedule.c", "rf2_qsa_structural_schedule.h")))
 STOPS = ("step_limit", "wall_time_limit", "converged_block")
 CASE_LIMIT = 60000
-MAX_AXIS_STEPS = 300000
+MAX_AXIS_STEPS = 1_200_000
 U = ct.c_uint32
 D = ct.c_double
 
@@ -183,10 +183,14 @@ class NativeStructuralSchedule:
         return True
 
     def workspace(self, solver, *, max_steps, max_seconds=0.):
-        _limits(solver.steps, max_steps, max_seconds)
+        case_limit = MAX_FULL_STEPS if isinstance(solver, StructuralResidentPatch) else CASE_LIMIT
+        _limits(solver.steps, max_steps, max_seconds, case_limit)
         if (solver.library.path != self.path or not solver.handle.value or solver._error
                 or (solver.recent_completion is not None and solver.recent_completion.complete)):
             raise ValueError("Active workspace from the same structural schedule library required")
+        limit = solver.steps + max_steps
+        if limit > CASE_LIMIT:
+            return self._extended_workspace(solver, limit, max_seconds)
         output = CWorkspaceSchedule()
         solver._error = self._workspace(solver.handle, max_steps, max_seconds, ct.byref(output))
         solver._check(solver._error, "structural schedule")
@@ -201,3 +205,33 @@ class NativeStructuralSchedule:
         metric = solver.recent_completion if output.last_metric_valid else None
         return WorkspaceStage(output.steps, output.boundaries, output.getter_calls, output.refreshes,
                               STOPS[output.stop], metric)
+
+    def _extended_workspace(self, solver, limit, max_seconds):
+        """Advance the original resident kernel beyond the C scheduler's budget."""
+        deadline = monotonic() + max_seconds if max_seconds else None
+        boundaries = getters = refreshes = 0
+        metric = None
+        if solver.steps < CASE_LIMIT:
+            stage = self.workspace(solver, max_steps=CASE_LIMIT - solver.steps, max_seconds=max_seconds)
+            if stage.stopped != "step_limit":
+                return stage
+            boundaries, getters, refreshes = stage.boundaries, stage.getter_calls, stage.rotation_refreshes
+            metric = stage.last_metric
+            if deadline is not None and monotonic() >= deadline:
+                return WorkspaceStage(solver.steps, boundaries, getters, refreshes, "wall_time_limit", metric)
+
+        stop = "step_limit"
+        while solver.steps < limit:
+            block = solver.advance(min(limit - solver.steps, 100 - solver.steps % 100))
+            getters += block.getters
+            refreshes += block.rotation_refreshes
+            metric = block.completion
+            if metric is not None:
+                boundaries += 1
+                if metric.complete:
+                    stop = "converged_block"
+                    break
+            if deadline is not None and monotonic() >= deadline:
+                stop = "wall_time_limit"
+                break
+        return WorkspaceStage(solver.steps, boundaries, getters, refreshes, stop, metric)

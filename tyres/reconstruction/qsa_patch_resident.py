@@ -24,6 +24,7 @@ DP = ct.POINTER(ct.c_double)
 UP = ct.POINTER(ct.c_uint32)
 LEGACY_MAX_WORKERS = 8
 MAX_WORKERS = 64
+MAX_FULL_STEPS = 180_000
 NATIVE_SOURCES = (
     "rf2_qsa_patch_workspace.c", "rf2_qsa_patch_workspace.h",
     "rf2_qsa_fast_block_v4.c", "rf2_qsa_fast_block_v3.c", "rf2_qsa_fast.c",
@@ -129,6 +130,8 @@ class ResidentPatch:
     this object is open. An exported state includes all refreshed rotations.
     """
 
+    step_limit = 60_000
+
     def __init__(self, library, *, fast, state, contact, history, steps, gas,
                  step_factor, time_scale_s, goal_load_n, getters_per_block=2):
         self._create(library, None, fast=fast, state=state, contact=contact, history=history,
@@ -169,7 +172,7 @@ class ResidentPatch:
                 inputs.get("target_x", 0.) != 0. or inputs.get("target_z", 0.) != 0. or
                 (state.width_parameter > 0. if any(state.patch_force) else state.width_parameter != -1.) or
                 state.masses != fast.masses or state.bulk_groups is not fast.packed.groups or
-                type(steps) is not int or not 0 <= steps < 60000 or
+                type(steps) is not int or not 0 <= steps < self.step_limit or
                 state.step_counter != ((steps - 1) & 0xffffffff) or getters_per_block not in (0, 2)):
             raise ValueError("Fixed-control resident Patch admission failed")
         if (not isinstance(history, AdaptiveHistory) or
@@ -256,8 +259,8 @@ class ResidentPatch:
         self._check(self.library.dll.rf2_patch_set_worker_count(self.handle, workers), "set worker count")
 
     def advance(self, max_steps):
-        if type(max_steps) is not int or not 1 <= max_steps <= 100 or self.steps + max_steps > 60000:
-            raise ValueError("Resident Patch advance requires 1..100 steps within the 60k ceiling")
+        if type(max_steps) is not int or not 1 <= max_steps <= 100 or self.steps + max_steps > self.step_limit:
+            raise ValueError(f"Resident Patch advance requires 1..100 steps within the {self.step_limit // 1000}k ceiling")
         if not self.handle.value or self._error or (self.recent_completion and self.recent_completion.complete):
             raise ValueError("Resident Patch cannot advance after completion or closure")
         self._error = self.library.dll.rf2_patch_advance(self.handle, max_steps)
@@ -297,6 +300,12 @@ class ResidentPatch:
         return PatchContactProgress(self.state, tuple(view.contact[:view.count]),
                                     AdaptiveHistory(int(current), previous, prior, reference, int(stagnant)),
                                     self.steps, self.recent_completion, stopped, self.getter_calls)
+
+
+class StructuralResidentPatch(ResidentPatch):
+    """Use the resident kernel for extended full-mesh structural relaxation."""
+
+    step_limit = MAX_FULL_STEPS
 
 
 def advance_prepared_resident(library, *, fast, state, contact, history, steps,

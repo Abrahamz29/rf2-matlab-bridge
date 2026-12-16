@@ -65,13 +65,13 @@ def test_midblock_residual_and_deadline():
     assert solver.events[-2:] == ["getter", "getter"]
 
 
-@pytest.mark.parametrize("value", [True, 59999, 300001, 60000., "60000", None])
+@pytest.mark.parametrize("value", [True, 59999, 1_200_001, 60000., "60000", None])
 def test_limit_type_and_range(value):
     with pytest.raises(ValueError):
         grid.axis_limit(dict(axisymmetricStepLimit=value))
 
 
-def checkpoint(tmp_path, steps, initialized, limit=300000):
+def checkpoint(tmp_path, steps, initialized, limit=300000, recovery=False, factor=None):
     base = {"time_scale_s": 1e-6}
     identity = dict(gridBackendSha256=grid.sha(grid.__file__), axisymmetricStepLimit=limit)
     entries = [dict(steps=n, autoTest=i, test_index=i % 5, pointIndex=i // 5,
@@ -83,6 +83,10 @@ def checkpoint(tmp_path, steps, initialized, limit=300000):
                     structuralSteps=sum(steps), currentTestSteps=steps[-1],
                     adaptiveHistory=dict(counter=sum(steps), stagnant_samples=0),
                     axisymmetricStepLimit=limit)
+    if recovery:
+        identity["structuralRecovery"] = controls["structuralRecovery"] = True
+    if factor is not None:
+        entries[-1]["structuralTimeScaleFactor"] = factor
     (tmp_path / "control.json").write_text(json.dumps(controls))
     (tmp_path / "state.json.gz").write_bytes(b"fixture")
     files = {f: grid.sha(tmp_path / f) for f in ("control.json", "state.json.gz")}
@@ -100,3 +104,15 @@ def test_completed_and_active_cases_have_different_limits(tmp_path, initialized)
     for steps in ([1000, 1000, 1000, 60100], [1000, 1000, 1000, 100, 60100], [301000]):
         with pytest.raises(ValueError, match="integration counters"):
             grid._read_resume(tmp_path, **checkpoint(tmp_path, steps, initialized))
+
+
+def test_recovery_checkpoint_requires_the_recorded_retry_stage(tmp_path):
+    steps = [1_000, 977_000, 1_000, 66_200]
+    valid = checkpoint(tmp_path, steps, False, 1_200_000, recovery=True, factor=0.5)
+    assert grid._read_resume(tmp_path, **valid)[0]["currentTestSteps"] == 66_200
+    for factor in (None, 0.25, 1.):
+        invalid = checkpoint(tmp_path, steps, False, 1_200_000, recovery=True, factor=factor)
+        with pytest.raises(ValueError, match="integration counters"):
+            grid._read_resume(tmp_path, **invalid)
+    mid_retry = checkpoint(tmp_path, [1_000, 1_000, 1_000, 127_137], True, recovery=True)
+    assert grid._read_resume(tmp_path, **mid_retry)[0]["currentTestSteps"] == 127_137

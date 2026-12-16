@@ -10,11 +10,15 @@ from time import monotonic
 from tyres.reconstruction.native_axisymmetric import NativeAxisymmetric
 from tyres.reconstruction.native_bulk import NativeHexForce
 from tyres.reconstruction.native_bulk_batch import NativeBulkBatch
-from tyres.reconstruction.native_structural_schedule import CASE_LIMIT, MAX_AXIS_STEPS, NativeStructuralSchedule
+from tyres.reconstruction.native_structural_schedule import (
+    CASE_LIMIT, MAX_AXIS_STEPS, MAX_FULL_STEPS, NativeStructuralSchedule,
+)
 from tyres.reconstruction import native_structural_schedule, qsa_patch_resident, qsa_structural_preparation_cache
 from tyres.reconstruction.qsa_source_init import source_mass_scope
 from tyres.reconstruction.qsa_automated import AdaptiveHistory
-from tyres.reconstruction.qsa_patch_resident import MAX_WORKERS, PatchWorkspaceLibrary, ResidentPatch
+from tyres.reconstruction.qsa_patch_resident import (
+    MAX_WORKERS, PatchWorkspaceLibrary, ResidentPatch, StructuralResidentPatch,
+)
 from tyres.reconstruction.qsa_structural_preparation_cache import StructuralPreparationCache
 from tyres.reconstruction.qsa_structural_pipeline import StructuralPipeline
 from tyres.reconstruction.tgm_input import AXIS_KEYS, load_tgm
@@ -63,12 +67,16 @@ _PREVIOUS_GRID_ADAPTERS = {
         "ed49f8f379bbd8c9e79c988c9b9e31d40b4938902aa05aee770e6003e18c47fb",
         "aabeefd38438c8cd099e3fd66fc95001cdd593ee6fcad6922c80595f21d5b83f",
         "f39565ca5a3dea6d1219ba5c1a78b8302b10a4e2b3d42f1f52e29b7ed05609df",
+        "f29cda4d9a18851ed814da9c1685fa3e24b16b3bd52a062aa9922364d0324237",
+        "025c8ecb2c6ed5a2f22d481f1c6195057260cbabd5e02374743e1ddb174d3a38",
     },
     "scheduleAdapterSha256": {
         "d65dc4ef4dd4e2ec804d0fe2f1feb0b4cf71bc72a26fce5131c4d72958926451",
         "276bd9d0a1d81a451b0855d541f1acca9363813a9799d7bf74adde5338c9beb3",
         "a0d7c79cf42222ca674b70f42adbd56b1c96413faba5a66895c0bcacf630184d",
         "2f7f8d306f7ea5abad144bb7958442ea2fcb6e46b97e49f9bfc3353e319a1e9c",
+        "47ec39df00d83556470caaa63b06f1518d5a4c0da42fa0450bf52629a0df8be1",
+        "5eb6823181b96cfda639e86442baba4b30cfd632530a0c80b79fa2d1b5c087b8",
     },
 }
 _BEFORE_SOURCE_MASS = frozenset(_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"])
@@ -80,7 +88,10 @@ _BEFORE_EXTENDED_AXIS = frozenset(_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"])
 _PREVIOUS_GRID_ADAPTERS["gridBackendSha256"].update({
     "809b40306d0610343a503a7dc5aa322ce7eb76ee27b0beb7775a78621b2c5a96",
     "a369808f06baee7f044354c6a1003cc35fa03a6397c1103e78375e508aad7175",
+    "e2ef1e9f171966515626e85f5612cb1ec3e5c412a572245f4c6d251acf28076a",
+    "fb31944172f992a6206087c038974e49db9b948e2fa31467c7e57f396e14e1da",
 })
+_BEFORE_STRUCTURAL_RECOVERY = frozenset(_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"])
 _PRE_GENERIC_EQUILIBRIUM = frozenset({
     "e64d2e3983c8d233f96ab8690400b64ca3b6e80523a67ee2ffd6f1db3fcc2773",
     "f6d8d0a1f48ed44b775b7f56af0e06d4d415511e42710b23c09abf2ee65f6107",
@@ -140,6 +151,8 @@ def matches_solver_identity(actual, expected):
         return True
     if not isinstance(actual, dict):
         return False
+    if expected.get("structuralRecovery") is True and actual.get("gridBackendSha256") in _BEFORE_STRUCTURAL_RECOVERY:
+        return False
     provenance = actual.get("provenance")
     if not matches_structure_provenance(provenance, expected["provenance"]):
         return False
@@ -190,8 +203,24 @@ def axis_limit(options):
     return value
 
 
-def _case_limit(index, axis_steps):
-    return axis_steps if index % 5 < 3 else CASE_LIMIT
+def _case_limit(index, axis_steps, recovery=False):
+    if index % 5 < 3:
+        return axis_steps
+    return MAX_FULL_STEPS if recovery else CASE_LIMIT
+
+
+def structural_recovery(record):
+    if "structuralRecovery" not in record:
+        return False
+    if record["structuralRecovery"] is not True:
+        raise ValueError("Invalid structuralRecovery policy")
+    return True
+
+
+def completed_time_scale_matches(entry, recovery):
+    if recovery and entry["test_index"] >= 3 and entry["steps"] > CASE_LIMIT:
+        return entry.get("structuralTimeScaleFactor") == 0.5 ** ((entry["steps"] - 1) // CASE_LIMIT)
+    return "structuralTimeScaleFactor" not in entry
 
 
 def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False):
@@ -222,7 +251,11 @@ def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False):
     if axis_limit(actual) != axis_steps or (axis_steps != CASE_LIMIT and
             actual["gridBackendSha256"] in _BEFORE_EXTENDED_AXIS):
         raise ValueError("Grid checkpoint axisymmetricStepLimit differs from solver identity")
-    retained_limit = _case_limit(current if initialized else current - 1, axis_steps)
+    recovery = structural_recovery(controls)
+    if (recovery != structural_recovery(actual) or
+            (recovery and actual["gridBackendSha256"] in _BEFORE_STRUCTURAL_RECOVERY)):
+        raise ValueError("Grid checkpoint structuralRecovery differs from solver identity")
+    retained_limit = _case_limit(current if initialized else current - 1, axis_steps, recovery)
     if (type(initialized) is not bool or not 1 <= current + int(initialized) <= total_cases or
             type(total) is not int or type(case_steps) is not int or not 1 <= case_steps <= min(total, retained_limit) or
             type(controls["displayCounter"]) is not int or not 0 <= controls["displayCounter"] <= 0xffffffff or
@@ -230,8 +263,8 @@ def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False):
             type(history["stagnant_samples"]) is not int or not 0 <= history["stagnant_samples"] <= 0xffffffff or
             any(entry["autoTest"] != i or entry["pointIndex"] != i // 5 or
                 entry["test_index"] != i % 5 or entry["completion"]["complete"] is not True or
-                type(entry["steps"]) is not int or not 0 < entry["steps"] <= _case_limit(i, axis_steps) or
-                entry["steps"] % (1000 if i % 5 < 3 else 100)
+                type(entry["steps"]) is not int or not 0 < entry["steps"] <= _case_limit(i, axis_steps, recovery) or
+                entry["steps"] % (1000 if i % 5 < 3 else 100) or not completed_time_scale_matches(entry, recovery)
                 for i, entry in enumerate(entries)) or
             sum(entry["steps"] for entry in entries) + (case_steps if initialized else 0) != total or
             (not initialized and entries[-1]["steps"] != case_steps)):
@@ -253,6 +286,8 @@ def _save_checkpoint(folder, *, identity, base, pipeline, calibration, completed
         contact=pipeline.contact, gridTests=completed, calibration=calibration)
     if axis_steps != CASE_LIMIT:
         controls["axisymmetricStepLimit"] = axis_steps
+    if structural_recovery(identity):
+        controls["structuralRecovery"] = True
     (folder / "control.json").write_text(json.dumps(controls, allow_nan=False) + "\n", encoding="utf-8")
     files = {name: sha(folder / name) for name in ("control.json", "state.json.gz")}
     (folder / "manifest.json").write_text(
@@ -260,7 +295,8 @@ def _save_checkpoint(folder, *, identity, base, pipeline, calibration, completed
     return str(folder.resolve())
 
 
-def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source_preparation=None):
+def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source_preparation=None,
+             convergence_recovery=False):
     started = monotonic()
     if request.get("kind") != "qsa_grid_structure" or set(request) - {
             "kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds", "resumeCheckpoint", "structureWorkers",
@@ -284,9 +320,13 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
     schedule = NativeStructuralSchedule(library)
     if accelerator is not None and source_preparation is not None:
         raise ValueError("An equilibrium experiment owns its source preparation")
+    if convergence_recovery and (source_preparation is None or accelerator is not None):
+        raise ValueError("Structural convergence recovery requires regular Fast preparation")
     identity = grid_solver_identity(model, workspace, accelerator, source_preparation=source_preparation)
     if axis_steps != CASE_LIMIT:
         identity["axisymmetricStepLimit"] = axis_steps
+    if convergence_recovery:
+        identity["structuralRecovery"] = True
     constructor = accelerator.source_mass if "structuralSourceMass" in identity else None
     with source_mass_scope(model, constructor):
         base, mass = source_controls(model)
@@ -343,10 +383,12 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
                 adaptiveHistory=asdict(pipeline.history), displayCounter=pipeline.display_counter))
         settings = pipeline.current_settings
         initial_case_steps = case_steps
-        limit = min(_case_limit(auto_test, axis_steps), case_steps + max_steps - (steps - initial_steps))
+        case_limit = _case_limit(auto_test, axis_steps, convergence_recovery)
+        limit = min(case_limit, case_steps + max_steps - (steps - initial_steps))
         if limit == case_steps:
             break
         gate_steps = 1000 if pipeline.symmetric else 100
+        time_scale_factor = 1.
         trial = None
         if accelerator is not None:
             trial = dict(status="fallback", reason="boundary budget or continued native state")
@@ -388,12 +430,19 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
             else:
                 pipeline.state, pipeline.contact = solver.get_state()
         else:
+            workspace_type = ResidentPatch
+            if convergence_recovery:
+                # The case-local count defines the retry stage even after a checkpoint resume.
+                stage_index = case_steps // CASE_LIMIT
+                time_scale_factor = 0.5 ** stage_index
+                limit = min(limit, (stage_index + 1) * CASE_LIMIT)
+                workspace_type = StructuralResidentPatch
             _, fast = bind_structure(pipeline, bulk)
             binding = dict(fast=fast, state=pipeline.state, contact=pipeline.contact,
                     history=pipeline.history, steps=case_steps, gas=pipeline.prepared.gas,
-                    step_factor=settings["step_factor"], time_scale_s=settings["time_scale_s"],
+                    step_factor=settings["step_factor"], time_scale_s=settings["time_scale_s"] * time_scale_factor,
                     goal_load_n=settings["goal_load_n"], getters_per_block=2)
-            with ResidentPatch(workspace, **binding) as solver:
+            with workspace_type(workspace, **binding) as solver:
                 solver.set_worker_count(workers)
                 solve_started = monotonic()
                 preparation_seconds += solve_started - prepare_started
@@ -417,6 +466,8 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
         steps += case_steps - initial_case_steps
         if case_steps % gate_steps == 0 and metric and metric.complete:
             entry = dict(observation, autoTest=auto_test, pointIndex=point, steps=case_steps)
+            if time_scale_factor < 1.:
+                entry["structuralTimeScaleFactor"] = time_scale_factor
             if trial is not None:
                 entry["structuralEquilibrium"] = dict(trial, solverSeconds=observe_started - solve_started)
             completed.append(entry)
@@ -426,12 +477,12 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
                 structuralSteps=steps, elapsedSeconds=monotonic() - started,
                 sourceSha256=model.sha256, completedTests=completed,
                 trace=trace, displayCounter=pipeline.display_counter, currentTestSteps=case_steps))
-        if pipeline.initialized and case_steps == _case_limit(auto_test, axis_steps):
+        if pipeline.initialized and case_steps == case_limit:
             break
 
     status = "grid_structure_complete" if len(completed) == total_cases else (
         "structure_unconverged" if pipeline.initialized and
-        case_steps == _case_limit(len(completed), axis_steps) else "bounded_partial")
+        case_steps == _case_limit(len(completed), axis_steps, convergence_recovery) else "bounded_partial")
     state = pipeline.state
     report = dict(schemaVersion=1, kind=request["kind"], status=status, runtimeReady=False,
         engine=("native_case_scheduler_resident_c_structure" if accelerator is None else
@@ -453,6 +504,8 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
     report["computeSeconds"] = monotonic() - started
     if axis_steps != CASE_LIMIT:
         report["axisymmetricStepLimit"] = axis_steps
+    if convergence_recovery:
+        report["structuralRecovery"] = True
     if accelerator is not None:
         accepted = sum(row["structuralEquilibrium"]["status"] == "accepted" for row in completed)
         report["structuralEquilibrium"] = dict(identity=accelerator.identity, accepted=accepted,

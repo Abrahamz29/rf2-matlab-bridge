@@ -324,6 +324,14 @@ def _dynamic(path):
         return json.load(file)
 
 
+def structural_recovery(*records):
+    """Require the same recovery policy in all authenticated artifacts."""
+    enabled = tyre_build_grid.structural_recovery(records[0])
+    if any(tyre_build_grid.structural_recovery(record) != enabled for record in records[1:]):
+        raise ValueError("Structural recovery policy differs across the bound artifacts")
+    return enabled
+
+
 @dataclass(frozen=True)
 class GridSource:
     grid: MultipointQsaGrid
@@ -349,6 +357,9 @@ def admit_structure(structural_result, library, *, start_policy="reference", sho
     workspace = PatchWorkspaceLibrary(library)
     model, conditions = tyre_build_grid.source_grid(report["sourceTgm"])
     provenance = report["provenance"]
+    recovery = structural_recovery(report, provenance)
+    if recovery and ("structuralEquilibrium" in provenance or start_policy != "reference"):
+        raise ValueError("Structural recovery requires the regular structural and Patch solvers")
     preparation = None
     if "structuralEquilibrium" in provenance:
         if start_policy == "reference":
@@ -374,6 +385,8 @@ def admit_structure(structural_result, library, *, start_policy="reference", sho
     limit = tyre_build_grid.axis_limit(report)
     if limit != tyre_build_grid.CASE_LIMIT:
         expected["axisymmetricStepLimit"] = limit
+    if recovery:
+        expected["structuralRecovery"] = True
     if (not tyre_build_grid.matches_solver_identity(provenance, expected) or report["sourceSha256"] != model.sha256
             or report["pointCount"] != len(conditions) or report["currentTestIndex"] != count
             or report["conditions"] != list(conditions)
@@ -382,6 +395,7 @@ def admit_structure(structural_result, library, *, start_policy="reference", sho
     folder = Path(report["checkpointDirectory"]).resolve(strict=True)
     base, mass = source_controls(model)
     controls, manifest_sha = tyre_build_grid._read_resume(folder, identity=provenance, base=base, total_cases=count)
+    structural_recovery(report, controls)
     entries = controls["gridTests"]
     if (controls["initialized"] or len(entries) != count or report["completedTests"] != entries
             or report["calibration"] != controls["calibration"] or report["structuralSteps"] != controls["structuralSteps"]
@@ -424,6 +438,8 @@ def admit_structure(structural_result, library, *, start_policy="reference", sho
         structuralManifestSha256=manifest_sha, nativeLibrarySha256=workspace.binary_sha256,
         nativeManifestSha256=workspace.manifest_sha256, crtSha256=PE_SHA, structuralTests=count,
         sources={path: sha(ROOT / path) for path in files})
+    if recovery:
+        identity["structuralRecovery"] = True
     if preparation is not None:
         identity["patchSourcePreparation"] = dict(preparation.identity)
         if "structuralEquilibrium" in provenance:
@@ -607,6 +623,14 @@ _SCALING_INVENTORIES = (
     "45b5f27168775af1745ce38f0ef42b36e7bcb657a69cb5a3f65e8395e8e60ec2",
     "e1f9c981bc5521dd31984ac5680d9bbbe78fa328743e774d61a8637af8b47d8f",
 )
+_PRE_RECOVERY_WRITERS = (
+    "bb79c543a7461cff6137f88a8c21f0546dda9103178c720d00a22a1c0c0a52cc",
+    "b146ee67574dba7fade6b819f40a794466d2e9ef27c98b7edd1fcffdd6f71069",
+)
+_PRE_RECOVERY_HANDOFFS = (
+    "025c8ecb2c6ed5a2f22d481f1c6195057260cbabd5e02374743e1ddb174d3a38",
+    "f29cda4d9a18851ed814da9c1685fa3e24b16b3bd52a062aa9922364d0324237",
+)
 
 
 def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
@@ -616,9 +640,18 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
         return False
     sources = identity.get("sources")
     if isinstance(sources, dict):
+        writer = "tyres/tools/tyre_build_grid_patch.py"
+        handoff = sources.get(_CANDIDATE_HANDOFF_SOURCE)
+        if (sources.get(writer) != expected["sources"].get(writer) and _CANDIDATE_HANDOFF_SOURCE in expected["sources"]
+                and handoff in _PRE_RECOVERY_HANDOFFS and "structuralRecovery" not in expected):
+            expected = dict(expected, sources={**expected["sources"], _CANDIDATE_HANDOFF_SOURCE: handoff})
+        if sources.get(writer) in _PRE_RECOVERY_WRITERS:
+            archived = {**expected["sources"], writer: sources[writer]}
+            return ("structuralRecovery" not in expected
+                    and (_CANDIDATE_HANDOFF_SOURCE not in archived or handoff in _PRE_RECOVERY_HANDOFFS)
+                    and identity == dict(expected, sources=archived))
         # Older generations were bound to the previous native inventory.
         # Require that pair before reconstructing their exact source sets.
-        writer = "tyres/tools/tyre_build_grid_patch.py"
         if sources.get(writer) in _SCALING_WRITERS:
             archived = {**expected["sources"], writer: sources[writer]}
             if _INVENTORY_SOURCE in archived:
