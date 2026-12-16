@@ -418,6 +418,8 @@ def admit_structure(structural_result, library, *, start_policy="reference", sho
         expected["axisymmetricStepLimit"] = limit
     if recovery:
         expected["structuralRecovery"] = True
+    if tyre_build_grid.structural_time_scale_overrides(provenance):
+        expected["structuralTimeScaleOverrides"] = provenance["structuralTimeScaleOverrides"]
     if (not tyre_build_grid.matches_solver_identity(provenance, expected) or report["sourceSha256"] != model.sha256
             or report["pointCount"] != len(conditions) or report["currentTestIndex"] != count
             or report["conditions"] != list(conditions)

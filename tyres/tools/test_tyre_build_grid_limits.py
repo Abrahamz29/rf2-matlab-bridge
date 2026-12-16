@@ -71,7 +71,7 @@ def test_limit_type_and_range(value):
         grid.axis_limit(dict(axisymmetricStepLimit=value))
 
 
-def checkpoint(tmp_path, steps, initialized, limit=300000, recovery=False, factor=None):
+def checkpoint(tmp_path, steps, initialized, limit=300000, recovery=False, factor=None, override=None):
     base = {"time_scale_s": 1e-6}
     identity = dict(gridBackendSha256=grid.sha(grid.__file__), axisymmetricStepLimit=limit)
     entries = [dict(steps=n, autoTest=i, test_index=i % 5, pointIndex=i // 5,
@@ -87,6 +87,8 @@ def checkpoint(tmp_path, steps, initialized, limit=300000, recovery=False, facto
         identity["structuralRecovery"] = controls["structuralRecovery"] = True
     if factor is not None:
         entries[-1]["structuralTimeScaleFactor"] = factor
+    if override is not None:
+        identity["structuralTimeScaleOverrides"] = [override]
     (tmp_path / "control.json").write_text(json.dumps(controls))
     (tmp_path / "state.json.gz").write_bytes(b"fixture")
     files = {f: grid.sha(tmp_path / f) for f in ("control.json", "state.json.gz")}
@@ -122,6 +124,27 @@ def test_recovery_checkpoint_requires_the_recorded_retry_stage(tmp_path):
     smaller_step = checkpoint(tmp_path, extended, False, recovery=True, factor=0.125)
     with pytest.raises(ValueError, match="integration counters"):
         grid._read_resume(tmp_path, **smaller_step)
+
+
+def test_nominal_resume_override_is_bound_to_the_active_fy_test(tmp_path):
+    override = dict(autoTest=3, fromStep=262_200, factor=1.0)
+    prior = [1_000, 100_000, 1_000]
+    active = checkpoint(tmp_path, [*prior, 262_300], True, recovery=True, override=override)
+    assert grid._read_resume(tmp_path, **active)[0]["currentTestSteps"] == 262_300
+
+    terminal = checkpoint(tmp_path, [*prior, 284_900], False, recovery=True, override=override)
+    assert grid._read_resume(tmp_path, **terminal)[0]["currentTestSteps"] == 284_900
+    without_override = dict(terminal, identity={k: v for k, v in terminal["identity"].items()
+                                                if k != "structuralTimeScaleOverrides"})
+    with pytest.raises(ValueError, match="source or solver differs"):
+        grid._read_resume(tmp_path, **without_override)
+
+    next_fz = [*prior, 284_900, 188_900]
+    ordinary = checkpoint(tmp_path, next_fz, False, recovery=True, factor=0.25, override=override)
+    assert grid._read_resume(tmp_path, **ordinary)[0]["gridTests"][-1]["structuralTimeScaleFactor"] == 0.25
+    leaked = checkpoint(tmp_path, next_fz, False, recovery=True, override=override)
+    with pytest.raises(ValueError, match="integration counters"):
+        grid._read_resume(tmp_path, **leaked)
 
 
 @pytest.mark.parametrize("recovery", [False, True])

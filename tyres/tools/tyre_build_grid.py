@@ -106,6 +106,11 @@ _PREVIOUS_GRID_ADAPTERS["gridBackendSha256"].update({
     "692404e093a9c801db3d82334afe27430fa29bea8f394845d26aa5f2900de19d",
 })
 _BEFORE_EXTENDED_FULL_MESH = frozenset(_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"])
+_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"].update({
+    "88253c3b1457e969c5750c7589d3fbe4353904b158b8b24c96ec3590adf5038f",
+    "f4c6079fa200cc3dba04840b1129ad5fc89beeb36c54311ba078eb57529925f3",
+})
+_BEFORE_STRUCTURAL_TIME_SCALE_OVERRIDES = frozenset(_PREVIOUS_GRID_ADAPTERS["gridBackendSha256"])
 _PREVIOUS_GRID_ADAPTERS["scheduleAdapterSha256"].update({
     "4dea1b425f3d3261bdf50238364733a2d6d91033a585955b34cd7c9d39e",
     "964e68b80de8d52086092482c2a340b98fc820fbbc47e8e76fe11dfc26253ecd",
@@ -235,9 +240,45 @@ def structural_recovery(record):
     return True
 
 
-def completed_time_scale_matches(entry, recovery):
-    if recovery and entry["test_index"] >= 3 and entry["steps"] > CASE_LIMIT:
-        return entry.get("structuralTimeScaleFactor") == 0.5 ** min(2, (entry["steps"] - 1) // CASE_LIMIT)
+def validate_structure_resume_time_scale(factor):
+    if type(factor) not in (int, float) or not 0.25 < factor <= 1:
+        raise ValueError("structureResumeTimeScaleFactor must be greater than 0.25 and at most 1")
+    return float(factor)
+
+
+def structural_time_scale_overrides(identity):
+    if "structuralTimeScaleOverrides" not in identity:
+        return {}
+    events = identity["structuralTimeScaleOverrides"]
+    if (not structural_recovery(identity) or type(events) is not list or not events or
+            identity["gridBackendSha256"] in _BEFORE_STRUCTURAL_TIME_SCALE_OVERRIDES):
+        raise ValueError("Structural time-scale overrides require regular Fast provenance")
+    overrides = {}
+    previous = -1
+    for event in events:
+        if type(event) is not dict or set(event) != {"autoTest", "fromStep", "factor"}:
+            raise ValueError("Invalid structural time-scale override")
+        index, step = event["autoTest"], event["fromStep"]
+        if (type(index) is not int or index <= previous or index % 5 < 3 or
+                type(step) is not int or not 2 * CASE_LIMIT <= step < FAST_FULL_MESH_LIMIT or step % 100):
+            raise ValueError("Structural time-scale overrides must identify ordered late Fy/Fz test gates")
+        validate_structure_resume_time_scale(event["factor"])
+        overrides[index] = event
+        previous = index
+    return overrides
+
+
+def full_mesh_time_scale(steps, override):
+    if override is not None and steps >= override["fromStep"]:
+        return override["factor"]
+    return 0.5 ** min(2, steps // CASE_LIMIT)
+
+
+def completed_time_scale_matches(entry, recovery, override=None):
+    if recovery and entry["test_index"] >= 3:
+        factor = full_mesh_time_scale(entry["steps"] - 1, override)
+        if factor < 1:
+            return entry.get("structuralTimeScaleFactor") == factor
     return "structuralTimeScaleFactor" not in entry
 
 
@@ -270,6 +311,7 @@ def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False, ext
     total = controls["structuralSteps"]
     case_steps = controls["currentTestSteps"]
     history = controls["adaptiveHistory"]
+    overrides = structural_time_scale_overrides(actual)
     axis_steps = axis_limit(controls)
     if axis_limit(actual) != axis_steps or (axis_steps != CASE_LIMIT and
             actual["gridBackendSha256"] in _BEFORE_EXTENDED_AXIS):
@@ -290,11 +332,16 @@ def _read_resume(folder, *, identity, base, total_cases, allow_legacy=False, ext
                 entry["test_index"] != i % 5 or entry["completion"]["complete"] is not True or
                 type(entry["steps"]) is not int
                 or not 0 < entry["steps"] <= _case_limit(i, axis_steps, recovery, full_mesh_limit) or
-                entry["steps"] % (1000 if i % 5 < 3 else 100) or not completed_time_scale_matches(entry, recovery)
+                entry["steps"] % (1000 if i % 5 < 3 else 100) or
+                not completed_time_scale_matches(entry, recovery, overrides.get(i))
                 for i, entry in enumerate(entries)) or
             sum(entry["steps"] for entry in entries) + (case_steps if initialized else 0) != total or
             (not initialized and entries[-1]["steps"] != case_steps)):
         raise ValueError("Grid checkpoint integration counters or test sequence differ")
+    if any((entries[index]["steps"] <= event["fromStep"] if index < current else
+            index != current or not initialized or case_steps < event["fromStep"])
+           for index, event in overrides.items()):
+        raise ValueError("Structural time-scale override is outside the retained test history")
     return controls, sha(manifest_path)
 
 
@@ -328,7 +375,7 @@ class FullMeshStructuralWorkspace(StructuralResidentPatch):
 
 
 def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source_preparation=None,
-             convergence_recovery=False):
+             convergence_recovery=False, prior_time_scale_overrides=None, resume_time_scale=None):
     started = monotonic()
     if request.get("kind") != "qsa_grid_structure" or set(request) - {
             "kind", "tgm", "nativeLibrary", "maxSteps", "maxSeconds", "resumeCheckpoint", "structureWorkers",
@@ -359,6 +406,8 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
         identity["axisymmetricStepLimit"] = axis_steps
     if convergence_recovery:
         identity["structuralRecovery"] = True
+    if prior_time_scale_overrides is not None:
+        identity["structuralTimeScaleOverrides"] = prior_time_scale_overrides
     constructor = accelerator.source_mass if "structuralSourceMass" in identity else None
     with source_mass_scope(model, constructor):
         base, mass = source_controls(model)
@@ -366,6 +415,17 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
     total_cases = 5 * len(conditions)
     controls, parent = _read_resume(resume, identity=identity, base=base, total_cases=total_cases,
         allow_legacy=True, extend_axis_limit=convergence_recovery) if resume else (None, None)
+    overrides = structural_time_scale_overrides(identity)
+    if resume_time_scale is not None:
+        factor = validate_structure_resume_time_scale(resume_time_scale)
+        if not convergence_recovery or not controls or not controls["initialized"]:
+            raise ValueError("A structural time-scale override requires an active regular Fast checkpoint")
+        index, step = len(controls["gridTests"]), controls["currentTestSteps"]
+        if index in overrides:
+            raise ValueError("The active structural test already has a time-scale override")
+        event = dict(autoTest=index, fromStep=step, factor=factor)
+        identity["structuralTimeScaleOverrides"] = [*overrides.values(), event]
+        overrides = structural_time_scale_overrides(identity)
     native_preparation = source_preparation or accelerator
     calibrate_source = native_preparation.calibrate if native_preparation is not None else source_calibration
     with source_mass_scope(model, constructor):
@@ -466,7 +526,7 @@ def run_grid(request, *, checkpoint_dir, progress=None, accelerator=None, source
             if convergence_recovery:
                 # The case-local count defines the retry stage even after a checkpoint resume.
                 stage_index = min(2, case_steps // CASE_LIMIT)
-                time_scale_factor = 0.5 ** stage_index
+                time_scale_factor = full_mesh_time_scale(case_steps, overrides.get(auto_test))
                 if stage_index < 2:
                     limit = min(limit, (stage_index + 1) * CASE_LIMIT)
                 workspace_type = FullMeshStructuralWorkspace
