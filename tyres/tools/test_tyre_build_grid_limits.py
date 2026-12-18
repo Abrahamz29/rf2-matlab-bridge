@@ -1,4 +1,4 @@
-"""Axis-only budgets keep native gates and authenticate retained counters."""
+"""Solver budgets keep native gates and authenticate retained counters."""
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -7,6 +7,7 @@ import pytest
 
 from tyres.reconstruction.native_structural_schedule import NativeStructuralSchedule
 from tyres.tools import tyre_build_grid as grid
+from tyres.tools import tyre_build_grid_patch as patch
 
 
 class AxisBlocks:
@@ -69,6 +70,25 @@ def test_midblock_residual_and_deadline():
 def test_limit_type_and_range(value):
     with pytest.raises(ValueError):
         grid.axis_limit(dict(axisymmetricStepLimit=value))
+
+
+def test_fast_extends_normal_and_fixed_load_patch_limits():
+    first_fixed_load = patch.FIRST_TANGENTIAL_CASE * patch.TESTS_PER_CASE
+    fast = {"structuralRecovery": True}
+    assert patch.patch_step_limit(fast, 0) == 180_000
+    assert patch.patch_step_limit(fast, first_fixed_load - 1) == 180_000
+    assert patch.patch_step_limit(fast, first_fixed_load) == 300_000
+    assert patch.patch_step_limit({}, 0) == patch.patch_step_limit({}, first_fixed_load) == 60_000
+
+
+def test_extending_normal_patch_admits_the_previous_fast_writer():
+    prior = {name: hashes[0] for name, hashes in patch._PRE_LONGER_NORMAL_PATCH.items()}
+    inventory = {patch._INVENTORY_SOURCE: "current-inventory"}
+    source = dict(structuralRecovery=True, structuralResultSha256="verified-structure")
+    expected = dict(source, sources={**dict.fromkeys(prior, "current-writer"), **inventory})
+    retained = dict(source, sources={**prior, **inventory})
+    assert patch._matches_grid(retained, expected)
+    assert not patch._matches_grid(dict(retained, structuralResultSha256="different-structure"), expected)
 
 
 def checkpoint(tmp_path, steps, initialized, limit=300000, recovery=False, factor=None, override=None):

@@ -353,9 +353,11 @@ def patch_time_scale_override(identity):
 
 
 def patch_step_limit(identity, ordinal):
-    if structural_recovery(identity) and ordinal // TESTS_PER_CASE >= FIRST_TANGENTIAL_CASE:
+    if not structural_recovery(identity):
+        return STEPS_PER_TEST
+    if ordinal // TESTS_PER_CASE >= FIRST_TANGENTIAL_CASE:
         return TANGENTIAL_STEP_LIMIT
-    return STEPS_PER_TEST
+    return MAX_FULL_STEPS
 
 
 @dataclass(frozen=True)
@@ -720,6 +722,16 @@ _PRE_LONGER_TANGENTIAL_PATCH = {
         "39d9ee7fad5bb700dadcfbdd9d197be1e2e46693a0e42342d2b17395f59eb408",
     ),
 }
+_PRE_LONGER_NORMAL_PATCH = {
+    "tyres/tools/tyre_build_grid_patch.py": (
+        "7b686e848a48c5402e16caf0af1112cb68ce43fecf71da27c6b4361ae1b6666e",
+        "fa588499fa5755b600247e344af56113f58588875633270110ab2e92e3b56dfb",
+    ),
+    _RESIDENT_SOURCE: (
+        "21479fa4588273d5b0f52e3242be81e74c88edd64600bf664f87aff6f5a1e826",
+        "fcdce22887f2a8674ac8cc5747a74f6096452ec5dfd782184accf065ea85182f",
+    ),
+}
 
 
 def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
@@ -735,7 +747,8 @@ def _matches_grid(identity, expected, *, archived_equilibrium_export=False):
             archived = {path: sources[path] for path, hashes in _PRE_EXTENDED_PATCH_CHECKPOINTS.items()
                         if path in expected["sources"] and sources.get(path) in hashes}
             expected = dict(expected, sources={**expected["sources"], **archived})
-        if (all(sources.get(path) in hashes for path, hashes in _PRE_LONGER_TANGENTIAL_PATCH.items())
+        if (any(all(sources.get(path) in hashes for path, hashes in generation.items())
+                for generation in (_PRE_LONGER_NORMAL_PATCH, _PRE_LONGER_TANGENTIAL_PATCH))
                 or ("patchTimeScaleOverride" not in expected
                     and all(sources.get(path) in hashes for path, hashes in _PRE_EXPLICIT_PATCH_SCALE.items()))):
             return identity == dict(expected, sources={**expected["sources"], writer: sources[writer],

@@ -455,7 +455,11 @@ class ResidentGridPatch:
             raise ValueError("Only the current admitted preparation can open a test")
         self._check_source()
         ordinal = prepared.position_proof["requested_auto_id"] - self.source.identity["structuralTests"]
-        solver = TangentialPatchWorkspace if self.step_limit(ordinal) > legacy.STEPS_PER_TEST else ResidentPatch
+        solver = {
+            ResidentPatch.step_limit: ResidentPatch,
+            StructuralResidentPatch.step_limit: StructuralResidentPatch,
+            TangentialPatchWorkspace.step_limit: TangentialPatchWorkspace,
+        }[self.step_limit(ordinal)]
         if self._parked is not None and type(self._parked) is not solver:
             self.close_test(release=True)
         bulk, arguments = self.native_arguments(prepared)
