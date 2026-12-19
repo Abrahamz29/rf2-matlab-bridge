@@ -27,16 +27,15 @@ def _ranges(model):
     return [i for i, f in enumerate(model.schema["features"]) if f["name"] not in model.numerics]
 
 
-def _batch_design(model, power, seed):
-    features = model.schema["features"]
-    active = _ranges(model)
-    u = qmc.Sobol(len(active), scramble=True, seed=seed).random_base2(power)
+def map_sobol(schema, numerics, u):
+    """Map uniform Sobol coordinates to the released feature bounds."""
+    features = schema["features"]
     x = np.empty((len(u), len(features)))
+    j = 0
     for i, f in enumerate(features):
-        if f["name"] in model.numerics:
-            x[:, i] = model.numerics[f["name"]]
-    for j, i in enumerate(active):
-        f = features[i]
+        if f["name"] in numerics:
+            x[:, i] = numerics[f["name"]]
+            continue
         lo, hi = feature_bounds(f)
         if f["kind"] == "choice":
             choices = np.array(f["values"])
@@ -45,7 +44,13 @@ def _batch_design(model, power, seed):
             x[:, i] = lo + (hi - lo) * u[:, j]
             if f["kind"] == "int":
                 x[:, i] = np.rint(x[:, i])
-    return x, u
+        j += 1
+    return x
+
+
+def _batch_design(model, power, seed):
+    u = qmc.Sobol(len(_ranges(model)), scramble=True, seed=seed).random_base2(power)
+    return map_sobol(model.schema, model.numerics, u), u
 
 
 def make_design(model, point_power, profile_power, steps, seed):

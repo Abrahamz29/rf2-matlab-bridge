@@ -286,3 +286,31 @@ elastic state iterated. In a de Hoogh case at 7,322 N load, 1.547 bar and
 −0.581% longitudinal slip, MATLAB returned Fy = −9,387 N and the surrogate
 returned +817 N. The full de Hoogh reference reached the 60-step cap. The
 targeted MATLAB comparisons are saved with the respective Sobol reports.
+
+## Direct native Sobol training data
+
+The `sobol_training_data` command evaluates independent training and tuning
+sequences through the original MATLAB source adapters. The initial run uses
+1,048,576 full-range points, 262,144 small-slip points and 131,072 face or
+edge points per model for training. A different sequence supplies 28,672
+tuning points across the same three groups. Every group varies the tyre
+structure across the released limits. The Sobol qualification sets above
+remain available for a separate final evaluation.
+
+The full-range sequence varies the 26 Pacejka inputs and the 21 de Hoogh
+inputs exposed by their artifacts. Inflation pressure is an explicit input
+of de Hoogh. Each model retains its configured reference discretization and
+termination rule. MATLAB receives the binary input shards and evaluates a
+local snapshot of the archived program through the normal point adapter.
+Completed shards contain `[Fx, Fy, Mz, trail]` and the input rows used for
+the corresponding labels. The manifest records the source and adapter
+hashes, sample counts, feature bounds, numerical settings and Sobol seed.
+
+```powershell
+python -m tyres.surrogates.treadsim.sobol_training_data pacejka --workers 2
+python -m tyres.surrogates.treadsim.sobol_training_data de_hoogh --workers 4
+```
+
+The output is under `tyres/cache/treadsim-surrogates/sobol-training/v1`.
+An interrupted run resumes from the completed shards with the same command.
+An independent larger run can use a new `--run-id`, seed and sample powers.
