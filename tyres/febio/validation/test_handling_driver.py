@@ -4,6 +4,7 @@ import json
 import math
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 
 
@@ -11,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tyres/febio"))
 
 from build_rolling import build_rolling_deck
+from compare_rolling_mesh import COMPONENTS, compare_batches
 from run_handling import operating_conditions, read_scenario
 from run_rolling import road_frame
 
@@ -58,6 +60,35 @@ class HandlingDriverTests(unittest.TestCase):
         self.assertAlmostEqual(transformed["Mz"], 2*s + 7*c)
         self.assertAlmostEqual(math.hypot(transformed["Mx"], transformed["My"], transformed["Mz"]),
                                math.hypot(2, 5, 7))
+
+    def test_batch_refinement_uses_peak_over_the_curve(self):
+        with TemporaryDirectory() as output:
+            coarse, fine = (Path(output) / name for name in ("coarse", "fine"))
+            for folder, angles, loads in ((coarse, [0, 1], (98, 3)), (fine, [0, 0.5, 1, 1.5], (100, 0))):
+                folder.mkdir()
+                (folder / "handling.csv").write_text("name\nleft\ncentre\n")
+                (folder / "report.json").write_text(json.dumps({
+                    "status": "passed", "completed": 2, "model_input_sha256": "tyre",
+                    "scenario_sha256": "scenario", "plugin_sha256": "plugin",
+                }))
+                for name, load in zip(("left", "centre"), loads, strict=True):
+                    case = folder / name
+                    case.mkdir()
+                    (case / "mesh.json").write_text(json.dumps({
+                        "name": "tyre", "operating_point": {}, "camber_deg": 0, "mesh_profile": len(angles),
+                        "angles": angles, "stations": [0, 1], "fractions": [0, 1], "angular_speed_rad_s": 20,
+                        "rolling_contact": {"road_velocity_m_s": [0, 6]},
+                    }))
+                    wrench = dict.fromkeys(COMPONENTS, 0)
+                    wrench.update(Fy=load, Fz=4000)
+                    (case / "report.json").write_text(json.dumps({"road_frame": wrench}))
+            report = compare_batches(coarse, fine, axis="angular")
+            lateral = report["curves"]["handling"]["components"]["Fy"]
+            self.assertEqual(lateral["worst_point"], "centre")
+            self.assertEqual(lateral["difference_percent"], 3)
+            self.assertEqual(report["status"], "passed")
+            with self.assertRaisesRegex(ValueError, "only the profile mesh axis"):
+                compare_batches(coarse, fine, axis="profile")
 
 
 if __name__ == "__main__":

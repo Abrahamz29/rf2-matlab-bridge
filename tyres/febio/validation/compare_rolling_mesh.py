@@ -1,9 +1,14 @@
-"""Compare matched rolling points on two meshes in the same road frame."""
+"""Compare matched rolling points or handling curves on two meshes."""
 
 import argparse
+import csv
 import json
 import math
 from pathlib import Path
+
+
+COMPONENTS = ("Fx", "Fy", "Fz", "Mx", "My", "Mz")
+MESH_AXES = {"angular": "angles", "profile": "stations", "thickness": "fractions"}
 
 
 def load_case(folder):
@@ -19,48 +24,107 @@ def load_case(folder):
     return manifest, report
 
 
-def compare(coarse_directory, fine_directory):
+def matched_pair(coarse_directory, fine_directory, axis=None):
     coarse, result_a = load_case(coarse_directory)
     fine, result_b = load_case(fine_directory)
     if coarse["operating_point"] != fine["operating_point"] or coarse["camber_deg"] != fine["camber_deg"]:
         raise ValueError("Both runs need identical load, pressure, temperature and camber inputs")
     mesh_a = coarse.get("mesh_settings", coarse["mesh_profile"])
     mesh_b = fine.get("mesh_settings", fine["mesh_profile"])
-    axes = ("angles", "stations", "fractions")
-    same_grid = all(coarse[key] == fine[key] for key in axes)
-    if coarse["name"] != fine["name"] or same_grid:
+    changed = [name for name, key in MESH_AXES.items() if coarse[key] != fine[key]]
+    if coarse["name"] != fine["name"] or not changed:
         raise ValueError("Use two distinct meshes for the same construction")
+    if any(len(coarse[MESH_AXES[name]]) >= len(fine[MESH_AXES[name]]) for name in changed):
+        raise ValueError("The fine run needs more samples on each changed mesh axis")
+    if axis is not None and changed != [axis]:
+        raise ValueError(f"Expected only the {axis} mesh axis to change, found {', '.join(changed)}")
     law_a, law_b = map(dict, (coarse["rolling_contact"], fine["rolling_contact"]))
     speed_a, speed_b = law_a.pop("road_velocity_m_s"), law_b.pop("road_velocity_m_s")
     speed_difference = math.dist(speed_a, speed_b)
     if law_a != law_b or speed_difference > 1e-6 or abs(coarse["angular_speed_rad_s"] - fine["angular_speed_rad_s"]) > 1e-6:
         raise ValueError("The speed and contact law inputs differ between the runs")
+    wrenches = result_a["road_frame"], result_b["road_frame"]
+    if not all(math.isfinite(wrench[key]) for wrench in wrenches for key in COMPONENTS):
+        raise ValueError("Both cases need finite road-frame forces and moments")
+    return *wrenches, {
+        "coarser_mesh": mesh_a, "finer_mesh": mesh_b, "changed_axes": changed,
+        "road_speed_input_difference_m_s": speed_difference,
+    }
 
-    components = {}
-    a, b = result_a["road_frame"], result_b["road_frame"]
-    for key in ("Fx", "Fy", "Fz", "Mx", "My", "Mz"):
-        absolute = abs(a[key] - b[key])
-        force = key.startswith("F")
-        # Near zero use absolute tolerances and omit percentages.
-        threshold = 1.0 if force else 0.05
-        percent = None if abs(b[key]) < threshold else 100 * absolute / abs(b[key])
-        accepted = absolute <= threshold if percent is None else percent <= (3 if force else 5)
-        components[key] = {"coarser": a[key], "finer": b[key], "absolute_difference": absolute,
-                           "difference_percent": percent, "within_development_target": accepted}
+
+def deviation(component, absolute, peak_reference):
+    force = component.startswith("F")
+    threshold = 1.0 if force else 0.05
+    percent = None if peak_reference < threshold else 100 * absolute / peak_reference
+    accepted = absolute <= threshold if percent is None else percent <= (3 if force else 5)
+    return {"absolute_difference": absolute, "difference_percent": percent, "within_development_target": accepted}
+
+
+def compare(coarse_directory, fine_directory, axis=None):
+    a, b, meshes = matched_pair(coarse_directory, fine_directory, axis)
+    components = {
+        key: {"coarser": a[key], "finer": b[key], **deviation(key, abs(a[key] - b[key]), abs(b[key]))}
+        for key in COMPONENTS
+    }
     return {
         "status": "passed" if all(row["within_development_target"] for row in components.values()) else "needs_refinement",
-        "coarser_mesh": mesh_a, "finer_mesh": mesh_b,
-        "road_speed_input_difference_m_s": speed_difference, "components": components,
+        **meshes, "components": components,
     }
+
+
+def batch_inputs(folder):
+    report = json.loads((folder / "report.json").read_text())
+    with (folder / "handling.csv").open(newline="", encoding="utf-8") as stream:
+        names = [row["name"] for row in csv.DictReader(stream)]
+    if report["status"] != "passed" or not names or len(names) != len(set(names)) or len(names) != report["completed"]:
+        raise ValueError(f"{folder} must contain a complete handling run")
+    curves = report.get("curves", dict.fromkeys(names, "handling"))
+    if set(curves) != set(names):
+        raise ValueError(f"{folder} does not have a curve assignment for each point")
+    fingerprints = tuple(report[key] for key in ("model_input_sha256", "scenario_sha256", "plugin_sha256"))
+    return fingerprints, curves
+
+
+def compare_batches(coarse_directory, fine_directory, axis=None):
+    coarse, curves = batch_inputs(coarse_directory)
+    fine, fine_curves = batch_inputs(fine_directory)
+    if coarse != fine or curves != fine_curves:
+        raise ValueError("Both batches need the same tyre, scenario, and solver plugin")
+    by_curve = {}
+    mesh_pair = None
+    maximum_speed_difference = 0.0
+    for name, curve in curves.items():
+        a, b, meshes = matched_pair(coarse_directory / name, fine_directory / name, axis)
+        maximum_speed_difference = max(maximum_speed_difference, meshes.pop("road_speed_input_difference_m_s"))
+        if mesh_pair is not None and mesh_pair != meshes:
+            raise ValueError("Compare the same pair of mesh settings across the handling batches")
+        mesh_pair = meshes
+        by_curve.setdefault(curve, []).append((name, a, b))
+
+    summaries = {}
+    for curve, points in by_curve.items():
+        components = {}
+        for key in COMPONENTS:
+            differences = [(abs(a[key] - b[key]), name) for name, a, b in points]
+            worst, point = max(differences)
+            peak = max(abs(b[key]) for _, _, b in points)
+            components[key] = {"worst_point": point, "peak_reference": peak, **deviation(key, worst, peak)}
+        summaries[curve] = {"points": len(points), "components": components}
+    passed = all(row["within_development_target"] for curve in summaries.values() for row in curve["components"].values())
+    return {"status": "passed" if passed else "needs_refinement", **mesh_pair,
+            "road_speed_input_difference_m_s": maximum_speed_difference, "curves": summaries}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--coarse", required=True, type=Path)
     parser.add_argument("--fine", required=True, type=Path)
+    parser.add_argument("--axis", choices=MESH_AXES, help="Require an isolated refinement of this axis")
+    parser.add_argument("--batch", action="store_true", help="Compare all matched points from run_handling.py by curve")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
-    result = compare(args.coarse, args.fine)
+    evaluate = compare_batches if args.batch else compare
+    result = evaluate(args.coarse, args.fine, args.axis)
     encoded = json.dumps(result, indent=2, allow_nan=False)
     if args.report:
         args.report.write_text(encoded + "\n", encoding="utf-8")

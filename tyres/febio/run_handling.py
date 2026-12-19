@@ -12,8 +12,8 @@ import re
 from types import SimpleNamespace
 
 from build_platform import build_cache_value
-from build_rolling import MESH_PROFILES, add_friction_arguments, load_friction_table
-from run_rolling import run_case
+from build_rolling import MESH_PROFILES, add_friction_arguments, add_mesh_arguments, load_friction_table, mesh_overrides
+from run_rolling import add_solver_arguments, run_case
 
 
 OVERRIDES = ("gauge_pressure_pa", "temperature_k", "plate_travel_m")
@@ -51,6 +51,9 @@ def read_scenario(path):
         name = point["name"]
         if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", name) or name in names:
             raise ValueError(f"Handling point names must be distinct directory names: {name!r}")
+        curve = point.get("curve", "handling")
+        if not isinstance(curve, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", curve):
+            raise ValueError(f"Invalid curve name for {name}: {curve!r}")
         names.add(name)
         operating_conditions(point)
     return data["points"], sha256(content).hexdigest()
@@ -66,10 +69,12 @@ def main():
     parser.add_argument("--mesh-profile", choices=MESH_PROFILES, default="tiny")
     parser.add_argument("--jobs", type=int, default=1)
     parser.add_argument("--tangential-penalty", type=float, default=2e8)
+    add_mesh_arguments(parser)
     add_friction_arguments(parser)
+    add_solver_arguments(parser)
     options = parser.parse_args()
-    if options.jobs < 1:
-        parser.error("--jobs must be positive")
+    if options.jobs < 1 or options.linear_threads < 1:
+        parser.error("--jobs and --linear-threads must be positive")
 
     content = options.model.read_bytes()
     tyre = json.loads(content)
@@ -82,12 +87,14 @@ def main():
     env = dict(os.environ, OMP_NUM_THREADS="1", OMP_DYNAMIC="FALSE", OPENBLAS_NUM_THREADS="1")
     env["PATH"] = os.pathsep.join((str(compiler.parent), str(exe.parent), env["PATH"]))
     options.out.mkdir(parents=True)
+    mesh_override = mesh_overrides(options)
 
     def calculate(point):
         inputs = operating_conditions(point)
         args = SimpleNamespace(
             mesh_profile=options.mesh_profile, mu=options.mu, tangential_penalty=options.tangential_penalty,
             plugin=plugin, camber_deg=inputs["camber_deg"], road_x=inputs["road_x"], road_y=inputs["road_y"],
+            linear_threads=options.linear_threads, **mesh_override,
         )
         op = dict(tyre["operating_point"])
         op.update({key: point[key] for key in OVERRIDES if key in point})
@@ -96,6 +103,8 @@ def main():
         result = run_case(config, args, table, inputs["angular_speed_rad_s"], path, exe, env, None)
         if not all(key in result["road_frame"] for key in OUTPUT_COMPONENTS):
             raise RuntimeError("The selected plugin does not supply all three road-frame moments")
+        if result["road_frame"]["Fz"] <= 0 or result["area0"] <= 0:
+            raise ValueError("The converged handling point has no road contact")
         (path / "report.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
         return {
             "name": point["name"], **inputs, **{key: op[key] for key in OVERRIDES},
@@ -124,6 +133,7 @@ def main():
         "status": "incomplete" if failures else "passed", "model": tyre["name"], "mesh_profile": options.mesh_profile,
         "model_input_sha256": sha256(content).hexdigest(), "scenario_sha256": scenario_hash,
         "plugin_sha256": sha256(plugin.read_bytes()).hexdigest(), "completed": len(completed), "errors": failures,
+        "mesh_overrides": mesh_override, "curves": {point["name"]: point.get("curve", "handling") for point in points},
     }
     encoded = json.dumps(report, indent=2, allow_nan=False)
     (options.out / "report.json").write_text(encoded + "\n", encoding="utf-8")

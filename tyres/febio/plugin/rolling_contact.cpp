@@ -36,6 +36,9 @@ struct Sample {
 struct Strip {
     std::vector<int> nodes;
     std::array<std::vector<Sample>, 2> lanes;
+    // Transient graph for one stiffness reformation. compact maps strip-local
+    // node indices to rows of the contact matrix, or -1 outside its support.
+    std::vector<int> active, compact;
 };
 
 struct RoadFrame {
@@ -58,11 +61,11 @@ class RollingSurface final : public FEContactSurface {
 public:
     explicit RollingSurface(FEModel* model) : FEContactSurface(model) {}
     FEMaterialPoint* CreateMaterialPoint() override { return new FEContactMaterialPoint; }
-    std::vector<int> equations(const Strip& strip)
+    std::vector<int> equations(const std::vector<int>& nodes)
     {
         std::vector<int> lm;
-        lm.reserve(strip.nodes.size() * 3);
-        for (int node : strip.nodes) {
+        lm.reserve(nodes.size() * 3);
+        for (int node : nodes) {
             const auto& id = m_pMesh->Node(node).m_ID;
             lm.insert(lm.end(), {id[m_dofX], id[m_dofY], id[m_dofZ]});
         }
@@ -111,10 +114,26 @@ public:
 
     void BuildMatrixProfile(FEGlobalMatrix& matrix) override
     {
-        // A sticking point depends on the entire upstream contact history.
-        // Include both directions, independently of the current active set.
-        for (const auto& strip : strips_) {
-            auto lm = primary_.equations(strip);
+        // FEBio 4.13 rebuilds the dynamic contact profile immediately before
+        // each Newton stiffness reformation. An open sample resets the slip and
+        // its derivatives. The union of closed QUAD4 supports therefore covers
+        // both lanes, either direction and the entire upstream history.
+        const auto frame = road_frame();
+        for (auto& strip : strips_) {
+            const auto nodes = positions(strip);
+            strip.active.clear();
+            strip.compact.assign(strip.nodes.size(), -1);
+            for (const auto& lane : strip.lanes)
+                for (const auto& sample : lane)
+                    if (frame.penetration(sample.interpolate(nodes, sample.shape)) > 0)
+                        for (int i : sample.local) strip.compact[i] = 0;
+            for (size_t i = 0; i < strip.nodes.size(); ++i)
+                if (strip.compact[i] >= 0) {
+                    strip.compact[i] = static_cast<int>(strip.active.size());
+                    strip.active.push_back(strip.nodes[i]);
+                }
+            if (strip.active.empty()) continue;
+            auto lm = primary_.equations(strip.active);
             matrix.build_add(lm);
         }
     }
@@ -244,6 +263,14 @@ private:
         return frame;
     }
 
+    std::vector<vec3d> positions(const Strip& strip)
+    {
+        std::vector<vec3d> nodes;
+        nodes.reserve(strip.nodes.size());
+        for (int id : strip.nodes) nodes.push_back(GetMesh().Node(id).m_rt);
+        return nodes;
+    }
+
     Result assemble(FEGlobalVector* residual, FELinearSystem* system)
     {
         if (!valid_parameters()) throw FEException("Invalid rolling contact parameters.");
@@ -253,24 +280,26 @@ private:
         const double omega = RollingAngularSpeed(*GetFEModel());
         Result totals;
         for (auto& strip : strips_) {
-            auto lm = primary_.equations(strip);
-            std::vector<vec3d> nodes;
-            nodes.reserve(strip.nodes.size());
-            for (int id : strip.nodes) nodes.push_back(GetMesh().Node(id).m_rt);
-            std::vector<double> force(lm.size(), 0.0);
+            // Trial residuals always scan the full surface, including changes
+            // in the contact set during line searches or quasi-Newton updates.
+            if (system && strip.compact.size() != strip.nodes.size())
+                throw FEException("Missing rolling contact matrix profile.");
+            const auto nodes = positions(strip);
+            auto lm = primary_.equations(system ? strip.active : strip.nodes);
+            std::vector<double> force(3 * strip.nodes.size(), 0.0);
             FEElementMatrix ke;
-            if (system) {
+            if (system && !strip.active.empty()) {
                 const int size = static_cast<int>(lm.size());
                 ke.resize(size, size);
                 ke.SetIndices(lm);
-                ke.SetNodes(strip.nodes);
+                ke.SetNodes(strip.active);
                 ke.zero();
             }
             for (const auto& lane : strip.lanes)
-                march(lane, nodes, frame, omega, force, system ? &ke : nullptr, totals);
+                march(strip, lane, nodes, frame, omega, force, system ? &ke : nullptr, totals);
             if (system && check_tangent_) verify(strip, nodes, frame, omega, ke);
-            if (system) system->Assemble(ke);
-            else residual->Assemble(strip.nodes, lm, force);
+            if (system && !strip.active.empty()) system->Assemble(ke);
+            if (residual) residual->Assemble(strip.nodes, lm, force);
         }
         return totals;
     }
@@ -290,7 +319,7 @@ private:
                 points[j/3] += vec3d(direction[j], direction[j+1], direction[j+2]) * delta;
             Result result;
             for (const auto& lane : strip.lanes)
-                march(lane, points, frame, omega, force, nullptr, result);
+                march(strip, lane, points, frame, omega, force, nullptr, result);
             return result;
         };
         const auto a = perturb(h, plus);
@@ -300,7 +329,12 @@ private:
         for (int i = 0; i < n; i += 3) {
             vec3d analytic, numeric;
             for (int k = 0; k < 3; ++k) {
-                for (int j = 0; j < n; ++j) analytic(k) += ke[i+k][j] * direction[j];
+                const int row = strip.compact[i/3];
+                if (row >= 0)
+                    for (int j = 0; j < n; ++j) {
+                        const int col = strip.compact[j/3];
+                        if (col >= 0) analytic(k) += ke[3*row+k][3*col+j%3] * direction[j];
+                    }
                 numeric(k) = (minus[i+k] - plus[i+k]) / (2 * h);
             }
             for (int k = 0; k < 3; ++k) {
@@ -316,7 +350,7 @@ private:
                     error[0], error[1], a.stick == b.stick && a.slip == b.slip && a.area == b.area);
     }
 
-    void march(const std::vector<Sample>& lane, const std::vector<vec3d>& nodes,
+    void march(const Strip& strip, const std::vector<Sample>& lane, const std::vector<vec3d>& nodes,
                const RoadFrame& frame, double omega, std::vector<double>& force, FEElementMatrix* ke,
                Result& totals) const
     {
@@ -331,7 +365,7 @@ private:
             if (start == n) throw FEException("Rolling contact lane has no open entry point.");
         }
         Vec2 slip{};
-        std::vector<Vec2> derivative(ke ? force.size() : 0);
+        std::vector<Vec2> derivative(ke ? 3 * strip.active.size() : 0);
         bool previous_contact = false;
         for (int i = 0; i < n; ++i) {
             const auto& sample = lane[(start + n + (omega < 0 ? -i : i)) % n];
@@ -383,7 +417,15 @@ private:
             totals.area += sample.area;
             totals.penetration = std::max(totals.penetration, depth);
             totals.power += sample.area * result.dissipation_w_m2;
-            if (ke) tangent(sample, frame, point, coefficient, result.sliding, omega, derivative, *ke);
+            if (ke) {
+                Sample reduced = sample;
+                for (int& index : reduced.local) {
+                    index = strip.compact[index];
+                    if (index < 0)
+                        throw FEException("Rolling contact support changed during matrix assembly.");
+                }
+                tangent(reduced, frame, point, coefficient, result.sliding, omega, derivative, *ke);
+            }
         }
     }
 

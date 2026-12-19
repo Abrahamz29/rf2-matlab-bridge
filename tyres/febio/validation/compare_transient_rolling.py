@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 
 from check_platform import NORMAL
-from compare_rolling_mesh import load_case
+from compare_rolling_mesh import MESH_AXES, load_case
 
 
 FIELDS = ("Fx", "Fy", "Fz", "Mx", "My", "Mz")
@@ -92,12 +92,20 @@ def verify(case_directory, ale_directory=None):
     end = times[-1]
     if abs(end - setup["end_s"]) > max(1e-8, setup["dt_s"]*0.01):
         raise ValueError("The final time differs from the native deck")
+    road_id, rim_id = ids
+    diagnostics = {}
+    if setup.get("contact") == "sliding-facet-on-facet":
+        rolling_loads = [forces[t][road_id] for t in times if t > setup["roll_start_s"]]
+        peak_shear = max(math.hypot(load[0], load[1]) for load in rolling_loads)
+        peak_normal = max(load[2] for load in rolling_loads)
+        if peak_shear > 1e-6 or peak_normal <= 0:
+            raise ValueError("The native frictionless rolling contact failed the road-normal check")
+        diagnostics["frictionless_check"] = {"peak_shear_n": peak_shear, "peak_normal_n": peak_normal}
     period = setup["period_s"]
     start = end - 2*period
     if start < setup["ramp_end_s"]:
         return {"status": "needs_two_full_revolutions", "available_at_speed_s": end - setup["ramp_end_s"],
-                "required_at_speed_s": 2*period, "model": manifest["name"]}
-    road_id, rim_id = ids
+                "required_at_speed_s": 2*period, "model": manifest["name"], **diagnostics}
     # Native road reactions use the contact force on the tyre. Shift the
     # reported road moment from its current centre of mass to the axle origin.
     loads = [origin_wrench(forces[t][road_id], motion[t][road_id][:3]) for t in times]
@@ -110,12 +118,14 @@ def verify(case_directory, ale_directory=None):
     if not math.isclose(velocity[1], setup["angular_speed_rad_s"], rel_tol=0.005, abs_tol=1e-5):
         raise ValueError("Native rim did not reach prescribed rotation")
     settling = differences(first, second, 2, 2)
+    max_step = max(t1 - t0 for t0, t1 in zip(times, times[1:]) if t1 > start and t0 < end)
     report = {
         "status": "settled" if all(item["passes"] for item in settling.values()) else "needs_settling",
         "model": manifest["name"], "window_s": [start, start + period, end],
         "first_revolution": dict(zip(FIELDS, first, strict=True)),
         "second_revolution": dict(zip(FIELDS, second, strict=True)),
-        "settling": settling,
+        "settling": settling, "maximum_logged_step_s": max_step,
+        **diagnostics,
     }
     if ale_directory is not None:
         ale_mesh, ale = load_case(ale_directory)
@@ -133,12 +143,56 @@ def verify(case_directory, ale_directory=None):
     return report
 
 
+def native_refinement(fine_dir, coarse_dir, fine_report, kind):
+    fine, coarse = (json.loads((folder / "mesh.json").read_text()) for folder in (fine_dir, coarse_dir))
+    if fine["name"] != coarse["name"] or fine["operating_point"] != coarse["operating_point"]:
+        raise ValueError("Compare the same tyre and operating point for native refinement")
+    if fine.get("model_input_sha256") != coarse.get("model_input_sha256"):
+        raise ValueError("Native refinement requires the same model input")
+    fine_setup, coarse_setup = (dict(manifest["transient"]) for manifest in (fine, coarse))
+    for setup in (fine_setup, coarse_setup):
+        setup.setdefault("contact", "sliding-elastic")
+    fine_dt, coarse_dt = (setup.pop("dt_s") for setup in (fine_setup, coarse_setup))
+    if fine_setup != coarse_setup:
+        raise ValueError("Keep the native integration method, contact law, and speed programme fixed")
+    changed = [name for name, key in MESH_AXES.items() if fine[key] != coarse[key]]
+    if kind == "time" and (changed or fine_dt >= coarse_dt):
+        raise ValueError("Time refinement requires the same mesh and a smaller time step limit")
+    if kind == "mesh" and (fine_dt != coarse_dt or not changed or
+                           any(len(fine[MESH_AXES[axis]]) <= len(coarse[MESH_AXES[axis]]) for axis in changed)):
+        raise ValueError("Mesh refinement requires a refined mesh with the same time step limit")
+    coarse_report = verify(coarse_dir)
+    if (fine_report["status"] not in ("settled", "passed", "needs_agreement") or coarse_report["status"] != "settled"):
+        return {"status": "needs_settling", "fine_status": fine_report["status"], "coarse_status": coarse_report["status"]}
+    fine_actual = fine_report["maximum_logged_step_s"]
+    coarse_actual = coarse_report["maximum_logged_step_s"]
+    if kind == "time" and fine_actual >= coarse_actual * (1 - 1e-6):
+        return {"status": "needs_smaller_steps", "fine_maximum_step_s": fine_actual,
+                "coarse_maximum_step_s": coarse_actual}
+    deviations = differences([coarse_report["second_revolution"][key] for key in FIELDS],
+                             [fine_report["second_revolution"][key] for key in FIELDS], 3, 5)
+    return {
+        "status": "passed" if all(item["passes"] for item in deviations.values()) else "needs_refinement",
+        "changed_axes": changed, "fine_maximum_step_s": fine_actual, "coarse_maximum_step_s": coarse_actual,
+        "deviations": deviations,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case_directory", type=Path)
     parser.add_argument("--ale", type=Path)
+    parser.add_argument("--time-coarse", type=Path, help="Same native mesh with a larger time step limit")
+    parser.add_argument("--mesh-coarse", type=Path, help="Coarser native mesh with the same time step limit")
     args = parser.parse_args()
     report = verify(args.case_directory, args.ale)
+    for kind, other in (("time", args.time_coarse), ("mesh", args.mesh_coarse)):
+        if other is not None:
+            report[f"{kind}_refinement"] = native_refinement(args.case_directory, other, report, kind)
+    if report["status"] in ("settled", "passed") and any(
+        entry["status"] != "passed" for key, entry in report.items() if key.endswith("_refinement")
+    ):
+        report["status"] = "needs_refinement"
     encoded = json.dumps(report, indent=2, allow_nan=False)
     (args.case_directory / "reference-verification.json").write_text(encoded + "\n", encoding="utf-8")
     print(encoded)

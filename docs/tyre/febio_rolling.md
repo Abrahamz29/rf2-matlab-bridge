@@ -144,6 +144,8 @@ Neun analytische Kontaktfälle bei bis zu ±3° Sturz und die 18 bisherigen Kont
 
 Je acht Funktionsfälle mit den beiden synthetischen Konstruktionen liefen durch. Die Längskraft, Seitenkraft, Kraftbilanz und Momentenbilanz bestanden die Richtungsprüfungen im groben Netz. Der kompakte Reifen erreichte beim separat gerechneten Freilauf 20,11616 rad/s bei 6,10 m/s und 0,0734 N m Restmoment. [Erste Reifenserie](../../tyres/output/febio-m5-radial-01/verified-report.json) · [Kompakter Referenzlauf](../../tyres/output/febio-m5-compact-free-01/report.json) · [Kompakte Reifenserie](../../tyres/output/febio-m5-compact-verified-01/verified-report.json)
 
+FEBio baut bei jeder neuen Tangente das Profil der Kontaktmatrix aus den aktuell geschlossenen Facetten auf. Die Kraftauswertung läuft weiterhin über den vollen Umfang. Beim elastischen Ring, der in Kontakt einfährt und wieder abhebt, sank die maximale Matrixgröße von 147 520 auf 7 408 Einträge. Die größte Kraft- oder Momentendifferenz zwischen beiden Implementierungen lag bei 6,34·10⁻¹² % des jeweiligen Referenzmaximums. Hinzu kommen 27 bestandene Einzelprüfungen für Flachkontakt, Sturz, Reibtabelle und Tangente. [Vergleich am elastischen Ring](../../tyres/output/febio-m5-profile-flexible-02/report.json)
+
 ### Zeitabhängige Referenzrechnung
 
 `build_transient.py` schreibt für denselben Querschnitt einen FEBio-Lauf mit gleichmäßigem Umfangsnetz, elastischem Gleitkontakt, bewegtem Band und kinematisch vorgegebener Nabendrehung. Die Verschiebungen von Band und Felge verwenden eine analytische Anfahrkurve. Die native Referenz verwendet die eigenen Mechanik- und Kontaktklassen von FEBio. Die Kraft auf den Reifen und ihr Moment am Nabenursprung werden aus den Bandreaktionen berechnet.
@@ -154,9 +156,22 @@ python -B tyres/febio/build_transient.py --model tyres/scenarios/febio/synthetic
 
 Nach der nativen Rechnung wertet `compare_transient_rolling.py` die mittleren Kräfte und Momente über zwei vollständige Umläufe in der Phase mit konstanter Geschwindigkeit aus. Der native Kurzlauf vom 19.12.2026 konvergierte in 28 Inkrementen. Er lieferte 0,01 s bei konstanter Geschwindigkeit und blieb damit unter der Mindestdauer von 0,628 s für dieses Auswertefenster. Das KIT-Messarchiv ist als zusätzliche Referenz für Kennlinienformen dokumentiert. Die Angaben zum gemessenen Reifen und zu einzelnen Betriebsgrößen reichen derzeit für keinen baugleichen Versuch. [Prüfung des nativen Kurzversuchs](../../tyres/output/febio-m5-transient-01/reference-verification.json) · [Details zum Messarchiv](../../references/febio_rolling_implementation_sources.md#sichtung-des-kit-messarchivs)
 
+`--frictionless-road-normal` aktiviert den nativen Facettenkontakt mit der Straßennormalen. Dieser Kontakt ergibt im analytischen Ring 78,5082789242 N Normalkraft gegenüber 78,5082789239 N analytisch. Im rollenden Kurzlauf betrug die maximale tangentiale Bandreaktion 3,99·10⁻¹⁴ N bei bis zu 5 311 N Normalkraft. Der Lauf prüft die Kontaktorientierung über 0,015 s bei konstanter Geschwindigkeit. Der native Kontakt `sliding-elastic` verwendet die aktuelle Reifennormale und eine andere Haft- und Gleithistorie. Abweichungen zwischen der nativen Reibungsrechnung und der stationären Rechnung enthalten deshalb einen Anteil aus der Kontaktformulierung. [Ringprüfung](../../tyres/output/febio-m5-native-facet-fixture-01/report.json) · [Reibungsfreier Kurzlauf](../../tyres/output/febio-m5-native-facet-normal-01/reference-verification.json)
+
+Bei der nativen Referenz prüft `compare_transient_rolling.py <feiner-Lauf> --time-coarse <größerer-Zeitschritt> --mesh-coarse <gröbere-nativ-Rechnung>` zuerst die Periodizität aller drei Läufe. Danach vergleicht es die letzte volle Umdrehung bei separat geändertem Netz beziehungsweise Zeitschritt. Die Zeitprüfung verlangt eine tatsächliche Verkleinerung der protokollierten Schritte im Auswertefenster.
+
 ### Stand der M5-Abnahme
 
-Im kombinierten Funktionsfall bei 6,10 m/s, −1 % Längsschlupf und +1° Schräglauf änderte die Verfeinerung von 12 auf 24 Umfangssektoren und auf mehr Profilstationen `Fx` um 12,82 %, `Fy` um 5,40 % und `Mz` um 13,22 %, bezogen auf das feinere Netz. Die Entwicklungsziele betragen 3 % für Kräfte und 5 % für Momente. M5 bleibt für die Netzkonvergenz und die eingeschwungene native Referenz offen. M6 setzt diesen Nachweis voraus. [Erste Netzstudie](../../tyres/output/febio-m5-combined-smoke-01/mesh-comparison.json)
+Im kombinierten Funktionsfall bei 6,10 m/s, −1 % Längsschlupf und +1° Schräglauf wird die Auflösung in zwei Richtungen separat verändert. Druck, Temperatur, Plattenzustellung und vorgegebene Rollkinematik bleiben für beide Vergleiche gleich. Die Kraftänderung enthält dadurch auch den Netzeinfluss auf die aus der Zustellung resultierende Radlast.
+
+| Verfeinerte Richtung | Fx | Fy | Fz | Mx | My | Mz |
+|---|---:|---:|---:|---:|---:|---:|
+| Umfang 12 → 24 Sektoren, gleiches Profil | 22,43 % | 4,84 % | 4,86 % | 3,64 % | 22,96 % | 19,58 % |
+| Querschnitt bei 24 Umfangssektoren | 12,38 % | 0,53 % | 8,25 % | 0,58 % | 12,37 % | 7,90 % |
+
+Die Werte beziehen sich jeweils auf das feinere Netz. Die gleichzeitige Verfeinerung beider Richtungen hatte für `Fx` 12,82 % ergeben, weil sich Teile der beiden Effekte in diesem Versuch aufheben. Die Entwicklungsziele betragen 3 % für Kräfte und 5 % für Momente. M5 braucht weitere Netzstufen, Kennlinien bei mehreren Lasten und Drücken sowie die eingeschwungene native Referenz. [Umfangsvergleich](../../tyres/output/febio-m5-combined-angular-02/angular-comparison.json) · [Profilvergleich](../../tyres/output/febio-m5-combined-angular-02/profile-comparison.json)
+
+`run_handling.py` akzeptiert dieselben Netzparameter `--sectors`, `--near-sectors` und `--profile-intervals` wie der Einzelfall. `compare_rolling_mesh.py --coarse <grob> --fine <fein> --axis angular` verlangt zwei verschiedene Umfangsnetze mit demselben Querschnitt. `--axis profile` prüft die Verfeinerung über den Querschnitt. Mit `--batch` lässt sich für jede im Szenario benannte Kennlinie die größte punktweise Abweichung auf ihren maximalen Referenzwert beziehen. Bei zu kleinem Referenzmaximum gilt eine absolute Toleranz.
 
 ## M1 ausführen
 

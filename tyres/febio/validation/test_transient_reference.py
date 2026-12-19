@@ -1,11 +1,29 @@
 """Verify the time integration and moment shift for native rolling results."""
 
+import json
+from pathlib import Path
+import sys
 import unittest
 
 from compare_transient_rolling import differences, origin_wrench, time_mean
 
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tyres/febio"))
+
+from build_transient import build_deck
+
 
 class TransientReferenceTests(unittest.TestCase):
+    def test_native_frictionless_contact_takes_road_normal(self):
+        model = json.loads((ROOT / "tyres/scenarios/febio/synthetic_radial.json").read_bytes())
+        deck, manifest = build_deck(model, "tiny", frictionless_road_normal=True)
+        contact = deck.find("Contact/contact")
+        self.assertEqual(contact.get("type"), "sliding-facet-on-facet")
+        self.assertIsNone(contact.find("fric_coeff"))
+        self.assertEqual(manifest["transient"]["contact"], contact.get("type"))
+        with self.assertRaisesRegex(ValueError, "frictionless"):
+            build_deck(model, "tiny", mu=0.9, frictionless_road_normal=True)
+
     def test_interpolated_complete_windows(self):
         times = [0.0, 0.1, 0.7, 1.5, 2.0, 3.0]
         rows = [(2 * time + 1, 4 - time) for time in times]

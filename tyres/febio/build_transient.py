@@ -101,12 +101,14 @@ def dynamic_step(steps, name, duration, max_dt, rhoi):
 
 def build_deck(config, mesh_profile, *, sectors=None, profile_intervals=None,
                angular_speed=20.0, road_y=6.1, mu=0.0, ramp_s=0.02, hold_s=0.01,
-               dt_s=0.005, rhoi=0.5):
+               dt_s=0.005, rhoi=0.5, frictionless_road_normal=False):
     if config["reference_geometry"] != "mounted_zero_pressure":
         raise ValueError("The transient reference needs a mounted zero-pressure geometry")
     if not math.isfinite(angular_speed) or angular_speed == 0 or not math.isfinite(road_y):
         raise ValueError("A finite nonzero spin and finite road speed are required")
     value_in_range(mu, "friction coefficient", 0, True)
+    if frictionless_road_normal and mu != 0:
+        raise ValueError("FEBio's facet-on-facet contact in this reference is frictionless")
     for label, value in (("ramp_s", ramp_s), ("hold_s", hold_s), ("dt_s", dt_s)):
         value_in_range(value, label, 0)
     if not (0 <= rhoi <= 1 or rhoi == -2):
@@ -124,7 +126,15 @@ def build_deck(config, mesh_profile, *, sectors=None, profile_intervals=None,
         x, y, z = map(float, node.text.split(","))
         y += math.copysign(abs(travel), y)
         node.text = f"{x},{y},{z}"
-    root.find("Contact/contact/fric_coeff").text = str(mu)
+    contact = root.find("Contact/contact")
+    if frictionless_road_normal:
+        # Facet-on-facet integrates over the tyre facets and takes the road normal.
+        contact.set("type", "sliding-facet-on-facet")
+        contact.remove(contact.find("symmetric_stiffness"))
+        contact.remove(contact.find("fric_coeff"))
+        contact.find("search_radius").text = "0"
+    else:
+        contact.find("fric_coeff").text = str(mu)
     controllers = root.find("LoadData")
     translation = motion_curve(controllers, road_y, start, ramp_s)
     rotation = motion_curve(controllers, angular_speed, start, ramp_s)
@@ -151,7 +161,8 @@ def build_deck(config, mesh_profile, *, sectors=None, profile_intervals=None,
         roll_start_s=start, ramp_s=ramp_s, ramp_end_s=start + ramp_s, hold_s=hold_s,
         end_s=start + ramp_s + hold_s, period_s=math.tau / abs(angular_speed), dt_s=dt_s,
         angular_speed_rad_s=angular_speed, road_y_m_s=road_y, road_displacement_m=travel,
-        mu=mu, road_id=road_id, rim_id=rim_id, rhoi=rhoi,
+        contact=contact.get("type"), mu=mu,
+        road_id=road_id, rim_id=rim_id, rhoi=rhoi,
     )
     ET.indent(root)
     return root, manifest
@@ -167,6 +178,7 @@ def main():
     parser.add_argument("--angular-speed", type=float, default=20.0, help="rad/s about +X")
     parser.add_argument("--road-y", type=float, default=6.1, help="m/s towards +Y")
     parser.add_argument("--mu", type=float, default=0.0)
+    parser.add_argument("--frictionless-road-normal", action="store_true", help="Use native facet-on-facet contact with the road normal and zero friction")
     parser.add_argument("--ramp-s", type=float, default=0.02)
     parser.add_argument("--hold-s", type=float, default=0.01)
     parser.add_argument("--dt-s", type=float, default=0.005, help="Maximum dynamic time step")

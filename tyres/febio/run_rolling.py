@@ -139,10 +139,11 @@ def bracketed_root(evaluate, lower, upper, tolerance, maximum_trials, residual_n
 
 
 def run_febio(case, args, exe, env, input_args):
+    linear_threads = getattr(args, "linear_threads", 1)
     (case / "config.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<febio_config version="3.0"><default_linear_solver type="superlu_mt">'
-        '<nprocs>1</nprocs><permc_spec>3</permc_spec></default_linear_solver></febio_config>\n',
+        f'<nprocs>{linear_threads}</nprocs><permc_spec>3</permc_spec></default_linear_solver></febio_config>\n',
         encoding="utf-8",
     )
     command = [exe, "-config", "config.xml", "-import", args.plugin.resolve(strict=True), *input_args]
@@ -210,6 +211,10 @@ def run_case(config, args, friction_table, speed, case, exe, env, checkpoint):
     return report
 
 
+def add_solver_arguments(parser):
+    parser.add_argument("--linear-threads", type=int, default=1, help="SuperLU worker threads per FEBio process")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--toolchain", type=Path, required=True)
@@ -225,6 +230,7 @@ def main():
     parser.add_argument("--camber-deg", type=float, default=0.0)
     add_mesh_arguments(parser)
     add_friction_arguments(parser)
+    add_solver_arguments(parser)
     parser.add_argument("--tangential-penalty", type=float, default=5e8)
     parser.add_argument("--torque-tolerance", type=float, default=0.05, help="Axle torque in N m")
     parser.add_argument("--maximum-trials", type=int, default=16)
@@ -236,6 +242,8 @@ def main():
         help="Reuse the inflated state. Subsequent steps write numerical logs without appending XPLT.",
     )
     args = parser.parse_args()
+    if args.linear_threads < 1:
+        parser.error("--linear-threads must be positive")
     if args.free_roll:
         lower, upper = args.free_roll
         if not (math.isfinite(lower) and math.isfinite(upper) and lower < upper and lower * upper > 0):
