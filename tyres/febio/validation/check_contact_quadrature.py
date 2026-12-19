@@ -1,4 +1,4 @@
-"""M5. Check angular subintervals against a four-facet flat rolling strip."""
+"""M5. Check both subinterval directions against a four-facet flat rolling strip."""
 import argparse
 from hashlib import sha256
 import json
@@ -12,7 +12,7 @@ from check_rolling_contact import CASES, DEPTH, H, KN, KT, MU, N, NODAL, R, WIDT
 from check_rolling_tangent import TESTS, build, markers
 
 
-def reference(ring, inputs, n, mu):
+def reference(ring, inputs, n, m, mu):
     """Uniform pressure and slip speed give a linear bristle ramp up to mu*p."""
     omega, road, depth = inputs
     expected = [[0.0]*3 for _ in ring.nodes]
@@ -33,7 +33,7 @@ def reference(ring, inputs, n, mu):
         trial = KT * speed * duration * (q+1)/count
         shear = min(trial, cap)
         if trial > cap:
-            sliding += 2
+            sliding += 2*m
             plastic_rate = min(speed, (trial-cap)*count/(KT*duration))
             power += shear*plastic_rate*area/count
         force = [-shear*v/speed*area/count for v in velocity] + [pressure*area/count]
@@ -51,16 +51,18 @@ def reference(ring, inputs, n, mu):
                     expected[node-1][d] += 0.5*weight*force[d]
     fx, fy, fz = (math.fsum(row[d] for row in expected) for d in range(3))
     return dict(Fx=fx, Fy=fy, Fz=fz, Mx=R*fy, My=-R*fx, Mz=yaw, area0=area if pressure else 0,
-                stick=2*count-sliding if pressure else 0, slip=sliding, dissipation_W=power,
+                stick=2*m*count-sliding if pressure else 0, slip=sliding, dissipation_W=power,
                 max_penetration=max(0, depth)), expected
 
 
-def solve(path, n, inputs, tabulated, exe, env, plugin, baseline):
+def solve(path, n, m, inputs, tabulated, exe, env, plugin, baseline):
     temperature, _, mu, _ = TESTS["warm"] if tabulated else (320, None, MU, 0)
     root, ring = build("warm" if tabulated else "scalar", temperature, inputs)
     if n is not None:
         ET.SubElement(root.find("Contact/contact"), "angular_subdivisions").text = str(n)
-    expected, nodal = reference(ring, inputs, n or 1, mu)
+    if m > 1:
+        ET.SubElement(root.find("Contact/contact"), "profile_subdivisions").text = str(m)
+    expected, nodal = reference(ring, inputs, n or 1, m, mu)
     text = run(path, root, exe, env, plugin)
     _, init, active = text.partition("TYRE_ALE_INIT")
     require(init, "Missing rolling solver")
@@ -96,13 +98,16 @@ def main():
     exe, env = host(args.toolchain)
     plugin = args.plugin.resolve(strict=True)
     digest = sha256(plugin.read_bytes()).hexdigest()
-    tests = [("clear", None, CASES["clear"], False), ("default", None, CASES["stick"], False)]
-    tests.extend((f"stick_{n}", n, CASES["stick"], False) for n in (1, 2, 4))
-    tests.extend((("partial", 8, CASES["partial"], False),
-                  ("reverse_table", 3, (-20, (-0.24, -1.68), DEPTH), True)))
+    tests = [("clear", None, 1, CASES["clear"], False), ("default", None, 1, CASES["stick"], False)]
+    tests.extend((f"stick_{n}", n, 1, CASES["stick"], False) for n in (1, 2, 4))
+    tests.extend((("partial", 8, 1, CASES["partial"], False),
+                  ("reverse_table", 3, 1, (-20, (-0.24, -1.68), DEPTH), True),
+                  ("profile_only", None, 4, CASES["stick"], False),
+                  ("both_partial", 8, 3, CASES["partial"], False),
+                  ("both_reverse_table", 3, 2, (-20, (-0.24, -1.68), DEPTH), True)))
     cases, baseline = {}, None
-    for name, n, inputs, table in tests:
-        cases[name], baseline = solve(args.out/name, n, inputs, table, exe, env, plugin, baseline)
+    for name, n, m, inputs, table in tests:
+        cases[name], baseline = solve(args.out/name, n, m, inputs, table, exe, env, plugin, baseline)
     require(cases["default"]["observed"] == cases["stick_1"]["observed"], "Changed default")
     # The existing return map samples elastic slip at the end of each weighted
     # material interval. For pure stick this is a right sum of a linear ramp.

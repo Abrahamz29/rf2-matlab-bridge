@@ -170,6 +170,7 @@ def prepare_checkpoint(config, args, friction_table, speed, case, exe, env, *, f
         config, args.mesh_profile, speed, road_x, road_y, args.mu, args.tangential_penalty,
         friction_table, args.camber_deg, mesh_override=mesh_overrides(args),
         contact_angular_subdivisions=getattr(args, "contact_angular_subdivisions", 1),
+        contact_profile_subdivisions=getattr(args, "contact_profile_subdivisions", 1),
         separate_velocity_curves=footprint,
     )
     steps = deck.find("Step")
@@ -218,6 +219,7 @@ def run_case(config, args, friction_table, speed, case, exe, env, checkpoint, *,
         config, args.mesh_profile, speed, args.road_x, args.road_y, args.mu, args.tangential_penalty,
         friction_table, args.camber_deg, mesh_override=mesh_overrides(args),
         contact_angular_subdivisions=getattr(args, "contact_angular_subdivisions", 1),
+        contact_profile_subdivisions=getattr(args, "contact_profile_subdivisions", 1),
         separate_velocity_curves=footprint,
     )
     case.mkdir()

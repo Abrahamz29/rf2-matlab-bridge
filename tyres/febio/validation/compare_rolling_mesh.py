@@ -10,6 +10,7 @@ from pathlib import Path
 
 COMPONENTS = ("Fx", "Fy", "Fz", "Mx", "My", "Mz")
 MESH_AXES = {"angular": "angles", "profile": "stations", "thickness": "fractions"}
+CONTACT_AXES = {"contact": "angular", "contact-profile": "profile"}
 
 
 def load_case(folder):
@@ -41,12 +42,15 @@ def matched_pair(coarse_directory, fine_directory, axis=None, vertical_load=None
         raise ValueError("The fine run needs more samples on each changed mesh axis")
     law_a, law_b = map(dict, (coarse["rolling_contact"], fine["rolling_contact"]))
     speed_a, speed_b = law_a.pop("road_velocity_m_s"), law_b.pop("road_velocity_m_s")
-    integration_a = law_a.pop("angular_subdivisions", 1)
-    integration_b = law_b.pop("angular_subdivisions", 1)
-    if integration_a != integration_b:
-        if integration_a > integration_b:
-            raise ValueError("The fine run needs more contact integration points")
-        changed.append("contact")
+    integration = {}
+    for kind, direction in CONTACT_AXES.items():
+        parameter = f"{direction}_subdivisions"
+        coarser, finer = law_a.pop(parameter, 1), law_b.pop(parameter, 1)
+        if coarser != finer:
+            if coarser > finer:
+                raise ValueError(f"The fine run needs more contact integration points in the {direction} direction")
+            changed.append(kind)
+        integration[f"{direction}_contact_subdivisions"] = {"coarser": coarser, "finer": finer}
     if coarse["name"] != fine["name"] or not changed:
         raise ValueError("Use two discretizations of the same construction")
     if axis is not None and changed != [axis]:
@@ -59,7 +63,7 @@ def matched_pair(coarse_directory, fine_directory, axis=None, vertical_load=None
         raise ValueError("Both cases need finite road-frame forces and moments")
     metadata = {
         "model": coarse["name"], "coarser_mesh": mesh_a, "finer_mesh": mesh_b, "changed_axes": changed,
-        "angular_contact_subdivisions": {"coarser": integration_a, "finer": integration_b},
+        **integration,
         "road_speed_input_difference_m_s": speed_difference,
     }
     if vertical_load is not None:
@@ -145,7 +149,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--coarse", required=True, type=Path)
     parser.add_argument("--fine", required=True, type=Path)
-    parser.add_argument("--axis", choices=(*MESH_AXES, "contact"), help="Require an isolated refinement of this axis")
+    parser.add_argument("--axis", choices=(*MESH_AXES, *CONTACT_AXES), help="Require an isolated refinement of this axis")
     parser.add_argument("--vertical-load", type=float, help="Match measured normal loads near this target in N")
     parser.add_argument("--batch", action="store_true", help="Compare all matched points from run_handling.py by curve")
     parser.add_argument("--report", type=Path)

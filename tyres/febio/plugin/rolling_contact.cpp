@@ -36,7 +36,7 @@ struct Sample {
 
 struct Strip {
     std::vector<int> nodes;
-    std::array<std::vector<Sample>, 2> lanes;
+    std::vector<std::vector<Sample>> lanes;
     // Transient graph for one stiffness reformation. compact maps strip-local
     // node indices to rows of the contact matrix, or -1 outside its support.
     std::vector<int> active, compact;
@@ -118,7 +118,7 @@ public:
         // FEBio 4.13 rebuilds the dynamic contact profile immediately before
         // each Newton stiffness reformation. An open sample resets the slip and
         // its derivatives. The union of closed QUAD4 supports therefore covers
-        // both lanes, either direction and the entire upstream history.
+        // all lanes, either direction and the entire upstream history.
         const auto frame = road_frame();
         for (auto& strip : strips_) {
             const auto nodes = positions(strip);
@@ -191,8 +191,9 @@ private:
     bool build_strips()
     {
         strips_.clear();
-        if (subdivisions_ < 1) return false;
-        built_subdivisions_ = subdivisions_;
+        if (subdivisions_ < 1 || profile_subdivisions_ < 1) return false;
+        built_quadrature_ = {subdivisions_, profile_subdivisions_};
+        const bool original_rule = subdivisions_ == 1 && profile_subdivisions_ == 1;
         using Edge = std::array<int, 2>;
         std::map<Edge, int> starts;
         for (int i = 0; i < primary_.Elements(); ++i) {
@@ -215,9 +216,10 @@ private:
                 edge = {n[1], n[2]};
                 starts.erase(it);
             } while (edge != first);
-            if (faces.size() < 3 || faces.size() > std::numeric_limits<int>::max() / 2 / subdivisions_)
+            if (faces.size() < 3 || faces.size() > std::numeric_limits<int>::max() / 6 / subdivisions_)
                 return false;
             const int count = static_cast<int>(faces.size());
+            strip.lanes.resize(2 * static_cast<size_t>(profile_subdivisions_));
             for (auto& lane : strip.lanes) lane.resize(2 * count * subdivisions_);
             for (int i = 0; i < count; ++i) {
                 auto& face = primary_.Element(faces[i]);
@@ -230,37 +232,40 @@ private:
                 const int next = (i + 1) % count;
                 for (int g = 0; g < 4; ++g) {
                     // FEBio quadrature order need not match material travel.
-                    auto& lane = strip.lanes[face.gs(g) > 0];
-                    for (int part = 0; part < subdivisions_; ++part) {
-                        const int cell = i * subdivisions_ + part;
-                        auto& sample = lane[2*cell + (face.gr(g) > 0)];
-                        sample.local = {2*i, 2*next, 2*next + 1, 2*i + 1};
-                        sample.delta_theta = span / (2 * subdivisions_);
-                        if (subdivisions_ == 1) {
-                            sample.area = primary_.jac0(face, g) * face.GaussWeights()[g];
-                            for (int a = 0; a < 4; ++a) {
-                                sample.shape[a] = face.H(g)[a];
-                                sample.derivative[a] = face.Gr(g)[a] * (2 / span);
+                    for (size_t across = 0; across < static_cast<size_t>(profile_subdivisions_); ++across) {
+                        auto& lane = strip.lanes[2 * across + (face.gs(g) > 0)];
+                        const double s = profile_subdivisions_ == 1 ? face.gs(g)
+                            : (2.0 * across + 1 + face.gs(g)) / profile_subdivisions_ - 1;
+                        for (int along = 0; along < subdivisions_; ++along) {
+                            const int cell = i * subdivisions_ + along;
+                            auto& sample = lane[2*cell + (face.gr(g) > 0)];
+                            sample.local = {2*i, 2*next, 2*next + 1, 2*i + 1};
+                            sample.delta_theta = span / (2 * subdivisions_);
+                            if (original_rule) {
+                                sample.area = primary_.jac0(face, g) * face.GaussWeights()[g];
+                                for (int a = 0; a < 4; ++a) {
+                                    sample.shape[a] = face.H(g)[a];
+                                    sample.derivative[a] = face.Gr(g)[a] * (2 / span);
+                                }
+                            } else {
+                                // Each profile abscissa follows its own material history.
+                                // The gradients still use the full parent face.
+                                const double r = (2.0 * along + 1 + face.gr(g)) / subdivisions_ - 1;
+                                double gr[4], gs[4];
+                                face.shape_fnc(sample.shape.data(), r, s);
+                                face.shape_deriv(gr, gs, r, s);
+                                vec3d dr(0, 0, 0), ds(0, 0, 0);
+                                for (int a = 0; a < 4; ++a) {
+                                    const auto& X = GetMesh().Node(face.m_node[a]).m_r0;
+                                    dr += X * gr[a];
+                                    ds += X * gs[a];
+                                    sample.derivative[a] = gr[a] * (2 / span);
+                                }
+                                sample.area = (dr ^ ds).norm() * face.GaussWeights()[g]
+                                            / subdivisions_ / profile_subdivisions_;
                             }
-                        } else {
-                            // Map the two Gauss abscissae into each subinterval.
-                            // dr contributes 1/n to the area. The shape gradients
-                            // still refer to the full parent face, d/dtheta = 2/span d/dr.
-                            const double r = (2.0 * part + 1 + face.gr(g)) / subdivisions_ - 1;
-                            const double s = face.gs(g);
-                            double gr[4], gs[4];
-                            face.shape_fnc(sample.shape.data(), r, s);
-                            face.shape_deriv(gr, gs, r, s);
-                            vec3d dr(0, 0, 0), ds(0, 0, 0);
-                            for (int a = 0; a < 4; ++a) {
-                                const auto& X = GetMesh().Node(face.m_node[a]).m_r0;
-                                dr += X * gr[a];
-                                ds += X * gs[a];
-                                sample.derivative[a] = gr[a] * (2 / span);
-                            }
-                            sample.area = (dr ^ ds).norm() * face.GaussWeights()[g] / subdivisions_;
+                            if (!(sample.area > 0 && std::isfinite(sample.area))) return false;
                         }
-                        if (!(sample.area > 0 && std::isfinite(sample.area))) return false;
                     }
                 }
             }
@@ -301,8 +306,8 @@ private:
     Result assemble(FEGlobalVector* residual, FELinearSystem* system)
     {
         if (!valid_parameters()) throw FEException("Invalid rolling contact parameters.");
-        if (subdivisions_ != built_subdivisions_)
-            throw FEException("angular_subdivisions must stay constant during the analysis.");
+        if (built_quadrature_ != std::array<int, 2>{subdivisions_, profile_subdivisions_})
+            throw FEException("Rolling contact subdivisions must stay constant during the analysis.");
         // There is no road unknown or reaction equation. Printed forces
         // and moments act on the tyre about the axle-frame origin.
         const auto frame = road_frame();
@@ -520,7 +525,8 @@ private:
     std::vector<Strip> strips_;
     std::vector<double> pressures_, speeds_, temperatures_, coefficients_;
     std::optional<tyre::TabulatedFriction> table_;
-    int subdivisions_ = 1, built_subdivisions_ = 0;
+    int subdivisions_ = 1, profile_subdivisions_ = 1;
+    std::array<int, 2> built_quadrature_{};
     double kn_ = 0, kt_ = 0, mu_ = 0, temperature_ = 323.15, road_x_ = 0, road_y_ = 0;
     bool reported_ = false, check_tangent_ = false;
     DECLARE_FECORE_CLASS();
@@ -535,6 +541,7 @@ BEGIN_FECORE_CLASS(RollingPlane, FEContactInterface)
     ADD_PARAMETER(road_y_, "road_y");
     ADD_PARAMETER(check_tangent_, "check_tangent");
     ADD_PARAMETER(subdivisions_, FE_RANGE_GREATER_OR_EQUAL(1), "angular_subdivisions");
+    ADD_PARAMETER(profile_subdivisions_, FE_RANGE_GREATER_OR_EQUAL(1), "profile_subdivisions");
     ADD_PARAMETER(pressures_, "friction_pressure_pa");
     ADD_PARAMETER(speeds_, "friction_speed_m_s");
     ADD_PARAMETER(temperatures_, "friction_temperature_k");

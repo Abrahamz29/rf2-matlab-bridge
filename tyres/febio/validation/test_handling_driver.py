@@ -109,6 +109,11 @@ class HandlingDriverTests(unittest.TestCase):
             quadrature = compare(coarse / "centre", fine / "centre", axis="contact")
             self.assertEqual(quadrature["changed_axes"], ["contact"])
             self.assertEqual(quadrature["angular_contact_subdivisions"], {"coarser": 1, "finer": 2})
+            integration["rolling_contact"]["angular_subdivisions"] = 1
+            integration["rolling_contact"]["profile_subdivisions"] = 3
+            fine_manifest.write_text(json.dumps(integration))
+            transverse = compare(coarse / "centre", fine / "centre", axis="contact-profile")
+            self.assertEqual(transverse["profile_contact_subdivisions"], {"coarser": 1, "finer": 3})
 
     def test_m5_requires_verified_contact_setting_in_both_mesh_checks(self):
         with TemporaryDirectory() as output:
@@ -122,6 +127,11 @@ class HandlingDriverTests(unittest.TestCase):
             with patch("check_m5.batch_inputs"), patch("check_m5.handling_coverage", return_value={"multiple_loads": True}):
                 self.assertFalse(verify_tyre(folder, reports)["passed"])
                 reports[0]["angular_contact_subdivisions"]["finer"] = 8
+                self.assertTrue(verify_tyre(folder, reports)["passed"])
+                for report in reports:
+                    report["profile_contact_subdivisions"] = {"finer": 3}
+                self.assertFalse(verify_tyre(folder, reports)["passed"])
+                reports.append(dict(reports[-1], changed_axes=["contact-profile"]))
                 self.assertTrue(verify_tyre(folder, reports)["passed"])
                 (folder / "handling.csv").write_text("name\nchanged\n")
                 self.assertFalse(verify_tyre(folder, reports)["passed"])

@@ -40,6 +40,8 @@ def add_friction_arguments(parser):
     law.add_argument("--friction-table", type=Path, help="Friction coefficient table in JSON")
     parser.add_argument("--contact-angular-subdivisions", type=int, default=1,
                         help="Circumferential quadrature subdivisions per tread face")
+    parser.add_argument("--contact-profile-subdivisions", type=int, default=1,
+                        help="Transverse quadrature subdivisions per tread face")
 
 
 def add_mesh_arguments(parser):
@@ -94,7 +96,7 @@ def add_velocity_curves(root, road_x, road_y, footprint_time, spin_time):
 
 def build_rolling_deck(config, mesh_profile, angular_speed, road_x, road_y, mu, shear_stiffness,
                        friction_table=None, camber_deg=0, *, mesh_override=None, contact_angular_subdivisions=1,
-                       separate_velocity_curves=False):
+                       contact_profile_subdivisions=1, separate_velocity_curves=False):
     if not math.isfinite(angular_speed) or angular_speed == 0:
         raise ValueError("The rolling contact requires a nonzero finite angular speed")
     if not all(map(math.isfinite, (road_x, road_y))):
@@ -102,8 +104,10 @@ def build_rolling_deck(config, mesh_profile, angular_speed, road_x, road_y, mu, 
     mu = 0.9 if mu is None else mu
     value_in_range(mu, "Coulomb coefficient", 0, inclusive=True)
     value_in_range(shear_stiffness, "tangential penalty stiffness", 0)
-    if type(contact_angular_subdivisions) is not int or contact_angular_subdivisions < 1:
+    rules = {"angular_subdivisions": contact_angular_subdivisions, "profile_subdivisions": contact_profile_subdivisions}
+    if any(type(n) is not int or n < 1 for n in rules.values()):
         raise ValueError("Contact quadrature subdivisions must be a positive integer")
+    refined_rules = {axis: n for axis, n in rules.items() if n > 1}
     root, manifest = build_spin_deck(
         config, mesh_profile, angular_speed, footprint=True, mesh_override=mesh_override,
     )
@@ -116,8 +120,8 @@ def build_rolling_deck(config, mesh_profile, angular_speed, road_x, road_y, mu, 
     solver = root.find("Step/step[last()]/Control/solver")
     ramp = solver.find("angular_speed").get("lc")
     element(contact, "tangential_penalty", shear_stiffness)
-    if contact_angular_subdivisions > 1:
-        element(contact, "angular_subdivisions", contact_angular_subdivisions)
+    for axis, n in refined_rules.items():
+        element(contact, axis, n)
     element(contact, "temperature_k", config["operating_point"]["temperature_k"])
     if friction_table is None:
         element(contact, "fric_coeff", mu, lc=ramp)
@@ -147,11 +151,9 @@ def build_rolling_deck(config, mesh_profile, angular_speed, road_x, road_y, mu, 
             root.find("Output/plotfile").remove(var)
     manifest.update(
         spin_contact="rolling",
-        rolling_contact=dict(friction, tangential_penalty_pa_per_m=shear_stiffness,
+        rolling_contact=dict(friction, **refined_rules, tangential_penalty_pa_per_m=shear_stiffness,
                              road_velocity_m_s=[road_x, road_y]),
     )
-    if contact_angular_subdivisions > 1:
-        manifest["rolling_contact"]["angular_subdivisions"] = contact_angular_subdivisions
     ET.indent(root)
     return root, manifest
 
@@ -175,6 +177,7 @@ def main():
         json.loads(content), args.mesh_profile, args.angular_speed, args.road_x, args.road_y,
         args.mu, args.tangential_penalty, table, args.camber_deg, mesh_override=mesh_overrides(args),
         contact_angular_subdivisions=args.contact_angular_subdivisions,
+        contact_profile_subdivisions=args.contact_profile_subdivisions,
     )
     manifest["model_input_sha256"] = sha256(content).hexdigest()
     args.out.mkdir(parents=True, exist_ok=True)

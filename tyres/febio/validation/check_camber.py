@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 import math
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 from check_laminate import host
 from check_platform import DT, records, require, run
@@ -47,7 +48,7 @@ def deck(angle, road, depth):
     return root, ring
 
 
-def reference(ring, angle, road, depth):
+def reference(ring, angle, road, depth, profile_parts):
     """Solve each longitudinal lane in the road frame at constant local pressure.
 
     The centre four QUAD4 facets have y=R*theta and z=-R. Each lane carries
@@ -55,14 +56,15 @@ def reference(ring, angle, road, depth):
     moments about the hub with the current position, forces with reference area.
     """
     dt = H/(2*OMEGA)
-    area = WIDTH * 2*R * math.sin(H/2) / 4
+    area = WIDTH * 2*R * math.sin(H/2) / (4*profile_parts)
     vx, vy = road[0], road[1] - R*OMEGA
     speed = math.hypot(vx, vy)
     nodal = [[0.0]*3 for _ in ring.nodes]
     forces, moments = [], []
     slip = 0
     loss = maximum = 0.0
-    for t in GAUSS:
+    transverse_points = ((part + point)/profile_parts for part in range(profile_parts) for point in GAUSS)
+    for t in transverse_points:
         x = WIDTH*(t-0.5)
         penetration = depth - x*math.sin(angle)
         if penetration <= 0:
@@ -116,11 +118,13 @@ def reconstruct(ring, state, clear, expected):
     return totals(forces) + totals(moments), error
 
 
-def solve(path, args, exe, env, plugin, clear):
+def solve(path, args, exe, env, plugin, clear, profile_parts=1):
     degrees, road, depth = args
     angle = math.radians(degrees)
     root, ring = deck(angle, road, depth)
-    expected, local, nodal = reference(ring, angle, road, depth)
+    if profile_parts > 1:
+        ET.SubElement(root.find("Contact/contact"), "profile_subdivisions").text = str(profile_parts)
+    expected, local, nodal = reference(ring, angle, road, depth, profile_parts)
     log = run(path, root, exe, env, plugin)
     _, init, active = log.partition("TYRE_ALE_INIT")
     require(init and "TYRE_ALE_SPIN_ACTIVE" in active, "Missing steady rolling step")
@@ -161,7 +165,12 @@ def main():
     clear, cases = None, {}
     for name, inputs in CASES.items():
         cases[name], clear = solve(out/name, inputs, exe, env, plugin, clear)
-    for name in ("lateral", "camber", "combined", "edge"):
+    for sign in ("pos", "neg"):
+        name = f"edge_profile_{sign}"
+        cases[name], _ = solve(out/name, CASES[f"edge_{sign}"], exe, env, plugin, clear, profile_parts=4)
+        expected = cases[name]["expected"]
+        require(0 < expected["stick"] + expected["slip"] < 64, "The refined contact must span a partial width")
+    for name in ("lateral", "camber", "combined", "edge", "edge_profile"):
         pos, neg = (cases[name + suffix]["result"] for suffix in ("_pos", "_neg"))
         for key in WRENCH:
             sign = -1 if key in ("Fx", "My", "Mz") else 1

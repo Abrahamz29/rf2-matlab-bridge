@@ -45,16 +45,25 @@ def verify_tyre(folder, studies):
         coverage = handling_coverage(folder)
         fingerprint = batch_fingerprint(folder)
     passed = [study for study in studies if study.get("status") == "passed" and study.get("model") == model]
-    settings = {
-        axis: {study["angular_contact_subdivisions"]["finer"] for study in passed if study["changed_axes"] == [axis]
-               and (axis == "contact" or fingerprint and study.get("finer_batch_sha256") == fingerprint)}
-        for axis in ("angular", "profile", "contact")
-    }
-    shared = sorted(settings["angular"] & settings["profile"] & settings["contact"])
+    settings = {axis: set() for axis in ("angular", "profile", "contact", "contact-profile")}
+    for study in passed:
+        for axis, configurations in settings.items():
+            if study["changed_axes"] != [axis]:
+                continue
+            if axis in ("angular", "profile") and (not fingerprint or study.get("finer_batch_sha256") != fingerprint):
+                continue
+            configurations.add((study["angular_contact_subdivisions"]["finer"],
+                                study.get("profile_contact_subdivisions", {}).get("finer", 1)))
+    common = settings["angular"] & settings["profile"] & settings["contact"]
+    shared = {rule for rule in common if rule[1] == 1 or rule in settings["contact-profile"]}
+
+    def describe(rules):
+        return [{"angular": angular, "profile": profile} for angular, profile in sorted(rules)]
+
     return {
         "model": model, "handling_batch": str(folder), "coverage": coverage,
-        "qualified_contact_settings_by_axis": {axis: sorted(values) for axis, values in settings.items()},
-        "qualified_common_contact_settings": shared,
+        "qualified_contact_settings_by_axis": {axis: describe(values) for axis, values in settings.items()},
+        "qualified_common_contact_settings": describe(shared),
         "passed": bool(model and batch["status"] == "passed" and coverage and all(coverage.values()) and shared),
     }
 
