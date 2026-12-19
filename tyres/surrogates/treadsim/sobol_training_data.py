@@ -73,17 +73,23 @@ def _sample(schema, numerics, active, unit, stratum):
     if stratum == "interior":
         return x
     if stratum == "small_slip":
-        by_name = {f["name"]: i for i, f in active}
+        by_name = {f["name"]: (i, f) for i, f in active}
         unit_by_name = {f["name"]: j for j, (_, f) in enumerate(active)}
         turn = "aphit" if "aphit" in by_name else "curvature"
         for j, (name, width) in enumerate((("kappa", 0.07), ("alphadeg", 5), (turn, 0.07), ("gammadeg", 5))):
-            i = by_name[name]
+            i, _ = by_name[name]
             extent = width * (0.12 + 0.88 * unit[:, -2])
             x[:, i] = (2 * unit[:, unit_by_name[name]] - 1) * extent
             exact = (unit[:, -1] >= 0.04 * j) & (unit[:, -1] < 0.04 * (j + 1))
             x[exact, i] = 0
+        # Bias the small-slip sample gently towards lower loads on narrower
+        # contact patches, retaining the entire load range at every width.
+        i, load = by_name["Fz"]
+        lo, hi = feature_bounds(load)
+        exponent = 1.25 - 0.5 * unit[:, unit_by_name["b"]]
+        x[:, i] = lo + (hi - lo) * unit[:, unit_by_name["Fz"]] ** exponent
         if "rigid" in by_name:
-            x[unit[:, -3] < 0.8, by_name["rigid"]] = 0
+            x[unit[:, -3] < 0.8, by_name["rigid"][0]] = 0
         return x
 
     continuous = [(i, f) for i, f in active if f["kind"] != "choice"]

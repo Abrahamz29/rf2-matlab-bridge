@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .model import load_schema
+from .model import check_training_schema, load_schema
 
 
 def combine(first, second, output, first_weights):
@@ -18,8 +18,9 @@ def combine(first, second, output, first_weights):
     arrays = {"ensemble_weights": np.stack((first_weights, 1 - first_weights))}
     for i, path in enumerate((first, second)):
         with np.load(path, allow_pickle=False) as member:
-            if json.loads(member["schema"].item()) != schema or "ensemble_weights" in member:
+            if "ensemble_weights" in member:
                 raise ValueError(f"{path}: expected a single trained de Hoogh network")
+            check_training_schema(schema, json.loads(member["schema"].item()))
             for key in ("schema", "numerics"):
                 if key in arrays and json.loads(arrays[key].item()) != json.loads(member[key].item()):
                     raise ValueError("Both models must use the same schema and discretization")

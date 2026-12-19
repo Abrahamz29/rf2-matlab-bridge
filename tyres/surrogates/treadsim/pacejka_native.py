@@ -10,7 +10,10 @@ import numpy as np
 from numba import njit, prange
 
 from .dataset import DEFAULT_NUMERICS
-from .model import TRAIL_FORCE_FRACTION, feature_matrix, load_schema, response_scale
+from .model import (
+    TRAIL_FORCE_FRACTION, check_training_schema, feature_matrix,
+    legacy_training_schema, load_schema, response_scale,
+)
 from .pacejka_precision import accelerated_state, state_encoding, state_history
 from .pacejka_precision_brush import _project, brush_inputs, dimensional_outputs, project_batch
 
@@ -68,14 +71,15 @@ def _correction(output, scale):
 
 
 class PacejkaNativeSurrogate:
-    """Load a standalone checkpoint and evaluate with the original input schema."""
+    """Load a standalone checkpoint and evaluate within its fitted input bounds."""
 
     def __init__(self, path):
-        self.schema = load_schema("pacejka")
         self.numerics = NUMERICS
         with np.load(path, allow_pickle=False) as data:
             if int(data["feature_version"]) != FEATURE_VERSION:
                 raise ValueError("Incompatible native Pacejka feature version")
+            self.schema = _stored_schema(data)
+            check_training_schema(load_schema("pacejka"), self.schema)
             self.offset = data["offset"]
             self.spread = data["spread"]
             self.layers = [(data[f"weight{i}"], data[f"bias{i}"]) for i in range(int(data["layer_count"]))]
@@ -139,14 +143,31 @@ def _finished_shards(folder):
             if re.fullmatch(r"batch_[0-9]{6}\.npz", path.name)]
 
 
+def _stored_schema(data):
+    if "schema" in data:
+        return json.loads(data["schema"].item())
+    return legacy_training_schema("pacejka")
+
+
 def prepare(source, target, limit):
     """Create bounded, atomic feature shards from finished native label files."""
-    schema = load_schema("pacejka")
+    manifest_path = source.parent / "manifest.json"
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest["model"] != "pacejka" or manifest["numerics"] != NUMERICS:
+            raise ValueError(f"Incompatible native Pacejka manifest {manifest_path}")
+        schema = manifest["schema"]
+    else:
+        schema = legacy_training_schema("pacejka")
+    check_training_schema(load_schema("pacejka"), schema)
     target.mkdir(parents=True, exist_ok=True)
     count = 0
     for path in _finished_shards(source):
         destination = target / path.name
         if destination.exists():
+            with np.load(destination, allow_pickle=False) as prepared:
+                if _stored_schema(prepared) != schema:
+                    raise ValueError(f"Prepared batch uses different fitting bounds: {destination}")
             continue
         x, y, stratum, start = _read_shard(path, schema)
         compliant = (x[:, 6] == 0) & np.isfinite(y[:, :3]).all(axis=1)
@@ -162,7 +183,8 @@ def prepare(source, target, limit):
         temporary = destination.with_suffix(".writing.npz")
         np.savez(temporary, encoded=encoded[valid], difference=difference[valid].astype(np.float32),
                  scale=scale[valid].astype(np.float32), diagnostic=diagnostic[valid].astype(np.float32),
-                 risk=risk[valid], stratum=stratum, design_start=start, feature_version=FEATURE_VERSION)
+                 risk=risk[valid], stratum=stratum, design_start=start, feature_version=FEATURE_VERSION,
+                 schema=json.dumps(schema))
         temporary.replace(destination)
         count += 1
         print(f"Prepared {destination.name}, {int(valid.sum()):,} compliant native rows, "
@@ -176,10 +198,17 @@ def _read_prepared(folder, limit):
     keys = ("encoded", "difference", "scale", "diagnostic", "risk")
     data = {key: [] for key in keys}
     selected = 0
+    schema = None
     for path in _finished_shards(folder):
         with np.load(path, allow_pickle=False) as shard:
             if int(shard["feature_version"]) != FEATURE_VERSION:
                 raise ValueError(f"Incompatible prepared batch {path}")
+            shard_schema = _stored_schema(shard)
+            if schema is None:
+                schema = shard_schema
+                check_training_schema(load_schema("pacejka"), schema)
+            elif schema != shard_schema:
+                raise ValueError(f"Prepared batch uses different fitting bounds: {path}")
             for key in keys:
                 data[key].append(shard[key])
         selected += 1
@@ -187,7 +216,7 @@ def _read_prepared(folder, limit):
             break
     if not selected:
         raise ValueError(f"No prepared batches in {folder}")
-    return tuple(np.concatenate(data[key]) for key in keys)
+    return tuple(np.concatenate(data[key]) for key in keys), schema
 
 
 def _calibrate(output, scale, diagnostic, difference):
@@ -220,9 +249,10 @@ def _calibrate(output, scale, diagnostic, difference):
                 guarded_max_percent=(100 * np.max(screened_error, axis=0)).tolist())
 
 
-def _save(path, linear, offset, spread, epoch, device, tuning, training_rows):
+def _save(path, linear, offset, spread, epoch, device, tuning, training_rows, schema):
     arrays = dict(offset=offset, spread=spread, layer_count=len(linear), feature_version=FEATURE_VERSION,
                   risk_probability=tuning["risk_probability"], diagnostic_limit=tuning["diagnostic_limit"],
+                  schema=json.dumps(schema),
                   settings=json.dumps(dict(epoch=epoch, device=str(device), training_rows=training_rows,
                                            tuning=tuning)))
     for i, layer in enumerate(linear):
@@ -248,8 +278,10 @@ def fit(train, tune, path, *, epochs, width, depth, batch_size, seed, limit, dev
                           else "cpu" if device_name == "auto" else device_name)
     if device.type == "cpu":
         torch.set_num_threads(4)
-    x, difference, scale, _, risk = _read_prepared(train, limit)
-    tx, tdifference, tscale, diagnostic, _ = _read_prepared(tune, 0)
+    (x, difference, scale, _, risk), schema = _read_prepared(train, limit)
+    (tx, tdifference, tscale, diagnostic, _), tune_schema = _read_prepared(tune, 0)
+    if tune_schema != schema:
+        raise ValueError("Training and tuning must use the same fitting bounds")
     if len(x) < 64 or len(tx) < 16:
         raise ValueError("Training needs at least 64 native rows and 16 distinct tuning rows")
     if warm_start is not None:
@@ -295,7 +327,7 @@ def fit(train, tune, path, *, epochs, width, depth, batch_size, seed, limit, dev
         merit = (tuning["fast_violations"], tuning["replay_count"], max(tuning["guarded_p99_percent"]))
         if best is None or merit < best:
             best = merit
-            _save(path, linear, offset, spread, epoch, device, tuning, len(x))
+            _save(path, linear, offset, spread, epoch, device, tuning, len(x), schema)
         print(f"Epoch {epoch}/{epochs}, tuning {tuning['replay_count']}/{len(tx)} replays, "
               f"{tuning['fast_violations']} fast errors over point limits, {perf_counter() - began:.1f} s", flush=True)
 

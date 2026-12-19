@@ -27,6 +27,39 @@ def feature_bounds(feature):
     return feature["min"], feature["max"]
 
 
+def legacy_training_schema(model):
+    """Return the input bounds used by the original released weights."""
+    original = {
+        "pacejka": {"Fz": (1000, 6500), "b": (0.055, 0.13)},
+        "de_hoogh": {"Fz": (800, 7500), "Pinfl": (130000, 320000), "b": (0.075, 0.2)},
+    }
+    schema = load_schema(model)
+    for feature in schema["features"]:
+        if feature["name"] in original[model]:
+            feature["min"], feature["max"] = original[model][feature["name"]]
+    return schema
+
+
+def check_training_schema(schema, trained):
+    """Accept unchanged feature definitions with a narrower fitted range."""
+    current_features = schema["features"]
+    trained_features = trained.get("features", ())
+    top_level = {key: value for key, value in schema.items() if key != "features"}
+    if ({key: value for key, value in trained.items() if key != "features"} != top_level
+            or len(current_features) != len(trained_features)):
+        raise ValueError(f"Trained model schema mismatch: {schema['model']}")
+    for active, fitted in zip(current_features, trained_features):
+        if active == fitted:
+            continue
+        active_description = {key: value for key, value in active.items() if key not in ("min", "max")}
+        fitted_description = {key: value for key, value in fitted.items() if key not in ("min", "max")}
+        if (active["kind"] == "float" and active_description == fitted_description
+                and active["min"] <= fitted.get("min", -np.inf)
+                < fitted.get("max", np.inf) <= active["max"]):
+            continue
+        raise ValueError(f"Trained feature definition mismatch: {schema['model']}/{active['name']}")
+
+
 def default_values(schema):
     return {f["name"]: f["default"] for f in schema["features"]}
 
@@ -266,9 +299,13 @@ class TreadSimSurrogate:
         path = Path(artifacts) / f"{model}.npz"
         self._native_sobol = None
         with np.load(path, allow_pickle=False) as data:
-            embedded = json.loads(data["schema"].item())
-            if embedded != self.schema:
-                raise ValueError(f"Trained model schema mismatch: {model}")
+            self._trained_schema = json.loads(data["schema"].item())
+            check_training_schema(self.schema, self._trained_schema)
+            self._extended_bounds = [
+                (i, *feature_bounds(fitted))
+                for i, (active, fitted) in enumerate(zip(self.schema["features"], self._trained_schema["features"]))
+                if feature_bounds(active) != feature_bounds(fitted)
+            ]
             self.numerics = json.loads(data["numerics"].item())
             self._blend = None
             self._contact_budget = int(data["contact_budget"]) if "contact_budget" in data else 0
@@ -328,6 +365,7 @@ class TreadSimSurrogate:
     def _load_member(self, data, index):
         member = object.__new__(TreadSimSurrogate)
         member.schema = self.schema
+        member._trained_schema = self._trained_schema
         member.numerics = self.numerics
         member._blend = None
         member._load_weights(data, f"member{index}_")
@@ -343,12 +381,13 @@ class TreadSimSurrogate:
             for member, weight in self._blend:
                 total += member._forces(x) * weight
             return total
+        schema = self._trained_schema
         factored = self.encoding.startswith("de_hoogh_factored")
-        axial = de_hoogh_axial(x, self.schema, self.numerics) if self.encoding.endswith("_axial") else None
+        axial = de_hoogh_axial(x, schema, self.numerics) if self.encoding.endswith("_axial") else None
         if factored:
-            features, basis = de_hoogh_factors(x, self.schema, axial)
+            features, basis = de_hoogh_factors(x, schema, axial)
         else:
-            features = encode(x, self.schema)
+            features = encode(x, schema)
         h = (features - self.offset) / self.spread
         for i, (weight, bias) in enumerate(self.layers[:-1]):
             h = h @ weight + bias
@@ -366,23 +405,21 @@ class TreadSimSurrogate:
             value = decode_de_hoogh(value, basis)
             if axial is not None:
                 value[:, 0] += axial
-        force = value * self.target_spread * response_scale(x, self.schema)
-        if self.schema["model"] == "de_hoogh":
-            v = column_values(x, self.schema)
+        force = value * self.target_spread * response_scale(x, schema)
+        if schema["model"] == "de_hoogh":
+            v = column_values(x, schema)
             no_axial_slip = (v["kappa"] == 0) & (v["curvature"] == 0) & (v["gammadeg"] == 0)
             force[no_axial_slip, 0] = 0
             no_slip = no_axial_slip & (v["alphadeg"] + v["alphaply"] == 0)
             force[no_slip] = 0
-        force[:, 2] += aligning_correction(x, force, self.schema)
+        force[:, 2] += aligning_correction(x, force, schema)
         return force
 
-    def predict(self, inputs):
-        """Return rows [Fx N, Fy N, Mz Nm, trail m], in the source convention."""
+    def _predict_trained(self, x):
         if self._native_sobol is not None:
             if self._contact_budget:
-                return self._native_sobol.predict(inputs, budget=self._contact_budget)
-            return self._native_sobol.predict(inputs)
-        x = feature_matrix(self.schema, inputs, self.numerics)
+                return self._native_sobol.predict(x, budget=self._contact_budget)
+            return self._native_sobol.predict(x)
         if self._contact_budget:
             from .de_hoogh_reference import evaluate_condensed
 
@@ -392,11 +429,40 @@ class TreadSimSurrogate:
                 force[unresolved] = self._forces(x[unresolved])
         else:
             force = self._forces(x)
+        return self._with_trail(x, force)
+
+    def _with_trail(self, x, force):
         fx, fy, mz = force.T
         fz = column_values(x, self.schema)["Fz"]
         usable = np.abs(fy) >= TRAIL_FORCE_FRACTION * fz
         trail = np.divide(-mz, fy, out=np.full_like(fy, np.nan), where=usable)
         return np.column_stack((fx, fy, mz, trail))
+
+    def _predict_reference(self, x):
+        if self.schema["model"] == "pacejka":
+            from .pacejka_reference import evaluate_pacejka
+
+            force = evaluate_pacejka(x)[:, :3]
+        else:
+            from .de_hoogh_reference import evaluate
+
+            force = evaluate(x)[:, :3]
+        return self._with_trail(x, force)
+
+    def predict(self, inputs):
+        """Return rows [Fx N, Fy N, Mz Nm, trail m], in the source convention."""
+        x = feature_matrix(self.schema, inputs, self.numerics)
+        extended = np.zeros(len(x), dtype=bool)
+        for i, lo, hi in self._extended_bounds:
+            extended |= (x[:, i] < lo) | (x[:, i] > hi)
+        if not extended.any():
+            return self._predict_trained(x)
+        if extended.all():
+            return self._predict_reference(x)
+        result = np.empty((len(x), len(OUTPUTS)))
+        result[~extended] = self._predict_trained(x[~extended])
+        result[extended] = self._predict_reference(x[extended])
+        return result
 
     def curve(self, axis, points, **fixed):
         if axis in fixed:

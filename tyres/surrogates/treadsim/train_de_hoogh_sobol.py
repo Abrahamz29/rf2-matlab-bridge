@@ -12,8 +12,8 @@ import numpy as np
 from .dataset import DEFAULT_NUMERICS, _design
 from .de_hoogh_sobol import DeHooghSobolSurrogate, ENCODING, signed_features
 from .model import (
-    OUTPUTS, TRAIL_FORCE_FRACTION, TreadSimSurrogate, column_values,
-    feature_matrix, load_schema, response_scale,
+    OUTPUTS, TRAIL_FORCE_FRACTION, TreadSimSurrogate, check_training_schema,
+    column_values, feature_matrix, legacy_training_schema, load_schema, response_scale,
 )
 from .validation import compare_curves
 
@@ -28,18 +28,30 @@ def _batch_paths(directory):
     return sorted(path for path in directory.glob("batch_*.npz") if COMPLETE_BATCH.fullmatch(path.name))
 
 
-def _read_shard(path):
+def _corpus_schema(directory):
+    manifest_path = directory / "manifest.json"
+    if not manifest_path.is_file():
+        return legacy_training_schema("de_hoogh")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest["model"] != "de_hoogh" or manifest["numerics"] != NUMERICS:
+        raise ValueError(f"Incompatible native de Hoogh manifest {manifest_path}")
+    schema = manifest["schema"]
+    check_training_schema(SCHEMA, schema)
+    return schema
+
+
+def _read_shard(path, schema):
     if not COMPLETE_BATCH.fullmatch(path.name):
         raise ValueError(f"Expected a published native Sobol batch, got {path}")
     with np.load(path, allow_pickle=False) as data:
         x, y = data["x"], data["y"]
         stratum = str(data["stratum"].item())
         design_start = data["design_start"].item()
-    if (x.ndim != 2 or x.shape[1] != len(SCHEMA["features"]) or y.shape != (len(x), 4)
+    if (x.ndim != 2 or x.shape[1] != len(schema["features"]) or y.shape != (len(x), 4)
             or x.dtype != np.float64 or y.dtype != np.float64 or len(x) == 0
             or stratum not in STRATA or not isinstance(design_start, int) or design_start < 0):
         raise ValueError(f"Invalid native Sobol shard {path}")
-    return feature_matrix(SCHEMA, x, NUMERICS), y, stratum, design_start
+    return feature_matrix(schema, x, NUMERICS), y, stratum, design_start
 
 
 def _record_range(ranges, stratum, start, count, path):
@@ -50,19 +62,19 @@ def _record_range(ranges, stratum, start, count, path):
     blocks.append((start, end))
 
 
-def _native_targets(x, y, late):
+def _native_targets(x, y, late, schema):
     from .train_de_hoogh import _targets
 
-    return np.column_stack((_targets(x, y, SCHEMA), late)).astype(np.float32)
+    return np.column_stack((_targets(x, y, schema), late)).astype(np.float32)
 
 
-def _collect(directory, seen, ranges, weight_late, max_shards=None):
+def _collect(directory, seen, ranges, weight_late, schema, max_shards=None):
     import torch
 
     count = 0
     pending = [path for path in _batch_paths(directory) if path not in seen]
     for path in pending[:max_shards]:
-        x, y, stratum, start = _read_shard(path)
+        x, y, stratum, start = _read_shard(path, schema)
         _record_range(ranges, stratum, start, len(x), path)
         finite = np.isfinite(y[:, :3]).all(axis=1)
         num_native = len(finite)
@@ -74,9 +86,9 @@ def _collect(directory, seen, ranges, weight_late, max_shards=None):
             # The route only controls sample weights and diagnostic groups.
             # Every response target comes from a native MATLAB label.
             late = ~np.isfinite(evaluate_condensed(x, 10)[:, :3]).all(axis=1)
-        features, basis = signed_features(x, SCHEMA)
+        features, basis = signed_features(x, schema)
         inputs = np.column_stack((features, basis))
-        target = _native_targets(x, y, late)
+        target = _native_targets(x, y, late, schema)
         seen[path] = (torch.from_numpy(inputs).cuda(), torch.from_numpy(target).cuda(), stratum, num_native)
         count += 1
         if count % 8 == 0:
@@ -147,11 +159,11 @@ def _tune(net, sets, late_weight, batch):
     return float(score), metrics
 
 
-def _save(path, net, offset, spread, report):
+def _save(path, net, offset, spread, report, schema):
     path.parent.mkdir(parents=True, exist_ok=True)
     layers = [*net.layers, net.output]
     data = dict(offset=offset.cpu().numpy(), spread=spread.cpu().numpy(), layer_count=len(layers),
-                encoding=ENCODING, schema=json.dumps(SCHEMA), numerics=json.dumps(NUMERICS),
+                encoding=ENCODING, schema=json.dumps(schema), numerics=json.dumps(NUMERICS),
                 training=json.dumps(report, allow_nan=False))
     for i, layer in enumerate(layers):
         data[f"weight{i}"] = layer.weight.detach().cpu().numpy().T
@@ -187,11 +199,15 @@ def _resume(path, net, args):
 
 
 def _wait_for_start(args, corpus, tuning, train_ranges, tune_ranges):
+    schema = None
     while True:
-        _collect(args.data / "train", corpus, train_ranges, args.late_weight > 1, max_shards=3)
-        _collect(args.data / "tune", tuning, tune_ranges, args.late_weight > 1)
-        if _rows(corpus) >= args.batch_size and _rows(tuning):
-            return
+        if schema is None and (_batch_paths(args.data / "train") or _batch_paths(args.data / "tune")):
+            schema = _corpus_schema(args.data)
+        if schema is not None:
+            _collect(args.data / "train", corpus, train_ranges, args.late_weight > 1, schema, max_shards=3)
+            _collect(args.data / "tune", tuning, tune_ranges, args.late_weight > 1, schema)
+            if _rows(corpus) >= args.batch_size and _rows(tuning):
+                return schema
         if not args.expect_train:
             raise ValueError("Expected at least one full train batch and a nonempty native tune split")
         print(f"Waiting for completed MATLAB shards, train={_rows(corpus):,}, tune={_rows(tuning):,}", flush=True)
@@ -219,9 +235,9 @@ def fit(args):
     corpus, tuning = {}, {}
     train_ranges = {name: [] for name in STRATA}
     tune_ranges = {name: [] for name in STRATA}
-    _wait_for_start(args, corpus, tuning, train_ranges, tune_ranges)
-    design = _design(SCHEMA, 4096, args.seed + 11, training=False, numerics=NUMERICS)
-    features, _ = signed_features(design, SCHEMA)
+    schema = _wait_for_start(args, corpus, tuning, train_ranges, tune_ranges)
+    design = _design(schema, 4096, args.seed + 11, training=False, numerics=NUMERICS)
+    features, _ = signed_features(design, schema)
     feature_count = features.shape[1]
     net = FactoredNetwork(feature_count, args.width, args.depth, True, False).cuda()
     offset = torch.from_numpy(features.mean(axis=0)).cuda()
@@ -238,8 +254,8 @@ def fit(args):
     capture = None
     was_complete = False
     while complete_epochs < args.epochs:
-        grown = _collect(args.data / "train", corpus, train_ranges, args.late_weight > 1, max_shards=8)
-        tuned = _collect(args.data / "tune", tuning, tune_ranges, args.late_weight > 1)
+        grown = _collect(args.data / "train", corpus, train_ranges, args.late_weight > 1, schema, max_shards=8)
+        tuned = _collect(args.data / "tune", tuning, tune_ranges, args.late_weight > 1, schema)
         if training is None or grown:
             groups = _device_sets(corpus, offset, spread)
             training = tuple(torch.cat(chunks) for chunks in zip(*groups.values()))
@@ -282,7 +298,7 @@ def fit(args):
             print(json.dumps(report, allow_nan=False), flush=True)
             if score < best:
                 best = score
-                _save(args.artifact, net, offset, spread, report)
+                _save(args.artifact, net, offset, spread, report, schema)
     if not args.artifact.is_file():
         raise RuntimeError("Training produced no finite checkpoint")
     print(f"Selected native Sobol checkpoint {args.artifact}", flush=True)
@@ -356,10 +372,11 @@ def benchmark(args):
     report = dict(split=args.split, quantiles=[0.5, 0.9, 0.99, 1.0], training=training,
                   point_metrics={}, curve_metrics={}, sweep_runtime_ms={})
     if args.data:
+        schema = _corpus_schema(args.data)
         coordinates = {s: [] for s in STRATA}
         ranges = {s: [] for s in STRATA}
         for path in _batch_paths(args.data / args.split):
-            x, y, stratum, start = _read_shard(path)
+            x, y, stratum, start = _read_shard(path, schema)
             _record_range(ranges, stratum, start, len(x), path)
             coordinates[stratum].append((x, y))
         if not any(coordinates.values()):

@@ -11,7 +11,7 @@ import torch
 from torch import nn
 
 from .model import (
-    TreadSimSurrogate, aligning_correction, column_values, de_hoogh_axial, de_hoogh_factors,
+    TreadSimSurrogate, aligning_correction, check_training_schema, column_values, de_hoogh_axial, de_hoogh_factors,
     load_schema, response_scale,
 )
 from .train import _capture_update, _update
@@ -93,11 +93,10 @@ def _extra(path):
 
 def fit(args):
     start = perf_counter()
-    schema = load_schema("de_hoogh")
     data = np.load(args.dataset, allow_pickle=False)
     source = json.loads(data["signature"].item())
-    if source["schema"] != schema:
-        raise ValueError("Expected a de Hoogh dataset with the current schema")
+    schema = source["schema"]
+    check_training_schema(load_schema("de_hoogh"), schema)
     numerics = source["numerics"]
     physical = (schema, numerics, args.axial_anchor)
     train_packs = [_pack(data["train_x"], data["train_y"], *physical)]

@@ -6,8 +6,8 @@ import numpy as np
 
 from .dataset import DEFAULT_NUMERICS
 from .model import (
-    TRAIL_FORCE_FRACTION, aligning_correction, column_values, decode_de_hoogh,
-    de_hoogh_factors, feature_matrix, load_schema, response_scale,
+    TRAIL_FORCE_FRACTION, aligning_correction, check_training_schema,
+    column_values, decode_de_hoogh, de_hoogh_factors, feature_matrix, load_schema, response_scale,
 )
 
 
@@ -25,12 +25,12 @@ class DeHooghSobolSurrogate:
     """Evaluate the direct fit or use it after a bounded reduced belt solve."""
 
     def __init__(self, path):
-        self.schema = load_schema("de_hoogh")
         with np.load(path, allow_pickle=False) as data:
             self.numerics = json.loads(data["numerics"].item())
-            if (data["encoding"].item() != ENCODING or self.numerics != DEFAULT_NUMERICS["de_hoogh"]
-                    or json.loads(data["schema"].item()) != self.schema):
+            if data["encoding"].item() != ENCODING or self.numerics != DEFAULT_NUMERICS["de_hoogh"]:
                 raise ValueError("Incompatible de Hoogh Sobol artifact")
+            self.schema = json.loads(data["schema"].item())
+            check_training_schema(load_schema("de_hoogh"), self.schema)
             self.offset = data["offset"]
             self.spread = data["spread"]
             self.layers = [(data[f"weight{i}"], data[f"bias{i}"])

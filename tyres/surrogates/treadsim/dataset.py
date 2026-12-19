@@ -16,7 +16,7 @@ from scipy.stats import qmc
 
 from .model import (
     HERE, MODELS, REPO, SOURCE_NAMES, default_values, feature_bounds,
-    feature_matrix, load_schema,
+    check_training_schema, feature_matrix, load_schema,
 )
 
 
@@ -323,9 +323,8 @@ def make_dataset(model, work, train_size, val_size, curve_profiles, curve_steps,
 def augment_low_slip(base_dataset, work, source_dir, size, seed, workers):
     with np.load(base_dataset, allow_pickle=False) as base:
         source_info = json.loads(base["signature"].item())
-        schema = load_schema("de_hoogh")
-        if source_info["schema"] != schema:
-            raise ValueError("The small-slip design requires a de Hoogh source dataset")
+        schema = source_info["schema"]
+        check_training_schema(load_schema("de_hoogh"), schema)
         numerics = source_info["numerics"]
         source = (source_dir / SOURCE_NAMES["de_hoogh"]).resolve(strict=True)
         source_info["low_slip_samples"] = size

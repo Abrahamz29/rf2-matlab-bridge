@@ -11,7 +11,8 @@ import torch
 from torch import nn
 
 from .model import (
-    DEFAULT_ARTIFACTS, TreadSimSurrogate, aligning_correction, encode, load_schema, response_scale,
+    DEFAULT_ARTIFACTS, TreadSimSurrogate, aligning_correction, check_training_schema, encode, load_schema,
+    response_scale,
 )
 from .validation import _evaluate, _usable_labels
 
@@ -65,8 +66,7 @@ def fit(dataset, artifacts, width, depth, epochs, batch_size, seed, device_name,
     source = json.loads(data["signature"].item())
     schema = source["schema"]
     model = schema["model"]
-    if schema != load_schema(model):
-        raise ValueError(f"{model}: the labeled data use a different input schema")
+    check_training_schema(load_schema(model), schema)
     tx, ty = data["train_x"], data["train_y"]
     vx, vy = data["validation_x"][::2], data["validation_y"][::2]
     train_scale = response_scale(tx, schema)

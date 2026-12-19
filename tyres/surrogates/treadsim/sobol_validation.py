@@ -191,6 +191,7 @@ def run(args):
     blocks, records = make_design(model, args.point_power, args.profile_power, args.steps, args.seed)
     settings = dict(model=args.model, seed=args.seed, point_power=args.point_power, profile_power=args.profile_power,
                     curve_steps=args.steps, native_count=args.native_count, numerics=model.numerics,
+                    schema_sha256=hashlib.sha256(json.dumps(model.schema, sort_keys=True).encode()).hexdigest(),
                     artifact_sha256=hashlib.sha256(artifact.read_bytes()).hexdigest(),
                     source_sha256=hashlib.sha256(source.read_bytes()).hexdigest())
     key = hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:14]

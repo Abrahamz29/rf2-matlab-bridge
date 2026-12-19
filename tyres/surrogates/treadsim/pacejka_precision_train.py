@@ -11,13 +11,12 @@ import numpy as np
 from .pacejka_precision import accelerated_state, state_encoding
 
 
-def _flexible_design(size, seed):
+def _flexible_design(size, seed, schema):
     from scipy.stats import qmc
 
     from .dataset import DEFAULT_NUMERICS, _design
-    from .model import default_values, load_schema
+    from .model import default_values
 
-    schema = load_schema("pacejka")
     numerics = DEFAULT_NUMERICS["pacejka"]
     x = _design(schema, size, seed, training=False, numerics=numerics)
     defaults = np.array(list({**default_values(schema), **numerics}.values()))
@@ -41,20 +40,24 @@ def _flexible_design(size, seed):
 
 def make_states(base_dataset, output, extra_size, tuning_size, training_seed, tuning_seed):
     """Use only the original training partition and two independent Sobol designs."""
+    from .model import check_training_schema, legacy_training_schema, load_schema
     from .pacejka_precision_brush import brush_inputs, state_labels
 
     if extra_size < 1 or tuning_size < 1 or training_seed == tuning_seed:
         raise ValueError("Training and tuning designs need positive sizes and distinct seeds")
     with np.load(base_dataset, allow_pickle=False) as data:
         original_training = data["train_x"]
+        schema = (json.loads(data["signature"].item())["schema"] if "signature" in data
+                  else legacy_training_schema("pacejka"))
+    check_training_schema(load_schema("pacejka"), schema)
     if original_training.ndim != 2 or original_training.shape[1] != 29:
         raise ValueError("The base dataset must contain a Pacejka training design with 29 columns")
     original_training = original_training[original_training[:, 6] == 0]
-    train = np.vstack((original_training, _flexible_design(extra_size, training_seed)))
-    tuning = _flexible_design(tuning_size, tuning_seed)
+    train = np.vstack((original_training, _flexible_design(extra_size, training_seed, schema)))
+    tuning = _flexible_design(tuning_size, tuning_seed, schema)
     train_inputs = brush_inputs(train)
     tuning_inputs = brush_inputs(tuning)
-    metadata = dict(base_samples=len(original_training), extra_samples=extra_size,
+    metadata = dict(schema=schema, base_samples=len(original_training), extra_samples=extra_size,
                     tuning_samples=tuning_size, training_seed=training_seed, tuning_seed=tuning_seed)
     print(f"Labeling {len(train):,} training and {len(tuning):,} tuning points", flush=True)
     np.savez(output, train_u=train_inputs, train_s=state_labels(train_inputs),
@@ -74,6 +77,8 @@ def _targets(inputs, states, elements):
 def _save_fit(path, linear_layers, offset, spread, epoch, loss, config):
     result = dict(offset=offset, spread=spread, epoch=epoch, validation_loss=loss,
                   layer_count=len(linear_layers), training=json.dumps(config))
+    if "schema" in config:
+        result["schema"] = json.dumps(config["schema"])
     for i, part in enumerate(linear_layers):
         result[f"weight{i}"] = part.weight.detach().cpu().numpy().T
         result[f"bias{i}"] = part.bias.detach().cpu().numpy()

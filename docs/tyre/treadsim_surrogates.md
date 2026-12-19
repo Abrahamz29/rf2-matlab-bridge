@@ -381,3 +381,38 @@ reference Fy by 1.36 N at its 60th step. Package the release with
 `pack_precision de_hoogh <native-network.npz> <artifacts> --native-sobol --contact-budget 60`.
 The tested package and the comparison of the two physics controls are under
 `output/treadsim-surrogates/native-sobol-candidates/de_hoogh`.
+
+## Extended width, load and pressure
+
+The public input bounds now cover these combinations at the selected
+discretizations. Width means twice the model's contact half-width `b`.
+
+| Input | Pacejka | De Hoogh |
+|---|---:|---:|
+| Full contact width `2*b` | 110–400 mm | 135–400 mm |
+| Normal load `Fz` | 1,000–15,000 N | 800–15,000 N |
+| Gauge pressure `Pinfl` | No source input | 130,000–400,000 Pa |
+
+Existing weights keep their embedded fitted domain for feature encoding and
+evaluation. Outside it, the public API evaluates the Pacejka reference
+contact model or the full de Hoogh belt through its original stopping rule.
+The full belt avoids additional sensitivity from condensation in oscillating
+high-load cases. Trail uses the same side-force
+guard throughout. The expanded domain remains a model input range. A load
+rating still depends on the individual tyre and its use.
+
+For new native Sobol runs, the small-slip stratum gives slightly more weight
+to low loads for narrow contacts and high loads for wide contacts. The main
+Sobol stratum retains the full box. Use a new run ID such as `v2` so that
+the original MATLAB labels and their narrower fitted domain are preserved.
+
+A separate binary MATLAB qualification evaluated 5,672 Pacejka points
+and 6,704 de Hoogh points, including the updated endpoints and combined
+high-load cases. Both original functions returned finite forces and moments
+on every sampled row. The Pacejka reference reproduced the sampled MATLAB
+values to rounding. On the 48 de Hoogh curves, the full-belt reference had
+peak-normalized P90 Fx/Fy/Mz errors of 0.00121% / 0.00201% / 0.00332%.
+It reduced the worst sampled Fy discrepancy from 69.94 N with the condensed
+belt to 21.69 N. One Fy curve reached 0.117% of its reference peak. The
+full-belt and condensed comparisons are saved under
+`output/treadsim-surrogates/extended-range-native-study`.

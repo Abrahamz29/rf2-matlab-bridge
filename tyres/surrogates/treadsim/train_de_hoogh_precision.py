@@ -11,7 +11,7 @@ import torch
 from torch import nn
 
 from .model import (
-    TreadSimSurrogate, column_values, de_hoogh_axial, de_hoogh_factors,
+    TreadSimSurrogate, check_training_schema, column_values, de_hoogh_axial, de_hoogh_factors,
     load_schema, response_geometry, response_scale,
 )
 from .train import _capture_update
@@ -100,12 +100,11 @@ def _curve_score(net, x, y, steps, valid):
 
 def fit(args):
     start = perf_counter()
-    schema = load_schema("de_hoogh")
     with np.load(args.regular, allow_pickle=False) as regular:
         signature = json.loads(regular["signature"].item())
         numerics = signature["numerics"]
-        if signature["schema"] != schema:
-            raise ValueError("The scatter dataset uses a different schema")
+        schema = signature["schema"]
+        check_training_schema(load_schema("de_hoogh"), schema)
         rng = np.random.default_rng(args.seed + 11)
         count = min(args.regular_points, len(regular["train_x"]))
         take = rng.choice(len(regular["train_x"]), count, replace=False)
