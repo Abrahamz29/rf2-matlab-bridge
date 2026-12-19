@@ -164,49 +164,68 @@ def run_febio(case, args, exe, env, input_args):
     return text
 
 
-def prepare_checkpoint(config, args, friction_table, speed, case, exe, env):
+def prepare_checkpoint(config, args, friction_table, speed, case, exe, env, *, footprint=False):
+    road_x, road_y = (0.0, 0.0) if footprint else (args.road_x, args.road_y)
     deck, _ = build_rolling_deck(
-        config, args.mesh_profile, speed, args.road_x, args.road_y, args.mu, args.tangential_penalty,
+        config, args.mesh_profile, speed, road_x, road_y, args.mu, args.tangential_penalty,
         friction_table, args.camber_deg, mesh_override=mesh_overrides(args),
         contact_angular_subdivisions=getattr(args, "contact_angular_subdivisions", 1),
+        separate_velocity_curves=footprint,
     )
     steps = deck.find("Step")
     steps.remove(steps[-1])
-    steps.remove(steps[-1])
+    if not footprint:
+        steps.remove(steps[-1])
     case.mkdir()
     ET.ElementTree(deck).write(case / "model.feb", encoding="utf-8", xml_declaration=True)
-    print("FEBio checkpoint after inflation", flush=True)
+    phase = "footprint" if footprint else "inflation"
+    print(f"FEBio checkpoint after {phase}", flush=True)
     run_febio(case, args, exe, env, ["-i", "model.feb", "-dump=2", "state.dmp", "-o", "model.log"])
     checkpoint = case / "state.dmp"
     if not checkpoint.is_file() or checkpoint.stat().st_size == 0:
-        raise RuntimeError(f"Missing inflation checkpoint in {case}")
+        raise RuntimeError(f"Missing {phase} checkpoint in {case}")
+    return case
 
 
-def run_case(config, args, friction_table, speed, case, exe, env, checkpoint):
+def write_restart(case, deck, checkpoint, *, footprint=False):
+    # FEBio appends its logs and plot data to files in the case directory.
+    # Each worker gets its own files, including its own writable dump archive.
+    output_files = [record.get("file") for record in deck.findall("Output/logfile/*")]
+    for name in ("state.dmp", "model.log", "model.xplt", *output_files):
+        shutil.copyfile(checkpoint / name, case / name)
+    restart = ET.Element("febio_restart", version="4.0")
+    ET.SubElement(restart, "Archive").text = "state.dmp"
+    if footprint:
+        # FEBio restores the scalar multiplier from the archive and replaces
+        # controllers by ID. Leave the angular speed and friction ramp intact.
+        data = ET.SubElement(restart, "LoadData")
+        for axis in ("road_x", "road_y"):
+            ident = deck.find(f"Contact/contact/{axis}").get("lc")
+            data.append(deck.find(f"LoadData/load_controller[@id='{ident}']"))
+    appended = ET.SubElement(restart, "Step")
+    count = 1 if footprint else 2
+    appended.extend(list(deck.find("Step"))[-count:])
+    # FEBio 4.13 can crash when appending plot data for restored rigid-body
+    # output and custom contact. Restarted steps still write their node logs.
+    for control in appended.findall("step/Control"):
+        ET.SubElement(control, "plot_level").text = "PLOT_NEVER"
+    ET.indent(restart)
+    ET.ElementTree(restart).write(case / "restart.feb", encoding="utf-8", xml_declaration=True)
+
+
+def run_case(config, args, friction_table, speed, case, exe, env, checkpoint, *, footprint=False):
     deck, manifest = build_rolling_deck(
         config, args.mesh_profile, speed, args.road_x, args.road_y, args.mu, args.tangential_penalty,
         friction_table, args.camber_deg, mesh_override=mesh_overrides(args),
         contact_angular_subdivisions=getattr(args, "contact_angular_subdivisions", 1),
+        separate_velocity_curves=footprint,
     )
     case.mkdir()
     ET.ElementTree(deck).write(case / "model.feb", encoding="utf-8", xml_declaration=True)
     (case / "mesh.json").write_text(json.dumps(manifest, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     input_args = ["-i", "model.feb"]
     if checkpoint is not None:
-        # FEBio appends its logs and plot data to files in the case directory.
-        output_files = [record.get("file") for record in deck.findall("Output/logfile/*")]
-        for name in ("state.dmp", "model.log", "model.xplt", *output_files):
-            shutil.copyfile(checkpoint / name, case / name)
-        restart = ET.Element("febio_restart", version="4.0")
-        ET.SubElement(restart, "Archive").text = "state.dmp"
-        appended = ET.SubElement(restart, "Step")
-        appended.extend(list(deck.find("Step"))[-2:])
-        # FEBio 4.13 can crash when appending plot data for restored rigid-body
-        # output and custom contact. Restarted steps still write their node logs.
-        for control in appended.findall("step/Control"):
-            ET.SubElement(control, "plot_level").text = "PLOT_NEVER"
-        ET.indent(restart)
-        ET.ElementTree(restart).write(case / "restart.feb", encoding="utf-8", xml_declaration=True)
+        write_restart(case, deck, checkpoint, footprint=footprint)
         input_args = ["-r", "restart.feb", "-o", "model.log"]
     checkpoint_stride = getattr(args, "checkpoint_stride", None)
     if checkpoint_stride is not None:

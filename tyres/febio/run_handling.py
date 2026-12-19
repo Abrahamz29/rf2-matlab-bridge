@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 from build_platform import build_cache_value
 from build_rolling import MESH_PROFILES, add_friction_arguments, add_mesh_arguments, load_friction_table, mesh_overrides
-from run_rolling import add_solver_arguments, run_case
+from run_rolling import add_solver_arguments, prepare_checkpoint, run_case
 
 
 OVERRIDES = ("gauge_pressure_pa", "temperature_k", "plate_travel_m")
@@ -65,6 +65,17 @@ def read_scenario(path, reference_radius_m=None):
     return points, sha256(content).hexdigest()
 
 
+def footprint_groups(tyre, points):
+    """Find reusable states within one batch with a fixed tyre, mesh and friction law."""
+    groups = {}
+    for point in points:
+        operating = tyre["operating_point"]
+        conditions = tuple(point.get(key, operating[key]) for key in OVERRIDES)
+        key = (*conditions, point.get("camber_deg", 0.0))
+        groups.setdefault(key, []).append(point)
+    return [group for group in groups.values() if len(group) > 1]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--toolchain", type=Path, required=True)
@@ -75,6 +86,8 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--mesh-profile", choices=MESH_PROFILES, default="tiny")
     parser.add_argument("--jobs", type=int, default=1)
+    parser.add_argument("--reuse-footprint", action="store_true",
+                        help="Share loaded states across matching points. Restarted steps write logs without XPLT.")
     parser.add_argument("--tangential-penalty", type=float, default=2e8)
     add_mesh_arguments(parser)
     add_friction_arguments(parser)
@@ -98,7 +111,7 @@ def main():
     options.out.mkdir(parents=True)
     mesh_override = mesh_overrides(options)
 
-    def calculate(point):
+    def case_inputs(point):
         inputs = operating_conditions(point)
         args = SimpleNamespace(
             mesh_profile=options.mesh_profile, mu=options.mu, tangential_penalty=options.tangential_penalty,
@@ -110,8 +123,16 @@ def main():
         op = dict(tyre["operating_point"])
         op.update({key: point[key] for key in OVERRIDES if key in point})
         config = dict(tyre, operating_point=op)
+        return inputs, args, config
+
+    def calculate(point, checkpoint):
+        inputs, args, config = case_inputs(point)
+        op = config["operating_point"]
         path = options.out / point["name"]
-        result = run_case(config, args, table, inputs["angular_speed_rad_s"], path, exe, env, None)
+        result = run_case(config, args, table, inputs["angular_speed_rad_s"], path, exe, env, checkpoint,
+                          footprint=checkpoint is not None)
+        if checkpoint is not None:
+            result["footprint_checkpoint"] = checkpoint.relative_to(options.out).as_posix()
         if not all(key in result["road_frame"] for key in OUTPUT_COMPONENTS):
             raise RuntimeError("The selected plugin does not supply all three road-frame moments")
         if result["road_frame"]["Fz"] <= 0 or result["area0"] <= 0:
@@ -128,8 +149,26 @@ def main():
 
     completed = []
     failures = {}
+    checkpoints = {}
+    checkpoint_errors = {}
+    groups = footprint_groups(tyre, points) if options.reuse_footprint else []
     with ThreadPoolExecutor(max_workers=options.jobs) as executor:
-        futures = [(point["name"], executor.submit(calculate, point)) for point in points]
+        if groups:
+            folder = options.out / "_footprints"
+            folder.mkdir()
+            pending = []
+            for index, group in enumerate(groups, 1):
+                inputs, args, config = case_inputs(group[0])
+                future = executor.submit(prepare_checkpoint, config, args, table, inputs["angular_speed_rad_s"],
+                                         folder / f"group-{index:03d}", exe, env, footprint=True)
+                pending.append((group, future))
+            for group, future in pending:
+                try:
+                    checkpoint = future.result()
+                    checkpoints.update({point["name"]: checkpoint for point in group})
+                except (OSError, RuntimeError, ValueError) as error:
+                    checkpoint_errors.update({point["name"]: str(error) for point in group})
+        futures = [(point["name"], executor.submit(calculate, point, checkpoints.get(point["name"]))) for point in points]
         for name, future in futures:
             try:
                 completed.append(future.result())
@@ -147,6 +186,11 @@ def main():
         "mesh_overrides": mesh_override, "curves": {point["name"]: point.get("curve", "handling") for point in points},
         "reference_radius_m": options.reference_radius_m,
     }
+    if options.reuse_footprint:
+        report["footprint_checkpoints"] = {
+            name: path.relative_to(options.out).as_posix() for name, path in checkpoints.items()
+        }
+        report["footprint_checkpoint_errors"] = checkpoint_errors
     encoded = json.dumps(report, indent=2, allow_nan=False)
     (options.out / "report.json").write_text(encoded + "\n", encoding="utf-8")
     print(encoded)

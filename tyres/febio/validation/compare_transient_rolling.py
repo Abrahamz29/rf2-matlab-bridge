@@ -77,7 +77,9 @@ def differences(candidate, reference, force_limit, moment_limit):
     return result
 
 
-def verify(case_directory, ale_directory=None):
+def verify(case_directory, ale_directory=None, vertical_load=None):
+    if vertical_load is not None and (ale_directory is None or not math.isfinite(vertical_load) or vertical_load <= 0):
+        raise ValueError("A matched normal load requires an ALE case and a positive finite target")
     manifest = json.loads((case_directory / "mesh.json").read_text())
     setup = manifest["transient"]
     console = (case_directory / "console.txt").read_bytes()
@@ -142,17 +144,39 @@ def verify(case_directory, ale_directory=None):
     }
     if ale_directory is not None:
         ale_mesh, ale = load_case(ale_directory)
-        if (ale_mesh["name"] != manifest["name"] or ale_mesh["operating_point"] != manifest["operating_point"]
+        ale_operating = dict(ale_mesh["operating_point"])
+        native_operating = dict(manifest["operating_point"])
+        if vertical_load is not None:
+            ale_operating.pop("plate_travel_m")
+            native_operating.pop("plate_travel_m")
+        if (ale_mesh["name"] != manifest["name"] or ale_operating != native_operating
                 or ale_mesh["camber_deg"] != manifest.get("camber_deg", 0)
                 or ale_mesh["rolling_contact"]["model"] != "coulomb"
                 or ale_mesh["rolling_contact"]["mu"] != setup["mu"]
                 or math.dist(ale_mesh["rolling_contact"]["road_velocity_m_s"], commanded[:2]) > 1e-6
                 or abs(ale_mesh["angular_speed_rad_s"] - setup["angular_speed_rad_s"]) > 1e-6):
             raise ValueError("The native and ALE configurations have different operating inputs")
+        if vertical_load is not None:
+            native_normal = sine*second[0] + cosine*second[2]
+            ale_normal = sine*ale["Fx"] + cosine*ale["Fz"]
+            if max(abs(native_normal - vertical_load), abs(ale_normal - vertical_load)) > 0.005 * vertical_load:
+                raise ValueError("The native and ALE cases must reach the target normal load within 0.5 percent")
+            report["normal_load_n"] = {"target": vertical_load, "native": native_normal, "ale": ale_normal}
         errors = differences([ale[name] for name in FIELDS], second, 3, 5)
         report["ale_vs_native"] = errors
+        matching_penalty = True
+        if setup["mu"] > 0:
+            # Stock sliding-elastic uses the normal penalty for stick as well.
+            native_penalty = manifest["operating_point"].get("normal_penalty_pa_per_m", 2e9)
+            ale_penalty = ale_mesh["rolling_contact"]["tangential_penalty_pa_per_m"]
+            matching_penalty = native_penalty == ale_penalty
+            report["tangential_penalty_pa_per_m"] = {"native": native_penalty, "ale": ale_penalty,
+                                                      "matches": matching_penalty}
         if report["status"] == "settled":
-            report["status"] = "passed" if all(row["passes"] for row in errors.values()) else "needs_agreement"
+            if matching_penalty:
+                report["status"] = "passed" if all(row["passes"] for row in errors.values()) else "needs_agreement"
+            else:
+                report["status"] = "needs_matching_contact_inputs"
     return report
 
 
@@ -178,7 +202,8 @@ def native_refinement(fine_dir, coarse_dir, fine_report, kind):
                            any(len(fine[MESH_AXES[axis]]) <= len(coarse[MESH_AXES[axis]]) for axis in changed)):
         raise ValueError("Mesh refinement requires a refined mesh with the same time step limit")
     coarse_report = verify(coarse_dir)
-    if (fine_report["status"] not in ("settled", "passed", "needs_agreement") or coarse_report["status"] != "settled"):
+    settled_statuses = ("settled", "passed", "needs_agreement", "needs_matching_contact_inputs")
+    if fine_report["status"] not in settled_statuses or coarse_report["status"] != "settled":
         return {"status": "needs_settling", "fine_status": fine_report["status"], "coarse_status": coarse_report["status"]}
     fine_actual = fine_report["maximum_logged_step_s"]
     coarse_actual = coarse_report["maximum_logged_step_s"]
@@ -198,10 +223,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case_directory", type=Path)
     parser.add_argument("--ale", type=Path)
+    parser.add_argument("--vertical-load", type=float, help="Match measured normal loads near this target in N")
     parser.add_argument("--time-coarse", type=Path, help="Same native mesh with a larger time step limit")
     parser.add_argument("--mesh-coarse", type=Path, help="Coarser native mesh with the same time step limit")
     args = parser.parse_args()
-    report = verify(args.case_directory, args.ale)
+    report = verify(args.case_directory, args.ale, args.vertical_load)
     for kind, other in (("time", args.time_coarse), ("mesh", args.mesh_coarse)):
         if other is not None:
             report[f"{kind}_refinement"] = native_refinement(args.case_directory, other, report, kind)

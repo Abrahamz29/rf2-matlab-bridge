@@ -8,7 +8,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from build_spin import build_spin_deck
-from build_static import MESH_PROFILES, element, prescribed_zero, value_in_range
+from build_static import MESH_PROFILES, add_curve, element, prescribed_zero, value_in_range
 
 
 TABLE_AXES = {"pressure_pa": 0.0, "speed_m_s": 0.0, "temperature_k": 0.0}
@@ -82,8 +82,19 @@ def tilt_road(root, manifest, config, camber_deg):
     )
 
 
+def add_velocity_curves(root, road_x, road_y, footprint_time, spin_time):
+    """Keep archived parameter scales at unity so both speeds can change on restart."""
+    data = root.find("LoadData")
+    contact = root.find("Contact/contact")
+    first = max(int(curve.get("id")) for curve in data) + 1
+    for ident, (axis, speed) in enumerate((("road_x", road_x), ("road_y", road_y)), first):
+        add_curve(data, ident, [(0, 0), (footprint_time, 0), (spin_time, speed)])
+        element(contact, axis, 1, lc=ident)
+
+
 def build_rolling_deck(config, mesh_profile, angular_speed, road_x, road_y, mu, shear_stiffness,
-                       friction_table=None, camber_deg=0, *, mesh_override=None, contact_angular_subdivisions=1):
+                       friction_table=None, camber_deg=0, *, mesh_override=None, contact_angular_subdivisions=1,
+                       separate_velocity_curves=False):
     if not math.isfinite(angular_speed) or angular_speed == 0:
         raise ValueError("The rolling contact requires a nonzero finite angular speed")
     if not all(map(math.isfinite, (road_x, road_y))):
@@ -115,8 +126,11 @@ def build_rolling_deck(config, mesh_profile, angular_speed, road_x, road_y, mu, 
         for key in (*TABLE_AXES, "coefficients"):
             element(contact, "friction_" + key, friction_table[key])
         friction = {"model": "tabulated_coulomb", "table": friction_table}
-    element(contact, "road_x", road_x, lc=ramp)
-    element(contact, "road_y", road_y, lc=ramp)
+    if separate_velocity_curves:
+        add_velocity_curves(root, road_x, road_y, manifest["footprint_time"], manifest["spin_time"])
+    else:
+        element(contact, "road_x", road_x, lc=ramp)
+        element(contact, "road_y", road_y, lc=ramp)
     # Prescribed zero displacements expose FEBio's reactions in all directions.
     for boundary in (*root.findall("Boundary"), *root.findall("Step/step/Boundary")):
         for condition in boundary.findall("bc"):
