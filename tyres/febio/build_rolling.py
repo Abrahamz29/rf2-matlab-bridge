@@ -40,8 +40,46 @@ def add_friction_arguments(parser):
     law.add_argument("--friction-table", type=Path, help="Friction coefficient table in JSON")
 
 
+def add_mesh_arguments(parser):
+    parser.add_argument("--sectors", type=int, help="Override the circumferential sector count")
+    parser.add_argument("--near-sectors", type=int, help="Override the sector count in the refined region")
+    parser.add_argument("--profile-intervals", type=int, help="Override the minimum profile interval count")
+
+
+def mesh_overrides(arguments):
+    return {
+        key: value for key in ("sectors", "near_sectors", "profile_intervals")
+        if (value := getattr(arguments, key, None)) is not None
+    }
+
+
+def tilt_road(root, manifest, config, camber_deg):
+    if not math.isfinite(camber_deg) or abs(camber_deg) >= 90:
+        raise ValueError("Flat-road camber must be finite and strictly between -90 and 90 degrees")
+    gamma = math.radians(camber_deg)
+    sine, cosine = math.sin(gamma), math.cos(gamma)
+    reference_z = manifest["road_initial_z_m"]
+    travel = config["operating_point"]["plate_travel_m"]
+    if camber_deg != 0:
+        gap = config["operating_point"]["plate_gap_m"]
+        lowest = min(sine * x + cosine * z for x, _, z in manifest["nodes"])
+        top = (lowest - gap) / cosine
+        for node in root.findall('Mesh/Nodes[@name="RoadNodes"]/node'):
+            x, y, z = map(float, node.text.split(","))
+            thickness = z - reference_z
+            node.text = f"{cosine*x + sine*thickness},{y},{top - sine*x + cosine*thickness}"
+        for value in root.findall('Step/step/Rigid/rigid_bc[@type="rigid_displacement"]/value'):
+            value.text = str(float(value.text) / cosine)
+        manifest.update(road_initial_z_m=top, road_final_z_m=top + travel / cosine)
+    manifest.update(
+        camber_deg=camber_deg, road_normal=[sine, 0.0, cosine],
+        road_initial_normal_offset_m=cosine * manifest["road_initial_z_m"],
+        road_final_normal_offset_m=cosine * manifest["road_final_z_m"],
+    )
+
+
 def build_rolling_deck(config, mesh_profile, angular_speed, road_x, road_y, mu, shear_stiffness,
-                       friction_table=None):
+                       friction_table=None, camber_deg=0, *, mesh_override=None):
     if not math.isfinite(angular_speed) or angular_speed == 0:
         raise ValueError("The rolling contact requires a nonzero finite angular speed")
     if not all(map(math.isfinite, (road_x, road_y))):
@@ -49,7 +87,10 @@ def build_rolling_deck(config, mesh_profile, angular_speed, road_x, road_y, mu, 
     mu = 0.9 if mu is None else mu
     value_in_range(mu, "Coulomb coefficient", 0, inclusive=True)
     value_in_range(shear_stiffness, "tangential penalty stiffness", 0)
-    root, manifest = build_spin_deck(config, mesh_profile, angular_speed, footprint=True)
+    root, manifest = build_spin_deck(
+        config, mesh_profile, angular_speed, footprint=True, mesh_override=mesh_override,
+    )
+    tilt_road(root, manifest, config, camber_deg)
     contact = root.find("Contact/contact")
     contact.set("type", "tyre-ale-plane")
     for parameter in list(contact):
@@ -99,6 +140,8 @@ def main():
     parser.add_argument("--angular-speed", type=float, required=True, help="Signed speed, rad/s about +X")
     parser.add_argument("--road-x", type=float, default=0.0, help="Axial road velocity in m/s")
     parser.add_argument("--road-y", type=float, required=True, help="Longitudinal road velocity in m/s")
+    parser.add_argument("--camber-deg", type=float, default=0.0, help="Road-plane tilt about the axle-frame Y axis")
+    add_mesh_arguments(parser)
     add_friction_arguments(parser)
     parser.add_argument("--tangential-penalty", type=float, default=5e8, help="Tangential penalty in Pa/m")
     args = parser.parse_args()
@@ -106,7 +149,7 @@ def main():
     table = load_friction_table(args.friction_table) if args.friction_table else None
     deck, manifest = build_rolling_deck(
         json.loads(content), args.mesh_profile, args.angular_speed, args.road_x, args.road_y,
-        args.mu, args.tangential_penalty, table,
+        args.mu, args.tangential_penalty, table, args.camber_deg, mesh_override=mesh_overrides(args),
     )
     manifest["model_input_sha256"] = sha256(content).hexdigest()
     args.out.mkdir(parents=True, exist_ok=True)

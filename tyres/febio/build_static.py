@@ -174,7 +174,7 @@ def collect_prestrain(layers, equilibrate):
     return curves
 
 
-def build_deck(config, mesh_profile):
+def build_deck(config, mesh_profile, *, mesh_override=None):
     if config["schema_version"] != 1:
         raise ValueError("only tyre schema version 1 is supported")
     reference = config["reference_geometry"]
@@ -194,6 +194,8 @@ def build_deck(config, mesh_profile):
         "sectors": sectors, "near_sectors": near_sectors, "profile_intervals": profile_intervals,
         "near_half_angle_rad": op.get("near_half_angle_rad", 0.42),
     }
+    if mesh_override is not None:
+        mesh_config["mesh"].update(mesh_override)
     mesh = build_mesh(mesh_config)
 
     root = ET.Element("febio_spec", version="4.0")
@@ -312,7 +314,8 @@ def build_deck(config, mesh_profile):
     manifest = asdict(mesh)
     manifest.update(
         name=config["name"], schema_version=1, reference_geometry=config["reference_geometry"],
-        mesh_profile=mesh_profile, operating_point=op, material_regions=regions, road_initial_z_m=road_z,
+        mesh_profile=mesh_profile, mesh_settings=mesh_config["mesh"],
+        operating_point=op, material_regions=regions, road_initial_z_m=road_z,
         road_final_z_m=road_z + travel, inflation_time=inflation_time, footprint_time=footprint_time,
     )
     if equilibrate:

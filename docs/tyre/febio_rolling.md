@@ -127,6 +127,37 @@ Die aktuelle DLL bestand acht analytische Kontakttests und zehn Prüfungen des K
 
 M4 bestand die numerische Abnahme am 19.12.2026 im synthetischen Prüfaufbau. Nach Eingrenzung über das Vorzeichen des Achsmoments ergab der abschließend geprüfte Betriebspunkt bei 6,10 m/s und 19,04243 rad/s ein Restmoment von 0,04588 N m. Der über die Plattenhöhe eingestellte Lastpunkt erreichte 4.259,997 N bei 4.260 N Soll. Der Wiederanlauf nach Inflation lieferte identische protokollierte Ergebnisse wie der durchgehende Lauf. Diese Ergebnisse gelten für das grobe Funktionsnetz. Die Netzkonvergenz von Kennlinien und die physikalische Prüfung gegen Messdaten bleiben eigene Freigaben. [Freilauf](../../tyres/output/febio-m4-free-roll-balance-01/report.json) · [Lastpunkt](../../tyres/output/febio-m4-load-control-balance-01/report.json) · [Wiederanlauf](../../tyres/output/febio-m4-reuse-verified-01/report.json)
 
+## M5 für Kraft- und Momentenkennlinien
+
+`run_handling.py` führt eine Liste stationärer Betriebspunkte aus und schreibt die sechs Kraft- und Momentenkomponenten in `handling.csv`. Das Exportkoordinatensystem liegt in der Straßenebene. X zeigt vorwärts, Y nach links und Z entlang der Straßennormalen. Alle Momente beziehen sich auf die Radmitte. Das zusätzliche `axle_torque_nm` ist weiterhin das Moment um die tatsächliche Radachse und dient der Freilaufsuche.
+
+Der Schräglaufwinkel ergibt sich aus den tangentialen Straßenkomponenten über `α = atan2(road_x, road_y)`. Der Längsschlupf verwendet den zum Betriebspunkt angegebenen effektiven Rollradius und die Vorwärtskomponente. Damit gilt `κ = ω R_eff / road_y − 1`. Aus den Freiläufen im groben Netz stammen die Referenzradien 320,34 mm und 303,24 mm. Eine Änderung der Radlast, des Sturzes oder der Netzauflösung kann eine erneute Freilaufsuche erfordern. [Kompakter Referenzreifen](../../tyres/output/febio-m5-compact-free-01/report.json)
+
+```powershell
+python -B tyres/febio/run_handling.py --toolchain tyres/output/febio-sport225-20261217/toolchain --plugin tyres/output/febio-m5-plugin-build/tyre_m0.dll --model tyres/scenarios/febio/synthetic_radial.json --scenario tyres/scenarios/febio/synthetic_handling.json --mesh-profile tiny --jobs 3 --out tyres/output/febio-handling-synthetic-check
+python -B tyres/febio/validation/check_handling_batch.py tyres/output/febio-handling-synthetic-check
+```
+
+Sturz wird durch eine ebene Straße mit entsprechend gedrehter Normalen im Nabenrahmen erzeugt. Die Plattenzustellung und die Radlast werden auf diese Normale bezogen.
+
+Neun analytische Kontaktfälle bei bis zu ±3° Sturz und die 18 bisherigen Kontaktfälle bestanden mit derselben M5-DLL. Gegenüber der analytisch vorgeschriebenen Verteilung betrug der größte absolute Fehler einer Knotenreaktion 1,12·10⁻¹⁰ N. Das ist eine Verifikation der Kontakt- und Momentenberechnung bei vorgegebener Geometrie. [Prüfung der geneigten Ebene](../../tyres/output/febio-m5-camber-02/report.json)
+
+Je acht Funktionsfälle mit den beiden synthetischen Konstruktionen liefen durch. Die Längskraft, Seitenkraft, Kraftbilanz und Momentenbilanz bestanden die Richtungsprüfungen im groben Netz. Der kompakte Reifen erreichte beim separat gerechneten Freilauf 20,11616 rad/s bei 6,10 m/s und 0,0734 N m Restmoment. [Erste Reifenserie](../../tyres/output/febio-m5-radial-01/verified-report.json) · [Kompakter Referenzlauf](../../tyres/output/febio-m5-compact-free-01/report.json) · [Kompakte Reifenserie](../../tyres/output/febio-m5-compact-verified-01/verified-report.json)
+
+### Zeitabhängige Referenzrechnung
+
+`build_transient.py` schreibt für denselben Querschnitt einen FEBio-Lauf mit gleichmäßigem Umfangsnetz, elastischem Gleitkontakt, bewegtem Band und kinematisch vorgegebener Nabendrehung. Die Verschiebungen von Band und Felge verwenden eine analytische Anfahrkurve. Die native Referenz verwendet die eigenen Mechanik- und Kontaktklassen von FEBio. Die Kraft auf den Reifen und ihr Moment am Nabenursprung werden aus den Bandreaktionen berechnet.
+
+```powershell
+python -B tyres/febio/build_transient.py --model tyres/scenarios/febio/synthetic_radial.json --out tyres/output/febio-native-reference --mesh-profile tiny --sectors 12 --profile-intervals 2 --angular-speed 20 --road-y 6.10 --mu 0.9 --ramp-s 0.08 --hold-s 0.70 --dt-s 0.0025 --rhoi -2
+```
+
+Nach der nativen Rechnung wertet `compare_transient_rolling.py` die mittleren Kräfte und Momente über zwei vollständige Umläufe in der Phase mit konstanter Geschwindigkeit aus. Der native Kurzlauf vom 19.12.2026 konvergierte in 28 Inkrementen. Er lieferte 0,01 s bei konstanter Geschwindigkeit und blieb damit unter der Mindestdauer von 0,628 s für dieses Auswertefenster. Das KIT-Messarchiv ist als zusätzliche Referenz für Kennlinienformen dokumentiert. Die Angaben zum gemessenen Reifen und zu einzelnen Betriebsgrößen reichen derzeit für keinen baugleichen Versuch. [Prüfung des nativen Kurzversuchs](../../tyres/output/febio-m5-transient-01/reference-verification.json) · [Details zum Messarchiv](../../references/febio_rolling_implementation_sources.md#sichtung-des-kit-messarchivs)
+
+### Stand der M5-Abnahme
+
+Im kombinierten Funktionsfall bei 6,10 m/s, −1 % Längsschlupf und +1° Schräglauf änderte die Verfeinerung von 12 auf 24 Umfangssektoren und auf mehr Profilstationen `Fx` um 12,82 %, `Fy` um 5,40 % und `Mz` um 13,22 %, bezogen auf das feinere Netz. Die Entwicklungsziele betragen 3 % für Kräfte und 5 % für Momente. M5 bleibt für die Netzkonvergenz und die eingeschwungene native Referenz offen. M6 setzt diesen Nachweis voraus. [Erste Netzstudie](../../tyres/output/febio-m5-combined-smoke-01/mesh-comparison.json)
+
 ## M1 ausführen
 
 ```powershell

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "points": [
+    {"name": "straight", "speed_m_s": 6.10, "reference_rolling_radius_m": 0.3203372678802023},
+    {"name": "traction", "speed_m_s": 6.10, "reference_rolling_radius_m": 0.3203372678802023, "slip_ratio": 0.01},
+    {"name": "braking", "speed_m_s": 6.10, "reference_rolling_radius_m": 0.3203372678802023, "slip_ratio": -0.01},
+    {"name": "left", "speed_m_s": 6.10, "reference_rolling_radius_m": 0.3203372678802023, "slip_angle_deg": 1.0},
+    {"name": "right", "speed_m_s": 6.10, "reference_rolling_radius_m": 0.3203372678802023, "slip_angle_deg": -1.0},
+    {"name": "combined", "speed_m_s": 6.10, "reference_rolling_radius_m": 0.3203372678802023,
+     "slip_ratio": -0.01, "slip_angle_deg": 1.0},
+    {"name": "positive-camber", "speed_m_s": 6.10, "reference_rolling_radius_m": 0.3203372678802023, "camber_deg": 2.0},
+    {"name": "negative-camber", "speed_m_s": 6.10, "reference_rolling_radius_m": 0.3203372678802023, "camber_deg": -2.0}
+  ]
+}

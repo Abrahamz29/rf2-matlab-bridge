@@ -1,0 +1,254 @@
+{
+  "schema_version": 1,
+  "name": "Synthetic compact radial tyre",
+  "reference_geometry": "mounted_zero_pressure",
+  "profile": [
+    {
+      "s": 0.0,
+      "inner_m": [
+        -0.06512,
+        0.1786
+      ],
+      "outer_m": [
+        -0.07392,
+        0.17955
+      ]
+    },
+    {
+      "s": 0.1,
+      "inner_m": [
+        -0.0748,
+        0.21565
+      ],
+      "outer_m": [
+        -0.08272,
+        0.2166
+      ]
+    },
+    {
+      "s": 0.2,
+      "inner_m": [
+        -0.0748,
+        0.2546
+      ],
+      "outer_m": [
+        -0.08272,
+        0.2584
+      ]
+    },
+    {
+      "s": 0.3,
+      "inner_m": [
+        -0.06072,
+        0.2869
+      ],
+      "outer_m": [
+        -0.06864,
+        0.29545
+      ]
+    },
+    {
+      "s": 0.4,
+      "inner_m": [
+        -0.0308,
+        0.29355
+      ],
+      "outer_m": [
+        -0.03256,
+        0.30685
+      ]
+    },
+    {
+      "s": 0.5,
+      "inner_m": [
+        0.0,
+        0.29545
+      ],
+      "outer_m": [
+        0.0,
+        0.30875
+      ]
+    },
+    {
+      "s": 0.6,
+      "inner_m": [
+        0.0308,
+        0.29355
+      ],
+      "outer_m": [
+        0.03256,
+        0.30685
+      ]
+    },
+    {
+      "s": 0.7,
+      "inner_m": [
+        0.06072,
+        0.2869
+      ],
+      "outer_m": [
+        0.06864,
+        0.29545
+      ]
+    },
+    {
+      "s": 0.8,
+      "inner_m": [
+        0.0748,
+        0.2546
+      ],
+      "outer_m": [
+        0.08272,
+        0.2584
+      ]
+    },
+    {
+      "s": 0.9,
+      "inner_m": [
+        0.0748,
+        0.21565
+      ],
+      "outer_m": [
+        0.08272,
+        0.2166
+      ]
+    },
+    {
+      "s": 1.0,
+      "inner_m": [
+        0.06512,
+        0.1786
+      ],
+      "outer_m": [
+        0.07392,
+        0.17955
+      ]
+    }
+  ],
+  "rubbers": {
+    "liner": [
+      {
+        "temperature_k": 323.15,
+        "c1_pa": 900000,
+        "c2_pa": 150000,
+        "bulk_pa": 100000000,
+        "density_kg_m3": 1150
+      }
+    ],
+    "carcass": [
+      {
+        "temperature_k": 323.15,
+        "c1_pa": 1400000,
+        "c2_pa": 150000,
+        "bulk_pa": 100000000,
+        "density_kg_m3": 1175
+      }
+    ],
+    "belt": [
+      {
+        "temperature_k": 323.15,
+        "c1_pa": 1800000,
+        "c2_pa": 400000,
+        "bulk_pa": 100000000,
+        "density_kg_m3": 1440
+      }
+    ],
+    "tread": [
+      {
+        "temperature_k": 293.15,
+        "c1_pa": 1700000,
+        "c2_pa": 300000,
+        "bulk_pa": 100000000,
+        "density_kg_m3": 1180
+      },
+      {
+        "temperature_k": 353.15,
+        "c1_pa": 1300000,
+        "c2_pa": 250000,
+        "bulk_pa": 100000000,
+        "density_kg_m3": 1180
+      }
+    ]
+  },
+  "layers": [
+    {
+      "name": "Innerliner",
+      "thickness_fraction": 0.12,
+      "rubber": "liner"
+    },
+    {
+      "name": "Radial carcass",
+      "thickness_fraction": 0.22,
+      "rubber": "carcass",
+      "fibers": [
+        {
+          "angle_deg": 90,
+          "effective_modulus_pa": 400000000,
+          "toe_stretch": 1.02
+        }
+      ]
+    },
+    {
+      "name": "Steel belt 1",
+      "thickness_fraction": 0.1,
+      "start_s": 0.29,
+      "end_s": 0.71,
+      "rubber": "belt",
+      "fill_rubber": "carcass",
+      "fibers": [
+        {
+          "angle_deg": 18,
+          "effective_modulus_pa": 1600000000.0,
+          "toe_stretch": 1.015
+        }
+      ]
+    },
+    {
+      "name": "Interply rubber",
+      "thickness_fraction": 0.06,
+      "rubber": "carcass"
+    },
+    {
+      "name": "Steel belt 2",
+      "thickness_fraction": 0.1,
+      "start_s": 0.32,
+      "end_s": 0.6799999999999999,
+      "rubber": "belt",
+      "fill_rubber": "carcass",
+      "fibers": [
+        {
+          "angle_deg": -18,
+          "effective_modulus_pa": 1600000000.0,
+          "toe_stretch": 1.015
+        }
+      ]
+    },
+    {
+      "name": "Cap ply",
+      "thickness_fraction": 0.08,
+      "start_s": 0.27,
+      "end_s": 0.73,
+      "rubber": "belt",
+      "fill_rubber": "carcass",
+      "fibers": [
+        {
+          "angle_deg": 0,
+          "effective_modulus_pa": 250000000,
+          "toe_stretch": 1.02
+        }
+      ]
+    },
+    {
+      "name": "Tread",
+      "thickness_fraction": 0.32,
+      "rubber": "tread"
+    }
+  ],
+  "operating_point": {
+    "temperature_k": 323.15,
+    "gauge_pressure_pa": 205000,
+    "plate_gap_m": 0.012,
+    "plate_travel_m": 0.03,
+    "near_half_angle_rad": 0.5
+  }
+}

@@ -13,3 +13,11 @@ Quellenstand 19.12.2026. Detailergebnisse, Rechenaufrufe und Grenzen der Prüfun
 | [Tolpekina und Persson, 2019](https://www.mdpi.com/2075-4442/7/3/20) | Abgrenzung von Gleitreibung, Haftanteil und viskoelastischen Materialverlusten |
 | [Behnke und Kaliske, 2015](https://doi.org/10.1016/j.ijnonlinmec.2014.06.014) | Geplante Kopplung der stationären Rollmechanik mit zeitabhängiger Wärmeleitung und getrennten Wärmequellen |
 | [KIT-Reifenkraftmessungen](https://doi.org/10.35097/p0rr2jc5wmf0drf8) und [OPARA-Latschdruckmessungen](https://doi.org/10.25532/OPARA-1028) | Kandidaten für spätere Vergleiche mit Messdaten bei übereinstimmender Konstruktion, Geometrie und Betriebsbedingungen |
+
+## Sichtung des KIT-Messarchivs
+
+Am 19.12.2026 lokal geprüft. Das offizielle Archiv war öffentlich abrufbar. Die MD5-Prüfsumme `8fe6695d591f944d0abcd97af3039c8b` stimmt mit der Archivseite überein. Das Archiv mit Lizenz CC BY-NC-SA 4.0 verbleibt im lokalen Ausgabeordner. [Radar4KIT](https://radar.kit.edu/radar/en/dataset/p0rr2jc5wmf0drf8)
+
+- Das Messpaket dokumentiert einen anonymisierten Sommerreifen 205/55 R17 91H auf dem IPS-Innentrommelprüfstand. Der Nenndurchmesser der Trommel beträgt 3,80 m. Die Messdaten decken Längs-, Seiten- und kombinierten Schlupf bei mehreren Radlasten und ausgewählten Sturzstellungen ab.
+- Die 32 Messfälle in der TYDEX-W-Konvention enthalten klassierte Kurven für drei Kräfte und zwei Momente. Das Achsmoment und Rohzeitreihen fehlen. TYDEX-H bezieht sich auf die Nabe, TYDEX-W auf den Kontaktpunkt. Die Prozessbeschreibung nennt bereits eine Korrektur bestimmter Größen für die Trommelkrümmung.
+- Baugleiche FE-Eingaben für Kordlagen und Gummimischungen fehlen. Angaben zur Felgenbreite, zur Geschwindigkeit und zum Sturz müssen vor einem quantitativen Vergleich geklärt werden. Die Daten eignen sich derzeit zum Vergleichen von Kennlinienformen. Für eine unabhängige Validierung einer konkreten Konstruktion fehlen die zugehörigen Eingaben und eine geprüfte Zuordnung der Bedingungen.

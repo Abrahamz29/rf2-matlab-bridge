@@ -1,0 +1,188 @@
+"""Export an independent, prescribed-spin transient reference for stock FEBio 4.13.
+
+The hub is stationary. Positive rotation about X moves the bottom of the
+tyre towards +Y. Road speed is signed along that same axis. Static inflation
+and loading precede physical time integration. A short run tests the workflow
+only. Assess convergence over complete revolutions at constant speed.
+"""
+
+import argparse
+from hashlib import sha256
+import json
+import math
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+from build_static import MESH_PROFILES, build_deck as static_deck, element, value_in_range
+
+
+def attach_rim(root, manifest):
+    """Attach the bead sets to a fully prescribed rigid body at the hub."""
+    materials = root.find("Material")
+    rim_id = len(materials) + 1
+    material = element(materials, "material", id=rim_id, name="Rim", type="rigid body")
+    element(material, "density", 1000)
+    element(material, "override_com", 1)
+    element(material, "center_of_mass", (0, 0, 0))
+
+    # A small central HEX8 supplies a nondegenerate rigid body. Its mass is
+    # arbitrary and never used to infer tyre forces. All six DOFs are driven.
+    mesh = root.find("Mesh")
+    road = mesh.find("Nodes[@name='RoadNodes']")
+    first = int(road[-1].get("id")) + 1
+    half = 0.1 * min(math.hypot(y, z) for _, y, z in manifest["nodes"])
+    nodes = ET.Element("Nodes", name="RimNodes")
+    mesh.insert(list(mesh).index(road) + 1, nodes)
+    for z in (-1, 1):
+        for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            element(nodes, "node", (half*x, half*y, half*z), id=first+len(nodes))
+    road_group = mesh.find("Elements[@name='RoadDomain']")
+    group = ET.Element("Elements", type="hex8", name="RimDomain")
+    mesh.insert(list(mesh).index(road_group) + 1, group)
+    element(group, "elem", tuple(range(first, first+8)), id=int(road_group[0].get("id")) + 1)
+    element(root.find("MeshDomains"), "SolidDomain", name="RimDomain", mat="Rim")
+    boundary = root.find("Boundary")
+    boundary.clear()
+    element(element(boundary, "bc", type="rigid", node_set="Beads"), "rb", "Rim")
+    rigid = root.find("Rigid")
+    fixed_road = rigid.find("rigid_bc")
+    fixed_road.remove(fixed_road.find("Ry_dof"))
+    fixed_rim = element(rigid, "rigid_bc", type="rigid_fixed")
+    element(fixed_rim, "rb", "Rim")
+    for direction in "xyzvw":
+        element(fixed_rim, f"R{direction}_dof", 1)
+    return rim_id
+
+
+def motion_curve(controllers, speed, start, ramp):
+    """Integral of a half-cosine velocity ramp, followed by linear travel."""
+    ident = len(controllers) + 1
+    since_start = f"(t-{start:.16g})"
+    since_hold = f"(t-{start+ramp:.16g})"
+    elapsed = f"(({since_start}+abs({since_start}))/2)"
+    full_speed = f"(({since_hold}+abs({since_hold}))/2)"
+    rising = f"({elapsed}-{full_speed})"
+    scale = ramp / math.pi
+    ramp_travel = f"0.5*({rising}-{scale:.16g}*sin({rising}/{scale:.16g}))"
+    controller = element(controllers, "load_controller", id=ident, type="math")
+    element(controller, "math", f"({speed:.16g})*({ramp_travel}+{full_speed})")
+    return ident
+
+
+def prescribe(rigid, body, axis, value, controller=None):
+    kind = "rigid_rotation" if axis == "Ru" else "rigid_displacement"
+    bc = element(rigid, "rigid_bc", type=kind)
+    element(bc, "rb", body)
+    element(bc, "dof", axis)
+    element(bc, "relative", 0)
+    element(bc, "value", value, **({"lc": controller} if controller is not None else {}))
+
+
+def dynamic_step(steps, name, duration, max_dt, rhoi):
+    count = max(1, math.ceil(duration / max_dt - 1e-10))
+    dt = duration / count
+    step = element(steps, "step", id=len(steps) + 1, name=name)
+    control = element(step, "Control")
+    element(control, "analysis", "DYNAMIC")
+    element(control, "time_steps", count)
+    element(control, "step_size", dt)
+    element(control, "plot_level", "PLOT_STEP_FINAL")
+    element(control, "output_level", "OUTPUT_MAJOR_ITRS")
+    solver = element(control, "solver")
+    for key, value in (("symmetric_stiffness", 0), ("max_refs", 25), ("dtol", 0.001),
+                       ("rtol", 0.0005), ("etol", 0.001), ("min_residual", 1e-8), ("rhoi", rhoi)):
+        element(solver, key, value)
+    element(element(solver, "qn_method", type="Broyden"), "max_ups", 10)
+    adaptive = element(control, "time_stepper")
+    for key, value in (("dtmin", dt/100), ("dtmax", dt), ("max_retries", 12), ("opt_iter", 9)):
+        element(adaptive, key, value)
+    return element(step, "Rigid")
+
+
+def build_deck(config, mesh_profile, *, sectors=None, profile_intervals=None,
+               angular_speed=20.0, road_y=6.1, mu=0.0, ramp_s=0.02, hold_s=0.01,
+               dt_s=0.005, rhoi=0.5):
+    if config["reference_geometry"] != "mounted_zero_pressure":
+        raise ValueError("The transient reference needs a mounted zero-pressure geometry")
+    if not math.isfinite(angular_speed) or angular_speed == 0 or not math.isfinite(road_y):
+        raise ValueError("A finite nonzero spin and finite road speed are required")
+    value_in_range(mu, "friction coefficient", 0, True)
+    for label, value in (("ramp_s", ramp_s), ("hold_s", hold_s), ("dt_s", dt_s)):
+        value_in_range(value, label, 0)
+    if not (0 <= rhoi <= 1 or rhoi == -2):
+        raise ValueError("Use a spectral radius between zero and one or FEBio's -2 option")
+    n, _, m = MESH_PROFILES[mesh_profile]
+    settings = dict(sectors=n if sectors is None else sectors, near_sectors=0,
+                    profile_intervals=m if profile_intervals is None else profile_intervals)
+    root, manifest = static_deck(config, mesh_profile, mesh_override=settings)
+    start = manifest["footprint_time"]
+    road_id = int(root.find("Material/material[@name='Road']").get("id"))
+    rim_id = attach_rim(root, manifest)
+    # The road stays centred at y=0 initially and spans the entire run.
+    travel = road_y * (0.5*ramp_s + hold_s)
+    for node in root.findall("Mesh/Nodes[@name='RoadNodes']/node"):
+        x, y, z = map(float, node.text.split(","))
+        y += math.copysign(abs(travel), y)
+        node.text = f"{x},{y},{z}"
+    root.find("Contact/contact/fric_coeff").text = str(mu)
+    controllers = root.find("LoadData")
+    translation = motion_curve(controllers, road_y, start, ramp_s)
+    rotation = motion_curve(controllers, angular_speed, start, ramp_s)
+    steps = root.find("Step")
+    for step in steps:
+        rigid = step.find("Rigid")
+        prescribe(rigid, "Road", "y", 0)
+        prescribe(rigid, "Rim", "Ru", 0)
+    for name, duration in (("Spinup", ramp_s), ("Constant speed", hold_s)):
+        rigid = dynamic_step(steps, name, duration, dt_s, rhoi)
+        prescribe(rigid, "Road", "z", manifest["operating_point"]["plate_travel_m"])
+        prescribe(rigid, "Road", "y", 1, translation)
+        prescribe(rigid, "Rim", "Ru", 1, rotation)
+
+    log = root.find("Output/logfile")
+    log.clear()
+    for name, quantities in (("rigid_kinematics", "x;y;z;vx;vy;vz;omx;omy;omz"),
+                             ("rigid_reactions", "Fx;Fy;Fz;Mx;My;Mz")):
+        element(log, "rigid_body_data", (road_id, rim_id), data=quantities,
+                name=name, file=f"{name}.csv", delim=",")
+    element(log, "surface_data", data="contact area", surface="TyreOutside",
+            name="contact_area", file="contact.csv", delim=",")
+    manifest["transient"] = dict(
+        roll_start_s=start, ramp_s=ramp_s, ramp_end_s=start + ramp_s, hold_s=hold_s,
+        end_s=start + ramp_s + hold_s, period_s=math.tau / abs(angular_speed), dt_s=dt_s,
+        angular_speed_rad_s=angular_speed, road_y_m_s=road_y, road_displacement_m=travel,
+        mu=mu, road_id=road_id, rim_id=rim_id, rhoi=rhoi,
+    )
+    ET.indent(root)
+    return root, manifest
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--mesh-profile", choices=MESH_PROFILES, default="tiny")
+    parser.add_argument("--sectors", type=int)
+    parser.add_argument("--profile-intervals", type=int)
+    parser.add_argument("--angular-speed", type=float, default=20.0, help="rad/s about +X")
+    parser.add_argument("--road-y", type=float, default=6.1, help="m/s towards +Y")
+    parser.add_argument("--mu", type=float, default=0.0)
+    parser.add_argument("--ramp-s", type=float, default=0.02)
+    parser.add_argument("--hold-s", type=float, default=0.01)
+    parser.add_argument("--dt-s", type=float, default=0.005, help="Maximum dynamic time step")
+    parser.add_argument("--rhoi", type=float, default=0.5)
+    args = vars(parser.parse_args())
+    source = args.pop("model").read_bytes()
+    out = args.pop("out")
+    root, manifest = build_deck(json.loads(source), **args)
+    manifest["model_input_sha256"] = sha256(source).hexdigest()
+    out.mkdir(parents=True, exist_ok=True)
+    with (out / "model.feb").open("xb") as stream:
+        ET.ElementTree(root).write(stream, encoding="utf-8", xml_declaration=True)
+    with (out / "mesh.json").open("x", encoding="utf-8") as stream:
+        json.dump(manifest, stream, indent=2, allow_nan=False)
+        stream.write("\n")
+
+
+if __name__ == "__main__":
+    main()

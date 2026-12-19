@@ -10,10 +10,10 @@ from xml.etree import ElementTree as ET
 from build_static import MESH_PROFILES, add_curve, build_deck, element, fixed_beads, step_with_road
 
 
-def build_spin_deck(config, mesh_profile, angular_speed, footprint):
+def build_spin_deck(config, mesh_profile, angular_speed, footprint, *, mesh_override=None):
     if not math.isfinite(angular_speed):
         raise ValueError("Angular speed must be finite")
-    root, manifest = build_deck(config, mesh_profile)
+    root, manifest = build_deck(config, mesh_profile, mesh_override=mesh_override)
     for domain in root.findall("MeshDomains/SolidDomain"):
         if domain.get("type") == "three-field-solid":
             domain.set("type", "tyre-ale-three-field")

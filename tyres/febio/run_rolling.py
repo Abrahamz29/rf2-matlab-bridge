@@ -12,7 +12,10 @@ import subprocess
 from xml.etree import ElementTree as ET
 
 from build_platform import build_cache_value
-from build_rolling import MESH_PROFILES, add_friction_arguments, build_rolling_deck, load_friction_table
+from build_rolling import (
+    MESH_PROFILES, add_friction_arguments, add_mesh_arguments, build_rolling_deck,
+    load_friction_table, mesh_overrides,
+)
 
 
 NORMAL = re.compile(r"N O R M A L\s+T E R M I N A T I O N")
@@ -30,6 +33,9 @@ def contact_result(text, phase_end):
         fields = dict(entry.split("=", 1) for entry in line[len(prefix):].split())
         if all(key in fields for key in FIELDS):
             frame = {key: float(fields[key]) for key in FIELDS}
+            for key in ("My", "Mz"):
+                if key in fields:
+                    frame[key] = float(fields[key])
             if "limited" in fields:
                 frame["limited"] = int(fields["limited"])
             if not all(map(math.isfinite, frame.values())):
@@ -60,21 +66,39 @@ def bead_balance(path, manifest, report):
                     if index in seen:
                         raise ValueError(f"Duplicate bead reaction for node {index}")
                     seen.add(index)
-                    _, y, z, fx, fy, fz = map(float, values)
+                    x, y, z, fx, fy, fz = map(float, values)
                     reactions.append((fx, fy, fz))
-                    moments.append(y * fz - z * fy)
+                    moments.append((y * fz - z * fy, z * fx - x * fz, x * fy - y * fx))
     if seen != support_ids:
         raise ValueError("Missing bead reactions at final rolling time")
     force = tuple(math.fsum(components) for components in zip(*reactions, strict=True))
-    torque = math.fsum(moments)
+    torques = tuple(math.fsum(components) for components in zip(*moments, strict=True))
     gap = math.dist(force, [report["Fx"], report["Fy"], report["Fz"]])
-    torque_gap = abs(torque - report["Mx"])
+    torque_gap = math.sqrt(math.fsum((value - report[key])**2 for key, value in zip(("Mx", "My", "Mz"), torques)
+                                    if key in report))
     radius = max(math.hypot(*node[1:]) for node in manifest["nodes"])
     force_scale = max(1.0, report["Fz"])
     if not (gap < 1e-3 + 5e-4 * force_scale and torque_gap < 1e-4 + 5e-4 * force_scale * radius):
         raise ValueError(f"Contact and bead reactions disagree by {gap:g} N and {torque_gap:g} N m")
-    return {"force_error_n": gap, "axle_torque_error_nm": torque_gap,
-            "net_bead_force_n": force, "net_bead_axle_torque_nm": torque}
+    return {"force_error_n": gap, "axle_torque_error_nm": abs(torques[0] - report["Mx"]),
+            "moment_error_nm": torque_gap, "net_bead_force_n": force, "net_bead_moment_nm": torques,
+            "net_bead_axle_torque_nm": torques[0]}
+
+
+def road_frame(result, normal):
+    sine, _, cosine = normal
+    transformed = {
+        "Fx": -result["Fy"],
+        "Fy": cosine * result["Fx"] - sine * result["Fz"],
+        "Fz": sine * result["Fx"] + cosine * result["Fz"],
+    }
+    if "My" in result and "Mz" in result:
+        transformed.update(
+            Mx=-result["My"],
+            My=cosine * result["Mx"] - sine * result["Mz"],
+            Mz=sine * result["Mx"] + cosine * result["Mz"],
+        )
+    return transformed
 
 
 def bracketed_root(evaluate, lower, upper, tolerance, maximum_trials, residual_name="axle torque",
@@ -135,7 +159,8 @@ def run_febio(case, args, exe, env, input_args):
 
 def prepare_checkpoint(config, args, friction_table, speed, case, exe, env):
     deck, _ = build_rolling_deck(
-        config, args.mesh_profile, speed, args.road_x, args.road_y, args.mu, args.tangential_penalty, friction_table,
+        config, args.mesh_profile, speed, args.road_x, args.road_y, args.mu, args.tangential_penalty,
+        friction_table, args.camber_deg, mesh_override=mesh_overrides(args),
     )
     steps = deck.find("Step")
     steps.remove(steps[-1])
@@ -151,7 +176,8 @@ def prepare_checkpoint(config, args, friction_table, speed, case, exe, env):
 
 def run_case(config, args, friction_table, speed, case, exe, env, checkpoint):
     deck, manifest = build_rolling_deck(
-        config, args.mesh_profile, speed, args.road_x, args.road_y, args.mu, args.tangential_penalty, friction_table,
+        config, args.mesh_profile, speed, args.road_x, args.road_y, args.mu, args.tangential_penalty,
+        friction_table, args.camber_deg, mesh_override=mesh_overrides(args),
     )
     case.mkdir()
     ET.ElementTree(deck).write(case / "model.feb", encoding="utf-8", xml_declaration=True)
@@ -177,6 +203,8 @@ def run_case(config, args, friction_table, speed, case, exe, env, checkpoint):
     console = run_febio(case, args, exe, env, input_args)
     report = contact_result(console, manifest["spin_time"])
     report["balance"] = bead_balance(case / "nodes.csv", manifest, report)
+    report["road_frame"] = road_frame(report, manifest["road_normal"])
+    report["camber_deg"] = args.camber_deg
     report.update(angular_speed_rad_s=speed, case=case.name,
                   plate_travel_m=config["operating_point"]["plate_travel_m"])
     return report
@@ -194,6 +222,8 @@ def main():
     speed.add_argument("--free-roll", type=float, nargs=2, metavar=("LOWER_RAD_S", "UPPER_RAD_S"))
     parser.add_argument("--road-x", type=float, default=0.0, help="Axial road velocity in m/s")
     parser.add_argument("--road-y", type=float, required=True, help="Longitudinal road velocity in m/s")
+    parser.add_argument("--camber-deg", type=float, default=0.0)
+    add_mesh_arguments(parser)
     add_friction_arguments(parser)
     parser.add_argument("--tangential-penalty", type=float, default=5e8)
     parser.add_argument("--torque-tolerance", type=float, default=0.05, help="Axle torque in N m")
@@ -264,14 +294,14 @@ def main():
                 tolerance = args.load_tolerance if args.load_tolerance is not None else 0.005 * target
 
                 def normal_force_residual(distance):
-                    return simulate(omega, distance)["Fz"] - target
+                    return simulate(omega, distance)["road_frame"]["Fz"] - target
 
                 if not travel_bracket[0] <= travel <= travel_bracket[1] or abs(normal_force_residual(travel)) > tolerance:
                     travel = bracketed_root(normal_force_residual, *travel_bracket, tolerance,
                                            args.maximum_trials, "vertical force")
             selected_by_speed[omega] = simulate(omega, travel)
         state = selected_by_speed[omega]
-        if state["Fz"] <= 0 or state["area0"] <= 0:
+        if state["road_frame"]["Fz"] <= 0 or state["area0"] <= 0:
             raise ValueError("The converged operating point has no road contact")
         return state["Mx"]
 

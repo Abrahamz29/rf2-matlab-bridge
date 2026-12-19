@@ -1,4 +1,4 @@
-// Steady contact on a kinematically prescribed horizontal plane.
+// Steady contact on a kinematically prescribed plane in the axle frame.
 // The primary surface consists of closed QUAD4 strips from mesh.py.
 #include "friction_law.h"
 #include <cstdio>
@@ -38,9 +38,19 @@ struct Strip {
     std::array<std::vector<Sample>, 2> lanes;
 };
 
+struct RoadFrame {
+    std::array<vec3d, 2> tangent;
+    vec3d normal;
+    double offset;
+
+    double penetration(const vec3d& position) const { return offset - normal * position; }
+    vec3d lift(const Vec2& shear) const { return tangent[0] * shear[0] + tangent[1] * shear[1]; }
+};
+
 struct Result {
     vec3d force{0, 0, 0};
-    double mx = 0, area = 0, penetration = 0, power = 0;
+    vec3d moment{0, 0, 0};
+    double area = 0, penetration = 0, power = 0;
     int stick = 0, slip = 0, limited = 0;
 };
 
@@ -114,10 +124,10 @@ public:
         const auto totals = assemble(&residual, nullptr);
         std::printf("TYRE_ALE_CONTACT_RESIDUAL Fx=%.17g Fy=%.17g Fz=%.17g Mx=%.17g "
                     "area0=%.17g max_penetration=%.17g stick=%d slip=%d dissipation_W=%.17g "
-                    "time=%.17g limited=%d\n",
-                    totals.force.x, totals.force.y, totals.force.z, totals.mx,
+                    "time=%.17g limited=%d My=%.17g Mz=%.17g\n",
+                    totals.force.x, totals.force.y, totals.force.z, totals.moment.x,
                     totals.area, totals.penetration, totals.stick, totals.slip, totals.power,
-                    time.currentTime, totals.limited);
+                    time.currentTime, totals.limited, totals.moment.y, totals.moment.z);
         std::fflush(stdout);
     }
 
@@ -213,15 +223,33 @@ private:
         return !strips_.empty();
     }
 
+    RoadFrame road_frame()
+    {
+        // A rotation +gamma around Y gives n=(sin gamma,0,cos gamma).
+        // e1 lies in XZ with positive X, e2 is the projection of +Y onto
+        // the road, unchanged for camber. The secondary surface is prescribed.
+        const auto& ids = road_.Element(0).m_node;
+        const auto& a = GetMesh().Node(ids[0]).m_rt;
+        const auto& b = GetMesh().Node(ids[1]).m_rt;
+        const auto& c = GetMesh().Node(ids[2]).m_rt;
+        vec3d n = (b - a) ^ (c - a);
+        if (!(n.unit() > 0) || !(std::abs(n.z) > 1e-10))
+            throw FEException("Invalid or vertical road plane in tyre-ale-plane.");
+        if (n.z < 0) n = -n;
+        const vec3d e1 = vec3d(n.z, 0, -n.x).normalized();
+        const RoadFrame frame{{e1, n ^ e1}, n, n * a};
+        for (int i = 0; i < road_.Nodes(); ++i)
+            if (!(std::abs(frame.penetration(road_.Node(i).m_rt)) < 1e-10))
+                throw FEException("tyre-ale-plane requires a planar secondary surface.");
+        return frame;
+    }
+
     Result assemble(FEGlobalVector* residual, FELinearSystem* system)
     {
         if (!valid_parameters()) throw FEException("Invalid rolling contact parameters.");
-        // Only prescribed road motion is supported. There is no road unknown
-        // or reaction equation, the printed resultant acts on the tyre.
-        const double z = road_.Node(0).m_rt.z;
-        for (int i = 0; i < road_.Nodes(); ++i)
-            if (!(std::abs(road_.Node(i).m_rt.z - z) < 1e-10))
-                throw FEException("tyre-ale-plane requires a horizontal secondary surface.");
+        // There is no road unknown or reaction equation. Printed forces
+        // and moments act on the tyre about the axle-frame origin.
+        const auto frame = road_frame();
         const double omega = RollingAngularSpeed(*GetFEModel());
         Result totals;
         for (auto& strip : strips_) {
@@ -239,15 +267,15 @@ private:
                 ke.zero();
             }
             for (const auto& lane : strip.lanes)
-                march(lane, nodes, z, omega, force, system ? &ke : nullptr, totals);
-            if (system && check_tangent_) verify(strip, nodes, z, omega, ke);
+                march(lane, nodes, frame, omega, force, system ? &ke : nullptr, totals);
+            if (system && check_tangent_) verify(strip, nodes, frame, omega, ke);
             if (system) system->Assemble(ke);
             else residual->Assemble(strip.nodes, lm, force);
         }
         return totals;
     }
 
-    void verify(const Strip& strip, const std::vector<vec3d>& nodes, double z, double omega,
+    void verify(const Strip& strip, const std::vector<vec3d>& nodes, const RoadFrame& frame, double omega,
                 const FEElementMatrix& ke) const
     {
         // A central difference on local copies never changes the model or the
@@ -262,20 +290,25 @@ private:
                 points[j/3] += vec3d(direction[j], direction[j+1], direction[j+2]) * delta;
             Result result;
             for (const auto& lane : strip.lanes)
-                march(lane, points, z, omega, force, nullptr, result);
+                march(lane, points, frame, omega, force, nullptr, result);
             return result;
         };
         const auto a = perturb(h, plus);
         const auto b = perturb(-h, minus);
         if (a.area == 0 && b.area == 0) return;
         double error[2]{}, scale[2]{};
-        for (int i = 0; i < n; ++i) {
-            double analytic = 0;
-            for (int j = 0; j < n; ++j) analytic += ke[i][j] * direction[j];
-            const double numeric = (minus[i] - plus[i]) / (2 * h);
-            const int axis = (i % 3 == 2 ? 1 : 0);
-            error[axis] = std::max(error[axis], std::abs(numeric - analytic));
-            scale[axis] = std::max(scale[axis], std::abs(numeric));
+        for (int i = 0; i < n; i += 3) {
+            vec3d analytic, numeric;
+            for (int k = 0; k < 3; ++k) {
+                for (int j = 0; j < n; ++j) analytic(k) += ke[i+k][j] * direction[j];
+                numeric(k) = (minus[i+k] - plus[i+k]) / (2 * h);
+            }
+            for (int k = 0; k < 3; ++k) {
+                const vec3d& basis = (k == 2 ? frame.normal : frame.tangent[k]);
+                const int axis = (k == 2 ? 1 : 0);
+                error[axis] = std::max(error[axis], std::abs(basis * (numeric - analytic)));
+                scale[axis] = std::max(scale[axis], std::abs(basis * numeric));
+            }
         }
         std::printf("TYRE_ALE_TANGENT_CHECK shear_relative=%.17g normal_relative=%.17g "
                     "shear_error_N_m=%.17g normal_error_N_m=%.17g same_counts=%d\n",
@@ -284,7 +317,7 @@ private:
     }
 
     void march(const std::vector<Sample>& lane, const std::vector<vec3d>& nodes,
-               double z, double omega, std::vector<double>& force, FEElementMatrix* ke,
+               const RoadFrame& frame, double omega, std::vector<double>& force, FEElementMatrix* ke,
                Result& totals) const
     {
         // No trial state survives a residual or tangent evaluation. Start at
@@ -293,7 +326,8 @@ private:
         const int n = static_cast<int>(lane.size());
         int start = 0;
         if (friction) {
-            while (start < n && lane[start].interpolate(nodes, lane[start].shape).z < z) ++start;
+            while (start < n &&
+                   frame.penetration(lane[start].interpolate(nodes, lane[start].shape)) > 0) ++start;
             if (start == n) throw FEException("Rolling contact lane has no open entry point.");
         }
         Vec2 slip{};
@@ -302,7 +336,7 @@ private:
         for (int i = 0; i < n; ++i) {
             const auto& sample = lane[(start + n + (omega < 0 ? -i : i)) % n];
             const vec3d position = sample.interpolate(nodes, sample.shape);
-            const double depth = z - position.z;
+            const double depth = frame.penetration(position);
             if (!std::isfinite(depth)) throw FEException("Non-finite contact gap.");
             if (depth <= 0) {
                 if (previous_contact) {
@@ -320,7 +354,8 @@ private:
             tyre::FrictionPoint point{pressure, kt_, temperature_, 0.0, {}, slip};
             if (friction) {
                 const vec3d velocity = sample.interpolate(nodes, sample.derivative) * omega;
-                point.relative_velocity_m_s = {velocity.x - road_x_, velocity.y - road_y_};
+                point.relative_velocity_m_s = {frame.tangent[0] * velocity - road_x_,
+                                               frame.tangent[1] * velocity - road_y_};
                 point.duration_s = sample.delta_theta / std::abs(omega);
                 try {
                     if (table_) {
@@ -336,7 +371,7 @@ private:
                 if (result.sliding) ++totals.slip;
                 else ++totals.stick;
             }
-            const vec3d f = vec3d(result.traction_pa[0], result.traction_pa[1], pressure) * sample.area;
+            const vec3d f = (frame.lift(result.traction_pa) + frame.normal * pressure) * sample.area;
             for (int a = 0; a < 4; ++a) {
                 const int row = 3 * sample.local[a];
                 force[row] += sample.shape[a] * f.x;
@@ -344,28 +379,34 @@ private:
                 force[row + 2] += sample.shape[a] * f.z;
             }
             totals.force += f;
-            totals.mx += position.y * f.z - position.z * f.y;
+            totals.moment += position ^ f;
             totals.area += sample.area;
             totals.penetration = std::max(totals.penetration, depth);
             totals.power += sample.area * result.dissipation_w_m2;
-            if (ke) tangent(sample, point, coefficient, result.sliding, omega, derivative, *ke);
+            if (ke) tangent(sample, frame, point, coefficient, result.sliding, omega, derivative, *ke);
         }
     }
 
-    void tangent(const Sample& p, const tyre::FrictionPoint& point, const Coefficient& coefficient,
-                 bool sliding,
+    void tangent(const Sample& p, const RoadFrame& frame, const tyre::FrictionPoint& point,
+                 const Coefficient& coefficient, bool sliding,
                  double omega, std::vector<Vec2>& ds, FEElementMatrix& ke) const
     {
         // K = -dR/du. Normal penalty per reference area, constant plane normal.
         for (int a = 0; a < 4; ++a)
-            for (int b = 0; b < 4; ++b)
-                ke[3*p.local[a] + 2][3*p.local[b] + 2] += kn_ * p.area * p.shape[a] * p.shape[b];
+            for (int b = 0; b < 4; ++b) {
+                const double k = kn_ * p.area * p.shape[a] * p.shape[b];
+                for (int i = 0; i < 3; ++i)
+                    for (int j = 0; j < 3; ++j)
+                        ke[3*p.local[a]+i][3*p.local[b]+j] += k * frame.normal(i) * frame.normal(j);
+            }
         if (point.duration_s == 0) return;
 
         // Differentiate the trial slip, carrying all upstream sensitivities.
         for (int b = 0; b < 4; ++b)
             for (int axis = 0; axis < 2; ++axis)
-                ds[3*p.local[b] + axis][axis] += point.duration_s * omega * p.derivative[b];
+                for (int j = 0; j < 3; ++j)
+                    ds[3*p.local[b] + j][axis] += point.duration_s * omega * p.derivative[b]
+                                                  * frame.tangent[axis](j);
         if (sliding) {
             // Return to s=(mu p/k_t) t/|t|. Include the pressure derivative
             // and the change of direction of trial slip t.
@@ -385,20 +426,21 @@ private:
             const auto& v = point.relative_velocity_m_s;
             const double speed = std::hypot(v[0], v[1]);
             const double dv = speed > 0 ? point.pressure_pa * coefficient.derivative_speed_m_s / speed : 0;
+            const vec3d velocity = frame.lift(v);
             for (int b = 0; b < 4; ++b) {
-                for (int a = 0; a < 2; ++a) {
-                    ds[3*p.local[b]+2][a] -= (dp * kn_ / kt_) * p.shape[b] * direction[a];
-                    for (int j = 0; j < 2; ++j)
-                        ds[3*p.local[b]+j][a] += (dv * omega / kt_) * p.derivative[b] * v[j] * direction[a];
-                }
+                const vec3d gradient = velocity * ((dv * omega / kt_) * p.derivative[b])
+                                     - frame.normal * ((dp * kn_ / kt_) * p.shape[b]);
+                for (int a = 0; a < 2; ++a)
+                    for (int j = 0; j < 3; ++j)
+                        ds[3*p.local[b]+j][a] += gradient(j) * direction[a];
             }
         }
         for (int a = 0; a < 4; ++a) {
             const int row = 3 * p.local[a];
             const double weight = kt_ * p.area * p.shape[a];
             for (int j = 0; j < static_cast<int>(ds.size()); ++j) {
-                ke[row][j] += weight * ds[j][0];
-                ke[row + 1][j] += weight * ds[j][1];
+                const vec3d gradient = frame.lift(ds[j]) * weight;
+                for (int i = 0; i < 3; ++i) ke[row+i][j] += gradient(i);
             }
         }
     }

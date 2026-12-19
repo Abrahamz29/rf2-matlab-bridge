@@ -1,0 +1,32 @@
+"""Verify the time integration and moment shift for native rolling results."""
+
+import unittest
+
+from compare_transient_rolling import differences, origin_wrench, time_mean
+
+
+class TransientReferenceTests(unittest.TestCase):
+    def test_interpolated_complete_windows(self):
+        times = [0.0, 0.1, 0.7, 1.5, 2.0, 3.0]
+        rows = [(2 * time + 1, 4 - time) for time in times]
+        self.assertEqual(time_mean(times, rows, 0.25, 1.25), (2.5, 3.25))
+        self.assertEqual(time_mean(times, rows, 1.25, 2.25), (4.5, 2.25))
+        with self.assertRaisesRegex(ValueError, "exceeds the logged"):
+            time_mean(times, rows, 2.0, 3.1)
+
+    def test_transfer_moment_to_hub_origin(self):
+        self.assertEqual(origin_wrench((2, 5, 7, 1, 2, 3), (0, 4, -3)),
+                         (2, 5, 7, 44, -4, -5))
+
+    def test_low_signal_uses_absolute_tolerance(self):
+        actual = (100.5, 0.5, 3900, 0.02, 10.1, 1.2)
+        reference = (100, 0.01, 4000, 0.01, 10, 1)
+        errors = differences(actual, reference, 3, 5)
+        self.assertIsNone(errors["Fy"]["percent"])
+        self.assertTrue(errors["Fy"]["passes"])
+        self.assertTrue(errors["Fz"]["passes"])
+        self.assertFalse(errors["Mz"]["passes"])
+
+
+if __name__ == "__main__":
+    unittest.main()
