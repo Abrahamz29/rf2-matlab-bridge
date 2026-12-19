@@ -190,12 +190,13 @@ def build_deck(config, mesh_profile, *, sectors=None, profile_intervals=None,
 
     log = root.find("Output/logfile")
     log.clear()
-    for name, quantities in (("rigid_kinematics", "x;y;z;vx;vy;vz;omx;omy;omz"),
-                             ("rigid_reactions", "Fx;Fy;Fz;Mx;My;Mz")):
-        element(log, "rigid_body_data", (road_id, rim_id), data=quantities,
-                name=name, file=f"{name}.csv", delim=",")
-    element(log, "surface_data", data="contact area", surface="TyreOutside",
-            name="contact_area", file="contact.csv", delim=",")
+    element(log, "rigid_body_data", (road_id, rim_id), data="x;y;z;vx;vy;vz;omx;omy;omz",
+            name="rigid_kinematics", file="rigid_kinematics.csv", delim=",")
+    if not lagrange_plane:
+        element(log, "rigid_body_data", (road_id, rim_id), data="Fx;Fy;Fz;Mx;My;Mz",
+                name="rigid_reactions", file="rigid_reactions.csv", delim=",")
+        element(log, "surface_data", data="contact area", surface="TyreOutside",
+                name="contact_area", file="contact.csv", delim=",")
     manifest["transient"] = dict(
         roll_start_s=start, ramp_s=ramp_s, ramp_end_s=start + ramp_s, hold_s=hold_s,
         end_s=start + ramp_s + hold_s, period_s=math.tau / abs(angular_speed), dt_s=dt_s,

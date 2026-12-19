@@ -57,6 +57,8 @@ class TransientReferenceTests(unittest.TestCase):
         for key in ("angular_subdivisions", "profile_subdivisions"):
             self.assertEqual(int(contact.findtext(key)), setup[key])
         self.assertEqual(float(contact.findtext("tangential_penalty")), setup["tangential_penalty_pa_per_m"])
+        self.assertIsNone(deck.find("Output/logfile/surface_data"))
+        self.assertIsNone(deck.find("Output/logfile/rigid_body_data[@name='rigid_reactions']"))
 
     def test_contact_wrench_times_match_the_recorded_increments(self):
         line = "TYRE_LAGRANGE_CONTACT time=0.30000000000000004 Fx=1 Fy=2 Fz=3 Mx=4 My=5 Mz=6 area0=7"

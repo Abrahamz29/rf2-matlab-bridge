@@ -101,17 +101,21 @@ def verify(case_directory, ale_directory=None, vertical_load=None):
     text = console.decode(encoding, errors="replace")
     if not NORMAL.search(text):
         raise ValueError("The native run has not terminated normally")
-    forces = frames(case_directory / "rigid_reactions.csv", 6)
     motion = frames(case_directory / "rigid_kinematics.csv", 9)
     ids = setup["road_id"], setup["rim_id"]
-    times = list(forces)
-    if list(motion) != times or any(any(body not in forces[t] or body not in motion[t] for body in ids) for t in times):
-        raise ValueError("Reactions and kinematics must contain both rigid bodies at all the same times")
+    times = list(motion)
+    if any(any(body not in motion[t] for body in ids) for t in times):
+        raise ValueError("The kinematics must contain both rigid bodies at each accepted time")
     uses_lagrange = setup.get("contact") == "tyre-lagrange-plane"
     if uses_lagrange:
         times = [time for time in times if time > 0]
+        if not times:
+            raise ValueError("The Lagrange run has no accepted time increments")
         loads = lagrange_wrenches(text, times)
     else:
+        forces = frames(case_directory / "rigid_reactions.csv", 6)
+        if list(forces) != times or any(any(body not in forces[t] for body in ids) for t in times):
+            raise ValueError("Reactions and kinematics must contain both rigid bodies at all the same times")
         # Native road reactions use the contact force on the tyre. Shift the
         # reported road moment from its current centre of mass to the axle origin.
         loads = [origin_wrench(forces[t][ids[0]], motion[t][ids[0]][:3]) for t in times]
@@ -123,7 +127,7 @@ def verify(case_directory, ale_directory=None, vertical_load=None):
     diagnostics = {}
     diagnostics["contact"] = setup.get("contact", "sliding-elastic")
     if setup.get("contact") == "sliding-facet-on-facet":
-        rolling_loads = [forces[t][road_id] for t in times if t > setup["roll_start_s"]]
+        rolling_loads = [load for t, load in zip(times, loads, strict=True) if t > setup["roll_start_s"]]
         peak_shear = max(math.hypot(cosine*load[0] - sine*load[2], load[1]) for load in rolling_loads)
         peak_normal = max(sine*load[0] + cosine*load[2] for load in rolling_loads)
         if peak_shear > 1e-6 or peak_normal <= 0:
