@@ -1,0 +1,127 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -149,8 +149,11 @@
+ endif()
+ 
+ ##### Set up compiler flags #####
+-if(WIN32)
++if(MSVC)
+     add_compile_options(/MP /wd4996 /wd4251 /wd4275)
++elseif(MINGW)
++    add_compile_options(-fopenmp -DNOMINMAX -Wno-attributes)
++    add_link_options(-fopenmp)
+ elseif(APPLE)
+     set(CMAKE_BUILD_RPATH @executable_path/../lib/;@executable_path/../Frameworks)
+     set(OMP_INC "" CACHE PATH "Path to the OMP include directory")
+@@ -211,12 +214,17 @@
+ 	addLib(${name} STATIC)
+ endforeach(name)
+ 
++if(MINGW)
++    # FEBioTest is linked into FEBioLib and calls its internal DLL symbols.
++    target_compile_definitions(febiotest PRIVATE febiolib_EXPORTS)
++endif()
++
+ ##### Set up executable compilation #####
+ file(GLOB HEADERS "FEBio/*.h")
+ file(GLOB SOURCES "FEBio/*.cpp")
+ add_executable (febio4 ${HEADERS} ${SOURCES})
+ 
+-if(WIN32)
++if(MSVC)
+     target_compile_options(febio4 PRIVATE /openmp)
+     target_compile_options(febiofluid PRIVATE /openmp)
+     target_compile_options(febiolib PRIVATE /openmp)
+@@ -406,7 +414,7 @@
+ 
+ 
+ if(WIN32)
+-	target_link_libraries(febio4 psapi.lib ws2_32.lib)
++	target_link_libraries(febio4 psapi ws2_32)
+ else()
+     target_link_libraries(febio4 -ldl)
+ endif()
+@@ -431,7 +439,7 @@
+ target_link_libraries(fecore PRIVATE febcode)
+ 
+ if (WIN32)
+-    target_link_libraries(febiolib PRIVATE psapi.lib)
++    target_link_libraries(febiolib PRIVATE psapi)
+ endif()
+ 
+ # Link FEBio libraries
+@@ -481,4 +489,4 @@
+ 
+ install(FILES FEBioConfig.cmake 
+     DESTINATION lib/cmake/FEBio
+-)
+\ No newline at end of file
++)
+--- a/FECore/XMLReader.h
++++ b/FECore/XMLReader.h
+@@ -28,6 +28,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <ctype.h>
++#include <stdint.h>
+ #include <string>
+ #include <vector>
+ #include <stdexcept>
+--- a/FEBioLib/plugin.cpp
++++ b/FEBioLib/plugin.cpp
+@@ -57,7 +57,7 @@
+ // Wrappers for system calls
+ #ifdef WIN32
+ FEBIO_PLUGIN_HANDLE LoadPlugin(const char* szfile) { return LoadLibraryA(szfile); }
+-void* FindPluginFunc(FEBIO_PLUGIN_HANDLE ph, const char* szfunc) { return GetProcAddress(ph, szfunc); }
++void* FindPluginFunc(FEBIO_PLUGIN_HANDLE ph, const char* szfunc) { return reinterpret_cast<void*>(GetProcAddress(ph, szfunc)); }
+ bool UnloadPlugin(FEBIO_PLUGIN_HANDLE ph) { return (FreeLibrary(ph) == TRUE); }
+ #endif
+ #ifdef LINUX
+--- a/FEBioMech/FEDamageMaterialPoint.h
++++ b/FEBioMech/FEDamageMaterialPoint.h
+@@ -30,7 +30,9 @@
+ #include "FEReactiveMaterialPoint.h"
+ #include "febiomech_api.h"
+ 
+-#ifdef WIN32
++#if defined(__MINGW32__)
++#include <algorithm>
++#elif defined(WIN32)
+ #define max(a,b) ((a)>(b)?(a):(b))
+ #endif
+ 
+--- a/FEBioMech/FEDamageTransIsoMooneyRivlin.h
++++ b/FEBioMech/FEDamageTransIsoMooneyRivlin.h
+@@ -29,7 +29,9 @@
+ #pragma once
+ #include "FEUncoupledMaterial.h"
+ 
+-#ifdef WIN32
++#if defined(__MINGW32__)
++#include <algorithm>
++#elif defined(WIN32)
+ #define max(a,b) ((a)>(b)?(a):(b))
+ #endif
+ 
+--- a/FEBioMech/FEReactiveMaterialPoint.h
++++ b/FEBioMech/FEReactiveMaterialPoint.h
+@@ -30,7 +30,9 @@
+ #include <FECore/FEMaterialPoint.h>
+ #include "febiomech_api.h"
+ 
+-#ifdef WIN32
++#if defined(__MINGW32__)
++#include <algorithm>
++#elif defined(WIN32)
+ #define max(a,b) ((a)>(b)?(a):(b))
+ #endif
+ 
+--- a/febcode/types.cpp
++++ b/febcode/types.cpp
+@@ -1,4 +1,5 @@
+ #include "types.h"
++#include <algorithm>
+ using namespace febcode;
+ 
+ 

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<febio_spec version="4.0">
+  <Module type="solid"/>
+  <!-- SI. Laterally confined 10 mm cube. The driven upper face and free
+       lower face each have four nodes. Positive Fz acts upwards. -->
+  <Material>
+    <material name="rubber" id="1" type="Mooney-Rivlin">
+      <density>1100</density>
+      <c1>250000</c1>
+      <c2>75000</c2>
+      <k>50000000</k>
+    </material>
+  </Material>
+  <Mesh>
+    <Nodes name="block_nodes">
+      <node id="1">0,0,0</node>
+      <node id="2">0.01,0,0</node>
+      <node id="3">0.01,0.01,0</node>
+      <node id="4">0,0.01,0</node>
+      <node id="5">0,0,0.01</node>
+      <node id="6">0.01,0,0.01</node>
+      <node id="7">0.01,0.01,0.01</node>
+      <node id="8">0,0.01,0.01</node>
+    </Nodes>
+    <Elements name="block" type="hex8">
+      <elem id="1">1,2,3,4,5,6,7,8</elem>
+    </Elements>
+    <NodeSet name="block_xy">1,2,3,4,5,6,7,8</NodeSet>
+    <NodeSet name="base">1,2,3,4</NodeSet>
+    <NodeSet name="head">5,6,7,8</NodeSet>
+  </Mesh>
+  <MeshDomains>
+    <SolidDomain name="block" mat="rubber" type="three-field-solid"/>
+  </MeshDomains>
+  <Boundary>
+    <bc name="guide" type="zero displacement" node_set="block_xy">
+      <x_dof>1</x_dof>
+      <y_dof>1</y_dof>
+    </bc>
+    <bc name="support" type="prescribed displacement" node_set="head">
+      <dof>z</dof>
+      <value>0</value>
+    </bc>
+  </Boundary>
+  <Loads>
+    <nodal_load name="compress" type="nodal_force" node_set="base">
+      <value lc="1">0,0,1</value>
+    </nodal_load>
+  </Loads>
+  <LoadData>
+    <load_controller type="loadcurve" id="1">
+      <interpolate>LINEAR</interpolate>
+      <extend>CONSTANT</extend>
+      <points>
+        <pt>0,0</pt>
+        <pt>0.00002,1</pt>
+        <pt>0.00005,3</pt>
+        <pt>0.00008,1.5</pt>
+      </points>
+    </load_controller>
+  </LoadData>
+  <Output>
+    <logfile>
+      <node_data data="uz;vz;az;Rz" file="states.txt">1,2,3,4,5,6,7,8</node_data>
+      <element_data data="Pzz" file="stress.txt">1</element_data>
+    </logfile>
+  </Output>
+</febio_spec>
