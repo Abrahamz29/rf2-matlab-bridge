@@ -46,8 +46,26 @@ def _evaluate(surrogate, data, schema, output):
     curve_x, curve_y = data["curve_x"], data["curve_y"]
     curve_prediction = surrogate.predict(curve_x)
     curves = json.loads(data["curve_info"].item())
+    comparison = compare_curves(curve_x, curve_y, curve_prediction, schema, curves)
+    if output is not None:
+        np.savez_compressed(
+            output, validation_x=val_x, validation_reference=val_y, validation_prediction=val_prediction,
+            curve_x=curve_x, curve_reference=curve_y, curve_prediction=curve_prediction,
+            curve_info=data["curve_info"],
+        )
+    return dict(
+        point_validation=metrics,
+        held_out_point_count=int(valid.sum()),
+        held_out_requested_count=len(valid),
+        **comparison,
+    )
+
+
+def compare_curves(curve_x, curve_y, curve_prediction, schema, curves):
+    """Score precomputed curves using the repository's peak-normalized error."""
     fz_curve, a_curve, _ = response_geometry(curve_x, schema)
     valid_curve = _usable_labels(curve_y)
+    valid_prediction = _usable_labels(curve_prediction)
     result = []
     for case in curves:
         rows = slice(case["start"], case["start"] + case["size"])
@@ -58,10 +76,11 @@ def _evaluate(surrogate, data, schema, output):
         ])
         key = dict(case)
         key["usable_force_points"] = int(valid_curve[rows].sum())
+        key["usable_prediction_points"] = int(valid_prediction[rows].sum())
         key["reference_peak"] = {name: None for name in OUTPUTS[:3]}
         key["max_error_absolute"] = {name: None for name in OUTPUTS[:3]}
         key["max_error_pct_reference_peak"] = {name: None for name in OUTPUTS[:3]}
-        if valid_curve[rows].all():
+        if valid_curve[rows].all() and valid_prediction[rows].all():
             peak = np.max(np.abs(ref[:, :3]), axis=0)
             maximum = np.max(np.abs(predicted[:, :3] - ref[:, :3]), axis=0)
             for i, name in enumerate(OUTPUTS[:3]):
@@ -78,16 +97,7 @@ def _evaluate(surrogate, data, schema, output):
             for name in OUTPUTS[:3]
         }
 
-    if output is not None:
-        np.savez_compressed(
-            output, validation_x=val_x, validation_reference=val_y, validation_prediction=val_prediction,
-            curve_x=curve_x, curve_reference=curve_y, curve_prediction=curve_prediction,
-            curve_info=data["curve_info"],
-        )
     return dict(
-        point_validation=metrics,
-        held_out_point_count=int(valid.sum()),
-        held_out_requested_count=len(valid),
         curves=result,
         curve_summary=summary(result),
         nominal_curve_summary=summary([case for case in result if case["profile"] == "nominal"]),

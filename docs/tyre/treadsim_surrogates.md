@@ -228,3 +228,61 @@ python -m tyres.surrogates.treadsim.de_hoogh_precision_data --curves 224 --steps
 python -m tyres.surrogates.treadsim.train_de_hoogh_precision --initial factored-base/de_hoogh.npz --regular <de-hoogh-dataset.npz> --curves de-hoogh-fit.npz --tune de-hoogh-tune.npz --epochs 190 --artifacts de-hoogh-refined
 python -m tyres.surrogates.treadsim.pack_precision de_hoogh de-hoogh-refined/de_hoogh.npz <artifacts> --contact-budget 10
 ```
+
+## Full-range Sobol qualification
+
+The Sobol qualification samples the released physical input ranges at the saved
+numerical settings. For each model it uses 65,536 scrambled Sobol points in
+the interior, separate samples on every continuous min/max face, 512 corner
+combinations and 2,048 small-slip points. It also sweeps the active continuous
+inputs at 512 full-range Sobol profiles, with 121 points per curve. The rigid
+and compliant Pacejka options are both represented in the point and curve sets.
+
+Use the peak-normalized curve P90 values to assess the precision target. For
+isolated points the report scales force errors by `Fz * mu` and moment errors
+by `Fz * mu * a`, using the corresponding model's friction and contact scales.
+It also reports absolute errors and trail errors in millimetres where the
+side-force guard permits the quotient. The portable reference uses the full
+archived iteration settings. The native run compares a nested Sobol sample
+and stress cases directly against the MATLAB adapters. The `worst` run checks
+the largest errors from the portable study in MATLAB, including points from
+the worst peak-normalized curves.
+
+```powershell
+foreach ($model in @('pacejka', 'de_hoogh')) {
+    python -m tyres.surrogates.treadsim.sobol_validation $model portable
+    python -m tyres.surrogates.treadsim.sobol_validation $model native
+    python -m tyres.surrogates.treadsim.sobol_validation $model worst
+}
+```
+
+Each run saves a report and predictions under
+`output/treadsim-surrogates/sobol-validation`. The run key includes the
+sequence settings and the hashes of the checked surrogate and original.
+
+With seed `58120837`, all force and moment results were finite on 133,248
+Pacejka points and 132,736 de Hoogh points. The force and moment P90 targets
+passed in both sets of 512 curves.
+
+| Sobol qualification | P90 Fx | P90 Fy | P90 Mz |
+|---|---:|---:|---:|
+| Pacejka | 0.00000133% | 0.00000795% | 0.00001837% |
+| De Hoogh | 0.00002753% | 0.00004432% | 0.00594620% |
+
+The target was exceeded on 1, 2 and 1 Pacejka curves for Fx, Fy and Mz,
+and on 4, 5 and 5 de Hoogh curves, respectively. The largest errors were
+88.99% of the reference peak for Pacejka Fy and 140.93% for de Hoogh Mz.
+The large Pacejka errors occur in the compliant carcass branch. At small
+slip the original iterations can oscillate, making the final state sensitive
+to the finite iteration count. De Hoogh's largest errors concentrate where
+the original needs more than ten contact iterations and the deployed hybrid
+uses the network. The P90 result supports the typical curve agreement. The
+observed tails defeat a guarantee for individual points over the whole box.
+
+Direct MATLAB runs confirmed both mechanisms. In a targeted Pacejka case,
+MATLAB returned Fy = −5,277 N and the surrogate returned +1,292 N. The full
+contact replay matched MATLAB and showed alternating lateral force as the
+elastic state iterated. In a de Hoogh case at 7,322 N load, 1.547 bar and
+−0.581% longitudinal slip, MATLAB returned Fy = −9,387 N and the surrogate
+returned +817 N. The full de Hoogh reference reached the 60-step cap. The
+targeted MATLAB comparisons are saved with the respective Sobol reports.
