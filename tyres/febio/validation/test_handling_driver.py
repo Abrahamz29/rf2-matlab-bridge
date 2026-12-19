@@ -100,6 +100,13 @@ class HandlingDriverTests(unittest.TestCase):
             self.assertEqual(controlled["vertical_load_target_n"], 4000)
             with self.assertRaisesRegex(ValueError, "reach the target normal load"):
                 compare(coarse / "centre", fine / "centre", vertical_load=3900)
+            fine_manifest = fine / "centre/mesh.json"
+            integration = json.loads((coarse / "centre/mesh.json").read_text())
+            integration["rolling_contact"]["angular_subdivisions"] = 2
+            fine_manifest.write_text(json.dumps(integration))
+            quadrature = compare(coarse / "centre", fine / "centre", axis="contact")
+            self.assertEqual(quadrature["changed_axes"], ["contact"])
+            self.assertEqual(quadrature["angular_contact_subdivisions"], {"coarser": 1, "finer": 2})
 
 
 if __name__ == "__main__":

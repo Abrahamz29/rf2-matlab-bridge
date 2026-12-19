@@ -104,7 +104,8 @@ def main():
             mesh_profile=options.mesh_profile, mu=options.mu, tangential_penalty=options.tangential_penalty,
             plugin=plugin, camber_deg=inputs["camber_deg"], road_x=inputs["road_x"], road_y=inputs["road_y"],
             linear_threads=options.linear_threads, timeout_s=options.timeout_s,
-            checkpoint_stride=options.checkpoint_stride, **mesh_override,
+            checkpoint_stride=options.checkpoint_stride, contact_angular_subdivisions=options.contact_angular_subdivisions,
+            **mesh_override,
         )
         op = dict(tyre["operating_point"])
         op.update({key: point[key] for key in OVERRIDES if key in point})

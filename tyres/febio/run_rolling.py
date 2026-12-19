@@ -168,6 +168,7 @@ def prepare_checkpoint(config, args, friction_table, speed, case, exe, env):
     deck, _ = build_rolling_deck(
         config, args.mesh_profile, speed, args.road_x, args.road_y, args.mu, args.tangential_penalty,
         friction_table, args.camber_deg, mesh_override=mesh_overrides(args),
+        contact_angular_subdivisions=getattr(args, "contact_angular_subdivisions", 1),
     )
     steps = deck.find("Step")
     steps.remove(steps[-1])
@@ -185,6 +186,7 @@ def run_case(config, args, friction_table, speed, case, exe, env, checkpoint):
     deck, manifest = build_rolling_deck(
         config, args.mesh_profile, speed, args.road_x, args.road_y, args.mu, args.tangential_penalty,
         friction_table, args.camber_deg, mesh_override=mesh_overrides(args),
+        contact_angular_subdivisions=getattr(args, "contact_angular_subdivisions", 1),
     )
     case.mkdir()
     ET.ElementTree(deck).write(case / "model.feb", encoding="utf-8", xml_declaration=True)

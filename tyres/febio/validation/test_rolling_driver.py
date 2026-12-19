@@ -72,6 +72,12 @@ class RollingDriverTests(unittest.TestCase):
         self.assertEqual({bc.findtext("dof") for bc in deck.findall("Boundary/bc")}, {"x", "y", "z"})
         self.assertIsNone(deck.find("Output/logfile/rigid_body_data"))
 
+        refined, refined_manifest = build_rolling_deck(tyre, "tiny", 20, 0, 6, 0.9, 2e8,
+                                                       contact_angular_subdivisions=3)
+        self.assertEqual(refined.findtext("Contact/contact/angular_subdivisions"), "3")
+        self.assertEqual(refined_manifest["rolling_contact"]["angular_subdivisions"], 3)
+        self.assertEqual(refined_manifest["angles"], manifest["angles"])
+
 
 if __name__ == "__main__":
     unittest.main()
