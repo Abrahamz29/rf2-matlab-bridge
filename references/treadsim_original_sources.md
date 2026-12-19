@@ -1,0 +1,8 @@
+# TreadSim MATLAB source provenance
+
+Checked 2026-12-19.
+
+- H. B. Pacejka, *Tire and Vehicle Dynamics*, third edition. The publisher identifies TreadSim as the MATLAB brush model accompanying section 3.3. The publisher download was unavailable for a byte comparison. [Elsevier companion material](https://shop.elsevier.com/books/book-companion/9780080970165)
+- The archived Pacejka `TreadSim.m` was extracted byte for byte from the `BrushModel-master/matlab/TreadSim.m` entry in `E:/Promotion/ProjectsSE/01_BrushModel/BrushModel-master.zip`. The corresponding Synology archive entry is byte-identical. The source header credits H. B. Pacejka and gives August 1999 to February 2014. The loose `TreadSim.m` has changed model settings, including the number of bristle rows and yaw stiffness. The archived entry's SHA-256 is `527991704651c98d2134aedb20261347cc7f2796ff2d20e680737bf6d1da841e`.
+- J. de Hoogh, *Implementing inflation pressure and velocity effects into the Magic Formula tyre model*, 2005. Section 3.2 identifies the MATLAB function as `ftreadsim.m`, with its listing in Appendix C. [TU Eindhoven report, section 3.2](https://pure.tue.nl/ws/files/72688199/598150.pdf#page=20)
+- The de Hoogh baseline for this project is the user's `E:/Promotion/ProjectsSE/01_BrushModel/BrushModel-master/matlab/ftreadsim.m`. The copy under `K:/SynologyDrive/ProjectsSE/01_BrushModel/BrushModel-master/matlab/` differs only in line endings. Both readable `BrushModel-master.zip` copies contain the Pacejka script. The de Hoogh function was found as a loose file. The delivered copy from `E:` has SHA-256 `63a2c47f94af96bf283c7778c141706f3e55d52897c67372f28ecf894ecb0bf0`.

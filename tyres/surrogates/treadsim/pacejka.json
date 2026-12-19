@@ -1,0 +1,44 @@
+{
+  "model": "pacejka",
+  "label": "Pacejka TreadSim",
+  "features": [
+    {"name": "Vc", "label": "Contact-centre speed", "unit": "m/s", "kind": "float", "default": 30, "min": 5, "max": 70, "group": "operating"},
+    {"name": "alphadeg", "label": "Slip angle", "unit": "deg", "kind": "float", "default": 0, "min": -25.01, "max": 25, "group": "operating"},
+    {"name": "gammadeg", "label": "Camber angle", "unit": "deg", "kind": "float", "default": 0, "min": -15, "max": 15, "group": "operating"},
+    {"name": "aphit", "label": "Turn slip (a/R)", "unit": "1", "kind": "float", "default": 0.1, "min": -0.3, "max": 0.7, "group": "operating"},
+    {"name": "kappa", "label": "Longitudinal slip ratio", "unit": "1", "kind": "float", "default": 0, "min": -0.99, "max": 0.8, "group": "operating"},
+    {"name": "Fz", "label": "Normal load", "unit": "N", "kind": "float", "default": 3000, "min": 1000, "max": 6500, "group": "operating"},
+    {"name": "rigid", "label": "Rigid carcass", "unit": "1", "kind": "choice", "default": 0, "values": [0, 1], "group": "tyre"},
+    {"name": "nrow", "label": "Bristle rows", "unit": "1", "kind": "choice", "default": 3, "values": [1, 2, 3], "group": "numerical"},
+    {"name": "n", "label": "Longitudinal bristle elements", "unit": "1", "kind": "int", "default": 20, "min": 12, "max": 160, "group": "numerical"},
+    {"name": "iitend", "label": "Flexible carcass iterations", "unit": "1", "kind": "int", "default": 5, "min": 1, "max": 25, "group": "numerical"},
+    {"name": "re", "label": "Effective rolling radius", "unit": "m", "kind": "float", "default": 0.3, "min": 0.22, "max": 0.42, "group": "tyre"},
+    {"name": "a", "label": "Contact half-length", "unit": "m", "kind": "float", "default": 0.1, "min": 0.055, "max": 0.155, "group": "tyre"},
+    {"name": "b", "label": "Contact half-width", "unit": "m", "kind": "float", "default": 0.08, "min": 0.055, "max": 0.13, "group": "tyre"},
+    {"name": "brow", "label": "Lateral bristle row offset", "unit": "m", "kind": "float", "default": 0.04, "min": 0.018, "max": 0.052, "group": "tyre"},
+    {"name": "mu0", "label": "Baseline friction coefficient", "unit": "1", "kind": "float", "default": 1, "min": 0.55, "max": 1.55, "group": "tyre"},
+    {"name": "amu", "label": "Slip-speed friction coefficient", "unit": "s/m", "kind": "float", "default": 0, "min": 0, "max": 0.06, "group": "tyre"},
+    {"name": "CFkappaFz", "label": "Load-normalized longitudinal slip stiffness", "unit": "1", "kind": "float", "default": 15, "min": 10, "max": 29, "group": "tyre"},
+    {"name": "alphadegply", "label": "Ply-steer equivalent slip angle", "unit": "deg", "kind": "float", "default": 0, "min": -3, "max": 3, "group": "tyre"},
+    {"name": "gammadegcon", "label": "Conicity equivalent camber angle", "unit": "deg", "kind": "float", "default": 0, "min": -4, "max": 4, "group": "tyre"},
+    {"name": "cyaw", "label": "Carcass yaw stiffness", "unit": "Nm/rad", "kind": "float", "default": 6000, "min": 3000, "max": 15000, "group": "tyre"},
+    {"name": "cbend", "label": "Carcass bending stiffness", "unit": "Nm", "kind": "float", "default": 4000, "min": 1800, "max": 12000, "group": "tyre"},
+    {"name": "clat", "label": "Carcass lateral stiffness", "unit": "N/m", "kind": "float", "default": 100000, "min": 55000, "max": 250000, "group": "tyre"},
+    {"name": "c", "label": "Rigid carcass aligning moment correction", "unit": "m/N", "kind": "float", "default": 0.00001, "min": 0, "max": 0.00002, "group": "tyre"},
+    {"name": "epsyprime", "label": "Yaw moment-arm reduction factor", "unit": "1", "kind": "float", "default": 0, "min": 0, "max": 1, "group": "tyre"},
+    {"name": "epsyrgamma", "label": "Camber rolling moment-arm factor", "unit": "1", "kind": "float", "default": 4, "min": 0, "max": 8, "group": "tyre"},
+    {"name": "epsyFy", "label": "Lateral-force moment-arm reduction factor", "unit": "1", "kind": "float", "default": 0, "min": 0, "max": 1, "group": "tyre"},
+    {"name": "epsdrgam", "label": "Camber rolling-radius reduction factor", "unit": "1", "kind": "float", "default": 0, "min": 0, "max": 1, "group": "tyre"},
+    {"name": "epsgamma", "label": "Camber curvature reduction factor", "unit": "1", "kind": "float", "default": 0, "min": 0, "max": 1, "group": "tyre"},
+    {"name": "y0", "label": "Initial lateral offset", "unit": "m", "kind": "float", "default": 0, "min": -0.01, "max": 0.01, "group": "tyre"}
+  ],
+  "controls": [
+    {"name": "curve", "label": "Curve sampling", "source": "kapparuns, alpharuns, aphitruns, kappapar, alphapar, gammapar, aphitpar and associated sweep bounds and steps", "handling": "Evaluate selected combinations of operating inputs in a batch."}
+  ],
+  "notes": [
+    "Ranges define an engineering design of experiments around the archived defaults, using the archived longitudinal, lateral, and turn-slip sweeps where available.",
+    "Input aphit is the dimensionless alternative to the script's signed path radius R and can represent a straight path at zero. The archived computation uses aphit + 0.0001 without changes.",
+    "The rigid branch fixes the three carcass stiffnesses at 1e7 and performs one iteration as in the original script. Parameter c acts only in that branch; brow is inactive for nrow = 1.",
+    "The output order is Fx in N, Fy in N, Mz in Nm, and pneumatic trail t = -Mz / Fy in m."
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "model": "de_hoogh",
+  "label": "TreadSim – J. de Hoogh",
+  "features": [
+    {"name": "gammadeg", "label": "Inclination angle", "unit": "deg", "kind": "float", "default": 0.0, "min": -7.0, "max": 7.0, "group": "operating"},
+    {"name": "alphadeg", "label": "Lateral slip angle", "unit": "deg", "kind": "float", "default": 5.0, "min": -18.0, "max": 18.0, "group": "operating"},
+    {"name": "kappa", "label": "Longitudinal slip ratio", "unit": "1", "kind": "float", "default": 0.0, "min": -0.35, "max": 0.35, "group": "operating"},
+    {"name": "Vc", "label": "Tyre centre speed", "unit": "m/s", "kind": "float", "default": 30.0, "min": 3.0, "max": 100.0, "group": "operating"},
+    {"name": "curvature", "source_input": "R", "label": "Signed path curvature (1/R)", "unit": "1/m", "kind": "float", "default": 0.0, "min": -0.3, "max": 0.3, "group": "operating"},
+    {"name": "nbristle", "label": "Bristles along contact length", "unit": "1", "kind": "int", "default": 40, "min": 16, "max": 90, "group": "numerical"},
+    {"name": "nrow", "label": "Bristle rows across contact width", "unit": "1", "kind": "choice", "default": 3, "values": [1, 2, 3], "group": "numerical"},
+    {"name": "nbeamelem", "label": "Belt elements along circumference", "unit": "1", "kind": "int", "default": 132, "min": 100, "max": 360, "group": "numerical"},
+    {"name": "Fz", "label": "Vertical load", "unit": "N", "kind": "float", "default": 4000.0, "min": 800.0, "max": 7500.0, "group": "operating"},
+    {"name": "iitend", "label": "Maximum carcass iterations", "unit": "1", "kind": "int", "default": 15, "min": 1, "max": 120, "group": "numerical"},
+    {"name": "Pinfl", "label": "Inflation pressure", "unit": "Pa", "kind": "float", "default": 200000.0, "min": 130000.0, "max": 320000.0, "group": "operating"},
+    {"name": "b", "label": "Half contact width", "unit": "m", "kind": "float", "default": 0.0925, "min": 0.075, "max": 0.2, "group": "tyre"},
+    {"name": "r0", "label": "Tyre radius", "unit": "m", "kind": "float", "default": 0.3, "min": 0.24, "max": 0.39, "group": "tyre"},
+    {"name": "mu0", "source_input": "tyrepar(1)", "label": "Reference friction coefficient", "unit": "1", "kind": "float", "default": 1.2473, "min": 0.65, "max": 1.75, "group": "tyre"},
+    {"name": "amu", "source_input": "tyrepar(2)", "label": "Friction speed dependence", "unit": "s/m", "kind": "float", "default": 0.0448, "min": 0.0, "max": 0.1, "group": "tyre"},
+    {"name": "dmudp", "source_input": "tyrepar(3)", "label": "Friction pressure exponent", "unit": "1", "kind": "float", "default": 0.0, "min": 0.0, "max": 0.4, "group": "tyre"},
+    {"name": "cpx", "source_input": "tyrepar(4)", "label": "Longitudinal bristle stiffness density", "unit": "N/m³", "kind": "float", "default": 51215000.0, "min": 20000000.0, "max": 85000000.0, "group": "tyre"},
+    {"name": "cpy", "source_input": "tyrepar(5)", "label": "Lateral bristle stiffness density", "unit": "N/m³", "kind": "float", "default": 39306000.0, "min": 13000000.0, "max": 65000000.0, "group": "tyre"},
+    {"name": "c1", "source_input": "tyrepar(6)", "label": "Pressure ramp length fraction", "unit": "1", "kind": "float", "default": 0.0375, "min": 0.02, "max": 0.48, "group": "tyre"},
+    {"name": "c2", "source_input": "tyrepar(7)", "label": "Pressure falloff length fraction", "unit": "1", "kind": "float", "default": 0.0729, "min": 0.02, "max": 0.38, "group": "tyre"},
+    {"name": "Cvert", "source_input": "tyrepar(8)", "label": "Nominal vertical stiffness", "unit": "N/m", "kind": "float", "default": 342720.0, "min": 130000.0, "max": 500000.0, "group": "tyre"},
+    {"name": "Cyaw", "source_input": "tyrepar(9)", "label": "Distributed yaw foundation stiffness", "unit": "N·m/(rad·m)", "kind": "float", "default": 756.5, "min": 450.0, "max": 12000.0, "group": "tyre"},
+    {"name": "EI", "source_input": "tyrepar(10)", "label": "Belt bending rigidity", "unit": "N·m²", "kind": "float", "default": 950.5172, "min": 350.0, "max": 2500.0, "group": "tyre"},
+    {"name": "Clat", "source_input": "tyrepar(11)", "label": "Distributed lateral foundation stiffness", "unit": "N/m²", "kind": "float", "default": 4199.0, "min": 2000.0, "max": 12000.0, "group": "tyre"},
+    {"name": "alphaply", "source_input": "tyrepar(12)", "label": "Ply steer equivalent slip angle", "unit": "deg", "kind": "float", "default": 0.1265, "min": -1.0, "max": 1.0, "group": "tyre"}
+  ],
+  "notes": [
+    "Inputs and force/moment signs follow the original MATLAB function's ISO convention.",
+    "The signed curvature is 1/R. Zero curvature is passed to MATLAB as R = Inf.",
+    "The reference uses picture = 0. The figure mode can request one additional carcass iteration and is fixed for this surrogate.",
+    "The twelve tyrepar defaults come from the local 185/60 R14, 2.0 bar example (tyrepar1). Operating and discretization defaults are chosen for the surrogate.",
+    "The range preserves nbeamelem > nbristle and 0 < c1 + c2 < 1. The source constants gammadegcon, epsdrgam and p0 have no function arguments."
+  ]
+}
