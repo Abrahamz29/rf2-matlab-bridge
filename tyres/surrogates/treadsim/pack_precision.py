@@ -10,12 +10,17 @@ from .dataset import DEFAULT_NUMERICS
 from .model import MODELS, load_schema
 
 
-def pack(model, network, directory, budget=10, contact_elements=None):
+def pack(model, network, directory, budget=10, contact_elements=None, native_sobol=False):
     schema = load_schema(model)
     numerics = DEFAULT_NUMERICS[model]
     with np.load(network, allow_pickle=False) as data:
         arrays = dict(data)
-    if model == "pacejka":
+    if native_sobol:
+        if model != "pacejka" or not {"feature_version", "risk_probability", "diagnostic_limit"} <= arrays.keys():
+            raise ValueError("Expected a native Sobol Pacejka checkpoint")
+        arrays.update(schema=json.dumps(schema), numerics=json.dumps(numerics),
+                      encoding="pacejka_native_sobol")
+    elif model == "pacejka":
         if contact_elements is None and "training" in arrays:
             contact_elements = json.loads(arrays["training"].item())["elements"]
         if contact_elements is None or not 2 <= contact_elements < numerics["n"]:
@@ -45,8 +50,9 @@ def main():
     parser.add_argument("artifacts", type=Path)
     parser.add_argument("--contact-budget", type=int, default=10)
     parser.add_argument("--contact-elements", type=int)
+    parser.add_argument("--native-sobol", action="store_true", help="package native Sobol Pacejka weights")
     args = parser.parse_args()
-    print(pack(args.model, args.network, args.artifacts, args.contact_budget, args.contact_elements))
+    print(pack(args.model, args.network, args.artifacts, args.contact_budget, args.contact_elements, args.native_sobol))
 
 
 if __name__ == "__main__":

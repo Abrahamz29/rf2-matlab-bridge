@@ -142,9 +142,17 @@ def _collect(job, work):
     if x.shape[0] != job.count or y.shape != (job.count, 4):
         raise ValueError(f"Shard {job.number} has unexpected input or output dimensions")
     finished.parent.mkdir(parents=True, exist_ok=True)
-    temporary = finished.with_suffix(".tmp.npz")
-    np.savez(temporary, x=x, y=y, stratum=job.stratum, design_start=job.start)
-    temporary.replace(finished)
+    temporary = finished.with_name(f".staged_{finished.stem}.partial")
+    with temporary.open("wb") as stream:
+        np.savez(stream, x=x, y=y, stratum=job.stratum, design_start=job.start)
+    for attempt in range(12):
+        try:
+            temporary.replace(finished)
+            break
+        except PermissionError:
+            if attempt == 11:
+                raise
+            sleep(0.25 * (attempt + 1))
     return int(np.isfinite(y[:, :3]).all(axis=1).sum())
 
 

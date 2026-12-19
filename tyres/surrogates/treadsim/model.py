@@ -263,7 +263,9 @@ class TreadSimSurrogate:
 
     def __init__(self, model, artifacts=DEFAULT_ARTIFACTS):
         self.schema = load_schema(model)
-        with np.load(Path(artifacts) / f"{model}.npz", allow_pickle=False) as data:
+        path = Path(artifacts) / f"{model}.npz"
+        self._native_sobol = None
+        with np.load(path, allow_pickle=False) as data:
             embedded = json.loads(data["schema"].item())
             if embedded != self.schema:
                 raise ValueError(f"Trained model schema mismatch: {model}")
@@ -273,7 +275,16 @@ class TreadSimSurrogate:
             if self._contact_budget and (model != "de_hoogh" or not 1 <= self._contact_budget <= 12):
                 raise ValueError(f"Invalid reduced belt contact budget: {model}")
             encoding = data["encoding"].item() if "encoding" in data else None
-            if encoding == "pacejka_contact_state":
+            if encoding == "pacejka_native_sobol":
+                from .pacejka_native import PacejkaNativeSurrogate
+
+                if model != "pacejka":
+                    raise ValueError("Invalid model for native Sobol Pacejka weights")
+                self.encoding = encoding
+                self._native_sobol = PacejkaNativeSurrogate(path)
+                if self.numerics != self._native_sobol.numerics:
+                    raise ValueError("Invalid native Sobol Pacejka solver settings")
+            elif encoding == "pacejka_contact_state":
                 if model != "pacejka" or self.numerics != {"nrow": 3, "n": 128, "iitend": 12}:
                     raise ValueError("Invalid Pacejka carcass-state solver settings")
                 self.encoding = encoding
@@ -358,6 +369,8 @@ class TreadSimSurrogate:
 
     def predict(self, inputs):
         """Return rows [Fx N, Fy N, Mz Nm, trail m], in the source convention."""
+        if self._native_sobol is not None:
+            return self._native_sobol.predict(inputs)
         x = feature_matrix(self.schema, inputs, self.numerics)
         if self._contact_budget:
             from .de_hoogh_reference import evaluate_condensed

@@ -314,3 +314,26 @@ python -m tyres.surrogates.treadsim.sobol_training_data de_hoogh --workers 4
 The output is under `tyres/cache/treadsim-surrogates/sobol-training/v1`.
 An interrupted run resumes from the completed shards with the same command.
 An independent larger run can use a new `--run-id`, seed and sample powers.
+
+### Native Sobol Pacejka release
+
+The native fit uses 825,752 compliant carcass points and 17,614 separate
+compliant tuning points. The rigid carcass still uses its single original
+contact projection. For compliant inputs, a learned correction handles the
+usual response and a calibrated guard can replay the remaining finite
+carcass updates from the third contact projection. The fit and guard were
+selected against the separate native tuning block.
+
+On the frozen 133,248-point qualification, the guard used 566 replays
+(0.425%). Every comparable peak on the 512 curves met its error target.
+P90 Fx/Fy/Mz was 0.0000253% / 0.0000580% / 0.0000454%. The corresponding
+maxima were 0.009379% / 0.012970% / 0.033243%. On the 196 direct MATLAB
+points selected for severe errors in the prior release, the largest errors
+were 0.299 N, 0.541 N and 0.0890 Nm. Disabling the guard in that same check
+increased the largest Fy error to 5,256 N.
+
+The `pacejka_native` module prepares the native shards, fits the network
+and evaluates its checkpoint. Package a selected checkpoint with
+`pack_precision pacejka <native-network.npz> <artifacts> --native-sobol`.
+The release reports and standalone native checkpoint are under
+`output/treadsim-surrogates/native-sobol-candidates/pacejka`.
