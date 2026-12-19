@@ -75,6 +75,25 @@ python -B tyres/febio/validation/check_static.py --toolchain tyres/output/febio-
 
 M1 bestand die numerische Prüfung am 19.12.2026. Sieben Netztests prüften unter anderem alle 16 Jacobi-Stützstellen von 384 Elementen gegen die direkte 3D-Formfunktion. Im FEBio-Laminatversuch blieb die Axialsteifigkeit der zwei Belegungen gleich. Der Wechsel der steifen Lagen an die Außenflächen erhöhte die Biegesteifigkeit um Faktor 6,55. In der Reifenprobe mit 190 kPa Überdruck wuchs der Radius unten von 325,000 auf 330,118 mm. Die anschließende Plattenzustellung ergab 4.261,48 N bei 169,45 cm² integrierter Kontaktfläche. Die relative Vertikallastabweichung betrug 0,00000062 %. Diese Werte gelten für das grobe Funktionsnetz mit zwölf Umfangssektoren. [Laminatversuch](../../tyres/output/febio-m1-coupon-01/report.json) · [Statischer Reifenversuch](../../tyres/output/febio-m1-tiny-02/report.json)
 
+## M2 ausführen
+
+Für einen Reifen mit Fertigungsvordehnung die Geometrie vor der mechanischen Relaxation als `as_built_zero_pressure` kennzeichnen. Eine bereits gemessene, frei entspannte Kontur erfordert eine Bestimmung dieser Ausgangsgeometrie. `prestrain` ist die dimensionslose Vordehnung einer Faserfamilie entlang ihrer lokalen Richtung. Im Beispiel ist die Bandage mit 0,006 angesetzt, entsprechend 0,6 %. Die übrigen Materialparameter entsprechen dem M1-Prüfreifen.
+
+```powershell
+python -B tyres/febio/build_static.py --model tyres/scenarios/febio/synthetic_prestrained.json --mesh-profile tiny --out tyres/output/febio-prestrained-synthetic
+```
+
+In der ersten Phase steigt der Streckfaktor von 1 auf `1 + prestrain`. Sechs Freiheitsgrade an drei Knoten unterdrücken dabei die Starrkörperbewegung. Der resultierende Zustand enthält die Eigenspannungen im Verbund. Anschließend werden die Wulstknoten auf den Positionen der Eingabekontur festgesetzt, bevor der Druck und die Radlast aufgebracht werden. Das Modell bildet die Montage über vorgegebene Wulstpositionen ab. Die Spannungen je Element und die Reaktionen der freien Haltepunkte werden protokolliert.
+
+Mit 0,6 % Vordehnung in der Bandage verschoben sich die Knoten bei freier Relaxation um bis zu 2,522 mm. Die größte Kraftkomponente an einem Haltepunkt betrug 0,077 µN. Die Vertikalkraft bei gleicher Plattenhöhe betrug 4.214,16 N, gegenüber 4.261,48 N bei Vordehnung null. Der Nullfall reproduzierte die Knotenpositionen aus M1 nach Inflation und Einfedern bis auf rund 10⁻¹³ m. Diese Werte betreffen den synthetischen Reifen im groben Funktionsnetz. [FEBio-Prüfprotokoll](../../tyres/output/febio-m2-tyre-01/verified-report.json)
+
+```powershell
+python -B tyres/febio/validation/check_prestrain.py --toolchain tyres/output/febio-sport225-20261217/toolchain --out tyres/output/febio-prestrain-material-check
+python -B tyres/febio/validation/check_prestrained_tyre.py --toolchain tyres/output/febio-sport225-20261217/toolchain --model tyres/scenarios/febio/synthetic_prestrained.json --mesh-profile tiny --out tyres/output/febio-prestrain-tyre-check
+```
+
+M2 bestand die Material- und Reifenprüfung am 19.12.2026. Die Richtungstests decken 0°, 90° und −45° ab. Die Krümmung des asymmetrisch vorgespannten Streifens wich um 0,782 % von der linearen Lösung ab, die Radiusänderung des freien Rings um 0,027 %. Der Neustart während der Vorspannungsrampe reproduzierte den durchgehenden Lauf. [Materialprüfungen](../../tyres/output/febio-m2-prestrain-03/report.json)
+
 ## M1 ausführen
 
 ```powershell

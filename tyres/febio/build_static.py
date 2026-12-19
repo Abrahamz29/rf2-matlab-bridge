@@ -58,7 +58,7 @@ def rubber_at(name, points, temperature):
     raise ValueError(f"{temperature:g} K is outside the material data for rubber {name}")
 
 
-def add_material(parent, ident, name, rubber, fibers):
+def add_material(parent, ident, name, rubber, fibers, prestrain_curves):
     mat = element(parent, "material", id=ident, name=name,
                   type="uncoupled solid mixture" if fibers else "Mooney-Rivlin")
     element(mat, "density", rubber["density_kg_m3"])
@@ -70,7 +70,15 @@ def add_material(parent, ident, name, rubber, fibers):
         angle = math.radians(fiber["angle_deg"])
         if not math.isfinite(angle):
             raise ValueError("cord angle must be finite")
-        law = element(mat, "solid", type="fiber-pow-linear-uncoupled")
+        prestrain = fiber.get("prestrain", 0)
+        if prestrain:
+            wrapper = element(mat, "solid", type="uncoupled prestrain elastic")
+            law = element(wrapper, "elastic", type="fiber-pow-linear-uncoupled")
+            generator = element(wrapper, "prestrain", type="in-situ stretch")
+            element(generator, "stretch", 1, lc=prestrain_curves[prestrain])
+            element(generator, "isochoric", 1)
+        else:
+            law = element(mat, "solid", type="fiber-pow-linear-uncoupled")
         element(law, "fiber", (math.cos(angle), math.sin(angle), 0.0), type="vector")
         element(law, "E", value_in_range(fiber["effective_modulus_pa"], "cord effective modulus", 0))
         element(law, "lam0", value_in_range(fiber["toe_stretch"], "cord toe stretch", 1))
@@ -92,7 +100,7 @@ def add_curve(parent, ident, points):
         element(entries, "pt", point)
 
 
-def step_with_road(parent, ident, name, travel, steps):
+def step_with_road(parent, ident, name, travel, steps, moving=False):
     step = element(parent, "step", id=ident, name=name)
     control = element(step, "Control")
     element(control, "analysis", "STATIC")
@@ -113,14 +121,67 @@ def step_with_road(parent, ident, name, travel, steps):
     element(motion, "rb", "Road")
     element(motion, "dof", "z")
     element(motion, "relative", 0)
-    element(motion, "value", travel, **({"lc": 2} if ident == 2 else {}))
+    element(motion, "value", travel, **({"lc": 2} if moving else {}))
+    return step
+
+
+def fixed_beads(boundary):
+    fixed = element(boundary, "bc", type="zero displacement", node_set="Beads")
+    for direction in "xy":
+        element(fixed, direction + "_dof", 1)
+    prescribed_zero(boundary, "Beads", "z")
+
+
+def prescribed_zero(boundary, nodes, direction):
+    condition = element(boundary, "bc", type="prescribed displacement", node_set=nodes)
+    element(condition, "dof", direction)
+    element(condition, "value", 0)
+
+
+def free_tyre_constraints(geometry, mesh):
+    # Three noncollinear nodes remove the six rigid-body modes during equilibration.
+    bottom = min(range(len(mesh.angles)), key=lambda i: abs(math.remainder(mesh.angles[i], math.tau)))
+    left = mesh.node_id(bottom, 0, 0)
+    right = mesh.node_id(bottom, len(mesh.stations) - 1, 0)
+    side = max(mesh.bead_start, key=lambda node: mesh.nodes[node - 1][1])
+    if abs(mesh.nodes[right - 1][0] - mesh.nodes[left - 1][0]) < 1e-10:
+        raise ValueError("The two bead supports must have different axial positions")
+    if abs(mesh.nodes[side - 1][1] - mesh.nodes[left - 1][1]) < 1e-10:
+        raise ValueError("The free tyre requires a bead node away from the support meridian")
+    # Both bottom supports share the same azimuth. Along a nonzero azimuth the
+    # constraint matrix is nonsingular only when the rotational arm has z-motion.
+    p, q, r = (mesh.nodes[index - 1] for index in (left, right, side))
+    arm_z = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    if abs(arm_z) < 1e-12:
+        raise ValueError("Free tyre supports do not remove rigid-body rotation")
+    anchors = []
+    for index, (node, dofs) in enumerate(((left, "xyz"), (right, "yz"), (side, "z")), 1):
+        name = f"FreeSupport{index}"
+        element(geometry, "NodeSet", [node], name=name)
+        anchors.append({"node_set": name, "node_id": node, "dofs": dofs})
+    return anchors
+
+
+def collect_prestrain(layers, equilibrate):
+    curves = {}
+    for layer in layers:
+        for fiber in layer.get("fibers", []):
+            strain = value_in_range(fiber.get("prestrain", 0), "cord prestrain", -1)
+            if strain:
+                if not equilibrate:
+                    raise ValueError("Cord prestrain requires the as_built_zero_pressure reference geometry")
+                curves.setdefault(strain, len(curves) + 3)
+    return curves
 
 
 def build_deck(config, mesh_profile):
     if config["schema_version"] != 1:
         raise ValueError("only tyre schema version 1 is supported")
-    if config.get("reference_geometry") != "mounted_zero_pressure":
-        raise ValueError("static exporter requires the mounted, zero-pressure reference geometry")
+    reference = config["reference_geometry"]
+    if reference not in ("mounted_zero_pressure", "as_built_zero_pressure"):
+        raise ValueError("static exporter requires a mounted or as-built zero-pressure reference geometry")
+    equilibrate = reference == "as_built_zero_pressure"
+    prestrain_curves = collect_prestrain(config["layers"], equilibrate)
     op = config["operating_point"]
     temperature = value_in_range(op["temperature_k"], "temperature", 0)
     pressure = value_in_range(op["gauge_pressure_pa"], "gauge pressure", 0, True)
@@ -155,7 +216,7 @@ def build_deck(config, mesh_profile):
         rubber = rubber_at(rubber_name, config["rubbers"][rubber_name], temperature)
         name = f"TyrePly{layer_id + 1}_{'Ply' if active else 'Fill'}"
         fibers = layer.get("fibers", []) if active else []
-        add_material(materials, ident, name, rubber, fibers)
+        add_material(materials, ident, name, rubber, fibers, prestrain_curves)
         group = element(geometry, "Elements", name=name, type="hex8")
         for cell in cells:
             element(group, "elem", cell.nodes, id=cell.id)
@@ -191,19 +252,15 @@ def build_deck(config, mesh_profile):
     beads = (*mesh.bead_start, *mesh.bead_end)
     element(geometry, "NodeSet", beads, name="Beads")
     element(geometry, "NodeSet", list(range(1, len(mesh.nodes) + 1)), name="Tyre")
+    anchors = free_tyre_constraints(geometry, mesh) if equilibrate else []
     surface(geometry, "Cavity", mesh.inside)
     surface(geometry, "TyreOutside", mesh.exterior)
     surface(geometry, "RoadTop", (plate_nodes[4:],))
     pair = element(geometry, "SurfacePair", name="TyreRoad")
     element(pair, "primary", "TyreOutside")
     element(pair, "secondary", "RoadTop")
-    boundary = element(root, "Boundary")
-    fixed = element(boundary, "bc", type="zero displacement", node_set="Beads")
-    for direction in "xy":
-        element(fixed, direction + "_dof", 1)
-    prescribed = element(boundary, "bc", type="prescribed displacement", node_set="Beads")
-    element(prescribed, "dof", "z")
-    element(prescribed, "value", 0)
+    if not equilibrate:
+        fixed_beads(element(root, "Boundary"))
     rigid = element(root, "Rigid")
     fixed_road = element(rigid, "rigid_bc", type="rigid_fixed")
     element(fixed_road, "rb", "Road")
@@ -218,17 +275,37 @@ def build_deck(config, mesh_profile):
                      ("fric_coeff", 0), ("symmetric_stiffness", 0), ("search_radius", gap + travel)):
         element(contact, key, val)
     controllers = element(root, "LoadData")
-    add_curve(controllers, 1, ((0, 0), (1, 1), (2, 1)))
-    add_curve(controllers, 2, ((0, 0), (1, 0), (2, 1)))
     steps = element(root, "Step")
-    step_with_road(steps, 1, "Inflation", 0, 8)
-    step_with_road(steps, 2, "Footprint", travel, 12)
+    inflation_start = 2 if equilibrate else 0
+    inflation_time = inflation_start + 1
+    footprint_time = inflation_time + 1
+    add_curve(controllers, 1, ((0, 0), (inflation_start, 0), (inflation_time, 1), (footprint_time, 1))
+              if equilibrate else ((0, 0), (inflation_time, 1), (footprint_time, 1)))
+    add_curve(controllers, 2, ((0, 0), (inflation_time, 0), (footprint_time, 1)))
+    for strain, ident in prestrain_curves.items():
+        add_curve(controllers, ident, ((0, 1), (1, 1 + strain), (footprint_time, 1 + strain)))
+    if equilibrate:
+        free = step_with_road(steps, 1, "Free equilibration", 0, 6)
+        boundary = element(free, "Boundary")
+        for anchor in anchors:
+            for direction in anchor["dofs"]:
+                prescribed_zero(boundary, anchor["node_set"], direction)
+        mounted = step_with_road(steps, 2, "Mounted", 0, 6)
+        fixed_beads(element(mounted, "Boundary"))
+    inflation = step_with_road(steps, inflation_time, "Inflation", 0, 8)
+    footprint = step_with_road(steps, footprint_time, "Footprint", travel, 12, moving=True)
+    if equilibrate:
+        fixed_beads(element(inflation, "Boundary"))
+        fixed_beads(element(footprint, "Boundary"))
 
     output = element(root, "Output")
     log = element(output, "logfile")
     element(log, "node_data", data="x;y;z;Rx;Ry;Rz", node_set="Tyre", file="nodes.csv", delim=",")
     element(log, "rigid_body_data", plate_id, data="Fx;Fy;Fz", file="forces.csv", delim=",")
     element(log, "surface_data", data="contact area", surface="TyreOutside", file="contact.csv", delim=",")
+    if equilibrate:
+        element(log, "element_data", [cell.id for cell in mesh.elements],
+                data="sx;sy;sz;sxy;syz;sxz", file="stress.csv", delim=",")
     plot = element(output, "plotfile", type="febio")
     for variable in ("displacement", "stress", "contact pressure"):
         element(plot, "var", type=variable)
@@ -236,8 +313,10 @@ def build_deck(config, mesh_profile):
     manifest.update(
         name=config["name"], schema_version=1, reference_geometry=config["reference_geometry"],
         mesh_profile=mesh_profile, operating_point=op, material_regions=regions, road_initial_z_m=road_z,
-        road_final_z_m=road_z + travel, inflation_time=1.0, footprint_time=2.0,
+        road_final_z_m=road_z + travel, inflation_time=inflation_time, footprint_time=footprint_time,
     )
+    if equilibrate:
+        manifest.update(free_time=1, mounted_time=2, free_anchors=anchors, mounted_bead_target_uz_m=0)
     ET.indent(root)
     return root, manifest
 
