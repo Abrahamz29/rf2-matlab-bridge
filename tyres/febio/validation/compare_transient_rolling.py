@@ -35,6 +35,20 @@ def frames(path, width):
     return history
 
 
+def lagrange_wrenches(text, times):
+    result = []
+    for line in text.splitlines():
+        if line.startswith("TYRE_LAGRANGE_CONTACT "):
+            record = dict(field.split("=", 1) for field in line.split()[1:])
+            result.append(tuple(float(record[key]) for key in ("time", *FIELDS)))
+    if len(result) != len(times) or not all(
+        math.isclose(row[0], time, rel_tol=0, abs_tol=5e-8) and all(map(math.isfinite, row))
+        for row, time in zip(result, times)
+    ):
+        raise ValueError("Lagrange contact must report a finite wrench at every accepted FEBio time")
+    return [row[1:] for row in result]
+
+
 def interpolate(times, rows, position):
     high = bisect_left(times, position)
     if high < len(times) and times[high] == position:
@@ -93,12 +107,21 @@ def verify(case_directory, ale_directory=None, vertical_load=None):
     times = list(forces)
     if list(motion) != times or any(any(body not in forces[t] or body not in motion[t] for body in ids) for t in times):
         raise ValueError("Reactions and kinematics must contain both rigid bodies at all the same times")
+    uses_lagrange = setup.get("contact") == "tyre-lagrange-plane"
+    if uses_lagrange:
+        times = [time for time in times if time > 0]
+        loads = lagrange_wrenches(text, times)
+    else:
+        # Native road reactions use the contact force on the tyre. Shift the
+        # reported road moment from its current centre of mass to the axle origin.
+        loads = [origin_wrench(forces[t][ids[0]], motion[t][ids[0]][:3]) for t in times]
     end = times[-1]
     if abs(end - setup["end_s"]) > max(1e-8, setup["dt_s"]*0.01):
         raise ValueError("The final time differs from the native deck")
     road_id, rim_id = ids
     sine, _, cosine = manifest.get("road_normal", (0, 0, 1))
     diagnostics = {}
+    diagnostics["contact"] = setup.get("contact", "sliding-elastic")
     if setup.get("contact") == "sliding-facet-on-facet":
         rolling_loads = [forces[t][road_id] for t in times if t > setup["roll_start_s"]]
         peak_shear = max(math.hypot(cosine*load[0] - sine*load[2], load[1]) for load in rolling_loads)
@@ -125,9 +148,6 @@ def verify(case_directory, ale_directory=None, vertical_load=None):
     if start < setup["ramp_end_s"]:
         return {"status": "needs_two_full_revolutions", "available_at_speed_s": end - setup["ramp_end_s"],
                 "required_at_speed_s": 2*period, "model": manifest["name"], **diagnostics}
-    # Native road reactions use the contact force on the tyre. Shift the
-    # reported road moment from its current centre of mass to the axle origin.
-    loads = [origin_wrench(forces[t][road_id], motion[t][road_id][:3]) for t in times]
     first = time_mean(times, loads, start, start + period)
     second = time_mean(times, loads, start + period, end)
     if not all(item["passes"] for item in motion_checks.values()):
@@ -166,8 +186,11 @@ def verify(case_directory, ale_directory=None, vertical_load=None):
         report["ale_vs_native"] = errors
         matching_penalty = True
         if setup["mu"] > 0:
-            # Stock sliding-elastic uses the normal penalty for stick as well.
-            native_penalty = manifest["operating_point"].get("normal_penalty_pa_per_m", 2e9)
+            if uses_lagrange:
+                native_penalty = setup["tangential_penalty_pa_per_m"]
+            else:
+                # Stock sliding-elastic uses the normal penalty for stick as well.
+                native_penalty = manifest["operating_point"].get("normal_penalty_pa_per_m", 2e9)
             ale_penalty = ale_mesh["rolling_contact"]["tangential_penalty_pa_per_m"]
             matching_penalty = native_penalty == ale_penalty
             report["tangential_penalty_pa_per_m"] = {"native": native_penalty, "ale": ale_penalty,

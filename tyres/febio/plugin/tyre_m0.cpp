@@ -228,6 +228,7 @@ FECORE_PLUGIN unsigned int GetSDKVersion() { return FE_SDK_VERSION; }
 
 void RegisterSteadyRolling(FECoreKernel& kernel);
 void RegisterRollingContact(FECoreKernel& kernel);
+void RegisterTransientContact(FECoreKernel& kernel);
 
 FECORE_PLUGIN void PluginInitialize(FECoreKernel& kernel)
 {
@@ -238,4 +239,5 @@ FECORE_PLUGIN void PluginInitialize(FECoreKernel& kernel)
     REGISTER_FECORE_CLASS(FixedPlane, "tyre-m0-plane");
     RegisterSteadyRolling(kernel);
     RegisterRollingContact(kernel);
+    RegisterTransientContact(kernel);
 }

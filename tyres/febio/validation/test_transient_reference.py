@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from compare_transient_rolling import FIELDS, differences, native_refinement, origin_wrench, time_mean
+from compare_transient_rolling import FIELDS, differences, lagrange_wrenches, native_refinement, origin_wrench, time_mean
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tyres/febio"))
@@ -45,6 +45,24 @@ class TransientReferenceTests(unittest.TestCase):
         points = [tuple(map(float, item.text.split(","))) for item in controller.findall("points/pt")]
         self.assertIn((manifest["transient"]["roll_start_s"], 0), points)
         self.assertIn((manifest["transient"]["ramp_end_s"], 1), points)
+
+    def test_lagrange_reference_matches_contact_parameters(self):
+        model = json.loads((ROOT / "tyres/scenarios/febio/synthetic_radial.json").read_bytes())
+        deck, manifest = build_deck(model, "tiny", mu=0.9, lagrange_plane=True, tangential_penalty=3e8,
+                                    contact_angular_subdivisions=8, contact_profile_subdivisions=4)
+        contact = deck.find("Contact/contact")
+        setup = manifest["transient"]
+        self.assertEqual(contact.get("type"), "tyre-lagrange-plane")
+        self.assertEqual(setup["friction_activation"], "linear_during_spinup")
+        for key in ("angular_subdivisions", "profile_subdivisions"):
+            self.assertEqual(int(contact.findtext(key)), setup[key])
+        self.assertEqual(float(contact.findtext("tangential_penalty")), setup["tangential_penalty_pa_per_m"])
+
+    def test_contact_wrench_times_match_the_recorded_increments(self):
+        line = "TYRE_LAGRANGE_CONTACT time=0.30000000000000004 Fx=1 Fy=2 Fz=3 Mx=4 My=5 Mz=6 area0=7"
+        self.assertEqual(lagrange_wrenches(line, [0.3]), [(1, 2, 3, 4, 5, 6)])
+        with self.assertRaisesRegex(ValueError, "every accepted FEBio time"):
+            lagrange_wrenches(line, [0.2, 0.3])
 
     def test_interpolated_complete_windows(self):
         times = [0.0, 0.1, 0.7, 1.5, 2.0, 3.0]

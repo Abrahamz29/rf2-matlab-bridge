@@ -1,4 +1,4 @@
-"""Export an independent, prescribed-spin transient reference for stock FEBio 4.13.
+"""Export an independent, prescribed-spin transient reference for FEBio 4.13.
 
 The hub is stationary. Positive rotation about X moves the bottom of the
 tyre towards +Y. Road speed is signed along that same axis. Static inflation
@@ -105,14 +105,24 @@ def dynamic_step(steps, name, duration, max_dt, rhoi):
 
 def build_deck(config, mesh_profile, *, sectors=None, profile_intervals=None,
                angular_speed=20.0, road_x=0.0, road_y=6.1, camber_deg=0.0, mu=0.0, ramp_s=0.02, hold_s=0.01,
-               dt_s=0.005, rhoi=0.5, frictionless_road_normal=False, ramp_friction=False):
+               dt_s=0.005, rhoi=0.5, frictionless_road_normal=False, ramp_friction=False, lagrange_plane=False,
+               tangential_penalty=2e8, contact_angular_subdivisions=1, contact_profile_subdivisions=1):
     if config["reference_geometry"] != "mounted_zero_pressure":
         raise ValueError("The transient reference needs a mounted zero-pressure geometry")
     if angular_speed == 0 or not all(map(math.isfinite, (angular_speed, road_x, road_y))):
         raise ValueError("A finite nonzero spin and finite road speed are required")
     value_in_range(mu, "friction coefficient", 0, True)
+    if lagrange_plane and frictionless_road_normal:
+        raise ValueError("Choose one transient contact formulation")
     if frictionless_road_normal and mu != 0:
         raise ValueError("FEBio's facet-on-facet contact in this reference is frictionless")
+    quadrature = {"angular_subdivisions": contact_angular_subdivisions, "profile_subdivisions": contact_profile_subdivisions}
+    if lagrange_plane:
+        value_in_range(tangential_penalty, "tangential penalty stiffness", 0)
+        if any(type(n) is not int or n < 1 for n in quadrature.values()):
+            raise ValueError("Contact quadrature subdivisions must be a positive integer")
+    elif any(n != 1 for n in quadrature.values()):
+        raise ValueError("Contact quadrature subdivisions require --lagrange-plane")
     for label, value in (("ramp_s", ramp_s), ("hold_s", hold_s), ("dt_s", dt_s)):
         value_in_range(value, label, 0)
     if not (0 <= rhoi <= 1 or rhoi == -2):
@@ -136,7 +146,17 @@ def build_deck(config, mesh_profile, *, sectors=None, profile_intervals=None,
     sine, _, cosine = manifest["road_normal"]
     plate_z = manifest["operating_point"]["plate_travel_m"] / cosine
     contact = root.find("Contact/contact")
-    if frictionless_road_normal:
+    if lagrange_plane:
+        contact.set("type", "tyre-lagrange-plane")
+        for parameter in list(contact):
+            if parameter.tag not in ("penalty", "fric_coeff"):
+                contact.remove(parameter)
+        contact.find("fric_coeff").text = str(mu)
+        element(contact, "tangential_penalty", tangential_penalty)
+        for direction, n in quadrature.items():
+            if n > 1:
+                element(contact, direction, n)
+    elif frictionless_road_normal:
         # Facet-on-facet integrates over the tyre facets and takes the road normal.
         contact.set("type", "sliding-facet-on-facet")
         contact.remove(contact.find("symmetric_stiffness"))
@@ -149,7 +169,7 @@ def build_deck(config, mesh_profile, *, sectors=None, profile_intervals=None,
     lateral = motion_curve(controllers, cosine*road_x, start, ramp_s) if road_x else None
     vertical = motion_curve(controllers, -sine*road_x, start, ramp_s, offset=plate_z) if sine and road_x else None
     rotation = motion_curve(controllers, angular_speed, start, ramp_s)
-    if ramp_friction and mu > 0:
+    if (ramp_friction or lagrange_plane) and mu > 0:
         friction = len(controllers) + 1
         add_curve(controllers, friction, ((0, 0), (start, 0), (start + ramp_s, 1), (start + ramp_s + hold_s, 1)))
         contact.find("fric_coeff").set("lc", str(friction))
@@ -184,8 +204,10 @@ def build_deck(config, mesh_profile, *, sectors=None, profile_intervals=None,
         contact=contact.get("type"), mu=mu,
         road_id=road_id, rim_id=rim_id, rhoi=rhoi,
     )
-    if ramp_friction and mu > 0:
+    if (ramp_friction or lagrange_plane) and mu > 0:
         manifest["transient"]["friction_activation"] = "linear_during_spinup"
+    if lagrange_plane:
+        manifest["transient"].update(quadrature, tangential_penalty_pa_per_m=tangential_penalty)
     ET.indent(root)
     return root, manifest
 
@@ -214,7 +236,12 @@ def main():
     parser.add_argument("--camber-deg", type=float, default=0.0)
     parser.add_argument("--mu", type=float, default=0.0)
     parser.add_argument("--ramp-friction", action="store_true", help="Introduce friction during spin-up from a frictionless footprint")
-    parser.add_argument("--frictionless-road-normal", action="store_true", help="Use native facet-on-facet contact with the road normal and zero friction")
+    contact = parser.add_mutually_exclusive_group()
+    contact.add_argument("--frictionless-road-normal", action="store_true", help="Use FEBio facet-on-facet contact with the road normal and zero friction")
+    contact.add_argument("--lagrange-plane", action="store_true", help="Integrate scalar Coulomb contact in physical time at Lagrangian material points. Requires the tyre plugin.")
+    parser.add_argument("--tangential-penalty", type=float, default=2e8, help="Lagrange-plane tangential penalty in Pa/m")
+    parser.add_argument("--contact-angular-subdivisions", type=int, default=1)
+    parser.add_argument("--contact-profile-subdivisions", type=int, default=1)
     parser.add_argument("--ramp-s", type=float, default=0.02)
     parser.add_argument("--hold-s", type=float, default=0.01)
     parser.add_argument("--dt-s", type=float, default=0.005, help="Maximum dynamic time step")
