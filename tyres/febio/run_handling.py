@@ -41,22 +41,28 @@ def operating_conditions(point):
     }
 
 
-def read_scenario(path):
+def read_scenario(path, reference_radius_m=None):
     content = path.read_bytes()
     data = json.loads(content)
     if data["schema_version"] != 1 or not data["points"]:
         raise ValueError("A version 1 scenario needs at least one handling point")
+    defaults = data.get("defaults", {})
+    if reference_radius_m is not None:
+        defaults = dict(defaults, reference_rolling_radius_m=reference_radius_m)
+    points = [defaults | point for point in data["points"]]
     names = set()
-    for point in data["points"]:
+    for point in points:
         name = point["name"]
         if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", name) or name in names:
             raise ValueError(f"Handling point names must be distinct directory names: {name!r}")
         curve = point.get("curve", "handling")
         if not isinstance(curve, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", curve):
             raise ValueError(f"Invalid curve name for {name}: {curve!r}")
+        if "reference_rolling_radius_m" not in point:
+            raise ValueError(f"{name} requires a reference rolling radius in the scenario or --reference-radius-m")
         names.add(name)
         operating_conditions(point)
-    return data["points"], sha256(content).hexdigest()
+    return points, sha256(content).hexdigest()
 
 
 def main():
@@ -65,6 +71,7 @@ def main():
     parser.add_argument("--plugin", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--scenario", type=Path, required=True)
+    parser.add_argument("--reference-radius-m", type=float, help="Default effective rolling radius for the scenario")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--mesh-profile", choices=MESH_PROFILES, default="tiny")
     parser.add_argument("--jobs", type=int, default=1)
@@ -73,12 +80,12 @@ def main():
     add_friction_arguments(parser)
     add_solver_arguments(parser)
     options = parser.parse_args()
-    if options.jobs < 1 or options.linear_threads < 1:
-        parser.error("--jobs and --linear-threads must be positive")
+    if min(options.jobs, options.linear_threads, options.timeout_s) < 1:
+        parser.error("--jobs, --linear-threads, and --timeout-s must be positive")
 
     content = options.model.read_bytes()
     tyre = json.loads(content)
-    points, scenario_hash = read_scenario(options.scenario)
+    points, scenario_hash = read_scenario(options.scenario, options.reference_radius_m)
     table = load_friction_table(options.friction_table) if options.friction_table else None
     native = (options.toolchain / "native-build").resolve(strict=True)
     exe = (native / "bin/febio4.exe").resolve(strict=True)
@@ -94,7 +101,7 @@ def main():
         args = SimpleNamespace(
             mesh_profile=options.mesh_profile, mu=options.mu, tangential_penalty=options.tangential_penalty,
             plugin=plugin, camber_deg=inputs["camber_deg"], road_x=inputs["road_x"], road_y=inputs["road_y"],
-            linear_threads=options.linear_threads, **mesh_override,
+            linear_threads=options.linear_threads, timeout_s=options.timeout_s, **mesh_override,
         )
         op = dict(tyre["operating_point"])
         op.update({key: point[key] for key in OVERRIDES if key in point})
@@ -134,6 +141,7 @@ def main():
         "model_input_sha256": sha256(content).hexdigest(), "scenario_sha256": scenario_hash,
         "plugin_sha256": sha256(plugin.read_bytes()).hexdigest(), "completed": len(completed), "errors": failures,
         "mesh_overrides": mesh_override, "curves": {point["name"]: point.get("curve", "handling") for point in points},
+        "reference_radius_m": options.reference_radius_m,
     }
     encoded = json.dumps(report, indent=2, allow_nan=False)
     (options.out / "report.json").write_text(encoded + "\n", encoding="utf-8")

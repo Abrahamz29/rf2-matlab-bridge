@@ -3,9 +3,11 @@
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
-from compare_transient_rolling import differences, origin_wrench, time_mean
+from compare_transient_rolling import FIELDS, differences, native_refinement, origin_wrench, time_mean
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tyres/febio"))
@@ -44,6 +46,21 @@ class TransientReferenceTests(unittest.TestCase):
         self.assertTrue(errors["Fy"]["passes"])
         self.assertTrue(errors["Fz"]["passes"])
         self.assertFalse(errors["Mz"]["passes"])
+
+    def test_native_time_gate_requires_smaller_actual_steps(self):
+        with TemporaryDirectory() as output:
+            fine, coarse = (Path(output) / name for name in ("fine", "coarse"))
+            for path, dt in ((fine, 0.002), (coarse, 0.004)):
+                path.mkdir()
+                (path / "mesh.json").write_text(json.dumps({
+                    "name": "tyre", "operating_point": {}, "angles": [0, 1], "stations": [0, 1],
+                    "fractions": [0, 1], "transient": {"dt_s": dt},
+                }))
+            report = {"status": "settled", "maximum_logged_step_s": 0.002, "second_revolution": dict.fromkeys(FIELDS, 1)}
+            with patch("compare_transient_rolling.verify", return_value=report):
+                self.assertEqual(native_refinement(fine, coarse, report, "time")["status"], "needs_smaller_steps")
+                refined = dict(report, maximum_logged_step_s=0.001)
+                self.assertEqual(native_refinement(fine, coarse, refined, "time")["status"], "passed")
 
 
 if __name__ == "__main__":

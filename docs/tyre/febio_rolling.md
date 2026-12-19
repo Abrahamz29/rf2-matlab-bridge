@@ -173,6 +173,12 @@ Die Werte beziehen sich jeweils auf das feinere Netz. Die gleichzeitige Verfeine
 
 `run_handling.py` akzeptiert dieselben Netzparameter `--sectors`, `--near-sectors` und `--profile-intervals` wie der Einzelfall. `compare_rolling_mesh.py --coarse <grob> --fine <fein> --axis angular` verlangt zwei verschiedene Umfangsnetze mit demselben Querschnitt. `--axis profile` prüft die Verfeinerung über den Querschnitt. Mit `--batch` lässt sich für jede im Szenario benannte Kennlinie die größte punktweise Abweichung auf ihren maximalen Referenzwert beziehen. Bei zu kleinem Referenzmaximum gilt eine absolute Toleranz.
 
+Das [synthetische Kennlinienszenario](../../tyres/scenarios/febio/synthetic_handling_sweep.json) enthält 34 Punkte für beide Konstruktionen. Es deckt Längsschlupf bis ±6 %, Schräglauf und Sturz bis ±4°, kombinierten Schlupf und weitere Betriebsbedingungen bei 37 mm Zustellung, 230 kPa Überdruck oder 9,15 m/s ab. `--reference-radius-m` übernimmt den effektiven Rollradius der jeweiligen Konstruktion als Vorgabe. Ein Punkt kann bei Bedarf seinen separat bestimmten Rollradius angeben. Für einen Netzvergleich werden an beiden Netzen dieselben Rollradien und Eingaben verwendet.
+
+Alle 34 Decks wurden je Konstruktion aufgebaut. Zwei ergänzende Rechenfälle sind bereits konvergiert. Der Radialreifen bei 230 kPa Überdruck und −1° Schräglauf lieferte 5 025,50 N Radlast. Der kompakte Reifen bei 37 mm Zustellung und +1° Schräglauf lieferte 5 103,18 N. Beide Kraftbilanzen schließen innerhalb von 1,2·10⁻⁸ N. [Druckvariante](../../tyres/output/febio-m5-operating-points-01/radial/handling.csv) · [Lastvariante](../../tyres/output/febio-m5-operating-points-01/compact/handling.csv)
+
+Die native Referenz erlaubt mit `--road-x` und `--camber-deg` auch seitliche Bandfahrt auf einer geneigten Straße. Bei 2° Sturz und 0,10646 m/s Soll-Quergeschwindigkeit blieb die gemessene normale Bandgeschwindigkeit unter 10⁻¹⁴ m/s. Die bei konstanter Geschwindigkeit ausgewerteten Tangentialgeschwindigkeiten und die Raddrehzahl wichen um höchstens 0,088 % von den Vorgaben ab. Die reibungsfreie tangentiale Spitzenreaktion betrug 5,92·10⁻¹⁰ N. [Kinematik- und Kraftprüfung](../../tyres/output/febio-m5-native-camber-motion-01/reference-verification.json)
+
 ## M1 ausführen
 
 ```powershell

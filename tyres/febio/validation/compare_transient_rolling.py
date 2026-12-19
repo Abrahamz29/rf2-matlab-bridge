@@ -93,30 +93,41 @@ def verify(case_directory, ale_directory=None):
     if abs(end - setup["end_s"]) > max(1e-8, setup["dt_s"]*0.01):
         raise ValueError("The final time differs from the native deck")
     road_id, rim_id = ids
+    sine, _, cosine = manifest.get("road_normal", (0, 0, 1))
     diagnostics = {}
     if setup.get("contact") == "sliding-facet-on-facet":
         rolling_loads = [forces[t][road_id] for t in times if t > setup["roll_start_s"]]
-        peak_shear = max(math.hypot(load[0], load[1]) for load in rolling_loads)
-        peak_normal = max(load[2] for load in rolling_loads)
+        peak_shear = max(math.hypot(cosine*load[0] - sine*load[2], load[1]) for load in rolling_loads)
+        peak_normal = max(sine*load[0] + cosine*load[2] for load in rolling_loads)
         if peak_shear > 1e-6 or peak_normal <= 0:
             raise ValueError("The native frictionless rolling contact failed the road-normal check")
         diagnostics["frictionless_check"] = {"peak_shear_n": peak_shear, "peak_normal_n": peak_normal}
     period = setup["period_s"]
     start = end - 2*period
+    velocity_start = start if start >= setup["ramp_end_s"] else (setup["ramp_end_s"] + end)/2
+    velocities = []
+    for t in times:
+        vx, vy, vz = motion[t][road_id][3:6]
+        velocities.append((cosine*vx - sine*vz, vy, sine*vx + cosine*vz, motion[t][rim_id][6]))
+    velocity = time_mean(times, velocities, velocity_start, end)
+    commanded = (setup.get("road_x_m_s", 0), setup["road_y_m_s"], 0, setup["angular_speed_rad_s"])
+    labels = ("band_lateral_m_s", "band_longitudinal_m_s", "band_normal_m_s", "rim_angular_rad_s")
+    motion_checks = {
+        label: {"measured": measured, "commanded": target,
+                "passes": math.isclose(measured, target, rel_tol=0.005, abs_tol=1e-5)}
+        for label, measured, target in zip(labels, velocity, commanded, strict=True)
+    }
+    diagnostics["kinematics"] = motion_checks
     if start < setup["ramp_end_s"]:
         return {"status": "needs_two_full_revolutions", "available_at_speed_s": end - setup["ramp_end_s"],
                 "required_at_speed_s": 2*period, "model": manifest["name"], **diagnostics}
     # Native road reactions use the contact force on the tyre. Shift the
     # reported road moment from its current centre of mass to the axle origin.
     loads = [origin_wrench(forces[t][road_id], motion[t][road_id][:3]) for t in times]
-    velocities = [(motion[t][road_id][4], motion[t][rim_id][6]) for t in times]
     first = time_mean(times, loads, start, start + period)
     second = time_mean(times, loads, start + period, end)
-    velocity = time_mean(times, velocities, start, end)
-    if not math.isclose(velocity[0], setup["road_y_m_s"], rel_tol=0.005, abs_tol=1e-5):
-        raise ValueError("Native band did not reach prescribed speed")
-    if not math.isclose(velocity[1], setup["angular_speed_rad_s"], rel_tol=0.005, abs_tol=1e-5):
-        raise ValueError("Native rim did not reach prescribed rotation")
+    if not all(item["passes"] for item in motion_checks.values()):
+        raise ValueError(f"The native kinematics differ from the prescribed velocities: {motion_checks}")
     settling = differences(first, second, 2, 2)
     max_step = max(t1 - t0 for t0, t1 in zip(times, times[1:]) if t1 > start and t0 < end)
     report = {
@@ -130,10 +141,10 @@ def verify(case_directory, ale_directory=None):
     if ale_directory is not None:
         ale_mesh, ale = load_case(ale_directory)
         if (ale_mesh["name"] != manifest["name"] or ale_mesh["operating_point"] != manifest["operating_point"]
-                or ale_mesh["camber_deg"] != 0
+                or ale_mesh["camber_deg"] != manifest.get("camber_deg", 0)
                 or ale_mesh["rolling_contact"]["model"] != "coulomb"
                 or ale_mesh["rolling_contact"]["mu"] != setup["mu"]
-                or math.dist(ale_mesh["rolling_contact"]["road_velocity_m_s"], (0, setup["road_y_m_s"])) > 1e-6
+                or math.dist(ale_mesh["rolling_contact"]["road_velocity_m_s"], commanded[:2]) > 1e-6
                 or abs(ale_mesh["angular_speed_rad_s"] - setup["angular_speed_rad_s"]) > 1e-6):
             raise ValueError("The native and ALE configurations have different operating inputs")
         errors = differences([ale[name] for name in FIELDS], second, 3, 5)
@@ -145,13 +156,16 @@ def verify(case_directory, ale_directory=None):
 
 def native_refinement(fine_dir, coarse_dir, fine_report, kind):
     fine, coarse = (json.loads((folder / "mesh.json").read_text()) for folder in (fine_dir, coarse_dir))
-    if fine["name"] != coarse["name"] or fine["operating_point"] != coarse["operating_point"]:
+    if (fine["name"] != coarse["name"] or fine["operating_point"] != coarse["operating_point"]
+            or fine.get("camber_deg", 0) != coarse.get("camber_deg", 0)):
         raise ValueError("Compare the same tyre and operating point for native refinement")
     if fine.get("model_input_sha256") != coarse.get("model_input_sha256"):
         raise ValueError("Native refinement requires the same model input")
     fine_setup, coarse_setup = (dict(manifest["transient"]) for manifest in (fine, coarse))
     for setup in (fine_setup, coarse_setup):
         setup.setdefault("contact", "sliding-elastic")
+        setup.setdefault("road_x_m_s", 0)
+        setup.setdefault("road_lateral_displacement_m", 0)
     fine_dt, coarse_dt = (setup.pop("dt_s") for setup in (fine_setup, coarse_setup))
     if fine_setup != coarse_setup:
         raise ValueError("Keep the native integration method, contact law, and speed programme fixed")

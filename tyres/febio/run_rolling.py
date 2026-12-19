@@ -140,6 +140,7 @@ def bracketed_root(evaluate, lower, upper, tolerance, maximum_trials, residual_n
 
 def run_febio(case, args, exe, env, input_args):
     linear_threads = getattr(args, "linear_threads", 1)
+    timeout_s = getattr(args, "timeout_s", 3600)
     (case / "config.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<febio_config version="3.0"><default_linear_solver type="superlu_mt">'
@@ -148,8 +149,11 @@ def run_febio(case, args, exe, env, input_args):
     )
     command = [exe, "-config", "config.xml", "-import", args.plugin.resolve(strict=True), *input_args]
     with (case / "console.txt").open("xb") as stream:
-        result = subprocess.run(command, cwd=case, env=env, stdin=subprocess.DEVNULL,
-                                stdout=stream, stderr=subprocess.STDOUT, timeout=3600)
+        try:
+            result = subprocess.run(command, cwd=case, env=env, stdin=subprocess.DEVNULL,
+                                    stdout=stream, stderr=subprocess.STDOUT, timeout=timeout_s)
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError(f"FEBio exceeded {timeout_s:g} s. See {case / 'console.txt'}") from error
     if result.returncode:
         raise RuntimeError(f"FEBio returned {result.returncode}. See {case / 'console.txt'}")
     text = (case / "console.txt").read_text(errors="replace")
@@ -213,6 +217,7 @@ def run_case(config, args, friction_table, speed, case, exe, env, checkpoint):
 
 def add_solver_arguments(parser):
     parser.add_argument("--linear-threads", type=int, default=1, help="SuperLU worker threads per FEBio process")
+    parser.add_argument("--timeout-s", type=int, default=3600, help="Time limit per FEBio solve")
 
 
 def main():
@@ -242,8 +247,8 @@ def main():
         help="Reuse the inflated state. Subsequent steps write numerical logs without appending XPLT.",
     )
     args = parser.parse_args()
-    if args.linear_threads < 1:
-        parser.error("--linear-threads must be positive")
+    if args.linear_threads < 1 or args.timeout_s < 1:
+        parser.error("--linear-threads and --timeout-s must be positive")
     if args.free_roll:
         lower, upper = args.free_roll
         if not (math.isfinite(lower) and math.isfinite(upper) and lower < upper and lower * upper > 0):
