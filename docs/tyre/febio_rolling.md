@@ -94,6 +94,21 @@ python -B tyres/febio/validation/check_prestrained_tyre.py --toolchain tyres/out
 
 M2 bestand die Material- und Reifenprüfung am 19.12.2026. Die Richtungstests decken 0°, 90° und −45° ab. Die Krümmung des asymmetrisch vorgespannten Streifens wich um 0,782 % von der linearen Lösung ab, die Radiusänderung des freien Rings um 0,027 %. Der Neustart während der Vorspannungsrampe reproduzierte den durchgehenden Lauf. [Materialprüfungen](../../tyres/output/febio-m2-prestrain-03/report.json)
 
+## M3 ausführen
+
+`build_spin.py` ergänzt die nativen Schritte um eine Berechnung im achsfesten Netz. `--angular-speed` gibt die vorzeichenbehaftete Drehzahl in rad/s um die positive X-Achse an. Standardmäßig liegt die Straße unterhalb des Reifens. Mit `--footprint` bleibt die reibungsfreie Platte in der Position des vorangegangenen Lastschritts.
+
+```powershell
+python -B tyres/febio/validation/check_spin.py --toolchain tyres/output/febio-sport225-20261217/toolchain --plugin tyres/output/febio-m3-plugin-build/tyre_m0.dll --out tyres/output/febio-spin-ring-check
+python -B tyres/febio/validation/check_rotating_tyre.py --toolchain tyres/output/febio-sport225-20261217/toolchain --plugin tyres/output/febio-m3-plugin-build/tyre_m0.dll --model tyres/scenarios/febio/synthetic_prestrained.json --angular-speed 40 --footprint --out tyres/output/febio-spin-tyre-check
+```
+
+Das Plugin integriert die konvektive Trägheit im räumlichen Netz. Es prüft die periodische Naht und Winkelreihenfolge je Materialdomäne. Der Freiheitsgradvektor und das Materialgesetz des Standard-Festkörpermoduls bleiben Grundlage der Rechnung. Für den stationären Transport von Reibungs- und viskoelastischen Materialzuständen sind weitere Gleichungen vorgesehen. [Formulierung und Quellen](../../references/steady_state_rolling_formulation.md)
+
+Beim Ringvergleich gegen native Zentrifugallast sank die maximale Knotendifferenz, bezogen auf das mittlere radiale Wachstum der Referenz, von 0,577 % bei 24 Sektoren auf 0,144 % bei 48 und 0,036 % bei 96 Sektoren. Die berechnete Aufweitung bei 96 Sektoren betrug 147,498 µm für beide Drehrichtungen bei 20 rad/s. Die lineare Membrannäherung ergibt 147,156 µm. [Ringprüfung](../../tyres/output/febio-m3-spin-01/report.json)
+
+M3 bestand die numerische Prüfung am 19.12.2026. Am aufgepumpten Reifen außerhalb des Straßenkontakts wuchs der mittlere Radius der Außenfläche bei 40 rad/s um 0,186 mm. Beim vorgespannten Prüfreifen auf der reibungsfreien Platte waren es 0,152 mm. Die Differenz zwischen Wulst- und Straßenreaktion am zweiten Betriebspunkt lag bei 65 µN. Die M0-Vergleiche mit der erweiterten DLL lieferten bei protokollierter Genauigkeit dieselben Ergebnisse. [Reifen ohne Kontakt](../../tyres/output/febio-m3-tyre-free-01/verified-report.json) · [Vorgespannter Reifen auf der Platte](../../tyres/output/febio-m3-tyre-footprint-01/verified-report.json) · [M0-Rückprüfung](../../tyres/output/febio-m3-platform-regression-01/report.json)
+
 ## M1 ausführen
 
 ```powershell

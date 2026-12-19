@@ -226,6 +226,8 @@ END_FECORE_CLASS();
 
 FECORE_PLUGIN unsigned int GetSDKVersion() { return FE_SDK_VERSION; }
 
+void RegisterSteadyRolling(FECoreKernel& kernel);
+
 FECORE_PLUGIN void PluginInitialize(FECoreKernel& kernel)
 {
     FECoreKernel::SetInstance(&kernel);
@@ -233,4 +235,5 @@ FECORE_PLUGIN void PluginInitialize(FECoreKernel& kernel)
     REGISTER_FECORE_CLASS(StaticSolver, "tyre-m0-solid");
     REGISTER_FECORE_CLASS(ThreeFieldDomain, "tyre-m0-three-field");
     REGISTER_FECORE_CLASS(FixedPlane, "tyre-m0-plane");
+    RegisterSteadyRolling(kernel);
 }
