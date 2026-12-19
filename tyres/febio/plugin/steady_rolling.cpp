@@ -1,6 +1,6 @@
 // M3. Steady rotation in a non-spinning, axle-centred frame.
-// The solid is circumferentially homogeneous. Rolling friction and material
-// history transport require additional equations beyond this inertial term.
+// The solid is circumferentially homogeneous. The contact law is separate.
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -231,6 +231,13 @@ bool RollingSolver::InitStep(double time)
 }
 
 } // namespace
+
+double RollingAngularSpeed(FEModel& model)
+{
+    auto* step = model.GetCurrentStep();
+    auto* solver = step ? dynamic_cast<RollingSolver*>(step->GetFESolver()) : nullptr;
+    return solver ? solver->angular_speed() : 0.0;
+}
 
 void RegisterSteadyRolling(FECoreKernel& kernel)
 {

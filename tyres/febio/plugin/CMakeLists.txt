@@ -16,7 +16,7 @@ foreach(required IN ITEMS
   endif()
 endforeach()
 
-add_library(tyre_m0 MODULE tyre_m0.cpp steady_rolling.cpp)
+add_library(tyre_m0 MODULE tyre_m0.cpp steady_rolling.cpp rolling_contact.cpp)
 set_target_properties(tyre_m0 PROPERTIES PREFIX "" CXX_STANDARD 17 CXX_STANDARD_REQUIRED YES)
 target_include_directories(tyre_m0 SYSTEM PRIVATE "${FEBIO_SOURCE_DIR}")
 target_compile_definitions(tyre_m0 PRIVATE WIN32 FECORE_DLL NOMINMAX)
