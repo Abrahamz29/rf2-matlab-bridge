@@ -37,6 +37,15 @@ class TransientReferenceTests(unittest.TestCase):
         self.assertEqual(restored, original)
         self.assertEqual(len(restored), 4)
 
+    def test_native_friction_can_start_during_spinup(self):
+        model = json.loads((ROOT / "tyres/scenarios/febio/synthetic_radial.json").read_bytes())
+        deck, manifest = build_deck(model, "tiny", mu=0.9, ramp_friction=True)
+        contact = deck.find("Contact/contact/fric_coeff")
+        controller = deck.find(f"LoadData/load_controller[@id='{contact.get('lc')}']")
+        points = [tuple(map(float, item.text.split(","))) for item in controller.findall("points/pt")]
+        self.assertIn((manifest["transient"]["roll_start_s"], 0), points)
+        self.assertIn((manifest["transient"]["ramp_end_s"], 1), points)
+
     def test_interpolated_complete_windows(self):
         times = [0.0, 0.1, 0.7, 1.5, 2.0, 3.0]
         rows = [(2 * time + 1, 4 - time) for time in times]

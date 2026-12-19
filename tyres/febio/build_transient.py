@@ -15,7 +15,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from build_rolling import tilt_road
-from build_static import MESH_PROFILES, build_deck as static_deck, element, value_in_range
+from build_static import MESH_PROFILES, add_curve, build_deck as static_deck, element, value_in_range
 
 
 def attach_rim(root, manifest, release_lateral):
@@ -105,7 +105,7 @@ def dynamic_step(steps, name, duration, max_dt, rhoi):
 
 def build_deck(config, mesh_profile, *, sectors=None, profile_intervals=None,
                angular_speed=20.0, road_x=0.0, road_y=6.1, camber_deg=0.0, mu=0.0, ramp_s=0.02, hold_s=0.01,
-               dt_s=0.005, rhoi=0.5, frictionless_road_normal=False):
+               dt_s=0.005, rhoi=0.5, frictionless_road_normal=False, ramp_friction=False):
     if config["reference_geometry"] != "mounted_zero_pressure":
         raise ValueError("The transient reference needs a mounted zero-pressure geometry")
     if angular_speed == 0 or not all(map(math.isfinite, (angular_speed, road_x, road_y))):
@@ -149,6 +149,10 @@ def build_deck(config, mesh_profile, *, sectors=None, profile_intervals=None,
     lateral = motion_curve(controllers, cosine*road_x, start, ramp_s) if road_x else None
     vertical = motion_curve(controllers, -sine*road_x, start, ramp_s, offset=plate_z) if sine and road_x else None
     rotation = motion_curve(controllers, angular_speed, start, ramp_s)
+    if ramp_friction and mu > 0:
+        friction = len(controllers) + 1
+        add_curve(controllers, friction, ((0, 0), (start, 0), (start + ramp_s, 1), (start + ramp_s + hold_s, 1)))
+        contact.find("fric_coeff").set("lc", str(friction))
     steps = root.find("Step")
     for step in steps:
         rigid = step.find("Rigid")
@@ -180,6 +184,8 @@ def build_deck(config, mesh_profile, *, sectors=None, profile_intervals=None,
         contact=contact.get("type"), mu=mu,
         road_id=road_id, rim_id=rim_id, rhoi=rhoi,
     )
+    if ramp_friction and mu > 0:
+        manifest["transient"]["friction_activation"] = "linear_during_spinup"
     ET.indent(root)
     return root, manifest
 
@@ -207,6 +213,7 @@ def main():
     parser.add_argument("--road-y", type=float, default=6.1, help="m/s towards +Y")
     parser.add_argument("--camber-deg", type=float, default=0.0)
     parser.add_argument("--mu", type=float, default=0.0)
+    parser.add_argument("--ramp-friction", action="store_true", help="Introduce friction during spin-up from a frictionless footprint")
     parser.add_argument("--frictionless-road-normal", action="store_true", help="Use native facet-on-facet contact with the road normal and zero friction")
     parser.add_argument("--ramp-s", type=float, default=0.02)
     parser.add_argument("--hold-s", type=float, default=0.01)
