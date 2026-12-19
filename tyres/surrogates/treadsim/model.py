@@ -269,7 +269,22 @@ class TreadSimSurrogate:
                 raise ValueError(f"Trained model schema mismatch: {model}")
             self.numerics = json.loads(data["numerics"].item())
             self._blend = None
-            if "ensemble_weights" in data:
+            self._contact_budget = int(data["contact_budget"]) if "contact_budget" in data else 0
+            if self._contact_budget and (model != "de_hoogh" or not 1 <= self._contact_budget <= 12):
+                raise ValueError(f"Invalid reduced belt contact budget: {model}")
+            encoding = data["encoding"].item() if "encoding" in data else None
+            if encoding == "pacejka_contact_state":
+                if model != "pacejka" or self.numerics != {"nrow": 3, "n": 128, "iitend": 12}:
+                    raise ValueError("Invalid Pacejka carcass-state solver settings")
+                self.encoding = encoding
+                self._contact_elements = int(data["contact_elements"])
+                if not 2 <= self._contact_elements < self.numerics["n"]:
+                    raise ValueError("Invalid Pacejka reduced contact mesh")
+                self.offset = data["offset"]
+                self.spread = data["spread"]
+                self.layers = [(data[f"weight{i}"], data[f"bias{i}"])
+                               for i in range(int(data["layer_count"]))]
+            elif "ensemble_weights" in data:
                 weights = data["ensemble_weights"]
                 if (weights.ndim != 2 or weights.shape[1] != 3 or len(weights) < 2
                         or not np.isfinite(weights).all() or (weights < 0).any()
@@ -299,6 +314,10 @@ class TreadSimSurrogate:
         return member
 
     def _forces(self, x):
+        if self.encoding == "pacejka_contact_state":
+            from .pacejka_precision import predict_forces
+
+            return predict_forces(x, self.offset, self.spread, self.layers, self._contact_elements)
         if self._blend is not None:
             total = np.zeros((len(x), 3))
             for member, weight in self._blend:
@@ -340,7 +359,15 @@ class TreadSimSurrogate:
     def predict(self, inputs):
         """Return rows [Fx N, Fy N, Mz Nm, trail m], in the source convention."""
         x = feature_matrix(self.schema, inputs, self.numerics)
-        force = self._forces(x)
+        if self._contact_budget:
+            from .de_hoogh_reference import evaluate_condensed
+
+            force = evaluate_condensed(x, self._contact_budget)[:, :3]
+            unresolved = ~np.isfinite(force).all(axis=1)
+            if unresolved.any():
+                force[unresolved] = self._forces(x[unresolved])
+        else:
+            force = self._forces(x)
         fx, fy, mz = force.T
         fz = column_values(x, self.schema)["Fz"]
         usable = np.abs(fy) >= TRAIL_FORCE_FRACTION * fz

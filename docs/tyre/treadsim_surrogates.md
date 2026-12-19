@@ -40,7 +40,7 @@ traction value. This follows the force bound at zero pressure and preserves
 all previously finite force and moment rows in the source comparison.
 
 For Pacejka, the surrogate evaluates the source's final lateral-offset and
-rigid-carcass moment corrections analytically. For de Hoogh, it estimates
+rigid-carcass moment corrections analytically. The de Hoogh network estimates
 the aligning moment of the uniform belt translation from Fx, Fy and the
 distributed lateral stiffness, then learns the remaining moment. The
 lateral displacement in the reference uses the prior iterate's force. Using
@@ -95,13 +95,14 @@ One combined-slip de Hoogh reference curve has a narrow false-convergence
 band near `kappa = -0.024`. The source's combined Fx, Fy and Mz stopping
 quantity can cancel after two iterations even as Fy changes by over 1 kN.
 Increasing the iteration cap does not move that boundary. The raw comparison
-includes the affected point. The surrogate represents the smooth response
+includes the affected point. The earlier networks represented the smooth response
 through this solver artifact.
 
 ## Evaluate a curve
 
-From the repository root, use a Python environment with NumPy and load a trained
-artifact from `output/treadsim-surrogates`.
+From the repository root, use a Python environment with NumPy and Numba and
+load a precision artifact from `output/treadsim-surrogates`. Earlier network-only
+artifacts require NumPy.
 
 ```python
 import numpy as np
@@ -122,7 +123,8 @@ Pneumatic trail is calculated as `-Mz/Fy`. The curve omits values where
 
 Reference generation uses NumPy, SciPy and MATLAB. The portable training
 reference also uses Numba. Training uses PyTorch and can run on a CUDA GPU.
-Prediction only requires NumPy and the saved weights.
+Prediction with the precision artifacts requires NumPy, Numba and the saved
+weights.
 
 ```powershell
 python -m tyres.surrogates.treadsim.dataset de_hoogh --backend portable --matlab-validation --workers 6 --train-size 196608 --val-size 8192 --curve-profiles 40 --curve-steps 121
@@ -158,3 +160,70 @@ force or moment error divided by the peak absolute reference value of that
 component in the same curve. Curves with near-zero reference peaks do not
 receive a percentage for that component. Validation compares against TreadSim
 calculations across the design domain.
+
+## Precision models
+
+The precision target uses one tenth of the previous de Hoogh qualification
+P90 for each component. The thresholds are 0.054049% for Fx, 0.070479% for Fy
+and 0.307672% for Mz, applied to both models. Qualification uses the archived
+MATLAB source with the numerical settings listed above, including the original
+de Hoogh stopping rule. Each component's denominator is the reference peak
+on the same curve. The same near-zero-peak limits apply throughout.
+
+| MATLAB qualification | P90 Fx | P90 Fy | P90 Mz |
+|---|---:|---:|---:|
+| Target for each model | 0.054049% | 0.070479% | 0.307672% |
+| Pacejka precision, 62 new curves | 0.000188% | 0.005789% | 0.006037% |
+| De Hoogh precision, 62 new curves | 0.000041% | 0.000172% | 0.001918% |
+
+The new qualification sets use MATLAB dataset seeds 914231 for Pacejka and
+701143 for de Hoogh, with 42 randomized profiles and 121 points per curve.
+The 20 structured curves are included in each total. Both precision artifacts
+also pass the target on their earlier qualification sets. In the new de Hoogh
+set the network handles 13 of 7,502 curve points. The maximum curve errors
+reach 0.155% for Fx, 0.888% for Fy and 1.986% for Mz. The new Pacejka maximum
+for Fy is 0.147%. The P90 thresholds describe the distribution across curves.
+
+The full results, including the point and curve breakdown and timings, are in
+`output/treadsim-surrogates/pacejka_precision_validation.json` and
+`output/treadsim-surrogates/de_hoogh_precision_validation.json`.
+
+The Pacejka precision artifact estimates the two-component carcass state. A
+32-element contact sensitivity and a compact SiLU network correct a forecast
+from three local traction projections. The resulting state drives one final
+128-element traction projection. The rigid carcass uses a single projection.
+The training fit used 666,009 samples with 16,384 separate synthetic tuning
+points. The historical validation rows and the new MATLAB curves were reserved
+for evaluation.
+
+The de Hoogh precision artifact condenses the free portion of the 360-element
+belt at the ends of the contact region. The reduced system retains the 90
+contact nodes and a two-degree-of-freedom border. At prediction it applies
+the source stopping rule within a 10-contact-pass budget, then uses a trained
+network for rows that need more passes. The network was refined on 266,240 new
+curve points and 131,072 earlier training points. Its checkpoint was selected
+on 224 distinct tuning curves. The budget limits the work per prediction and
+the reduced belt retains the original load dependence and early-stop branches.
+
+The first de Hoogh precision experiments used pure networks. On the previous
+qualification, the strongest single fine-tuned network reduced P90 to
+0.300% for Fx, 0.320% for Fy and 1.499% for Mz. The source combines Fx, Fy and
+Mz in its stopping condition, so tiny changes in the inputs can change the
+step at which a curve terminates. One tested boundary changed Mz by 36.0 Nm
+across a 7.1 µN load interval. The raw qualification includes these branches.
+
+### Reproduce the precision artifacts
+
+Use the base Pacejka dataset and the factored-base de Hoogh checkpoint from
+the training commands above. Package the precision weights to a separate
+directory while comparing them against the archived MATLAB outputs.
+
+```powershell
+python -m tyres.surrogates.treadsim.pacejka_precision_train states --base-dataset <pacejka-dataset.npz> --output pacejka-states.npz
+python -m tyres.surrogates.treadsim.pacejka_precision_train fit --states pacejka-states.npz --output pacejka-precision-network.npz
+python -m tyres.surrogates.treadsim.pack_precision pacejka pacejka-precision-network.npz <artifacts>
+python -m tyres.surrogates.treadsim.de_hoogh_precision_data --curves 4096 --steps 65 --seed 206377 --output de-hoogh-fit.npz
+python -m tyres.surrogates.treadsim.de_hoogh_precision_data --curves 224 --steps 93 --seed 307227 --output de-hoogh-tune.npz
+python -m tyres.surrogates.treadsim.train_de_hoogh_precision --initial factored-base/de_hoogh.npz --regular <de-hoogh-dataset.npz> --curves de-hoogh-fit.npz --tune de-hoogh-tune.npz --epochs 190 --artifacts de-hoogh-refined
+python -m tyres.surrogates.treadsim.pack_precision de_hoogh de-hoogh-refined/de_hoogh.npz <artifacts> --contact-budget 10
+```

@@ -18,8 +18,11 @@ def _insert(band, coupling, border, i, j, value):
 
 
 @njit(cache=True)
-def _belt(nbeam, nbristle, dx_contact, dx_free, ei, clat, cyaw):
+def _belt(nbeam, nbristle, dx_contact, dx_free, ei, clat, cyaw, condensed=False):
     """Assemble Kc, placing the last belt node in a two-DOF border."""
+    free_count = nbeam - nbristle + 1
+    if condensed:
+        nbeam = nbristle + 1
     m = 2 * (nbeam - 1)
     band = np.zeros((m, 4))
     coupling = np.zeros((m, 2))
@@ -27,6 +30,14 @@ def _belt(nbeam, nbristle, dx_contact, dx_free, ei, clat, cyaw):
     for beam in range(nbeam):
         i = 2 * beam
         j = 2 * ((beam + 1) % nbeam)
+        if condensed and beam >= nbristle - 1:
+            count = free_count // 2 if beam == nbristle - 1 else free_count - free_count // 2
+            stiffness = _free_span(count, dx_free, ei, clat, cyaw)
+            nodes = (i, i + 1, j, j + 1)
+            for u in range(4):
+                for v in range(u + 1):
+                    _insert(band, coupling, border, nodes[u], nodes[v], stiffness[u, v])
+            continue
         dx = dx_contact if beam < nbristle - 1 else dx_free
         scale = ei / dx**3
         translation = 12 * scale
@@ -45,6 +56,49 @@ def _belt(nbeam, nbristle, dx_contact, dx_free, ei, clat, cyaw):
         _insert(band, coupling, border, j + 1, i, bend_coupling)
         _insert(band, coupling, border, j + 1, i + 1, rotation / 2)
     return band, coupling, border
+
+
+@njit(cache=True)
+def _join_spans(left, right):
+    """Eliminate the common translation and rotation of two belt spans."""
+    joint = left[2:, 2:] + right[:2, :2]
+    coupling = np.empty((4, 2))
+    coupling[:2] = left[:2, 2:]
+    coupling[2:] = right[2:, :2]
+    det = joint[0, 0] * joint[1, 1] - joint[0, 1] * joint[1, 0]
+    stiffness = np.empty((4, 4))
+    for i in range(4):
+        c0, c1 = coupling[i]
+        v0 = (c0 * joint[1, 1] - c1 * joint[1, 0]) / det
+        v1 = (c1 * joint[0, 0] - c0 * joint[0, 1]) / det
+        for j in range(i + 1):
+            value = -(v0 * coupling[j, 0] + v1 * coupling[j, 1])
+            stiffness[i, j] = stiffness[j, i] = value
+    stiffness[:2, :2] += left[:2, :2]
+    stiffness[2:, 2:] += right[2:, 2:]
+    return stiffness
+
+
+@njit(cache=True)
+def _free_span(count, dx, ei, clat, cyaw):
+    """Condense repeating free belt elements at their two endpoints."""
+    scale = ei / dx**3
+    lateral = clat * dx / (2 * scale)
+    yaw = cyaw / (2 * dx * scale)
+    element = np.array(((12 + lateral, 6, -12, 6), (6, 4 + yaw, -6, 2),
+                        (-12, -6, 12 + lateral, -6), (6, 2, -6, 4 + yaw)))
+    # Compose spans by powers of two. Use dx-scaled rotation at the joint.
+    span = element
+    used = False
+    while count:
+        if count % 2:
+            span = _join_spans(span, element) if used else element
+            used = True
+        count //= 2
+        if count:
+            element = _join_spans(element, element)
+    units = np.array((1., dx, 1., dx))
+    return scale * span * units[:, None] * units[None, :]
 
 
 @njit(cache=True)
@@ -78,7 +132,7 @@ def _solve_band(factor, rhs):
 
 
 @njit(cache=True)
-def _reference_point(row, result):
+def _reference_point(row, result, budget=0):
     gamma_deg, alpha_deg, kappa, speed, curvature = row[:5]
     nbristle, nrow, nbeam = int(row[5]), int(row[6]), int(row[7])
     load, max_iter, pressure, b, r0 = row[8], int(row[9]), row[10], row[11], row[12]
@@ -117,7 +171,7 @@ def _reference_point(row, result):
 
     factor, coupling, border = _belt(
         nbeam, nbristle, dx_contact, dx_free, ei * pressure_stiffness_factor,
-        clat * pressure_stiffness_factor, cyaw
+        clat * pressure_stiffness_factor, cyaw, budget > 0,
     )
     if not _factor_band(factor):
         return
@@ -169,7 +223,8 @@ def _reference_point(row, result):
     s1 = np.zeros(len(factor))
     fy_belt = np.zeros(nbristle)
     fx, fy, mz = 0.0, 0.0, 0.0
-    for step in range(1, max_iter + 1):
+    last_step = min(max_iter, budget) if budget else max_iter
+    for step in range(1, last_step + 1):
         if step > 1:
             s1[:] = 0
             for k in range(nbristle):
@@ -232,9 +287,17 @@ def _reference_point(row, result):
         converged = combined_force != 0 and abs(
             ((fx + fy + mz) - combined_force) / combined_force
         ) < 1e-3
+        if result.shape[0] > 4:
+            result[4] = fx_sum - fx
+            result[5] = fy_sum - fy
+            result[6] = mz_sum - mz
+            result[7] = step
         fx, fy, mz = fx_sum, fy_sum, mz_sum
         if converged and step + 1 < max_iter:
             break
+    else:
+        if budget and last_step < max_iter:
+            return
     result[0] = fx
     result[1] = fy
     result[2] = mz
@@ -256,3 +319,41 @@ def evaluate(inputs):
     if inputs.ndim != 2 or inputs.shape[1] != 25:
         raise ValueError("de Hoogh reference input must have shape (n, 25)")
     return _evaluate(inputs)
+
+
+@njit(cache=True, nogil=True, parallel=True)
+def _evaluate_with_diagnostics(inputs):
+    outputs = np.full((len(inputs), 8), np.nan)
+    for i in prange(len(inputs)):
+        _reference_point(inputs[i], outputs[i])
+    return outputs
+
+
+def evaluate_with_diagnostics(inputs):
+    """Return the unchanged reference labels, final load increment and iteration count."""
+    inputs = np.ascontiguousarray(inputs, dtype=np.float64)
+    if inputs.ndim != 2 or inputs.shape[1] != 25:
+        raise ValueError("de Hoogh reference input must have shape (n, 25)")
+    return _evaluate_with_diagnostics(inputs)
+
+
+@njit(cache=True, nogil=True, parallel=True)
+def _evaluate_condensed(inputs, budget):
+    outputs = np.full((len(inputs), 4), np.nan)
+    for i in prange(len(inputs)):
+        _reference_point(inputs[i], outputs[i], budget)
+    return outputs
+
+
+def evaluate_condensed(inputs, budget=8):
+    """Return loads from the reduced belt within a fixed contact budget.
+
+    The free part of the ring is represented by its two end stiffnesses.
+    Unresolved rows are NaN so the caller can use the trained surrogate.
+    """
+    inputs = np.ascontiguousarray(inputs, dtype=np.float64)
+    if inputs.ndim != 2 or inputs.shape[1] != 25:
+        raise ValueError("de Hoogh reference input must have shape (n, 25)")
+    if not isinstance(budget, int) or budget < 1:
+        raise ValueError("The contact budget must be a positive integer")
+    return _evaluate_condensed(inputs, budget)
