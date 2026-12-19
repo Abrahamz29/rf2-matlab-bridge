@@ -337,3 +337,47 @@ and evaluates its checkpoint. Package a selected checkpoint with
 `pack_precision pacejka <native-network.npz> <artifacts> --native-sobol`.
 The release reports and standalone native checkpoint are under
 `output/treadsim-surrogates/native-sobol-candidates/pacejka`.
+
+### Native Sobol de Hoogh training and reduced reference
+
+The signed de Hoogh network was fitted on all 1,441,792 native training
+labels and selected on 28,672 independent tuning labels. The selected
+checkpoint came from full-data epoch 54 of 100. The clean
+checkpoint and comparisons are under `output/treadsim-surrogates/sobol-training/v1/de_hoogh_candidate_clean`.
+The network command is `python -m tyres.surrogates.treadsim.train_de_hoogh_sobol fit --help`.
+
+| De Hoogh candidate on 512 Sobol curves | P90 Fx | P90 Fy | P90 Mz |
+|---|---:|---:|---:|
+| Native-network output | 2.79872% | 2.95253% | 6.95621% |
+| Reduced belt within 10 steps, then native network | 0.00002753% | 0.00004432% | 0.005946% |
+| Reduced belt within 24 steps, then native network | 0.00002537% | 0.00004160% | 0.005657% |
+| Reduced reference through the full source cap | 0.00002490% | 0.00004160% | 0.005234% |
+
+The direct learned output exceeds the curve targets for all three quantities.
+The aggregate P90 of the 10- and 24-step candidates also reflects the large
+number of curves solved within their physical budget. At 24 steps, the
+network handled 69 of 61,952 curve points and two of the 512 curves still
+exceeded the target. On the 245 worst native points, that hybrid had 33
+side-force sign errors where the absolute reference Fy was at least 50 N.
+
+The separate reduced reference variant applies the original termination
+rule through the 60-step source cap while retaining the condensed belt. It
+returned finite loads on all 132,736 independent Sobol points. All
+comparable maxima over the 512 curves met the peak-normalized targets.
+Its P90 Fx/Fy/Mz was 0.00002490% / 0.00004160% / 0.00523369%, and its
+worst peaks were 0.00013093% / 0.00079148% / 0.285418%. The 245 targeted
+MATLAB points had maximum absolute differences of 4.905 N, 9.090 N and
+1.384 Nm. The instrumented check found no material sign reversals.
+
+The de Hoogh release uses this reduced calculation through the source cap.
+It also bundles the fitted network. The qualification points all returned
+loads through the belt and contact equations. The standalone checkpoint
+continues to expose the direct network output for comparison.
+
+At oscillatory points the archived 60th step can amplify differences in
+input rounding and arithmetic order. In one low-slip example, changing
+Fz by one representable floating-point increment changed the full portable
+reference Fy by 1.36 N at its 60th step. Package the release with
+`pack_precision de_hoogh <native-network.npz> <artifacts> --native-sobol --contact-budget 60`.
+The tested package and the comparison of the two physics controls are under
+`output/treadsim-surrogates/native-sobol-candidates/de_hoogh`.

@@ -15,8 +15,8 @@ def pack(model, network, directory, budget=10, contact_elements=None, native_sob
     numerics = DEFAULT_NUMERICS[model]
     with np.load(network, allow_pickle=False) as data:
         arrays = dict(data)
-    if native_sobol:
-        if model != "pacejka" or not {"feature_version", "risk_probability", "diagnostic_limit"} <= arrays.keys():
+    if model == "pacejka" and native_sobol:
+        if not {"feature_version", "risk_probability", "diagnostic_limit"} <= arrays.keys():
             raise ValueError("Expected a native Sobol Pacejka checkpoint")
         arrays.update(schema=json.dumps(schema), numerics=json.dumps(numerics),
                       encoding="pacejka_native_sobol")
@@ -28,11 +28,16 @@ def pack(model, network, directory, budget=10, contact_elements=None, native_sob
         arrays.update(schema=json.dumps(schema), numerics=json.dumps(numerics),
                       encoding="pacejka_contact_state", contact_elements=contact_elements)
     else:
+        if native_sobol:
+            from .de_hoogh_sobol import ENCODING
+
+            if arrays["encoding"].item() != ENCODING:
+                raise ValueError("Expected a native Sobol de Hoogh checkpoint")
         if (json.loads(arrays["schema"].item()) != schema
                 or json.loads(arrays["numerics"].item()) != numerics):
             raise ValueError("The de Hoogh fallback has incompatible feature or solver settings")
-        if not 1 <= budget <= 12:
-            raise ValueError("The de Hoogh contact budget must be between 1 and 12")
+        if not 1 <= budget <= numerics["iitend"]:
+            raise ValueError("The de Hoogh contact budget must be within the released source iteration cap")
         arrays["contact_budget"] = budget
 
     directory.mkdir(parents=True, exist_ok=True)

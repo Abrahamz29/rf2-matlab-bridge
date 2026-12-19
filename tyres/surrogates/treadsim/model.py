@@ -272,7 +272,9 @@ class TreadSimSurrogate:
             self.numerics = json.loads(data["numerics"].item())
             self._blend = None
             self._contact_budget = int(data["contact_budget"]) if "contact_budget" in data else 0
-            if self._contact_budget and (model != "de_hoogh" or not 1 <= self._contact_budget <= 12):
+            if self._contact_budget and (
+                model != "de_hoogh" or not 1 <= self._contact_budget <= self.numerics["iitend"]
+            ):
                 raise ValueError(f"Invalid reduced belt contact budget: {model}")
             encoding = data["encoding"].item() if "encoding" in data else None
             if encoding == "pacejka_native_sobol":
@@ -284,6 +286,13 @@ class TreadSimSurrogate:
                 self._native_sobol = PacejkaNativeSurrogate(path)
                 if self.numerics != self._native_sobol.numerics:
                     raise ValueError("Invalid native Sobol Pacejka solver settings")
+            elif encoding == "de_hoogh_sobol_signed":
+                from .de_hoogh_sobol import DeHooghSobolSurrogate
+
+                if model != "de_hoogh":
+                    raise ValueError("Invalid model for native Sobol de Hoogh weights")
+                self.encoding = encoding
+                self._native_sobol = DeHooghSobolSurrogate(path)
             elif encoding == "pacejka_contact_state":
                 if model != "pacejka" or self.numerics != {"nrow": 3, "n": 128, "iitend": 12}:
                     raise ValueError("Invalid Pacejka carcass-state solver settings")
@@ -370,6 +379,8 @@ class TreadSimSurrogate:
     def predict(self, inputs):
         """Return rows [Fx N, Fy N, Mz Nm, trail m], in the source convention."""
         if self._native_sobol is not None:
+            if self._contact_budget:
+                return self._native_sobol.predict(inputs, budget=self._contact_budget)
             return self._native_sobol.predict(inputs)
         x = feature_matrix(self.schema, inputs, self.numerics)
         if self._contact_budget:
