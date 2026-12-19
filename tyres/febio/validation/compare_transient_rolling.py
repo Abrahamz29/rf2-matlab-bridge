@@ -80,7 +80,9 @@ def differences(candidate, reference, force_limit, moment_limit):
 def verify(case_directory, ale_directory=None):
     manifest = json.loads((case_directory / "mesh.json").read_text())
     setup = manifest["transient"]
-    text = (case_directory / "console.txt").read_text(errors="replace")
+    console = (case_directory / "console.txt").read_bytes()
+    encoding = "utf-16" if console.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
+    text = console.decode(encoding, errors="replace")
     if not NORMAL.search(text):
         raise ValueError("The native run has not terminated normally")
     forces = frames(case_directory / "rigid_reactions.csv", 6)

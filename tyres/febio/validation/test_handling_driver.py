@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tyres/febio"))
 
 from build_rolling import build_rolling_deck
-from compare_rolling_mesh import COMPONENTS, compare_batches
+from compare_rolling_mesh import COMPONENTS, compare, compare_batches
 from run_handling import operating_conditions, read_scenario
 from run_rolling import road_frame
 
@@ -89,6 +89,17 @@ class HandlingDriverTests(unittest.TestCase):
             self.assertEqual(report["status"], "passed")
             with self.assertRaisesRegex(ValueError, "only the profile mesh axis"):
                 compare_batches(coarse, fine, axis="profile")
+            for folder, travel in ((coarse, 0.031), (fine, 0.033)):
+                path = folder / "centre/mesh.json"
+                manifest = json.loads(path.read_text())
+                manifest["operating_point"] = {"plate_travel_m": travel, "gauge_pressure_pa": 190000}
+                path.write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, "identical operating inputs"):
+                compare(coarse / "centre", fine / "centre")
+            controlled = compare(coarse / "centre", fine / "centre", vertical_load=4000)
+            self.assertEqual(controlled["vertical_load_target_n"], 4000)
+            with self.assertRaisesRegex(ValueError, "reach the target normal load"):
+                compare(coarse / "centre", fine / "centre", vertical_load=3900)
 
 
 if __name__ == "__main__":

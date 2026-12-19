@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "name": "M5 single rubber crown",
+  "reference_geometry": "mounted_zero_pressure",
+  "profile": [
+    {"s": 0.0, "inner_m": [-0.020,0.078], "outer_m": [-0.020,0.088]},
+    {"s": 0.5, "inner_m": [0.000,0.090], "outer_m": [0.000,0.100]},
+    {"s": 1.0, "inner_m": [0.020,0.078], "outer_m": [0.020,0.088]}
+  ],
+  "rubbers": {"matrix": [{"temperature_k": 323.15, "density_kg_m3": 1100, "c1_pa": 400000, "c2_pa": 100000, "bulk_pa": 20000000}]},
+  "layers": [{"name": "Rubber", "rubber": "matrix", "thickness_fraction": 1.0}],
+  "operating_point": {"temperature_k":323.15,"gauge_pressure_pa":50000,"plate_gap_m":0.003,"plate_travel_m":0.009,"normal_penalty_pa_per_m":200000000}
+}

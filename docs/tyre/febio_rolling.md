@@ -160,6 +160,13 @@ Nach der nativen Rechnung wertet `compare_transient_rolling.py` die mittleren Kr
 
 Bei der nativen Referenz prüft `compare_transient_rolling.py <feiner-Lauf> --time-coarse <größerer-Zeitschritt> --mesh-coarse <gröbere-nativ-Rechnung>` zuerst die Periodizität aller drei Läufe. Danach vergleicht es die letzte volle Umdrehung bei separat geändertem Netz beziehungsweise Zeitschritt. Die Zeitprüfung verlangt eine tatsächliche Verkleinerung der protokollierten Schritte im Auswertefenster.
 
+Am [einlagigen Gummiring](../../tyres/scenarios/febio/synthetic_rolling_ring.json) ist die reibungsfreie Kontrollrechnung über zwei volle Umdrehungen abgeschlossen. Bei 64 gleichmäßigen Umfangssektoren und einer nativen Zeitschrittgrenze von 3,2 ms änderte sich das native Radlastmittel von 190,342 auf 190,335 N. Das stationäre Ergebnis beträgt 190,009 N und weicht um 0,171 % ab. Das native Achsmoment liegt bei 0,226 N m gegenüber praktisch null in der stationären Rechnung. Damit überschreitet der Momentenvergleich die absolute Toleranz von 0,05 N m. [Nativer Vergleich am Gummiring](../../tyres/output/febio-m5-roll-bench/ring/native-64-3200/reference-verification.json)
+
+```powershell
+python -B tyres/febio/build_transient.py --model tyres/scenarios/febio/synthetic_rolling_ring.json --out tyres/output/febio-native-ring --sectors 64 --profile-intervals 2 --angular-speed 20 --road-y 2 --mu 0 --frictionless-road-normal --ramp-s 0.04 --hold-s 0.6754424205218055 --dt-s 0.0032 --rhoi 0.5
+python -B tyres/febio/run_rolling.py --toolchain tyres/output/febio-sport225-20261217/toolchain --plugin tyres/output/febio-m5-profile-build/tyre_m0.dll --model tyres/scenarios/febio/synthetic_rolling_ring.json --out tyres/output/febio-ale-ring --mesh-profile tiny --sectors 64 --near-sectors 0 --profile-intervals 2 --angular-speed 20 --road-y 2 --mu 0
+```
+
 ### Stand der M5-Abnahme
 
 Im kombinierten Funktionsfall bei 6,10 m/s, −1 % Längsschlupf und +1° Schräglauf wird die Auflösung in zwei Richtungen separat verändert. Druck, Temperatur, Plattenzustellung und vorgegebene Rollkinematik bleiben für beide Vergleiche gleich. Die Kraftänderung enthält dadurch auch den Netzeinfluss auf die aus der Zustellung resultierende Radlast.
@@ -173,6 +180,8 @@ Im kombinierten Funktionsfall bei 6,10 m/s, −1 % Längsschlupf und +1° Schrä
 Die Werte beziehen sich jeweils auf das feinere Netz. Die gleichzeitige Verfeinerung beider Richtungen hatte für `Fx` 12,82 % ergeben, weil sich Teile der beiden Effekte in diesem Versuch aufheben. Die Entwicklungsziele betragen 3 % für Kräfte und 5 % für Momente. M5 braucht weitere Netzstufen, Kennlinien bei mehreren Lasten und Drücken sowie die eingeschwungene native Referenz. [Umfangsvergleich](../../tyres/output/febio-m5-combined-angular-02/angular-comparison.json) · [Erster Profilvergleich](../../tyres/output/febio-m5-combined-angular-02/profile-comparison.json) · [Zweiter Profilvergleich](../../tyres/output/febio-m5-combined-profile-24-01/profile-comparison.json)
 
 `run_handling.py` akzeptiert dieselben Netzparameter `--sectors`, `--near-sectors` und `--profile-intervals` wie der Einzelfall. `compare_rolling_mesh.py --coarse <grob> --fine <fein> --axis angular` verlangt zwei verschiedene Umfangsnetze mit demselben Querschnitt. `--axis profile` prüft die Verfeinerung über den Querschnitt. Mit `--batch` lässt sich für jede im Szenario benannte Kennlinie die größte punktweise Abweichung auf ihren maximalen Referenzwert beziehen. Bei zu kleinem Referenzmaximum gilt eine absolute Toleranz.
+
+Mit `--vertical-load <N>` prüft der Einzelvergleich auch ein Paar mit separat eingestellten Plattenzustellungen. Beide gemessenen Radlasten müssen innerhalb von 0,5 % desselben Sollwerts liegen. Alle übrigen Betriebseingaben bleiben für den Vergleich gleich.
 
 `--refine-profile-range 0.28 0.72 2` halbiert die Profilintervalle zwischen den normierten Profilkoordinaten 0,28 und 0,72. Profilstützpunkte und Lagenbegrenzungen bleiben erhalten. Im exportierten Netz steigt die Anzahl der Profilstationen bei unverändertem Reifenvolumen von 25 auf 35. So lässt sich der Laufstreifen in Profilrichtung verfeinern und der Einfluss getrennt von der Umfangsauflösung prüfen. Die Kraftprüfung dieser Netzvariante steht aus. [Lokal verfeinertes Netz](../../tyres/output/febio-m5-local-profile-deck-01/mesh.json)
 

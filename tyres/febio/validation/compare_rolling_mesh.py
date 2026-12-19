@@ -24,11 +24,15 @@ def load_case(folder):
     return manifest, report
 
 
-def matched_pair(coarse_directory, fine_directory, axis=None):
+def matched_pair(coarse_directory, fine_directory, axis=None, vertical_load=None):
     coarse, result_a = load_case(coarse_directory)
     fine, result_b = load_case(fine_directory)
-    if coarse["operating_point"] != fine["operating_point"] or coarse["camber_deg"] != fine["camber_deg"]:
-        raise ValueError("Both runs need identical load, pressure, temperature and camber inputs")
+    op_a, op_b = dict(coarse["operating_point"]), dict(fine["operating_point"])
+    if vertical_load is not None:
+        op_a.pop("plate_travel_m")
+        op_b.pop("plate_travel_m")
+    if op_a != op_b or coarse["camber_deg"] != fine["camber_deg"]:
+        raise ValueError("Both runs need identical operating inputs, including camber")
     mesh_a = coarse.get("mesh_settings", coarse["mesh_profile"])
     mesh_b = fine.get("mesh_settings", fine["mesh_profile"])
     changed = [name for name, key in MESH_AXES.items() if coarse[key] != fine[key]]
@@ -46,10 +50,17 @@ def matched_pair(coarse_directory, fine_directory, axis=None):
     wrenches = result_a["road_frame"], result_b["road_frame"]
     if not all(math.isfinite(wrench[key]) for wrench in wrenches for key in COMPONENTS):
         raise ValueError("Both cases need finite road-frame forces and moments")
-    return *wrenches, {
+    metadata = {
         "coarser_mesh": mesh_a, "finer_mesh": mesh_b, "changed_axes": changed,
         "road_speed_input_difference_m_s": speed_difference,
     }
+    if vertical_load is not None:
+        if not math.isfinite(vertical_load) or vertical_load <= 0:
+            raise ValueError("The target normal load must be finite and positive")
+        if any(abs(wrench["Fz"] - vertical_load) > 0.005 * vertical_load for wrench in wrenches):
+            raise ValueError("Both cases must reach the target normal load within 0.5 percent")
+        metadata["vertical_load_target_n"] = vertical_load
+    return *wrenches, metadata
 
 
 def deviation(component, absolute, peak_reference):
@@ -60,8 +71,8 @@ def deviation(component, absolute, peak_reference):
     return {"absolute_difference": absolute, "difference_percent": percent, "within_development_target": accepted}
 
 
-def compare(coarse_directory, fine_directory, axis=None):
-    a, b, meshes = matched_pair(coarse_directory, fine_directory, axis)
+def compare(coarse_directory, fine_directory, axis=None, vertical_load=None):
+    a, b, meshes = matched_pair(coarse_directory, fine_directory, axis, vertical_load)
     components = {
         key: {"coarser": a[key], "finer": b[key], **deviation(key, abs(a[key] - b[key]), abs(b[key]))}
         for key in COMPONENTS
@@ -120,11 +131,14 @@ def main():
     parser.add_argument("--coarse", required=True, type=Path)
     parser.add_argument("--fine", required=True, type=Path)
     parser.add_argument("--axis", choices=MESH_AXES, help="Require an isolated refinement of this axis")
+    parser.add_argument("--vertical-load", type=float, help="Match measured normal loads near this target in N")
     parser.add_argument("--batch", action="store_true", help="Compare all matched points from run_handling.py by curve")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
-    evaluate = compare_batches if args.batch else compare
-    result = evaluate(args.coarse, args.fine, args.axis)
+    if args.batch and args.vertical_load is not None:
+        parser.error("--vertical-load requires a single pair of runs")
+    result = (compare_batches(args.coarse, args.fine, args.axis) if args.batch else
+              compare(args.coarse, args.fine, args.axis, args.vertical_load))
     encoded = json.dumps(result, indent=2, allow_nan=False)
     if args.report:
         args.report.write_text(encoded + "\n", encoding="utf-8")
