@@ -7,6 +7,7 @@ only. Assess convergence over complete revolutions at constant speed.
 """
 
 import argparse
+from copy import deepcopy
 from hashlib import sha256
 import json
 import math
@@ -183,6 +184,17 @@ def build_deck(config, mesh_profile, *, sectors=None, profile_intervals=None,
     return root, manifest
 
 
+def build_resume_deck(model):
+    # FEBio 4.13 restores the math controller parameters from the archive.
+    # Replacing the controllers via LoadData also initializes their expressions.
+    restart = ET.Element("febio_restart", version="4.0")
+    element(restart, "Archive", "state.dmp")
+    controls = element(restart, "LoadData")
+    controls.extend(deepcopy(model.findall("LoadData/load_controller[@type='math']")))
+    ET.indent(restart)
+    return restart
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True, type=Path)
@@ -208,6 +220,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     with (out / "model.feb").open("xb") as stream:
         ET.ElementTree(root).write(stream, encoding="utf-8", xml_declaration=True)
+    with (out / "resume.feb").open("xb") as stream:
+        ET.ElementTree(build_resume_deck(root)).write(stream, encoding="utf-8", xml_declaration=True)
     with (out / "mesh.json").open("x", encoding="utf-8") as stream:
         json.dump(manifest, stream, indent=2, allow_nan=False)
         stream.write("\n")

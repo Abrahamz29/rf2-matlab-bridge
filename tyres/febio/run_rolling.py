@@ -141,6 +141,8 @@ def bracketed_root(evaluate, lower, upper, tolerance, maximum_trials, residual_n
 def run_febio(case, args, exe, env, input_args):
     linear_threads = getattr(args, "linear_threads", 1)
     timeout_s = getattr(args, "timeout_s", 3600)
+    # The OpenMP build of SuperLU_MT uses the process's OpenMP team size.
+    env = dict(env, OMP_NUM_THREADS=str(linear_threads), OMP_DYNAMIC="FALSE", OPENBLAS_NUM_THREADS="1")
     (case / "config.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<febio_config version="3.0"><default_linear_solver type="superlu_mt">'
@@ -204,6 +206,9 @@ def run_case(config, args, friction_table, speed, case, exe, env, checkpoint):
         ET.indent(restart)
         ET.ElementTree(restart).write(case / "restart.feb", encoding="utf-8", xml_declaration=True)
         input_args = ["-r", "restart.feb", "-o", "model.log"]
+    checkpoint_stride = getattr(args, "checkpoint_stride", None)
+    if checkpoint_stride is not None:
+        input_args.extend([f"-dump_stride={checkpoint_stride}", "-dump=1", "state.dmp"])
     print(f"FEBio case {case.name}, angular speed {speed:.9g} rad/s", flush=True)
     console = run_febio(case, args, exe, env, input_args)
     report = contact_result(console, manifest["spin_time"])
@@ -218,6 +223,7 @@ def run_case(config, args, friction_table, speed, case, exe, env, checkpoint):
 def add_solver_arguments(parser):
     parser.add_argument("--linear-threads", type=int, default=1, help="SuperLU worker threads per FEBio process")
     parser.add_argument("--timeout-s", type=int, default=3600, help="Time limit per FEBio solve")
+    parser.add_argument("--checkpoint-stride", type=int, help="Save an FEBio restart archive after this many accepted increments")
 
 
 def main():
@@ -249,6 +255,8 @@ def main():
     args = parser.parse_args()
     if args.linear_threads < 1 or args.timeout_s < 1:
         parser.error("--linear-threads and --timeout-s must be positive")
+    if args.checkpoint_stride is not None and args.checkpoint_stride < 1:
+        parser.error("--checkpoint-stride must be positive")
     if args.free_roll:
         lower, upper = args.free_roll
         if not (math.isfinite(lower) and math.isfinite(upper) and lower < upper and lower * upper > 0):
@@ -280,7 +288,7 @@ def main():
     build = (args.toolchain / "native-build").resolve(strict=True)
     exe = (build / "bin" / "febio4.exe").resolve(strict=True)
     compiler = Path(build_cache_value(build / "CMakeCache.txt", "CMAKE_CXX_COMPILER")).resolve(strict=True)
-    env = dict(os.environ, OMP_NUM_THREADS="1", OMP_DYNAMIC="FALSE", OPENBLAS_NUM_THREADS="1")
+    env = dict(os.environ)
     env["PATH"] = os.pathsep.join((str(compiler.parent), str(exe.parent), env["PATH"]))
     args.out.mkdir(parents=True)
     checkpoint = args.out / "inflated" if args.reuse_inflation else None

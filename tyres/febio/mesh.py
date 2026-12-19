@@ -166,7 +166,7 @@ def _lerp(a, b, t):
     return a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])
 
 
-def _section(profile, intervals, ranges, fractions):
+def _section(profile, intervals, ranges, fractions, refinement=None):
     if (not isinstance(profile, (list, tuple)) or len(profile) < 2 or
             any(not isinstance(p, dict) for p in profile)):
         raise ValueError("A profile needs at least two stations")
@@ -181,6 +181,14 @@ def _section(profile, intervals, ranges, fractions):
     candidates = [(u, 0) for u in s]
     candidates.extend((u, 1) for pair in ranges for u in pair)
     candidates.extend((j / intervals, 2) for j in range(1, intervals))
+    if refinement is not None:
+        if not isinstance(refinement, (list, tuple)) or len(refinement) != 3:
+            raise ValueError("Profile refinement needs a start, an end and a subdivision count")
+        lower, upper, count = (_number(value, "profile refinement") for value in refinement)
+        if not (0 <= lower < upper <= 1 and upper - lower > _EPS and count >= 2 and count.is_integer()):
+            raise ValueError("Profile refinement needs 0 <= start < end <= 1 and at least two integer subdivisions")
+        subdivisions = int(count)
+        candidates.extend(((lower, 2), (upper, 2)))
     selected = []
     for u, priority in sorted(candidates):
         if not selected or u - selected[-1][0] > _EPS:
@@ -188,6 +196,10 @@ def _section(profile, intervals, ranges, fractions):
         elif priority < selected[-1][1]:
             selected[-1] = (u, priority)
     stations = tuple(u for u, _ in selected)
+    if refinement is not None:
+        refined = [left + (right-left)*i/subdivisions for left, right in zip(stations, stations[1:])
+                   if left >= lower - _EPS and right <= upper + _EPS for i in range(1, subdivisions)]
+        stations = tuple(sorted((*stations, *refined)))
     section = []
     for u in stations:
         j = min(bisect_right(s, u) - 1, len(s) - 2)
@@ -253,7 +265,7 @@ def build_mesh(config):
         raise ValueError("Every angular interval must lie strictly between zero and pi")
     fractions, owners, ranges = _layer_grid(config.get("layers"))
     intervals = _count(mesh.get("profile_intervals"), "profile_intervals")
-    stations, section = _section(config.get("profile"), intervals, ranges, fractions)
+    stations, section = _section(config.get("profile"), intervals, ranges, fractions, mesh.get("profile_refinement"))
     minimum, moment, slopes = _section_metrics(section)
     sine_widths = [math.sin(w) for w in widths]
     min_jacobian = minimum * min(sine_widths) / 8

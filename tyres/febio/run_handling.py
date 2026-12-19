@@ -82,6 +82,8 @@ def main():
     options = parser.parse_args()
     if min(options.jobs, options.linear_threads, options.timeout_s) < 1:
         parser.error("--jobs, --linear-threads, and --timeout-s must be positive")
+    if options.checkpoint_stride is not None and options.checkpoint_stride < 1:
+        parser.error("--checkpoint-stride must be positive")
 
     content = options.model.read_bytes()
     tyre = json.loads(content)
@@ -91,7 +93,7 @@ def main():
     exe = (native / "bin/febio4.exe").resolve(strict=True)
     plugin = options.plugin.resolve(strict=True)
     compiler = Path(build_cache_value(native / "CMakeCache.txt", "CMAKE_CXX_COMPILER")).resolve(strict=True)
-    env = dict(os.environ, OMP_NUM_THREADS="1", OMP_DYNAMIC="FALSE", OPENBLAS_NUM_THREADS="1")
+    env = dict(os.environ)
     env["PATH"] = os.pathsep.join((str(compiler.parent), str(exe.parent), env["PATH"]))
     options.out.mkdir(parents=True)
     mesh_override = mesh_overrides(options)
@@ -101,7 +103,8 @@ def main():
         args = SimpleNamespace(
             mesh_profile=options.mesh_profile, mu=options.mu, tangential_penalty=options.tangential_penalty,
             plugin=plugin, camber_deg=inputs["camber_deg"], road_x=inputs["road_x"], road_y=inputs["road_y"],
-            linear_threads=options.linear_threads, timeout_s=options.timeout_s, **mesh_override,
+            linear_threads=options.linear_threads, timeout_s=options.timeout_s,
+            checkpoint_stride=options.checkpoint_stride, **mesh_override,
         )
         op = dict(tyre["operating_point"])
         op.update({key: point[key] for key in OVERRIDES if key in point})

@@ -144,6 +144,20 @@ class MeshTests(unittest.TestCase):
         for a, b in zip(angles[6:], angles[7:] + (angles[0] + math.tau,)):
             self.assertAlmostEqual(b - a, (math.tau - 4.0) / 6)
 
+    def test_refine_profile_range_preserves_material_and_geometry(self):
+        base = self.mesh
+        config = deepcopy(CONFIG)
+        config["mesh"]["profile_refinement"] = [0.27, 0.73, 2]
+        refined = build_mesh(config)
+        self.assertEqual(refined.angles, base.angles)
+        self.assertEqual(refined.fractions, base.fractions)
+        self.assertTrue(set(base.stations) < set(refined.stations))
+        self.assertTrue(all(0.27 < value < 0.73 for value in set(refined.stations) - set(base.stations)))
+        self.assertAlmostEqual(refined.volume_m3, base.volume_m3, places=12)
+        for cell in refined.elements:
+            mid = (refined.stations[cell.j] + refined.stations[cell.j + 1])/2
+            self.assertEqual(cell.active, cell.layer != 1 or 0.29 <= mid < 0.71)
+
     def test_uniform_polygonal_shell(self):
         m = build_mesh({
             "profile": [{"s": 0, "inner_m": [-0.1, 0.30], "outer_m": [-0.1, 0.31]},
@@ -160,6 +174,7 @@ class MeshTests(unittest.TestCase):
             ("mesh", None, {"near_sectors": 11}),  # one far arc exceeds pi
             ("mesh", None, {"near_half_angle_rad": math.pi}),
             ("mesh", None, {"profile_intervals": 0}),
+            ("mesh", None, {"profile_refinement": [0.27, 0.73, 1.5]}),
             ("profile", 1, {"s": 0.5}),
             ("profile", 1, {"inner_m": [math.nan, 0.3]}),
             ("profile", 2, {"outer_m": [0, -0.3]}),

@@ -44,11 +44,13 @@ def add_mesh_arguments(parser):
     parser.add_argument("--sectors", type=int, help="Override the circumferential sector count")
     parser.add_argument("--near-sectors", type=int, help="Override the sector count in the refined region")
     parser.add_argument("--profile-intervals", type=int, help="Override the minimum profile interval count")
+    parser.add_argument("--refine-profile-range", dest="profile_refinement", type=float, nargs=3,
+                        metavar=("START_S", "END_S", "SUBDIVISIONS"), help="Subdivide profile cells in this range")
 
 
 def mesh_overrides(arguments):
     return {
-        key: value for key in ("sectors", "near_sectors", "profile_intervals")
+        key: value for key in ("sectors", "near_sectors", "profile_intervals", "profile_refinement")
         if (value := getattr(arguments, key, None)) is not None
     }
 

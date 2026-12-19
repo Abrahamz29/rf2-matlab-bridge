@@ -12,7 +12,7 @@ from compare_transient_rolling import FIELDS, differences, native_refinement, or
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tyres/febio"))
 
-from build_transient import build_deck
+from build_transient import build_deck, build_resume_deck
 
 
 class TransientReferenceTests(unittest.TestCase):
@@ -25,6 +25,17 @@ class TransientReferenceTests(unittest.TestCase):
         self.assertEqual(manifest["transient"]["contact"], contact.get("type"))
         with self.assertRaisesRegex(ValueError, "frictionless"):
             build_deck(model, "tiny", mu=0.9, frictionless_road_normal=True)
+
+    def test_native_resume_restores_math_controllers(self):
+        model = json.loads((ROOT / "tyres/scenarios/febio/synthetic_radial.json").read_bytes())
+        deck, _ = build_deck(model, "tiny", road_x=0.1, camber_deg=2)
+        restart = build_resume_deck(deck)
+        self.assertEqual(restart.findtext("Archive"), "state.dmp")
+        original = {item.get("id"): item.findtext("math")
+                    for item in deck.findall("LoadData/load_controller[@type='math']")}
+        restored = {item.get("id"): item.findtext("math") for item in restart.findall("LoadData/load_controller")}
+        self.assertEqual(restored, original)
+        self.assertEqual(len(restored), 4)
 
     def test_interpolated_complete_windows(self):
         times = [0.0, 0.1, 0.7, 1.5, 2.0, 3.0]

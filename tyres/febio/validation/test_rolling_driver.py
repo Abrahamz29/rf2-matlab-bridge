@@ -3,14 +3,17 @@
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tyres/febio"))
 
 from build_rolling import build_rolling_deck, load_friction_table
-from run_rolling import bracketed_root, contact_result
+from run_rolling import bracketed_root, contact_result, run_febio
 
 
 class RollingDriverTests(unittest.TestCase):
@@ -38,6 +41,22 @@ class RollingDriverTests(unittest.TestCase):
             contact_result(text, 4)
         with self.assertRaisesRegex(ValueError, "normal termination"):
             contact_result(text.replace(ending, ""), 3)
+
+    def test_linear_thread_count_reaches_openmp(self):
+        def finish(command, **kwargs):
+            self.assertEqual(kwargs["env"]["OMP_NUM_THREADS"], "4")
+            self.assertEqual(kwargs["env"]["OPENBLAS_NUM_THREADS"], "1")
+            kwargs["stdout"].write(b"N O R M A L   T E R M I N A T I O N\n")
+            return SimpleNamespace(returncode=0)
+
+        with TemporaryDirectory() as output:
+            case = Path(output)
+            plugin = case / "tyre_m0.dll"
+            plugin.touch()
+            args = SimpleNamespace(plugin=plugin, linear_threads=4)
+            with patch("run_rolling.subprocess.run", side_effect=finish):
+                run_febio(case, args, Path("febio4.exe"), {"OMP_NUM_THREADS": "1"}, ["-i", "model.feb"])
+            self.assertIn("<nprocs>4</nprocs>", (case / "config.xml").read_text())
 
     def test_table_export_and_material_geometry(self):
         fixtures = ROOT / "tyres/scenarios/febio"
