@@ -54,3 +54,35 @@ Für den Neuaufbau im Prüfaufruf den neu gebauten Solver und das zugehörige Pl
 | M9 | Kennfelder und reduzierte Modelle gegen freigegebene FE-Fälle und zurückgehaltene Messpunkte prüfen |
 
 Für die physikalische Validierung gehören Konstruktionsparameter, Betriebszustände und Messunsicherheit zusammen. Öffentliche [KIT-Kraftmessungen](https://doi.org/10.35097/p0rr2jc5wmf0drf8) und [OPARA-Latschdruckmessungen](https://doi.org/10.25532/OPARA-1028) sind Kandidaten zur Prüfung einzelner Größen. Kalibrierung und Validierung verwenden getrennte Versuchspunkte.
+
+## M1 ausführen
+
+```powershell
+python -B tyres/febio/build_static.py --model tyres/scenarios/febio/synthetic_radial.json --mesh-profile smoke --out tyres/output/febio-static-synthetic
+```
+
+`model.feb` enthält Aufpumpen und anschließenden reibungsfreien Plattenkontakt bei vorgegebenem Weg. `mesh.json` dokumentiert die Knoten und Elemente des Reifens, die Materialzonen, die Betriebsbedingungen und den SHA-256-Wert der Modelldatei. Die erzeugten FEBio-Decks verwenden das native Festkörpermodul und die Dreifelddomäne.
+
+Der Querschnitt verläuft von Wulst zu Wulst. `inner_m` und `outer_m` geben pro Station jeweils Axialposition und Radius in Metern an. `s` ist die dimensionslose Profilkoordinate. Die Lagen folgen von innen nach außen. Jede Lage belegt einen Anteil der lokalen Wanddicke. `start_s` und `end_s` markieren die Lagenenden. Außerhalb dieser Grenzen füllt die angegebene Gummimischung das Volumen derselben Zone. Fasern werden über Winkel zur lokalen Umfangsrichtung und effektive Zugsteifigkeit parametrisiert. Die Dichte ist die effektive Dichte der jeweiligen Zone samt Verstärkung.
+
+Der synthetische Reifen verwendet eine montierte drucklose Eingabekontur und feste Wülste. Die Temperatur ist für jeden Versuch vorgegeben. Mehrere Materialstützpunkte werden linear interpoliert. Die synthetischen Materialwerte dienen der numerischen Verifikation. Kraft- und Momentenkennfelder eines konkreten Reifens erfordern Messdaten.
+
+```powershell
+python -B -m unittest discover -s tyres/febio/validation -p test_mesh.py -v
+python -B tyres/febio/validation/check_laminate.py --toolchain tyres/output/febio-sport225-20261217/toolchain --out tyres/output/febio-laminate-validation
+python -B tyres/febio/validation/check_static.py --toolchain tyres/output/febio-sport225-20261217/toolchain --model tyres/scenarios/febio/synthetic_radial.json --mesh-profile tiny --out tyres/output/febio-static-validation
+```
+
+M1 bestand die numerische Prüfung am 19.12.2026. Sieben Netztests prüften unter anderem alle 16 Jacobi-Stützstellen von 384 Elementen gegen die direkte 3D-Formfunktion. Im FEBio-Laminatversuch blieb die Axialsteifigkeit der zwei Belegungen gleich. Der Wechsel der steifen Lagen an die Außenflächen erhöhte die Biegesteifigkeit um Faktor 6,55. In der Reifenprobe mit 190 kPa Überdruck wuchs der Radius unten von 325,000 auf 330,118 mm. Die anschließende Plattenzustellung ergab 4.261,48 N bei 169,45 cm² integrierter Kontaktfläche. Die relative Vertikallastabweichung betrug 0,00000062 %. Diese Werte gelten für das grobe Funktionsnetz mit zwölf Umfangssektoren. [Laminatversuch](../../tyres/output/febio-m1-coupon-01/report.json) · [Statischer Reifenversuch](../../tyres/output/febio-m1-tiny-02/report.json)
+
+## M1 ausführen
+
+```powershell
+python -B tyres/febio/build_static.py --model tyres/scenarios/febio/synthetic_radial.json --mesh-profile smoke --out tyres/output/febio-static-synthetic
+```
+
+`model.feb` enthält Aufpumpen und anschließenden reibungsfreien Plattenkontakt bei vorgegebenem Weg. `mesh.json` dokumentiert die Knoten und Elemente des Reifens, die Materialzonen, die Betriebsbedingungen und den SHA-256-Wert der Modelldatei. Die erzeugten FEBio-Decks verwenden das native Festkörpermodul und die Dreifelddomäne.
+
+Der Querschnitt verläuft von Wulst zu Wulst. `inner_m` und `outer_m` geben pro Station jeweils Axialposition und Radius in Metern an. `s` ist die dimensionslose Profilkoordinate. Die Lagen folgen von innen nach außen. Jede Lage belegt einen Anteil der lokalen Wanddicke. `start_s` und `end_s` markieren die Lagenenden. Außerhalb dieser Grenzen füllt die angegebene Gummimischung das Volumen derselben Zone. Fasern werden über Winkel zur lokalen Umfangsrichtung und effektive Zugsteifigkeit parametrisiert. Die Dichte ist die effektive Dichte der jeweiligen Zone samt Verstärkung.
+
+Der synthetische Reifen verwendet eine montierte drucklose Eingabekontur und feste Wülste. Die Temperatur ist für jeden Versuch vorgegeben. Mehrere Materialstützpunkte werden linear interpoliert. Die synthetischen Materialwerte dienen der numerischen Verifikation. Kraft- und Momentenkennfelder eines konkreten Reifens erfordern Messdaten.
