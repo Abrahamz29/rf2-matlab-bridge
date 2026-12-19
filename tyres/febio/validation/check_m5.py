@@ -1,0 +1,100 @@
+"""Check the numerical M5 evidence before starting the next milestone."""
+
+import argparse
+import csv
+import json
+import math
+from pathlib import Path
+
+from compare_rolling_mesh import batch_fingerprint, batch_inputs
+
+
+def read_report(path):
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+def handling_coverage(folder):
+    path = folder / "handling.csv"
+    if not path.is_file():
+        return {}
+    with path.open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    inputs = ("slip_ratio", "slip_angle_deg", "camber_deg", "plate_travel_m", "Fz", "gauge_pressure_pa", "speed_m_s")
+    values = {key: [float(row[key]) for row in rows] for key in inputs}
+    if not rows or not all(math.isfinite(value) for column in values.values() for value in column):
+        raise ValueError(f"{path} requires finite handling data")
+    return {
+        "longitudinal_both_signs": min(values["slip_ratio"]) < 0 < max(values["slip_ratio"]),
+        "lateral_both_signs": min(values["slip_angle_deg"]) < 0 < max(values["slip_angle_deg"]),
+        "camber_both_signs": min(values["camber_deg"]) < 0 < max(values["camber_deg"]),
+        "combined_slip": any(kappa != 0 and alpha != 0 for kappa, alpha in
+                             zip(values["slip_ratio"], values["slip_angle_deg"], strict=True)),
+        "multiple_loads": len(set(values["plate_travel_m"])) > 1 and len(set(values["Fz"])) > 1,
+        "multiple_pressures": len(set(values["gauge_pressure_pa"])) > 1,
+        "multiple_speeds": len(set(values["speed_m_s"])) > 1,
+    }
+
+
+def verify_tyre(folder, studies):
+    batch = read_report(folder / "report.json")
+    model = batch.get("model")
+    coverage = {}
+    fingerprint = None
+    if batch.get("status") == "passed" and (folder / "handling.csv").is_file():
+        batch_inputs(folder)
+        coverage = handling_coverage(folder)
+        fingerprint = batch_fingerprint(folder)
+    passed = [study for study in studies if study.get("status") == "passed" and study.get("model") == model]
+    settings = {
+        axis: {study["angular_contact_subdivisions"]["finer"] for study in passed if study["changed_axes"] == [axis]
+               and (axis == "contact" or fingerprint and study.get("finer_batch_sha256") == fingerprint)}
+        for axis in ("angular", "profile", "contact")
+    }
+    shared = sorted(settings["angular"] & settings["profile"] & settings["contact"])
+    return {
+        "model": model, "handling_batch": str(folder), "coverage": coverage,
+        "qualified_contact_settings_by_axis": {axis: sorted(values) for axis, values in settings.items()},
+        "qualified_common_contact_settings": shared,
+        "passed": bool(model and batch["status"] == "passed" and coverage and all(coverage.values()) and shared),
+    }
+
+
+def verify_native(path):
+    report = read_report(path)
+    settled_agreement = report.get("status") == "passed" and bool(report.get("ale_vs_native"))
+    time_passed = report.get("time_refinement", {}).get("status") == "passed"
+    mesh_passed = report.get("mesh_refinement", {}).get("status") == "passed"
+    return {"report": str(path), "model": report.get("model"), "ale_agreement": settled_agreement,
+            "time_refinement": time_passed, "mesh_refinement": mesh_passed,
+            "passed": settled_agreement and time_passed and mesh_passed}
+
+
+def verify(manifest_path):
+    manifest = read_report(manifest_path)
+    base = manifest_path.parent
+    tyres = [verify_tyre(base / entry["handling"], [read_report(base / path) for path in entry["mesh"]])
+             for entry in manifest["tyres"]]
+    native = [verify_native(base / path) for path in manifest["native"]]
+    verified_models = {tyre["model"] for tyre in tyres if tyre["passed"]}
+    native_passed = any(ref["passed"] and ref["model"] in verified_models for ref in native)
+    passed = len(verified_models) >= 2 and native_passed
+    return {"status": "passed" if passed else "needs_evidence", "verified_constructions": len(verified_models),
+            "tyres": tyres, "native": native}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    parser.add_argument("--report", type=Path)
+    args = parser.parse_args()
+    result = verify(args.manifest.resolve(strict=True))
+    content = json.dumps(result, indent=2, allow_nan=False) + "\n"
+    if args.report:
+        args.report.write_text(content, encoding="utf-8")
+    print(content, end="")
+    if result["status"] != "passed":
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

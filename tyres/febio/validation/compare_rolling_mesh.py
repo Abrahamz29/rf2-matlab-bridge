@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+from hashlib import sha256
 import json
 import math
 from pathlib import Path
@@ -57,7 +58,7 @@ def matched_pair(coarse_directory, fine_directory, axis=None, vertical_load=None
     if not all(math.isfinite(wrench[key]) for wrench in wrenches for key in COMPONENTS):
         raise ValueError("Both cases need finite road-frame forces and moments")
     metadata = {
-        "coarser_mesh": mesh_a, "finer_mesh": mesh_b, "changed_axes": changed,
+        "model": coarse["name"], "coarser_mesh": mesh_a, "finer_mesh": mesh_b, "changed_axes": changed,
         "angular_contact_subdivisions": {"coarser": integration_a, "finer": integration_b},
         "road_speed_input_difference_m_s": speed_difference,
     }
@@ -103,6 +104,12 @@ def batch_inputs(folder):
     return fingerprints, curves
 
 
+def batch_fingerprint(folder):
+    report = (folder / "report.json").read_bytes()
+    handling = (folder / "handling.csv").read_bytes()
+    return sha256(report + b"\x00" + handling).hexdigest()
+
+
 def compare_batches(coarse_directory, fine_directory, axis=None):
     coarse, curves = batch_inputs(coarse_directory)
     fine, fine_curves = batch_inputs(fine_directory)
@@ -130,7 +137,8 @@ def compare_batches(coarse_directory, fine_directory, axis=None):
         summaries[curve] = {"points": len(points), "components": components}
     passed = all(row["within_development_target"] for curve in summaries.values() for row in curve["components"].values())
     return {"status": "passed" if passed else "needs_refinement", **mesh_pair,
-            "road_speed_input_difference_m_s": maximum_speed_difference, "curves": summaries}
+            "road_speed_input_difference_m_s": maximum_speed_difference, "curves": summaries,
+            "finer_batch_sha256": batch_fingerprint(fine_directory)}
 
 
 def main():

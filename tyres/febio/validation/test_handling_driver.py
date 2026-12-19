@@ -6,13 +6,15 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tyres/febio"))
 
 from build_rolling import build_rolling_deck
-from compare_rolling_mesh import COMPONENTS, compare, compare_batches
+from check_m5 import verify_native, verify_tyre
+from compare_rolling_mesh import COMPONENTS, batch_fingerprint, compare, compare_batches
 from run_handling import operating_conditions, read_scenario
 from run_rolling import road_frame
 
@@ -107,6 +109,33 @@ class HandlingDriverTests(unittest.TestCase):
             quadrature = compare(coarse / "centre", fine / "centre", axis="contact")
             self.assertEqual(quadrature["changed_axes"], ["contact"])
             self.assertEqual(quadrature["angular_contact_subdivisions"], {"coarser": 1, "finer": 2})
+
+    def test_m5_requires_verified_contact_setting_in_both_mesh_checks(self):
+        with TemporaryDirectory() as output:
+            folder = Path(output)
+            (folder / "report.json").write_text(json.dumps({"status": "passed", "model": "tyre"}))
+            (folder / "handling.csv").write_text("name\ncentre\n")
+            fingerprint = batch_fingerprint(folder)
+            reports = [{"status": "passed", "model": "tyre", "changed_axes": [axis],
+                        "angular_contact_subdivisions": {"finer": n}, "finer_batch_sha256": fingerprint}
+                       for axis, n in (("angular", 1), ("profile", 8), ("contact", 8))]
+            with patch("check_m5.batch_inputs"), patch("check_m5.handling_coverage", return_value={"multiple_loads": True}):
+                self.assertFalse(verify_tyre(folder, reports)["passed"])
+                reports[0]["angular_contact_subdivisions"]["finer"] = 8
+                self.assertTrue(verify_tyre(folder, reports)["passed"])
+                (folder / "handling.csv").write_text("name\nchanged\n")
+                self.assertFalse(verify_tyre(folder, reports)["passed"])
+
+    def test_m5_requires_independent_native_refinement(self):
+        with TemporaryDirectory() as output:
+            report = Path(output) / "reference-verification.json"
+            result = {"status": "passed", "ale_vs_native": {"Fz": {"passes": True}},
+                      "time_refinement": {"status": "passed"}}
+            report.write_text(json.dumps(result))
+            self.assertFalse(verify_native(report)["passed"])
+            result["mesh_refinement"] = {"status": "passed"}
+            report.write_text(json.dumps(result))
+            self.assertTrue(verify_native(report)["passed"])
 
 
 if __name__ == "__main__":

@@ -188,6 +188,12 @@ Bei getrennter Kontaktverfeinerung auf acht Unterteilungen in beiden Netzen änd
 
 Von 36 auf 48 Sektoren hält der kombinierte Fall mit der ursprünglichen Kontaktintegration alle Entwicklungsgrenzen ein. Der größte Kraftunterschied beträgt 1,56 %, der größte Momentenunterschied 1,58 %. Der Umfangsnachweis mit acht Kontaktunterteilungen und der Vergleich weiterer Betriebspunkte stehen aus. [Umfangsvergleich 36 → 48](../../tyres/output/febio-m5-combined-angular-48-02/angular-comparison.json)
 
+`check_m5.py` fasst die numerische Abnahme zusammen. Die [Evidenzdatei](../../tyres/output/febio-m5-gate-01/evidence.json) enthält unter `tyres` je Konstruktion den `handling`-Ordner und die Vergleichsberichte in `mesh`. `native` enthält die Pfade der nativen Referenzberichte. Die Umfangs- und Profilberichte müssen sich auf denselben vollständigen Kennliniensatz beziehen und dieselbe geprüfte Kontaktauflösung verwenden. Die native Referenz braucht einen bestandenen Vergleich mit der stationären Lösung sowie die getrennten Zeit- und Netzprüfungen. Mit der bisherigen Evidenz steht die Abnahme für beide Konstruktionen aus. [Aktueller Abnahmebericht](../../tyres/output/febio-m5-gate-01/verification.json)
+
+```powershell
+python -B tyres/febio/validation/check_m5.py tyres/output/febio-m5-gate-01/evidence.json --report tyres/output/febio-m5-gate-01/verification.json
+```
+
 `run_handling.py` akzeptiert dieselben Netzparameter `--sectors`, `--near-sectors` und `--profile-intervals` wie der Einzelfall. `compare_rolling_mesh.py --coarse <grob> --fine <fein> --axis angular` verlangt zwei verschiedene Umfangsnetze mit demselben Querschnitt. `--axis profile` prüft die Verfeinerung über den Querschnitt. Mit `--batch` lässt sich für jede im Szenario benannte Kennlinie die größte punktweise Abweichung auf ihren maximalen Referenzwert beziehen. Bei zu kleinem Referenzmaximum gilt eine absolute Toleranz.
 
 Mit `--vertical-load <N>` prüft der Einzelvergleich auch ein Paar mit separat eingestellten Plattenzustellungen. Beide gemessenen Radlasten müssen innerhalb von 0,5 % desselben Sollwerts liegen. Alle übrigen Betriebseingaben bleiben für den Vergleich gleich.
