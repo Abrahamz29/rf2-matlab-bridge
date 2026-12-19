@@ -173,13 +173,14 @@ on the same curve. The same near-zero-peak limits apply throughout.
 | MATLAB qualification | P90 Fx | P90 Fy | P90 Mz |
 |---|---:|---:|---:|
 | Target for each model | 0.054049% | 0.070479% | 0.307672% |
-| Pacejka precision, 62 new curves | 0.000188% | 0.005789% | 0.006037% |
+| Pacejka precision, 67 new curves | 0.000188% | 0.005789% | 0.006037% |
 | De Hoogh precision, 62 new curves | 0.000041% | 0.000172% | 0.001918% |
 
 The new qualification sets use MATLAB dataset seeds 914231 for Pacejka and
-701143 for de Hoogh, with 42 randomized profiles and 121 points per curve.
-The 20 structured curves are included in each total. Both precision artifacts
-also pass the target on their earlier qualification sets. In the new de Hoogh
+701143 for de Hoogh, with 42 sampled profiles and 121 points per curve.
+The totals include 25 structured Pacejka curves and 20 structured de Hoogh
+curves. Both precision artifacts also pass the target on their earlier
+qualification sets. In the new de Hoogh
 set the network handles 13 of 7,502 curve points. The maximum curve errors
 reach 0.155% for Fx, 0.888% for Fy and 1.986% for Mz. The new Pacejka maximum
 for Fy is 0.147%. The P90 thresholds describe the distribution across curves.
