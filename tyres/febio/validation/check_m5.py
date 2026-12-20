@@ -6,7 +6,7 @@ import json
 import math
 from pathlib import Path
 
-from compare_rolling_mesh import batch_fingerprint, batch_inputs
+from compare_rolling_mesh import COMPONENTS, batch_fingerprint, batch_inputs
 
 
 def read_report(path):
@@ -70,9 +70,17 @@ def verify_tyre(folder, studies):
 
 def verify_native(path):
     report = read_report(path)
-    settled_agreement = report.get("status") == "passed" and bool(report.get("ale_vs_native"))
-    time_passed = report.get("time_refinement", {}).get("status") == "passed"
-    mesh_passed = report.get("mesh_refinement", {}).get("status") == "passed"
+
+    def accepted(components):
+        return components.keys() == set(COMPONENTS) and all(value.get("passes") is True for value in components.values())
+
+    settled_agreement = (report.get("status") == "passed" and accepted(report.get("ale_vs_native", {}))
+                         and accepted(report.get("ale_vs_native_pointwise", {})))
+    time, mesh = (report.get(f"{kind}_refinement", {}) for kind in ("time", "mesh"))
+    time_passed = (time.get("status") == "passed" and accepted(time.get("deviations", {}))
+                   and accepted(time.get("pointwise_deviations", {})))
+    mesh_passed = (mesh.get("status") == "passed" and accepted(mesh.get("deviations", {}))
+                   and accepted(mesh.get("pointwise_deviations", {})))
     return {"report": str(path), "model": report.get("model"), "ale_agreement": settled_agreement,
             "time_refinement": time_passed, "mesh_refinement": mesh_passed,
             "passed": settled_agreement and time_passed and mesh_passed}

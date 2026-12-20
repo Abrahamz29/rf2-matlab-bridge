@@ -7,7 +7,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from compare_transient_rolling import FIELDS, differences, lagrange_wrenches, native_refinement, origin_wrench, time_mean
+from compare_transient_rolling import (
+    FIELDS, differences, lagrange_wrenches, native_refinement, origin_wrench, pointwise_differences, time_mean,
+)
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tyres/febio"))
@@ -87,6 +89,20 @@ class TransientReferenceTests(unittest.TestCase):
         self.assertTrue(errors["Fz"]["passes"])
         self.assertFalse(errors["Mz"]["passes"])
 
+    def test_pointwise_error_keeps_peaks_between_candidate_samples(self):
+        def wrench(fz):
+            return (0, 0, fz, 0, 0, 0)
+
+        candidate = [(1.0, wrench(100)), (2.0, wrench(100))]
+        reference = [(1.0, wrench(100)), (1.25, wrench(110)), (1.75, wrench(90)), (2.0, wrench(100))]
+        self.assertEqual(time_mean(*zip(*reference, strict=True), 1.0, 2.0)[2], 100)
+        errors = pointwise_differences(candidate, reference)
+        self.assertEqual(errors["Fz"]["absolute"], 10)
+        self.assertEqual(errors["Fz"]["reference_peak"], 110)
+        self.assertAlmostEqual(errors["Fz"]["percent"], 1000 / 110)
+        self.assertFalse(errors["Fz"]["passes"])
+        self.assertIsNone(errors["Mz"]["percent"])
+
     def test_native_time_gate_requires_smaller_actual_steps(self):
         with TemporaryDirectory() as output:
             fine, coarse = (Path(output) / name for name in ("fine", "coarse"))
@@ -96,7 +112,9 @@ class TransientReferenceTests(unittest.TestCase):
                     "name": "tyre", "operating_point": {}, "angles": [0, 1], "stations": [0, 1],
                     "fractions": [0, 1], "transient": {"dt_s": dt},
                 }))
-            report = {"status": "settled", "maximum_logged_step_s": 0.002, "second_revolution": dict.fromkeys(FIELDS, 1)}
+            report = {"status": "settled", "maximum_logged_step_s": 0.002,
+                      "second_revolution": dict.fromkeys(FIELDS, 1),
+                      "last_revolution_history": [(1.0, (1,)*6), (2.0, (1,)*6)]}
             with patch("compare_transient_rolling.verify", return_value=report):
                 self.assertEqual(native_refinement(fine, coarse, report, "time")["status"], "needs_smaller_steps")
                 refined = dict(report, maximum_logged_step_s=0.001)

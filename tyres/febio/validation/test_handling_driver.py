@@ -139,11 +139,16 @@ class HandlingDriverTests(unittest.TestCase):
     def test_m5_requires_independent_native_refinement(self):
         with TemporaryDirectory() as output:
             report = Path(output) / "reference-verification.json"
-            result = {"status": "passed", "ale_vs_native": {"Fz": {"passes": True}},
-                      "time_refinement": {"status": "passed"}}
+            components = {key: {"passes": True} for key in ("Fx", "Fy", "Fz", "Mx", "My", "Mz")}
+            refinement = {"status": "passed", "deviations": components, "pointwise_deviations": components}
+            result = {"status": "passed", "ale_vs_native": components, "ale_vs_native_pointwise": components,
+                      "time_refinement": refinement}
             report.write_text(json.dumps(result))
             self.assertFalse(verify_native(report)["passed"])
             result["mesh_refinement"] = {"status": "passed"}
+            report.write_text(json.dumps(result))
+            self.assertFalse(verify_native(report)["passed"])
+            result["mesh_refinement"] = refinement
             report.write_text(json.dumps(result))
             self.assertTrue(verify_native(report)["passed"])
 

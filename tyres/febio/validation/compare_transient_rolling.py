@@ -60,11 +60,15 @@ def interpolate(times, rows, position):
     return tuple(a + ratio * (b - a) for a, b in zip(rows[low], rows[high], strict=True))
 
 
-def time_mean(times, rows, start, end):
+def window_samples(times, rows, start, end):
     if end <= start:
-        raise ValueError("Mean time window must have positive duration")
+        raise ValueError("The time window must have positive duration")
     inside = [(time, row) for time, row in zip(times, rows, strict=True) if start < time < end]
-    points = [(start, interpolate(times, rows, start)), *inside, (end, interpolate(times, rows, end))]
+    return [(start, interpolate(times, rows, start)), *inside, (end, interpolate(times, rows, end))]
+
+
+def time_mean(times, rows, start, end):
+    points = window_samples(times, rows, start, end)
     return tuple(
         math.fsum((t1 - t0)*(row0[i] + row1[i])*0.5
                   for (t0, row0), (t1, row1) in zip(points, points[1:])) / (end - start)
@@ -78,20 +82,43 @@ def origin_wrench(load, position):
     return fx, fy, fz, mx + y*fz - z*fy, my + z*fx - x*fz, mz + x*fy - y*fx
 
 
-def differences(candidate, reference, force_limit, moment_limit):
+def component_errors(deltas, peaks, force_limit, moment_limit):
     result = {}
-    for key, test, expected in zip(FIELDS, candidate, reference, strict=True):
+    for key, deviation, peak in zip(FIELDS, deltas, peaks, strict=True):
         force = key.startswith("F")
-        deviation = abs(test - expected)
         near_zero = 1.0 if force else 0.05
-        percent = None if abs(expected) < near_zero else 100 * deviation / abs(expected)
+        percent = None if peak < near_zero else 100 * deviation / peak
         result[key] = {"absolute": deviation, "percent": percent,
                        "passes": deviation <= near_zero if percent is None else
                        percent <= (force_limit if force else moment_limit)}
     return result
 
 
-def verify(case_directory, ale_directory=None, vertical_load=None):
+def differences(candidate, reference, force_limit, moment_limit):
+    return component_errors([abs(a - b) for a, b in zip(candidate, reference, strict=True)],
+                            [abs(value) for value in reference], force_limit, moment_limit)
+
+
+def pointwise_differences(candidate, reference):
+    test_times, test_loads = zip(*candidate, strict=True)
+    ref_times, ref_loads = zip(*reference, strict=True)
+    bounds = ((test_times[0], ref_times[0]), (test_times[-1], ref_times[-1]))
+    if not all(math.isclose(a, b, rel_tol=0, abs_tol=5e-8) for a, b in bounds):
+        raise ValueError("The rolling histories must cover the same complete revolution")
+    start = max(bounds[0])
+    end = min(bounds[1])
+    # Between consecutive knots both histories are linear. The union of their
+    # knots and the shared endpoints therefore contains all possible maxima.
+    samples = sorted({start, end} | {t for t in (*test_times, *ref_times) if start < t < end})
+    actual = [interpolate(test_times, test_loads, t) for t in samples]
+    expected = [interpolate(ref_times, ref_loads, t) for t in samples]
+    peaks = [max(abs(row[i]) for row in expected) for i in range(len(FIELDS))]
+    deltas = [max(abs(a[i] - b[i]) for a, b in zip(actual, expected, strict=True)) for i in range(len(FIELDS))]
+    errors = component_errors(deltas, peaks, 3, 5)
+    return {key: dict(errors[key], reference_peak=peak) for key, peak in zip(FIELDS, peaks, strict=True)}
+
+
+def verify(case_directory, ale_directory=None, vertical_load=None, *, include_history=False):
     if vertical_load is not None and (ale_directory is None or not math.isfinite(vertical_load) or vertical_load <= 0):
         raise ValueError("A matched normal load requires an ALE case and a positive finite target")
     manifest = json.loads((case_directory / "mesh.json").read_text())
@@ -154,6 +181,7 @@ def verify(case_directory, ale_directory=None, vertical_load=None):
                 "required_at_speed_s": 2*period, "model": manifest["name"], **diagnostics}
     first = time_mean(times, loads, start, start + period)
     second = time_mean(times, loads, start + period, end)
+    last_revolution = window_samples(times, loads, start + period, end)
     if not all(item["passes"] for item in motion_checks.values()):
         raise ValueError(f"The native kinematics differ from the prescribed velocities: {motion_checks}")
     settling = differences(first, second, 2, 2)
@@ -166,6 +194,8 @@ def verify(case_directory, ale_directory=None, vertical_load=None):
         "settling": settling, "maximum_logged_step_s": max_step,
         **diagnostics,
     }
+    if include_history:
+        report["last_revolution_history"] = last_revolution
     if ale_directory is not None:
         ale_mesh, ale = load_case(ale_directory)
         ale_operating = dict(ale_mesh["operating_point"])
@@ -186,8 +216,11 @@ def verify(case_directory, ale_directory=None, vertical_load=None):
             if max(abs(native_normal - vertical_load), abs(ale_normal - vertical_load)) > 0.005 * vertical_load:
                 raise ValueError("The native and ALE cases must reach the target normal load within 0.5 percent")
             report["normal_load_n"] = {"target": vertical_load, "native": native_normal, "ale": ale_normal}
-        errors = differences([ale[name] for name in FIELDS], second, 3, 5)
+        steady = tuple(ale[name] for name in FIELDS)
+        errors = differences(steady, second, 3, 5)
+        pointwise = pointwise_differences([(start + period, steady), (end, steady)], last_revolution)
         report["ale_vs_native"] = errors
+        report["ale_vs_native_pointwise"] = pointwise
         matching_penalty = True
         if setup["mu"] > 0:
             if uses_lagrange:
@@ -201,7 +234,8 @@ def verify(case_directory, ale_directory=None, vertical_load=None):
                                                       "matches": matching_penalty}
         if report["status"] == "settled":
             if matching_penalty:
-                report["status"] = "passed" if all(row["passes"] for row in errors.values()) else "needs_agreement"
+                passes = all(row["passes"] for row in (*errors.values(), *pointwise.values()))
+                report["status"] = "passed" if passes else "needs_agreement"
             else:
                 report["status"] = "needs_matching_contact_inputs"
     return report
@@ -228,7 +262,7 @@ def native_refinement(fine_dir, coarse_dir, fine_report, kind):
     if kind == "mesh" and (fine_dt != coarse_dt or not changed or
                            any(len(fine[MESH_AXES[axis]]) <= len(coarse[MESH_AXES[axis]]) for axis in changed)):
         raise ValueError("Mesh refinement requires a refined mesh with the same time step limit")
-    coarse_report = verify(coarse_dir)
+    coarse_report = verify(coarse_dir, include_history=True)
     settled_statuses = ("settled", "passed", "needs_agreement", "needs_matching_contact_inputs")
     if fine_report["status"] not in settled_statuses or coarse_report["status"] != "settled":
         return {"status": "needs_settling", "fine_status": fine_report["status"], "coarse_status": coarse_report["status"]}
@@ -239,10 +273,12 @@ def native_refinement(fine_dir, coarse_dir, fine_report, kind):
                 "coarse_maximum_step_s": coarse_actual}
     deviations = differences([coarse_report["second_revolution"][key] for key in FIELDS],
                              [fine_report["second_revolution"][key] for key in FIELDS], 3, 5)
+    pointwise = pointwise_differences(coarse_report["last_revolution_history"], fine_report["last_revolution_history"])
+    passes = all(row["passes"] for row in (*deviations.values(), *pointwise.values()))
     return {
-        "status": "passed" if all(item["passes"] for item in deviations.values()) else "needs_refinement",
+        "status": "passed" if passes else "needs_refinement",
         "changed_axes": changed, "fine_maximum_step_s": fine_actual, "coarse_maximum_step_s": coarse_actual,
-        "deviations": deviations,
+        "deviations": deviations, "pointwise_deviations": pointwise,
     }
 
 
@@ -254,10 +290,12 @@ def main():
     parser.add_argument("--time-coarse", type=Path, help="Same native mesh with a larger time step limit")
     parser.add_argument("--mesh-coarse", type=Path, help="Coarser native mesh with the same time step limit")
     args = parser.parse_args()
-    report = verify(args.case_directory, args.ale, args.vertical_load)
+    report = verify(args.case_directory, args.ale, args.vertical_load,
+                    include_history=args.time_coarse is not None or args.mesh_coarse is not None)
     for kind, other in (("time", args.time_coarse), ("mesh", args.mesh_coarse)):
         if other is not None:
             report[f"{kind}_refinement"] = native_refinement(args.case_directory, other, report, kind)
+    report.pop("last_revolution_history", None)
     if report["status"] in ("settled", "passed") and any(
         entry["status"] != "passed" for key, entry in report.items() if key.endswith("_refinement")
     ):
