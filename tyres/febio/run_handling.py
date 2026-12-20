@@ -9,6 +9,7 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 from types import SimpleNamespace
 
 from build_platform import build_cache_value
@@ -18,6 +19,7 @@ from run_rolling import add_solver_arguments, prepare_checkpoint, run_case
 
 OVERRIDES = ("gauge_pressure_pa", "temperature_k", "plate_travel_m")
 OUTPUT_COMPONENTS = ("Fx", "Fy", "Fz", "Mx", "My", "Mz")
+REQUEST_FILE = "handling-request.json"
 
 
 def operating_conditions(point):
@@ -76,6 +78,32 @@ def footprint_groups(tyre, points):
     return [group for group in groups.values() if len(group) > 1]
 
 
+def write_report(path, data):
+    encoded = json.dumps(data, indent=2, allow_nan=False) + "\n"
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(encoded, encoding="utf-8")
+    temporary.replace(path)
+    return encoded
+
+
+def batch_request(options, exe, plugin, model_content, scenario_hash, table):
+    folder = Path(__file__).parent
+    deck_sources = ("run_handling.py", "run_rolling.py", "build_rolling.py", "build_spin.py", "build_static.py", "mesh.py")
+    return {
+        "schema_version": 1,
+        "model_input_sha256": sha256(model_content).hexdigest(), "scenario_sha256": scenario_hash,
+        "plugin_sha256": sha256(plugin.read_bytes()).hexdigest(),
+        "febio_binaries_sha256": {file.name: sha256(file.read_bytes()).hexdigest()
+                                  for file in (exe, *sorted(exe.parent.glob("*.dll")))},
+        "deck_sources_sha256": {name: sha256((folder / name).read_bytes()).hexdigest() for name in deck_sources},
+        "mesh_profile": options.mesh_profile, "mesh_overrides": mesh_overrides(options),
+        "reference_radius_m": options.reference_radius_m, "reuse_footprint": options.reuse_footprint,
+        "friction": {"mu": options.mu, "table": table, "tangential_penalty": options.tangential_penalty,
+                     "angular_subdivisions": options.contact_angular_subdivisions,
+                     "profile_subdivisions": options.contact_profile_subdivisions},
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--toolchain", type=Path, required=True)
@@ -84,6 +112,7 @@ def main():
     parser.add_argument("--scenario", type=Path, required=True)
     parser.add_argument("--reference-radius-m", type=float, help="Default effective rolling radius for the scenario")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--resume-from", type=Path, help="Reuse completed points of the same request in a new output directory")
     parser.add_argument("--mesh-profile", choices=MESH_PROFILES, default="tiny")
     parser.add_argument("--jobs", type=int, default=1)
     parser.add_argument("--reuse-footprint", action="store_true",
@@ -108,8 +137,20 @@ def main():
     compiler = Path(build_cache_value(native / "CMakeCache.txt", "CMAKE_CXX_COMPILER")).resolve(strict=True)
     env = dict(os.environ)
     env["PATH"] = os.pathsep.join((str(compiler.parent), str(exe.parent), env["PATH"]))
+    request = batch_request(options, exe, plugin, content, scenario_hash, table)
+    mesh_override = request["mesh_overrides"]
+    source = options.resume_from.resolve() if options.resume_from is not None else None
+    if source is not None:
+        if options.out.resolve().is_relative_to(source):
+            parser.error("--out must be a new directory outside the source batch")
+        try:
+            previous = json.loads((source / REQUEST_FILE).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            parser.error(f"Cannot read the source batch request at {source}: {error}")
+        if previous != request:
+            parser.error("The model, scenario, mesh, friction, solver and deck sources must match the source batch")
     options.out.mkdir(parents=True)
-    mesh_override = mesh_overrides(options)
+    write_report(options.out / REQUEST_FILE, request)
 
     def case_inputs(point):
         inputs = operating_conditions(point)
@@ -130,15 +171,21 @@ def main():
         inputs, args, config = case_inputs(point)
         op = config["operating_point"]
         path = options.out / point["name"]
-        result = run_case(config, args, table, inputs["angular_speed_rad_s"], path, exe, env, checkpoint,
-                          footprint=checkpoint is not None)
-        if checkpoint is not None:
-            result["footprint_checkpoint"] = checkpoint.relative_to(options.out).as_posix()
+        original = source / point["name"] if source is not None else None
+        reused = original is not None and (original / "report.json").is_file()
+        if reused:
+            result = json.loads((original / "report.json").read_text(encoding="utf-8"))
+            shutil.copytree(original, path, ignore=shutil.ignore_patterns("report.json"))
+        else:
+            result = run_case(config, args, table, inputs["angular_speed_rad_s"], path, exe, env, checkpoint,
+                              footprint=checkpoint is not None)
+            if checkpoint is not None:
+                result["footprint_checkpoint"] = checkpoint.relative_to(options.out).as_posix()
         if not all(key in result["road_frame"] for key in OUTPUT_COMPONENTS):
             raise RuntimeError("The selected plugin does not supply all three road-frame moments")
         if result["road_frame"]["Fz"] <= 0 or result["area0"] <= 0:
             raise ValueError("The converged handling point has no road contact")
-        (path / "report.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        write_report(path / "report.json", result)
         return {
             "name": point["name"], **inputs, **{key: op[key] for key in OVERRIDES},
             **result["road_frame"], "axle_torque_nm": result["Mx"],
@@ -146,9 +193,22 @@ def main():
             "force_balance_error_n": result["balance"]["force_error_n"],
             "moment_balance_error_nm": result["balance"]["moment_error_nm"],
             "limited": result.get("limited", 0),
-        }
+        }, reused
+
+    def loaded_footprint(group, path):
+        original = source / path.relative_to(options.out) if source is not None else None
+        if original is not None and (original / "completed.json").is_file():
+            shutil.copytree(original, path, ignore=shutil.ignore_patterns("completed.json"))
+            checkpoint = path
+        else:
+            inputs, args, config = case_inputs(group[0])
+            checkpoint = prepare_checkpoint(config, args, table, inputs["angular_speed_rad_s"],
+                                            path, exe, env, footprint=True)
+        write_report(checkpoint / "completed.json", {"status": "passed"})
+        return checkpoint
 
     completed = []
+    reused_points = []
     failures = {}
     checkpoints = {}
     checkpoint_errors = {}
@@ -159,9 +219,7 @@ def main():
             folder.mkdir()
             pending = []
             for index, group in enumerate(groups, 1):
-                inputs, args, config = case_inputs(group[0])
-                future = executor.submit(prepare_checkpoint, config, args, table, inputs["angular_speed_rad_s"],
-                                         folder / f"group-{index:03d}", exe, env, footprint=True)
+                future = executor.submit(loaded_footprint, group, folder / f"group-{index:03d}")
                 pending.append((group, future))
             for group, future in pending:
                 try:
@@ -172,7 +230,10 @@ def main():
         futures = [(point["name"], executor.submit(calculate, point, checkpoints.get(point["name"]))) for point in points]
         for name, future in futures:
             try:
-                completed.append(future.result())
+                row, reused = future.result()
+                completed.append(row)
+                if reused:
+                    reused_points.append(name)
             except (OSError, RuntimeError, ValueError) as error:
                 failures[name] = str(error)
     if completed:
@@ -182,8 +243,8 @@ def main():
             writer.writerows(completed)
     report = {
         "status": "incomplete" if failures else "passed", "model": tyre["name"], "mesh_profile": options.mesh_profile,
-        "model_input_sha256": sha256(content).hexdigest(), "scenario_sha256": scenario_hash,
-        "plugin_sha256": sha256(plugin.read_bytes()).hexdigest(), "completed": len(completed), "errors": failures,
+        **{key: request[key] for key in ("model_input_sha256", "scenario_sha256", "plugin_sha256")},
+        "completed": len(completed), "errors": failures,
         "mesh_overrides": mesh_override, "curves": {point["name"]: point.get("curve", "handling") for point in points},
         "reference_radius_m": options.reference_radius_m,
     }
@@ -192,9 +253,9 @@ def main():
             name: path.relative_to(options.out).as_posix() for name, path in checkpoints.items()
         }
         report["footprint_checkpoint_errors"] = checkpoint_errors
-    encoded = json.dumps(report, indent=2, allow_nan=False)
-    (options.out / "report.json").write_text(encoded + "\n", encoding="utf-8")
-    print(encoded)
+    if source is not None:
+        report["reused_points"] = reused_points
+    print(write_report(options.out / "report.json", report), end="")
     if failures:
         raise SystemExit(1)
 

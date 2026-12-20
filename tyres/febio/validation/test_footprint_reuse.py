@@ -1,4 +1,6 @@
 """Verify sharing, controller replacement and isolation of loaded FEBio cases."""
+from contextlib import redirect_stderr
+from io import StringIO
 import json
 import math
 from pathlib import Path
@@ -63,6 +65,7 @@ class FootprintReuseTests(unittest.TestCase):
             binary.parent.mkdir(parents=True)
             binary.touch()
             calls = []
+            interrupt_second = True
 
             def finish(case, args, exe, env, inputs):
                 calls.append(case.name)
@@ -84,19 +87,47 @@ class FootprintReuseTests(unittest.TestCase):
                     self.assertEqual((case / "nodes.csv").read_text(), "loaded")
                     self.assertEqual((case / "state.dmp").read_text(), "loaded")
                     (case / "state.dmp").write_text(case.name)
+                if case.name == "second" and interrupt_second:
+                    raise RuntimeError("Stopped before the rolling point completed")
                 return ("TYRE_ALE_CONTACT_RESIDUAL Fx=0 Fy=0 Fz=100 Mx=0 My=0 Mz=0 area0=1 "
                         "max_penetration=0.001 stick=1 slip=0 dissipation_W=0 time=3\n"
                         "N O R M A L   T E R M I N A T I O N\n")
 
             command = ["run_handling.py", "--toolchain", str(root), "--plugin", str(binary),
                        "--model", str(MODEL), "--scenario", str(scenario), "--reference-radius-m", "0.3",
-                       "--reuse-footprint", "--out", str(out), "--jobs", "2"]
+                       "--reuse-footprint", "--jobs", "2"]
             balance = {"force_error_n": 0.0, "moment_error_nm": 0.0}
-            with patch.object(sys, "argv", command), patch("run_handling.build_cache_value", return_value=sys.executable), \
+            with patch("run_handling.build_cache_value", return_value=sys.executable), \
                     patch("run_rolling.run_febio", side_effect=finish), patch("run_rolling.bead_balance", return_value=balance):
-                main()
-            self.assertCountEqual(calls, ["group-001", "first", "second", "alone"])
+                with patch.object(sys, "argv", [*command, "--out", str(out)]), self.assertRaises(SystemExit) as failed:
+                    main()
+                self.assertEqual(failed.exception.code, 1)
+                self.assertCountEqual(calls, ["group-001", "first", "second", "alone"])
+                self.assertTrue((out / "second/state.dmp").is_file())
+                self.assertFalse((out / "second/report.json").exists())
+
+                resumed = root / "resumed"
+                calls.clear()
+                interrupt_second = False
+                restart_command = [*command, "--out", str(resumed), "--resume-from", str(out)]
+                with patch.object(sys, "argv", restart_command):
+                    main()
+                self.assertEqual(calls, ["second"])
+                self.assertFalse((out / "second/report.json").exists())
+
+                wrong = root / "wrong"
+                changed = [*command, "--out", str(wrong), "--resume-from", str(out), "--profile-intervals", "9"]
+                with patch.object(sys, "argv", changed), redirect_stderr(StringIO()) as errors, \
+                        self.assertRaises(SystemExit) as rejected:
+                    main()
+                self.assertEqual(rejected.exception.code, 2)
+                self.assertIn("must match the source batch", errors.getvalue())
+                self.assertFalse(wrong.exists())
+
+            out = resumed
             report = json.loads((out / "report.json").read_text())
+            self.assertEqual(report["reused_points"], ["first", "alone"])
+            self.assertEqual(report["completed"], 3)
             source = "_footprints/group-001"
             self.assertEqual(report["footprint_checkpoints"], {"first": source, "second": source})
             self.assertEqual((out / source / "state.dmp").read_text(), "loaded")
