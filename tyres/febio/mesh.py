@@ -5,7 +5,7 @@ and inside-to-outside directions. FEBio node and element IDs start at one.
 The mesh has one shared ring at the seam. No angular endpoint is duplicated.
 """
 
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 import math
 
@@ -166,7 +166,30 @@ def _lerp(a, b, t):
     return a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])
 
 
-def _section(profile, intervals, ranges, fractions, refinement=None):
+def _coarsen_profile(stations, anchors, coarsening):
+    if not isinstance(coarsening, (list, tuple)) or len(coarsening) != 3:
+        raise ValueError("Profile coarsening needs a protected start, protected end and interval group size")
+    lower, upper, size = (_number(value, "profile coarsening") for value in coarsening)
+    if not (0 <= lower < upper <= 1 and upper - lower > _EPS and size >= 2 and size.is_integer()):
+        raise ValueError("Profile coarsening needs 0 <= start < end <= 1 and an integer group size of at least two")
+
+    start = bisect_right(stations, lower) - 1
+    end = bisect_left(stations, upper)
+    indices = {value: index for index, value in enumerate(stations)}
+    retained = set(range(start, end + 1))
+    retained.update(indices[value] for value in anchors)
+    boundaries = sorted(retained)
+    stride = int(size)
+    # Count away from the protected region on each side so symmetric inputs stay symmetric.
+    for left, right in zip(boundaries, boundaries[1:]):
+        if right <= start:
+            retained.update(range(right - stride, left, -stride))
+        elif left >= end:
+            retained.update(range(left + stride, right, stride))
+    return tuple(stations[index] for index in sorted(retained))
+
+
+def _section(profile, intervals, ranges, fractions, refinement=None, coarsening=None):
     if (not isinstance(profile, (list, tuple)) or len(profile) < 2 or
             any(not isinstance(p, dict) for p in profile)):
         raise ValueError("A profile needs at least two stations")
@@ -196,10 +219,16 @@ def _section(profile, intervals, ranges, fractions, refinement=None):
         elif priority < selected[-1][1]:
             selected[-1] = (u, priority)
     stations = tuple(u for u, _ in selected)
+    anchors = [value for value, priority in selected if priority < 2] if coarsening is not None else []
     if refinement is not None:
+        if coarsening is not None:
+            indices = [bisect_left(stations, boundary - _EPS) for boundary in (lower, upper)]
+            anchors.extend(stations[index] for index in indices)
         refined = [left + (right-left)*i/subdivisions for left, right in zip(stations, stations[1:])
                    if left >= lower - _EPS and right <= upper + _EPS for i in range(1, subdivisions)]
         stations = tuple(sorted((*stations, *refined)))
+    if coarsening is not None:
+        stations = _coarsen_profile(stations, anchors, coarsening)
     section = []
     for u in stations:
         j = min(bisect_right(s, u) - 1, len(s) - 2)
@@ -265,7 +294,8 @@ def build_mesh(config):
         raise ValueError("Every angular interval must lie strictly between zero and pi")
     fractions, owners, ranges = _layer_grid(config.get("layers"))
     intervals = _count(mesh.get("profile_intervals"), "profile_intervals")
-    stations, section = _section(config.get("profile"), intervals, ranges, fractions, mesh.get("profile_refinement"))
+    stations, section = _section(config.get("profile"), intervals, ranges, fractions,
+                                 mesh.get("profile_refinement"), mesh.get("profile_coarsening"))
     minimum, moment, slopes = _section_metrics(section)
     sine_widths = [math.sin(w) for w in widths]
     min_jacobian = minimum * min(sine_widths) / 8

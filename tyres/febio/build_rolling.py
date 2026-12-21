@@ -47,14 +47,17 @@ def add_friction_arguments(parser):
 def add_mesh_arguments(parser):
     parser.add_argument("--sectors", type=int, help="Override the circumferential sector count")
     parser.add_argument("--near-sectors", type=int, help="Override the sector count in the refined region")
-    parser.add_argument("--profile-intervals", type=int, help="Override the minimum profile interval count")
+    parser.add_argument("--profile-intervals", type=int, help="Override the profile interval count before local changes")
     parser.add_argument("--refine-profile-range", dest="profile_refinement", type=float, nargs=3,
                         metavar=("START_S", "END_S", "SUBDIVISIONS"), help="Subdivide profile cells in this range")
+    parser.add_argument("--coarsen-profile-outside", dest="profile_coarsening", type=float, nargs=3,
+                        metavar=("START_S", "END_S", "GROUP_SIZE"),
+                        help="Merge profile intervals outside this protected range at existing stations")
 
 
 def mesh_overrides(arguments):
     return {
-        key: value for key in ("sectors", "near_sectors", "profile_intervals", "profile_refinement")
+        key: value for key in ("sectors", "near_sectors", "profile_intervals", "profile_refinement", "profile_coarsening")
         if (value := getattr(arguments, key, None)) is not None
     }
 

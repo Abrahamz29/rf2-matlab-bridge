@@ -158,6 +158,34 @@ class MeshTests(unittest.TestCase):
             mid = (refined.stations[cell.j] + refined.stations[cell.j + 1])/2
             self.assertEqual(cell.active, cell.layer != 1 or 0.29 <= mid < 0.71)
 
+    def test_coarsen_profile_outside_preserves_contact_stations_and_anchors(self):
+        config = deepcopy(CONFIG)
+        config["mesh"]["profile_intervals"] = 24
+        base = build_mesh(config)
+        config["mesh"]["profile_coarsening"] = [0.35, 0.65, 2]
+        coarse = build_mesh(config)
+        start = max(s for s in base.stations if s <= 0.35)
+        end = min(s for s in base.stations if s >= 0.65)
+        self.assertTrue(set(coarse.stations) < set(base.stations))
+        self.assertEqual(tuple(s for s in coarse.stations if start <= s <= end),
+                         tuple(s for s in base.stations if start <= s <= end))
+        anchors = {point["s"] for point in config["profile"]} | {0.29, 0.71}
+        self.assertLessEqual(anchors, set(coarse.stations))
+        for left, right in zip(coarse.stations, coarse.stations[::-1], strict=True):
+            self.assertAlmostEqual(left + right, 1)
+        self.assertEqual(coarse.angles, base.angles)
+        self.assertEqual(coarse.fractions, base.fractions)
+        self.assertAlmostEqual(coarse.volume_m3, base.volume_m3, places=12)
+        for cell in coarse.elements:
+            mid = (coarse.stations[cell.j] + coarse.stations[cell.j + 1])/2
+            self.assertEqual(cell.active, cell.layer != 1 or 0.29 <= mid < 0.71)
+
+    def test_coarsening_retains_explicit_refinement_boundaries(self):
+        config = deepcopy(CONFIG)
+        config["mesh"].update(profile_intervals=24, profile_refinement=[0.13, 0.87, 2],
+                              profile_coarsening=[0.4, 0.6, 8])
+        self.assertLessEqual({0.13, 0.87}, set(build_mesh(config).stations))
+
     def test_uniform_polygonal_shell(self):
         m = build_mesh({
             "profile": [{"s": 0, "inner_m": [-0.1, 0.30], "outer_m": [-0.1, 0.31]},
@@ -175,6 +203,7 @@ class MeshTests(unittest.TestCase):
             ("mesh", None, {"near_half_angle_rad": math.pi}),
             ("mesh", None, {"profile_intervals": 0}),
             ("mesh", None, {"profile_refinement": [0.27, 0.73, 1.5]}),
+            ("mesh", None, {"profile_coarsening": [0.27, 0.73, 1.5]}),
             ("profile", 1, {"s": 0.5}),
             ("profile", 1, {"inner_m": [math.nan, 0.3]}),
             ("profile", 2, {"outer_m": [0, -0.3]}),
