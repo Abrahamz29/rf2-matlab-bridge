@@ -11,6 +11,7 @@ from pathlib import Path
 COMPONENTS = ("Fx", "Fy", "Fz", "Mx", "My", "Mz")
 MESH_AXES = {"angular": "angles", "profile": "stations", "thickness": "fractions"}
 CONTACT_AXES = {"contact": "angular", "contact-profile": "profile"}
+BATCH_INPUT_KEYS = ("model_input_sha256", "scenario_sha256", "plugin_sha256")
 
 
 def load_case(folder):
@@ -108,7 +109,7 @@ def batch_inputs(folder):
     curves = report.get("curves", dict.fromkeys(names, "handling"))
     if set(curves) != set(names):
         raise ValueError(f"{folder} does not have a curve assignment for each point")
-    fingerprints = tuple(report[key] for key in ("model_input_sha256", "scenario_sha256", "plugin_sha256"))
+    fingerprints = tuple(report[key] for key in BATCH_INPUT_KEYS)
     return fingerprints, curves
 
 
@@ -149,24 +150,77 @@ def compare_batches(coarse_directory, fine_directory, axis=None):
             "finer_batch_sha256": batch_fingerprint(fine_directory)}
 
 
+def inspect_batch_progress(coarse_directory, fine_directory, axis):
+    """Detect failures using a complete fine batch and individually finished coarse cases."""
+    if axis not in MESH_AXES:
+        raise ValueError("Progress inspection requires one mesh refinement axis")
+    fine_inputs, curves = batch_inputs(fine_directory)
+    coarse_request, fine_request = (json.loads((folder / "handling-request.json").read_text(encoding="utf-8"))
+                                    for folder in (coarse_directory, fine_directory))
+    for request in (coarse_request, fine_request):
+        request.pop("mesh_overrides")
+    if coarse_request != fine_request or tuple(fine_request[key] for key in BATCH_INPUT_KEYS) != fine_inputs:
+        raise ValueError("Progress inspection needs the same scenario, tyre and solver request on both grids")
+
+    peaks = {curve: dict.fromkeys(COMPONENTS, 0.0) for curve in curves.values()}
+    for name, curve in curves.items():
+        _, fine = load_case(fine_directory / name)
+        for key in COMPONENTS:
+            value = fine["road_frame"][key]
+            if not math.isfinite(value):
+                raise ValueError(f"{name} contains a nonfinite fine reference component {key}")
+            peaks[curve][key] = max(peaks[curve][key], abs(value))
+
+    compared = []
+    breaches = []
+    mesh_pair = None
+    for name, curve in curves.items():
+        case = coarse_directory / name
+        if not (case / "report.json").is_file():
+            continue
+        coarse, fine, meshes = matched_pair(case, fine_directory / name, axis)
+        meshes.pop("road_speed_input_difference_m_s")
+        if mesh_pair is not None and mesh_pair != meshes:
+            raise ValueError("Compare the same pair of mesh settings across the handling batches")
+        mesh_pair = meshes
+        compared.append(name)
+        for key, peak in peaks[curve].items():
+            error = deviation(key, abs(coarse[key] - fine[key]), peak)
+            if not error["within_development_target"]:
+                breaches.append({"curve": curve, "point": name, "component": key, "peak_reference": peak, **error})
+
+    return {"status": "needs_refinement" if breaches else "pending", "axis": axis,
+            "compared_points": compared, "expected_points": len(curves), "breaches": breaches,
+            "finer_batch_sha256": batch_fingerprint(fine_directory)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--coarse", required=True, type=Path)
     parser.add_argument("--fine", required=True, type=Path)
     parser.add_argument("--axis", choices=(*MESH_AXES, *CONTACT_AXES), help="Require an isolated refinement of this axis")
     parser.add_argument("--vertical-load", type=float, help="Match measured normal loads near this target in N")
-    parser.add_argument("--batch", action="store_true", help="Compare all matched points from run_handling.py by curve")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--batch", action="store_true", help="Compare all matched points from run_handling.py by curve")
+    mode.add_argument("--batch-progress", action="store_true",
+                      help="Report definite failures from finished coarse cases against a complete fine batch")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
-    if args.batch and args.vertical_load is not None:
+    if (args.batch or args.batch_progress) and args.vertical_load is not None:
         parser.error("--vertical-load requires a single pair of runs")
-    result = (compare_batches(args.coarse, args.fine, args.axis) if args.batch else
-              compare(args.coarse, args.fine, args.axis, args.vertical_load))
+    if args.batch_progress:
+        if args.axis not in MESH_AXES:
+            parser.error("--batch-progress needs --axis angular, profile or thickness")
+        result = inspect_batch_progress(args.coarse, args.fine, args.axis)
+    elif args.batch:
+        result = compare_batches(args.coarse, args.fine, args.axis)
+    else:
+        result = compare(args.coarse, args.fine, args.axis, args.vertical_load)
     encoded = json.dumps(result, indent=2, allow_nan=False)
     if args.report:
         args.report.write_text(encoded + "\n", encoding="utf-8")
     print(encoded)
-    if result["status"] != "passed":
+    if result["status"] != ("pending" if args.batch_progress else "passed"):
         raise SystemExit(1)
 
 

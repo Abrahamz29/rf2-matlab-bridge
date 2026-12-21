@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "tyres/febio"))
 
 from build_rolling import build_rolling_deck
 from check_m5 import verify, verify_native, verify_tyre
-from compare_rolling_mesh import COMPONENTS, batch_fingerprint, compare, compare_batches
+from compare_rolling_mesh import COMPONENTS, batch_fingerprint, compare, compare_batches, inspect_batch_progress
 from run_handling import operating_conditions, read_scenario
 from run_rolling import road_frame
 
@@ -89,6 +89,39 @@ class HandlingDriverTests(unittest.TestCase):
             self.assertEqual(lateral["worst_point"], "centre")
             self.assertEqual(lateral["difference_percent"], 3)
             self.assertEqual(report["status"], "passed")
+
+            request = {"model_input_sha256": "tyre", "scenario_sha256": "scenario", "plugin_sha256": "plugin"}
+            for folder, count in ((coarse, 2), (fine, 4)):
+                path = folder / "handling-request.json"
+                path.write_text(json.dumps(dict(request, mesh_overrides={"sectors": count})))
+            first = coarse / "left/report.json"
+            saved = first.read_bytes()
+            first.unlink()
+            progress = inspect_batch_progress(coarse, fine, axis="angular")
+            self.assertEqual(progress["status"], "pending")
+            self.assertEqual(progress["compared_points"], ["centre"])
+            self.assertEqual(progress["expected_points"], 2)
+
+            centre = coarse / "centre/report.json"
+            original = json.loads(centre.read_bytes())
+            changed = dict(original, road_frame=dict(original["road_frame"], Fy=3.1, Mz=0.06))
+            centre.write_text(json.dumps(changed))
+            progress = inspect_batch_progress(coarse, fine, axis="angular")
+            self.assertEqual(progress["status"], "needs_refinement")
+            first.write_bytes(saved)
+            full = compare_batches(coarse, fine, axis="angular")
+            self.assertEqual(progress["finer_batch_sha256"], full["finer_batch_sha256"])
+            self.assertEqual(full["status"], "needs_refinement")
+            self.assertEqual({row["component"] for row in progress["breaches"]}, {"Fy", "Mz"})
+            for breach in progress["breaches"]:
+                final = full["curves"]["handling"]["components"][breach["component"]]
+                for field in ("peak_reference", "absolute_difference", "difference_percent"):
+                    self.assertEqual(breach[field], final[field])
+            centre.write_text(json.dumps(original))
+            (coarse / "handling-request.json").write_text(json.dumps(dict(request, scenario_sha256="other",
+                                                                          mesh_overrides={"sectors": 2})))
+            with self.assertRaisesRegex(ValueError, "same scenario, tyre and solver request"):
+                inspect_batch_progress(coarse, fine, axis="angular")
             with self.assertRaisesRegex(ValueError, "only the profile mesh axis"):
                 compare_batches(coarse, fine, axis="profile")
             for folder, travel in ((coarse, 0.031), (fine, 0.033)):
