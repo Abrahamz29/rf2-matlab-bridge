@@ -6,7 +6,7 @@ import json
 import math
 from pathlib import Path
 
-from compare_rolling_mesh import COMPONENTS, batch_fingerprint, batch_inputs
+from compare_rolling_mesh import CASE_IDENTITY_KEYS, CONTACT_AXES, COMPONENTS, batch_fingerprint, batch_inputs
 
 
 def read_report(path):
@@ -51,6 +51,9 @@ def verify_tyre(folder, studies):
             if study["changed_axes"] != [axis]:
                 continue
             if axis in ("angular", "profile") and (not fingerprint or study.get("finer_batch_sha256") != fingerprint):
+                continue
+            if axis in CONTACT_AXES and not all(batch.get(key) and batch[key] == study.get(key)
+                                               for key in CASE_IDENTITY_KEYS):
                 continue
             configurations.add((study["angular_contact_subdivisions"]["finer"],
                                 study.get("profile_contact_subdivisions", {}).get("finer", 1)))

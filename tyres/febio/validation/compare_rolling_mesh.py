@@ -11,6 +11,7 @@ from pathlib import Path
 COMPONENTS = ("Fx", "Fy", "Fz", "Mx", "My", "Mz")
 MESH_AXES = {"angular": "angles", "profile": "stations", "thickness": "fractions"}
 CONTACT_AXES = {"contact": "angular", "contact-profile": "profile"}
+CASE_IDENTITY_KEYS = ("model_input_sha256", "plugin_sha256")
 BATCH_INPUT_KEYS = ("model_input_sha256", "scenario_sha256", "plugin_sha256")
 
 
@@ -25,13 +26,14 @@ def load_case(folder):
         report = data["result"]
         if report["case"] != folder.name:
             raise ValueError(f"{folder} was not the selected result")
-    if model_input := data.get("model_input_sha256"):
-        if manifest.setdefault("model_input_sha256", model_input) != model_input:
-            raise ValueError(f"{folder} has different tyre model inputs in its mesh and solver report")
+    for key in CASE_IDENTITY_KEYS:
+        if value := data.get(key):
+            if manifest.setdefault(key, value) != value:
+                raise ValueError(f"{folder} has different {key} values in its mesh and solver report")
     return manifest, report
 
 
-def matched_pair(coarse_directory, fine_directory, axis=None, vertical_load=None):
+def matched_pair(coarse_directory, fine_directory, axis=None, vertical_load=None, *, include_identity=False):
     coarse, result_a = load_case(coarse_directory)
     fine, result_b = load_case(fine_directory)
     op_a, op_b = dict(coarse["operating_point"]), dict(fine["operating_point"])
@@ -71,6 +73,9 @@ def matched_pair(coarse_directory, fine_directory, axis=None, vertical_load=None
         **integration,
         "road_speed_input_difference_m_s": speed_difference,
     }
+    if include_identity:
+        metadata.update({key: coarse[key] for key in CASE_IDENTITY_KEYS
+                         if coarse.get(key) and coarse.get(key) == fine.get(key)})
     if vertical_load is not None:
         if not math.isfinite(vertical_load) or vertical_load <= 0:
             raise ValueError("The target normal load must be finite and positive")
@@ -89,7 +94,7 @@ def deviation(component, absolute, peak_reference):
 
 
 def compare(coarse_directory, fine_directory, axis=None, vertical_load=None):
-    a, b, meshes = matched_pair(coarse_directory, fine_directory, axis, vertical_load)
+    a, b, meshes = matched_pair(coarse_directory, fine_directory, axis, vertical_load, include_identity=True)
     components = {
         key: {"coarser": a[key], "finer": b[key], **deviation(key, abs(a[key] - b[key]), abs(b[key]))}
         for key in COMPONENTS

@@ -136,26 +136,33 @@ class HandlingDriverTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "reach the target normal load"):
                 compare(coarse / "centre", fine / "centre", vertical_load=3900)
             fine_manifest = fine / "centre/mesh.json"
-            integration = json.loads((coarse / "centre/mesh.json").read_text())
+            coarse_manifest = coarse / "centre/mesh.json"
+            identities = {"model_input_sha256": "tyre", "plugin_sha256": "plugin"}
+            integration = json.loads(coarse_manifest.read_text()) | identities
+            coarse_manifest.write_text(json.dumps(integration))
             integration["rolling_contact"]["angular_subdivisions"] = 2
             fine_manifest.write_text(json.dumps(integration))
             quadrature = compare(coarse / "centre", fine / "centre", axis="contact")
             self.assertEqual(quadrature["changed_axes"], ["contact"])
             self.assertEqual(quadrature["angular_contact_subdivisions"], {"coarser": 1, "finer": 2})
+            self.assertEqual({key: quadrature[key] for key in identities}, identities)
             integration["rolling_contact"]["angular_subdivisions"] = 1
             integration["rolling_contact"]["profile_subdivisions"] = 3
+            integration["plugin_sha256"] = "other"
             fine_manifest.write_text(json.dumps(integration))
             transverse = compare(coarse / "centre", fine / "centre", axis="contact-profile")
             self.assertEqual(transverse["profile_contact_subdivisions"], {"coarser": 1, "finer": 3})
+            self.assertNotIn("plugin_sha256", transverse)
 
     def test_m5_requires_verified_contact_setting_in_both_mesh_checks(self):
         with TemporaryDirectory() as output:
             folder = Path(output)
-            (folder / "report.json").write_text(json.dumps({"status": "passed", "model": "tyre"}))
+            identities = {"model_input_sha256": "tyre", "plugin_sha256": "plugin"}
+            (folder / "report.json").write_text(json.dumps({"status": "passed", "model": "tyre", **identities}))
             (folder / "handling.csv").write_text("name\ncentre\n")
             fingerprint = batch_fingerprint(folder)
             reports = [{"status": "passed", "model": "tyre", "changed_axes": [axis],
-                        "angular_contact_subdivisions": {"finer": n}, "finer_batch_sha256": fingerprint}
+                        "angular_contact_subdivisions": {"finer": n}, "finer_batch_sha256": fingerprint, **identities}
                        for axis, n in (("angular", 1), ("profile", 8), ("contact", 8))]
             with patch("check_m5.batch_inputs"), patch("check_m5.handling_coverage", return_value={"multiple_loads": True}):
                 self.assertFalse(verify_tyre(folder, reports)["passed"])
@@ -166,6 +173,12 @@ class HandlingDriverTests(unittest.TestCase):
                 self.assertFalse(verify_tyre(folder, reports)["passed"])
                 reports.append(dict(reports[-1], changed_axes=["contact-profile"]))
                 self.assertTrue(verify_tyre(folder, reports)["passed"])
+                reports[-1]["plugin_sha256"] = "different plugin"
+                self.assertFalse(verify_tyre(folder, reports)["passed"])
+                reports[-1]["plugin_sha256"] = identities["plugin_sha256"]
+                reports[-2].pop("model_input_sha256")
+                self.assertFalse(verify_tyre(folder, reports)["passed"])
+                reports[-2].update(identities)
                 (folder / "handling.csv").write_text("name\nchanged\n")
                 self.assertFalse(verify_tyre(folder, reports)["passed"])
 
