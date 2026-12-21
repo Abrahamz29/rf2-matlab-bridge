@@ -176,6 +176,8 @@ class HandlingDriverTests(unittest.TestCase):
                 self.assertFalse(qualified())
                 reports[0]["angular_contact_subdivisions"]["finer"] = 8
                 self.assertTrue(qualified())
+                with patch("check_m5.m5_scenario_identity", return_value=expected_scenario):
+                    self.assertTrue(verify_tyre(folder, reports)["passed"])
                 self.assertFalse(qualified(("different scenario", curves)))
                 self.assertFalse(qualified(("scenario", {**curves, "other": "handling"})))
                 self.assertFalse(qualified(("scenario", {"centre": "lateral"})))

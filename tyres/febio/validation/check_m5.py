@@ -17,6 +17,14 @@ def read_report(path):
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
+def m5_scenario_identity():
+    scenario_bytes = M5_SCENARIO.read_bytes()
+    scenario = json.loads(scenario_bytes)
+    default_curve = scenario.get("defaults", {}).get("curve", "handling")
+    curves = {point["name"]: point.get("curve", default_curve) for point in scenario["points"]}
+    return sha256(scenario_bytes).hexdigest(), curves
+
+
 def handling_coverage(folder):
     path = folder / "handling.csv"
     if not path.is_file():
@@ -39,7 +47,7 @@ def handling_coverage(folder):
     }
 
 
-def verify_tyre(folder, studies, expected_scenario):
+def verify_tyre(folder, studies, expected_scenario=None):
     batch = read_report(folder / "report.json")
     model = batch.get("model")
     coverage = {}
@@ -47,6 +55,8 @@ def verify_tyre(folder, studies, expected_scenario):
     scenario_matches = False
     if batch.get("status") == "passed" and (folder / "handling.csv").is_file():
         _, curves = batch_inputs(folder)
+        if expected_scenario is None:
+            expected_scenario = m5_scenario_identity()
         scenario_matches = (batch["scenario_sha256"], curves) == expected_scenario
         coverage = handling_coverage(folder)
         fingerprint = batch_fingerprint(folder)
@@ -103,11 +113,7 @@ def verify_native(path):
 def verify(manifest_path):
     manifest = read_report(manifest_path)
     base = manifest_path.parent
-    scenario_bytes = M5_SCENARIO.read_bytes()
-    scenario = json.loads(scenario_bytes)
-    default_curve = scenario.get("defaults", {}).get("curve", "handling")
-    curves = {point["name"]: point.get("curve", default_curve) for point in scenario["points"]}
-    expected_scenario = sha256(scenario_bytes).hexdigest(), curves
+    expected_scenario = m5_scenario_identity()
     tyres = [verify_tyre(base / entry["handling"], [read_report(base / path) for path in entry["mesh"]], expected_scenario)
              for entry in manifest["tyres"]]
     native = [verify_native(base / path) for path in manifest["native"]]
