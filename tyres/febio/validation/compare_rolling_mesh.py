@@ -17,12 +17,16 @@ def load_case(folder):
     manifest = json.loads((folder / "mesh.json").read_text())
     report_path = folder / "report.json"
     if report_path.exists():
-        report = json.loads(report_path.read_text())
-        return manifest, report["result"] if "result" in report else report
-    parent_data = json.loads((folder.parent / "report.json").read_text())
-    report = parent_data["result"]
-    if report["case"] != folder.name:
-        raise ValueError(f"{folder} was not the selected result")
+        data = json.loads(report_path.read_text())
+        report = data.get("result", data)
+    else:
+        data = json.loads((folder.parent / "report.json").read_text())
+        report = data["result"]
+        if report["case"] != folder.name:
+            raise ValueError(f"{folder} was not the selected result")
+    if model_input := data.get("model_input_sha256"):
+        if manifest.setdefault("model_input_sha256", model_input) != model_input:
+            raise ValueError(f"{folder} has different tyre model inputs in its mesh and solver report")
     return manifest, report
 
 

@@ -151,8 +151,8 @@ def verify(case_directory, ale_directory=None, vertical_load=None, *, include_hi
         raise ValueError("The final time differs from the native deck")
     road_id, rim_id = ids
     sine, _, cosine = manifest.get("road_normal", (0, 0, 1))
-    diagnostics = {}
-    diagnostics["contact"] = setup.get("contact", "sliding-elastic")
+    diagnostics = {"contact": setup.get("contact", "sliding-elastic"),
+                   "model_input_sha256": manifest.get("model_input_sha256")}
     if setup.get("contact") == "sliding-facet-on-facet":
         rolling_loads = [load for t, load in zip(times, loads, strict=True) if t > setup["roll_start_s"]]
         peak_shear = max(math.hypot(cosine*load[0] - sine*load[2], load[1]) for load in rolling_loads)
@@ -198,6 +198,11 @@ def verify(case_directory, ale_directory=None, vertical_load=None, *, include_hi
         report["last_revolution_history"] = last_revolution
     if ale_directory is not None:
         ale_mesh, ale = load_case(ale_directory)
+        native_model = manifest.get("model_input_sha256")
+        ale_model = ale_mesh.get("model_input_sha256")
+        if native_model and ale_model and native_model != ale_model:
+            raise ValueError("The native and ALE cases use different tyre model inputs")
+        report["ale_model_input_sha256"] = ale_model
         ale_operating = dict(ale_mesh["operating_point"])
         native_operating = dict(manifest["operating_point"])
         if vertical_load is not None:
@@ -232,8 +237,14 @@ def verify(case_directory, ale_directory=None, vertical_load=None, *, include_hi
             matching_penalty = native_penalty == ale_penalty
             report["tangential_penalty_pa_per_m"] = {"native": native_penalty, "ale": ale_penalty,
                                                       "matches": matching_penalty}
+        matching_quadrature = True
+        if uses_lagrange:
+            rules = {key: {"native": setup.get(key, 1), "ale": ale_mesh["rolling_contact"].get(key, 1)}
+                     for key in ("angular_subdivisions", "profile_subdivisions")}
+            matching_quadrature = all(rule["native"] == rule["ale"] for rule in rules.values())
+            report["contact_quadrature"] = rules
         if report["status"] == "settled":
-            if matching_penalty:
+            if matching_penalty and matching_quadrature:
                 passes = all(row["passes"] for row in (*errors.values(), *pointwise.values()))
                 report["status"] = "passed" if passes else "needs_agreement"
             else:

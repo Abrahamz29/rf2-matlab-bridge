@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from compare_transient_rolling import (
-    FIELDS, differences, lagrange_wrenches, native_refinement, origin_wrench, pointwise_differences, time_mean,
+    FIELDS, differences, lagrange_wrenches, native_refinement, origin_wrench, pointwise_differences, time_mean, verify,
 )
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -119,6 +119,38 @@ class TransientReferenceTests(unittest.TestCase):
                 self.assertEqual(native_refinement(fine, coarse, report, "time")["status"], "needs_smaller_steps")
                 refined = dict(report, maximum_logged_step_s=0.001)
                 self.assertEqual(native_refinement(fine, coarse, refined, "time")["status"], "passed")
+
+    def test_native_agreement_requires_matching_model_and_lagrange_quadrature(self):
+        with TemporaryDirectory() as output:
+            case = Path(output)
+            setup = {
+                "contact": "tyre-lagrange-plane", "road_id": 1, "rim_id": 2,
+                "roll_start_s": 0, "ramp_end_s": 0, "end_s": 3, "period_s": 1, "dt_s": 0.5,
+                "angular_speed_rad_s": 20, "road_y_m_s": 6, "mu": 0.9,
+                "tangential_penalty_pa_per_m": 2e8, "angular_subdivisions": 8, "profile_subdivisions": 4,
+            }
+            native = {"name": "tyre", "model_input_sha256": "a" * 64, "operating_point": {}, "transient": setup}
+            (case / "mesh.json").write_text(json.dumps(native), encoding="utf-8")
+            (case / "console.txt").write_text("N O R M A L   T E R M I N A T I O N\n", encoding="utf-8")
+            motion = {t: {1: (0, 0, 0, 0, 6, 0, 0, 0, 0), 2: (0, 0, 0, 0, 0, 0, 20, 0, 0)}
+                      for t in (1, 1.5, 2, 2.5, 3)}
+            contact = {"model": "coulomb", "mu": 0.9, "road_velocity_m_s": [0, 6],
+                       "tangential_penalty_pa_per_m": 2e8, "angular_subdivisions": 8, "profile_subdivisions": 4}
+            ale = {"name": "tyre", "model_input_sha256": "b" * 64, "operating_point": {}, "camber_deg": 0,
+                   "rolling_contact": contact, "angular_speed_rad_s": 20}
+            wrench = (4, 10, 100, 2, 3, 5)
+            with (patch("compare_transient_rolling.frames", return_value=motion),
+                  patch("compare_transient_rolling.lagrange_wrenches", return_value=[wrench] * len(motion)),
+                  patch("compare_transient_rolling.load_case", return_value=(ale, dict(zip(FIELDS, wrench))))):
+                with self.assertRaisesRegex(ValueError, "different tyre model inputs"):
+                    verify(case, case)
+                ale["model_input_sha256"] = native["model_input_sha256"]
+                contact["profile_subdivisions"] = 2
+                self.assertEqual(verify(case, case)["status"], "needs_matching_contact_inputs")
+                contact["profile_subdivisions"] = 4
+                report = verify(case, case)
+                self.assertEqual(report["status"], "passed")
+                self.assertEqual(report["ale_model_input_sha256"], report["model_input_sha256"])
 
 
 if __name__ == "__main__":

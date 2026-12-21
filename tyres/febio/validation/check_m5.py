@@ -61,7 +61,8 @@ def verify_tyre(folder, studies):
         return [{"angular": angular, "profile": profile} for angular, profile in sorted(rules)]
 
     return {
-        "model": model, "handling_batch": str(folder), "coverage": coverage,
+        "model": model, "model_input_sha256": batch.get("model_input_sha256"),
+        "handling_batch": str(folder), "coverage": coverage,
         "qualified_contact_settings_by_axis": {axis: describe(values) for axis, values in settings.items()},
         "qualified_common_contact_settings": describe(shared),
         "passed": bool(model and batch["status"] == "passed" and coverage and all(coverage.values()) and shared),
@@ -81,7 +82,11 @@ def verify_native(path):
                    and accepted(time.get("pointwise_deviations", {})))
     mesh_passed = (mesh.get("status") == "passed" and accepted(mesh.get("deviations", {}))
                    and accepted(mesh.get("pointwise_deviations", {})))
-    return {"report": str(path), "model": report.get("model"), "ale_agreement": settled_agreement,
+    native_input = report.get("model_input_sha256")
+    ale_input = report.get("ale_model_input_sha256")
+    return {"report": str(path), "model": report.get("model"),
+            "model_input_sha256": native_input if native_input == ale_input else None,
+            "ale_agreement": settled_agreement,
             "time_refinement": time_passed, "mesh_refinement": mesh_passed,
             "passed": settled_agreement and time_passed and mesh_passed}
 
@@ -92,10 +97,13 @@ def verify(manifest_path):
     tyres = [verify_tyre(base / entry["handling"], [read_report(base / path) for path in entry["mesh"]])
              for entry in manifest["tyres"]]
     native = [verify_native(base / path) for path in manifest["native"]]
-    verified_models = {tyre["model"] for tyre in tyres if tyre["passed"]}
-    native_passed = any(ref["passed"] and ref["model"] in verified_models for ref in native)
-    passed = len(verified_models) >= 2 and native_passed
-    return {"status": "passed" if passed else "needs_evidence", "verified_constructions": len(verified_models),
+    verified_models = {(tyre["model"], tyre["model_input_sha256"]) for tyre in tyres
+                       if tyre["passed"] and tyre["model_input_sha256"]}
+    verified_constructions = len({digest for _, digest in verified_models})
+    native_passed = any(ref["passed"] and (ref["model"], ref["model_input_sha256"]) in verified_models
+                        for ref in native)
+    passed = verified_constructions >= 2 and native_passed
+    return {"status": "passed" if passed else "needs_evidence", "verified_constructions": verified_constructions,
             "tyres": tyres, "native": native}
 
 

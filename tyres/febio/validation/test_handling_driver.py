@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tyres/febio"))
 
 from build_rolling import build_rolling_deck
-from check_m5 import verify_native, verify_tyre
+from check_m5 import verify, verify_native, verify_tyre
 from compare_rolling_mesh import COMPONENTS, batch_fingerprint, compare, compare_batches
 from run_handling import operating_conditions, read_scenario
 from run_rolling import road_frame
@@ -151,6 +151,37 @@ class HandlingDriverTests(unittest.TestCase):
             result["mesh_refinement"] = refinement
             report.write_text(json.dumps(result))
             self.assertTrue(verify_native(report)["passed"])
+
+    def test_m5_native_reference_must_belong_to_a_verified_construction(self):
+        with TemporaryDirectory() as output:
+            folder = Path(output)
+            manifest = folder / "evidence.json"
+            manifest.write_text(json.dumps({
+                "tyres": [{"handling": name, "mesh": []} for name in ("radial", "compact")],
+                "native": ["native.json"],
+            }))
+            radial = {"model": "radial", "model_input_sha256": "a" * 64, "passed": True}
+            compact = {"model": "compact", "model_input_sha256": "b" * 64, "passed": True}
+            components = {key: {"passes": True} for key in ("Fx", "Fy", "Fz", "Mx", "My", "Mz")}
+            refinement = {"status": "passed", "deviations": components, "pointwise_deviations": components}
+            result = {"status": "passed", "model": "radial", "ale_vs_native": components,
+                      "ale_vs_native_pointwise": components, "time_refinement": refinement, "mesh_refinement": refinement}
+            native = folder / "native.json"
+
+            def gate():
+                native.write_text(json.dumps(result))
+                with patch("check_m5.verify_tyre", side_effect=[radial, compact]):
+                    return verify(manifest)
+
+            self.assertEqual(gate()["status"], "needs_evidence")
+            result.update(model_input_sha256="c" * 64, ale_model_input_sha256="c" * 64)
+            self.assertEqual(gate()["status"], "needs_evidence")
+            result["model_input_sha256"] = radial["model_input_sha256"]
+            self.assertEqual(gate()["status"], "needs_evidence")
+            result["ale_model_input_sha256"] = radial["model_input_sha256"]
+            self.assertEqual(gate()["status"], "passed")
+            compact["model_input_sha256"] = radial["model_input_sha256"]
+            self.assertEqual(gate()["verified_constructions"], 1)
 
 
 if __name__ == "__main__":
