@@ -1,5 +1,6 @@
 """Verify sharing, controller replacement and isolation of loaded FEBio cases."""
 from contextlib import redirect_stderr
+import csv
 from io import StringIO
 import json
 import math
@@ -55,7 +56,9 @@ class FootprintReuseTests(unittest.TestCase):
 
     def test_shared_checkpoint_and_independent_workers(self):
         points = [dict(name="first", speed_m_s=6), dict(name="second", speed_m_s=7,
-                  slip_angle_deg=-3, slip_ratio=0.1), dict(name="alone", speed_m_s=8, camber_deg=2)]
+                  slip_angle_deg=-3, slip_ratio=0.1), dict(name="alone", speed_m_s=8, camber_deg=2),
+                  dict(name="first-copy", curve="another-curve", speed_m_s=6),
+                  dict(name="second-copy", speed_m_s=7, slip_angle_deg=-3, slip_ratio=0.1)]
         with TemporaryDirectory() as directory:
             root = Path(directory)
             out = root / "batch"
@@ -102,7 +105,7 @@ class FootprintReuseTests(unittest.TestCase):
                 with patch.object(sys, "argv", [*command, "--out", str(out)]), self.assertRaises(SystemExit) as failed:
                     main()
                 self.assertEqual(failed.exception.code, 1)
-                self.assertCountEqual(calls, ["group-001", "first", "second", "alone"])
+                self.assertCountEqual(calls, ["group-001", "first", "second", "alone", "second-copy"])
                 self.assertTrue((out / "second/state.dmp").is_file())
                 self.assertFalse((out / "second/report.json").exists())
 
@@ -126,10 +129,24 @@ class FootprintReuseTests(unittest.TestCase):
 
             out = resumed
             report = json.loads((out / "report.json").read_text())
-            self.assertEqual(report["reused_points"], ["first", "alone"])
-            self.assertEqual(report["completed"], 3)
+            self.assertEqual(report["reused_points"], ["first", "alone", "first-copy", "second-copy"])
+            self.assertEqual(report["completed"], len(points))
+            self.assertEqual(report["curves"]["first-copy"], "another-curve")
+            with (out / "handling.csv").open(newline="", encoding="utf-8") as stream:
+                rows = {row.pop("name"): row for row in csv.DictReader(stream)}
+            self.assertEqual(set(rows), {point["name"] for point in points})
+            self.assertEqual(rows["first"], rows["first-copy"])
+            duplicate = json.loads((out / "first-copy/report.json").read_text())
+            self.assertEqual(duplicate["case"], "first-copy")
+            self.assertEqual(duplicate["equivalent_case"], "first")
+            independently_run = json.loads((out / "second-copy/report.json").read_text())
+            self.assertNotIn("equivalent_case", independently_run)
+            (out / "first-copy/state.dmp").write_text("changed only this case")
+            self.assertEqual((out / "first/state.dmp").read_text(), "first")
             source = "_footprints/group-001"
-            self.assertEqual(report["footprint_checkpoints"], {"first": source, "second": source})
+            self.assertEqual(report["footprint_checkpoints"], {
+                "first": source, "second": source, "first-copy": source, "second-copy": source,
+            })
             self.assertEqual((out / source / "state.dmp").read_text(), "loaded")
             self.assertFalse((out / "alone/restart.feb").exists())
             for point in points[:2]:

@@ -167,15 +167,25 @@ def main():
         config = dict(tyre, operating_point=op)
         return inputs, args, config
 
-    def calculate(point, checkpoint):
-        inputs, args, config = case_inputs(point)
+    def calculate(point, prepared, checkpoint, original, equivalent):
+        inputs, args, config = prepared
         op = config["operating_point"]
         path = options.out / point["name"]
-        original = source / point["name"] if source is not None else None
-        reused = original is not None and (original / "report.json").is_file()
-        if reused:
+        reused = original is not None
+        if equivalent is not None:
+            equivalent_name, prior = equivalent
+            try:
+                prior.result()
+            except (OSError, RuntimeError, ValueError):
+                # Another label can still run independently if the first solve failed.
+                pass
+            else:
+                original = options.out / equivalent_name
+        if original is not None:
             result = json.loads((original / "report.json").read_text(encoding="utf-8"))
             shutil.copytree(original, path, ignore=shutil.ignore_patterns("report.json"))
+            if not reused:
+                result.update(case=point["name"], equivalent_case=original.name)
         else:
             result = run_case(config, args, table, inputs["angular_speed_rad_s"], path, exe, env, checkpoint,
                               footprint=checkpoint is not None)
@@ -227,7 +237,23 @@ def main():
                     checkpoints.update({point["name"]: checkpoint for point in group})
                 except (OSError, RuntimeError, ValueError) as error:
                     checkpoint_errors.update({point["name"]: str(error) for point in group})
-        futures = [(point["name"], executor.submit(calculate, point, checkpoints.get(point["name"]))) for point in points]
+        equivalents = {}
+        futures = []
+        for point in points:
+            name = point["name"]
+            checkpoint = checkpoints.get(name)
+            prepared = case_inputs(point)
+            inputs, _, config = prepared
+            original = source / name if source is not None else None
+            if original is not None and (original / "report.json").is_file():
+                future = executor.submit(calculate, point, prepared, checkpoint, original, None)
+            else:
+                # Retain exact input representations, including signed zeros.
+                case_request = json.dumps((inputs, config["operating_point"]), sort_keys=True)
+                key = (checkpoint, case_request)
+                future = executor.submit(calculate, point, prepared, checkpoint, None, equivalents.get(key))
+                equivalents.setdefault(key, (name, future))
+            futures.append((name, future))
         for name, future in futures:
             try:
                 row, reused = future.result()
