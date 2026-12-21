@@ -2,11 +2,15 @@
 
 import argparse
 import csv
+from hashlib import sha256
 import json
 import math
 from pathlib import Path
 
 from compare_rolling_mesh import CASE_IDENTITY_KEYS, CONTACT_AXES, COMPONENTS, batch_fingerprint, batch_inputs
+
+
+M5_SCENARIO = Path(__file__).resolve().parents[2] / "scenarios/febio/synthetic_handling_sweep.json"
 
 
 def read_report(path):
@@ -35,13 +39,15 @@ def handling_coverage(folder):
     }
 
 
-def verify_tyre(folder, studies):
+def verify_tyre(folder, studies, expected_scenario):
     batch = read_report(folder / "report.json")
     model = batch.get("model")
     coverage = {}
     fingerprint = None
+    scenario_matches = False
     if batch.get("status") == "passed" and (folder / "handling.csv").is_file():
-        batch_inputs(folder)
+        _, curves = batch_inputs(folder)
+        scenario_matches = (batch["scenario_sha256"], curves) == expected_scenario
         coverage = handling_coverage(folder)
         fingerprint = batch_fingerprint(folder)
     passed = [study for study in studies if study.get("status") == "passed" and study.get("model") == model]
@@ -65,10 +71,10 @@ def verify_tyre(folder, studies):
 
     return {
         "model": model, "model_input_sha256": batch.get("model_input_sha256"),
-        "handling_batch": str(folder), "coverage": coverage,
+        "handling_batch": str(folder), "scenario_matches": scenario_matches, "coverage": coverage,
         "qualified_contact_settings_by_axis": {axis: describe(values) for axis, values in settings.items()},
         "qualified_common_contact_settings": describe(shared),
-        "passed": bool(model and batch["status"] == "passed" and coverage and all(coverage.values()) and shared),
+        "passed": bool(model and scenario_matches and coverage and all(coverage.values()) and shared),
     }
 
 
@@ -97,7 +103,12 @@ def verify_native(path):
 def verify(manifest_path):
     manifest = read_report(manifest_path)
     base = manifest_path.parent
-    tyres = [verify_tyre(base / entry["handling"], [read_report(base / path) for path in entry["mesh"]])
+    scenario_bytes = M5_SCENARIO.read_bytes()
+    scenario = json.loads(scenario_bytes)
+    default_curve = scenario.get("defaults", {}).get("curve", "handling")
+    curves = {point["name"]: point.get("curve", default_curve) for point in scenario["points"]}
+    expected_scenario = sha256(scenario_bytes).hexdigest(), curves
+    tyres = [verify_tyre(base / entry["handling"], [read_report(base / path) for path in entry["mesh"]], expected_scenario)
              for entry in manifest["tyres"]]
     native = [verify_native(base / path) for path in manifest["native"]]
     verified_models = {(tyre["model"], tyre["model_input_sha256"]) for tyre in tyres

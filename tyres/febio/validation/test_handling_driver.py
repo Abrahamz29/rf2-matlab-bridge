@@ -158,29 +158,40 @@ class HandlingDriverTests(unittest.TestCase):
         with TemporaryDirectory() as output:
             folder = Path(output)
             identities = {"model_input_sha256": "tyre", "plugin_sha256": "plugin"}
-            (folder / "report.json").write_text(json.dumps({"status": "passed", "model": "tyre", **identities}))
+            curves = {"centre": "handling"}
+            expected_scenario = "scenario", curves
+            (folder / "report.json").write_text(json.dumps({
+                "status": "passed", "model": "tyre", "scenario_sha256": "scenario",
+                "completed": 1, "curves": curves, **identities,
+            }))
             (folder / "handling.csv").write_text("name\ncentre\n")
             fingerprint = batch_fingerprint(folder)
             reports = [{"status": "passed", "model": "tyre", "changed_axes": [axis],
                         "angular_contact_subdivisions": {"finer": n}, "finer_batch_sha256": fingerprint, **identities}
                        for axis, n in (("angular", 1), ("profile", 8), ("contact", 8))]
-            with patch("check_m5.batch_inputs"), patch("check_m5.handling_coverage", return_value={"multiple_loads": True}):
-                self.assertFalse(verify_tyre(folder, reports)["passed"])
+            def qualified(scenario=expected_scenario):
+                return verify_tyre(folder, reports, scenario)["passed"]
+
+            with patch("check_m5.handling_coverage", return_value={"multiple_loads": True}):
+                self.assertFalse(qualified())
                 reports[0]["angular_contact_subdivisions"]["finer"] = 8
-                self.assertTrue(verify_tyre(folder, reports)["passed"])
+                self.assertTrue(qualified())
+                self.assertFalse(qualified(("different scenario", curves)))
+                self.assertFalse(qualified(("scenario", {**curves, "other": "handling"})))
+                self.assertFalse(qualified(("scenario", {"centre": "lateral"})))
                 for report in reports:
                     report["profile_contact_subdivisions"] = {"finer": 3}
-                self.assertFalse(verify_tyre(folder, reports)["passed"])
+                self.assertFalse(qualified())
                 reports.append(dict(reports[-1], changed_axes=["contact-profile"]))
-                self.assertTrue(verify_tyre(folder, reports)["passed"])
+                self.assertTrue(qualified())
                 reports[-1]["plugin_sha256"] = "different plugin"
-                self.assertFalse(verify_tyre(folder, reports)["passed"])
+                self.assertFalse(qualified())
                 reports[-1]["plugin_sha256"] = identities["plugin_sha256"]
                 reports[-2].pop("model_input_sha256")
-                self.assertFalse(verify_tyre(folder, reports)["passed"])
+                self.assertFalse(qualified())
                 reports[-2].update(identities)
-                (folder / "handling.csv").write_text("name\nchanged\n")
-                self.assertFalse(verify_tyre(folder, reports)["passed"])
+                (folder / "handling.csv").write_text("name\ncentre\n\n")
+                self.assertFalse(qualified())
 
     def test_m5_requires_independent_native_refinement(self):
         with TemporaryDirectory() as output:

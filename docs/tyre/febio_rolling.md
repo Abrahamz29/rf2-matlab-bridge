@@ -242,6 +242,8 @@ Die älteren radialen Umfangsvergleiche mit nur einer Querunterteilung wurden zu
 python -B tyres/febio/validation/check_m5.py tyres/output/febio-m5-gate-01/evidence.json --report tyres/output/febio-m5-gate-01/verification.json
 ```
 
+Die Abnahme verlangt für beide Konstruktionen die SHA-256-Prüfsumme der [vorgesehenen 34-Punkte-Matrix](../../tyres/scenarios/febio/synthetic_handling_sweep.json) und alle zugehörigen Betriebspunktnamen samt Kennlinienzuordnung. `scenario_matches` im Abnahmebericht zeigt das Ergebnis für jede Konstruktion.
+
 `run_handling.py` akzeptiert dieselben Netzparameter `--sectors`, `--near-sectors` und `--profile-intervals` wie der Einzelfall. `compare_rolling_mesh.py --coarse <grob> --fine <fein> --axis angular` verlangt zwei verschiedene Umfangsnetze mit demselben Querschnitt. `--axis profile` prüft die Verfeinerung über den Querschnitt. Mit `--batch` lässt sich für jede im Szenario benannte Kennlinie die größte punktweise Abweichung auf ihren maximalen Referenzwert beziehen. Bei zu kleinem Referenzmaximum gilt eine absolute Toleranz.
 
 `--batch-progress --axis angular` oder `--batch-progress --axis profile` prüft bereits fertig gerechnete Grobnetzfälle gegen die vollständige Feinserie desselben Rechenauftrags. Als Nenner gilt das Maximum der vollständigen Referenzkennlinie. Eine Überschreitung steht damit fest, sobald der betreffende Grobnetzfall vorliegt. Für die Abnahme führt `--batch` den vollständigen Vergleich aus.
