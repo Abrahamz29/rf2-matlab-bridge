@@ -1,0 +1,159 @@
+--- a/NumCore/SuperLU_MT.cpp
++++ b/NumCore/SuperLU_MT.cpp
+@@ -42,14 +42,28 @@
+ class SuperLU_MT_Solver::Impl
+ {
+ public:
+-	SuperMatrix A, L, U;
+-	SuperMatrix B, X;
+-	SuperMatrix AC;
++	SuperMatrix A{}, L{}, U{};
+ 	vector<int> perm_c;
+ 	vector<int> perm_r;
+ 	bool isFactored = false;
+-	superlumt_options_t options;
+-	Gstat_t  Gstat;
++	bool hasStats = false;
++	Gstat_t Gstat{};
++
++	void ResetFactors()
++	{
++		if (L.Store) Destroy_SuperNode_SCP(&L);
++		if (U.Store) Destroy_CompCol_NCP(&U);
++		L = {};
++		U = {};
++		isFactored = false;
++		if (hasStats)
++		{
++			StatFree(&Gstat);
++			Gstat = {};
++			hasStats = false;
++		}
++	}
++
+ 	int	nprocs = 1;
+ 	/*
+ 	 * Get column permutation vector perm_c[], according to permc_spec:
+@@ -76,6 +90,7 @@
+ SuperLU_MT_Solver::~SuperLU_MT_Solver()
+ {
+ 	Destroy();
++	delete m;
+ }
+
+ //-----------------------------------------------------------------------------
+@@ -107,7 +122,7 @@
+ bool SuperLU_MT_Solver::PreProcess()
+ {
+ 	if (m_pA == nullptr) return false;
+-
++	Destroy();
+ 	int n = m_pA->Rows();
+ 	int nnz = m_pA->NonZeroes();
+ 	dCreate_CompCol_Matrix(&m->A, n, n, nnz, m_pA->Values(), m_pA->Indices(), m_pA->Pointers(), SLU_NC, SLU_D, SLU_GE);
+@@ -121,22 +136,18 @@
+ //-----------------------------------------------------------------------------
+ bool SuperLU_MT_Solver::Factor()
+ {
+-	// make sure we have work to do
+-	if (m_pA->Rows() == 0) return true;
+-
+-	if (m->isFactored)
+-	{
+-		Destroy_SuperNode_SCP(&m->L);
+-		Destroy_CompCol_NCP(&m->U);
+-		m->isFactored = false;
+-	}
++	if (m_pA == nullptr) return false;
++	m->ResetFactors();
+
+ 	int n = m_pA->Rows();
+-	int nnz = m_pA->NonZeroes();
++	if (n == 0) return true;
++	if (m->A.Store == nullptr) return false;
++
+
+ 	int panel_size = sp_ienv(1);
+ 	int relax = sp_ienv(2);
+ 	StatAlloc(n, m->nprocs, panel_size, relax, &m->Gstat);
++	m->hasStats = true;
+ 	StatInit(n, m->nprocs, &m->Gstat);
+
+ 	get_perm_c(m->permc_spec, &m->A, m->perm_c.data());
+@@ -152,37 +163,48 @@
+ 	double diag_pivot_thresh = 1.0;
+ 	yes_no_t usepr = NO;
+ 	double drop_tol = 0.0;
++	superlumt_options_t options{};
++	SuperMatrix permuted{};
+ 	pdgstrf_init(m->nprocs, fact, trans, refact, panel_size, relax,
+ 		diag_pivot_thresh, usepr, drop_tol, m->perm_c.data(), m->perm_r.data(),
+-		NULL, 0, &m->A, &m->AC, &m->options, &m->Gstat);
++		NULL, 0, &m->A, &permuted, &options, &m->Gstat);
+
+ 	/* ------------------------------------------------------------
+ 	   Compute the LU factorization of A.
+ 	   The following routine will create nprocs threads.
+ 	   ------------------------------------------------------------*/
+ 	int info = 0;
+-	pdgstrf(&m->options, &m->AC, m->perm_r.data(), &m->L, &m->U, &m->Gstat, &info);
++	pdgstrf(&options, &permuted, m->perm_r.data(), &m->L, &m->U, &m->Gstat, &info);
++	pxgstrf_finalize(&options, &permuted);
++
++	if (info != 0 || !m->L.Store || !m->U.Store)
++	{
++		m->ResetFactors();
++		return false;
++	}
+
+ 	m->isFactored = true;
+-
+-	return (info == 0);
++	return true;
+ }
+
+ //-----------------------------------------------------------------------------
+ bool SuperLU_MT_Solver::BackSolve(double* x, double* b)
+ {
+-	// make sure we have work to do
+-	if (m_pA->Rows() == 0) return true;
+-
++	if (m_pA == nullptr) return false;
+ 	int n = m_pA->Rows();
++	if (n == 0) return true;
++	if (!m->isFactored) return false;
+ 	memcpy(x, b, n * sizeof(double));
+-	dCreate_Dense_Matrix(&m->B, n, 1, x, n, SLU_DN, SLU_D, SLU_GE);
++	SuperMatrix rhs{};
++	dCreate_Dense_Matrix(&rhs, n, 1, x, n, SLU_DN, SLU_D, SLU_GE);
+
+ 	/* ------------------------------------------------------------
+ 		Solve the system A*X=B, overwriting B with X.
+ 		------------------------------------------------------------*/
+ 	int info = 0;
+-	dgstrs(trans_t::NOTRANS, &m->L, &m->U, m->perm_r.data(), m->perm_c.data(), &m->B, &m->Gstat, &info);
++	dgstrs(trans_t::NOTRANS, &m->L, &m->U, m->perm_r.data(), m->perm_c.data(), &rhs, &m->Gstat, &info);
++	Destroy_SuperMatrix_Store(&rhs);
++	if (info != 0) return false;
+
+ 	// update stats
+ 	UpdateStats(1);
+@@ -193,14 +215,10 @@
+ //-----------------------------------------------------------------------------
+ void SuperLU_MT_Solver::Destroy()
+ {
+-//	pdgstrf_finalize(&m->options, &m->AC);
+-//	StatFree(&m->Gstat);
+-	if (m->isFactored)
+-	{
+-		Destroy_SuperNode_SCP(&m->L);
+-		Destroy_CompCol_NCP(&m->U);
+-		m->isFactored = false;
+-	}
++	m->ResetFactors();
++	// The values and index arrays still belong to FEBio's sparse matrix.
++	if (m->A.Store) Destroy_SuperMatrix_Store(&m->A);
++	m->A = {};
+ }
+ #else // HAVE_SUPERLU_MT
+ BEGIN_FECORE_CLASS(SuperLU_MT_Solver, LinearSolver)

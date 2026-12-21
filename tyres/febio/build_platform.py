@@ -62,18 +62,19 @@ def prepare_native_sources(root, archives):
             (staging / directory).rename(destination)
 
     febio = root / "FEBio-4.13"
-    patch = HERE / "toolchain" / "febio-4.13-mingw.patch"
     patch_env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(root))
     command = ["git", "-c", "core.autocrlf=false", "apply"]
-    patched = subprocess.run(
-        [*command, "--reverse", "--check", patch], cwd=febio, env=patch_env,
-        capture_output=True,
-    )
-    if patched.returncode:
-        subprocess.run([*command, "--check", patch], cwd=febio, env=patch_env, check=True)
-        subprocess.run([*command, patch], cwd=febio, env=patch_env, check=True)
-    subprocess.run([*command, "--reverse", "--check", patch], cwd=febio,
-                   env=patch_env, check=True)
+    for filename in ("febio-4.13-mingw.patch", "febio-4.13-superlu-cleanup.patch"):
+        patch = HERE / "toolchain" / filename
+        applied = subprocess.run(
+            [*command, "--reverse", "--check", patch], cwd=febio, env=patch_env,
+            capture_output=True,
+        )
+        if applied.returncode:
+            subprocess.run([*command, "--check", patch], cwd=febio, env=patch_env, check=True)
+            subprocess.run([*command, patch], cwd=febio, env=patch_env, check=True)
+        subprocess.run([*command, "--reverse", "--check", patch], cwd=febio,
+                       env=patch_env, check=True)
 
 
 def build_native(root, mingw, run, jobs):
